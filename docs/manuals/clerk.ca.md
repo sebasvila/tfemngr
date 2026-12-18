@@ -3,7 +3,7 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Administratiu (`CLERK_PLAIN`) i Administrador de gestió acadèmica (`CLERK_ADMIN`)  
 **Abast:** Accés, visió general, Secretaria acadèmica, matrícula, importacions CSV, tribunals, planificació, substitucions, persones, referències i configuració  
-**Versió:** 17 de desembre de 2026<br>
+**Versió:** 18 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu les tasques habituals del personal de gestió acadèmica que treballa amb OficinaTFE. Està adreçat als dos rols de gestió: l'**Administratiu** (`CLERK_PLAIN`) i l'**Administrador de gestió acadèmica** (`CLERK_ADMIN`). Les operacions que pot fer l'Administratiu també les pot fer l'Administrador de gestió acadèmica; les operacions reservades a l'Administrador es marquen de manera explícita al llarg del manual.
@@ -22,6 +22,10 @@ Aquest manual descriu les tasques habituals del personal de gestió acadèmica q
 
 | # | Data | Canvi |
 |---|---|---|
+| 10 | 2026-12-18 | Explicats a l'apartat 7.1 els valors d'**Abast** (**Convocatòria** o **Matrícula única**) i **Disparador** (**Principal**, **Matrícula tardana**, **Convocatòria addicional** o **Substitució**), i les combinacions possibles. |
+| 9 | 2026-12-18 | Aclarit on es veu una tongada a la interfície: el detall de l'execució només mostra estat, recomptes i diagnòstics, mentre que **Tribunals** i **Defenses** mostren el resultat acumulat de la convocatòria sense agrupar per execució; afegida la pregunta freqüent corresponent. |
+| 8 | 2026-12-18 | Aclarit el vocabulari dels objectes de les execucions: el text explica amb «treballs» què assigna o planifica cada execució i reserva **Objectius** per a l'etiqueta de pantalla. |
+| 7 | 2026-12-18 | Revisada la terminologia d'execucions i tongades: l'execució és cada vegada que s'executa l'assignació o la planificació, i la tongada és el resultat que produeix; explicades les execucions successives, el caràcter additiu de les tongades de tribunals i el recàlcul de les defenses provisionals; renumerats els subapartats 3.3–3.7 com a 3.4–3.8. |
 | 6 | 2026-12-17 | Revisada la terminologia de matrícula: substituït el concepte intern «intent» per «matrícula» i «treball matriculat» en el text, els diagrames, les taules, el glossari i les etiquetes de pantalla afectades. |
 | 5 | 2026-12-17 | Afegides set captures parcials de pantalles de gestió (Secretaria acadèmica, fets oficials, importacions CSV, tribunals, substitucions, planificació i disponibilitat) amb peus de figura. |
 | 4 | 2026-12-17 | Afegit el subapartat 3.2 amb els actors del procediment i les seves funcions; renumerats els subapartats 3.2–3.6 com a 3.3–3.7. |
@@ -64,7 +68,7 @@ Les diferències més habituals dins de cada tasca són:
 
 - **Secretaria acadèmica:** tots dos rols poden completar inscripcions, registrar l'elegibilitat inicial i confirmar matrícules. Corregir la inscripció, corregir l'elegibilitat, concedir elegibilitat en una matrícula manual i cancel·lar una matrícula són operacions de només administrador.
 - **Importacions CSV:** tots dos rols poden carregar i aplicar lots. El rebuig d'inscripcions dins d'un lot CSV és de només administrador, i les correccions sempre es fan pel detall del treball, no per CSV.
-- **Planificació:** tots dos rols poden sol·licitar tongades, consultar-les, confirmar una defensa provisional, moure-la o cancel·lar-la. Confirmar una tongada sencera, reprogramar una defensa confirmada i cancel·lar una defensa confirmada són de només administrador.
+- **Planificació:** tots dos rols poden sol·licitar execucions de la planificació de defenses, consultar-les, confirmar una defensa provisional, moure-la o cancel·lar-la. Confirmar el pla complet d'una execució, reprogramar una defensa confirmada i cancel·lar una defensa confirmada són de només administrador.
 - **Tribunals:** tots dos rols poden executar l'assignació i consultar-la. Les substitucions de tribunal són de només administrador.
 
 ## 2. Accés, navegació i compte
@@ -88,8 +92,8 @@ Al menú lateral veieu les seccions següents:
 | **Inici** | Resum de les accions pendents, especialment les inscripcions pendents. | <span class="role-chip role-chip-all">Tots dos</span> |
 | **Visió general del TFE** | Consulta global i de només lectura d'ofertes obertes i treballs en curs. | <span class="role-chip role-chip-all">Tots dos</span> |
 | **Secretaria acadèmica** | Tasques d'inscripció, baixada de fitxers de candidats i accés a les importacions CSV. | <span class="role-chip role-chip-all">Tots dos</span> |
-| **Planificació** | Tongades de planificació i calendari de defenses. | <span class="role-chip role-chip-all">Tots dos</span> |
-| **Tribunals** | Assignació de tribunals, tongades de tribunal i consulta de tribunals actius. | <span class="role-chip role-chip-all">Tots dos</span> |
+| **Planificació** | Execucions de planificació i calendari de defenses. | <span class="role-chip role-chip-all">Tots dos</span> |
+| **Tribunals** | Assignació de tribunals, execucions de l'assignació i consulta de tribunals actius. | <span class="role-chip role-chip-all">Tots dos</span> |
 | **Substitucions de tribunals** | Cua de substitucions pendents, reintents i rebuigs. | <span class="role-chip role-chip-admin">Només administrador</span> |
 | **Directori** | Consulta de persones, perfils i accés; edició per a l'administrador. | <span class="role-chip role-chip-all">Tots dos</span> / <span class="role-chip role-chip-admin">edició només administrador</span> |
 | **Dades de referència** | Cursos, períodes, titulacions, àrees de coneixement, aules i convocatòries. | <span class="role-chip role-chip-all">Tots dos</span> / <span class="role-chip role-chip-admin">edició només administrador</span> |
@@ -154,15 +158,41 @@ Aquesta taula amplia la visió de rols del capítol 2 i recull el paper de cada 
 | **Director extern** | Direcció externa en modalitat B. | Acompanya el treball i consta a la supervisió, sense compte a l'aplicació; el tutor intern és el referent acadèmic i operatiu. |
 | **Estudiantat** | Persona que cursa el TFE. | Sol·licita ofertes, accepta o rebutja l'acord, completa la matrícula oficial al seu expedient acadèmic i fa el lliurament del treball. Només pot mantenir una sol·licitud activa i rep els avisos dels canvis d'estat. |
 | **Secretaria acadèmica** | Oficina que confirma els actes acadèmics formals. | Confirma o rebutja la inscripció, registra la decisió d'elegibilitat, registra la confirmació de la matrícula i conserva la referència externa de l'expedient. Les tasques de secretaria s'operen amb els rols de gestió segons el seu nivell de permisos; les correccions de fets ja registrats requereixen l'Administrador de gestió acadèmica. |
-| **Administratiu** (`CLERK_PLAIN`) | Rol bàsic del personal de gestió acadèmica. | Executa la gestió diària: consulta, inscripcions, elegibilitat inicial, matrícules, importacions CSV, assignació de tribunals, planificació i defensa provisional. No pot corregir fets registrats, gestionar persones o referències, accedir a substitucions o franges, confirmar tongades senceres ni consultar la configuració. |
-| **Administrador de gestió acadèmica** (`CLERK_ADMIN`) | Responsabilitat opcional del personal de gestió acadèmica. | Afegeix correccions, govern de persones i perfils, dades de referència, substitucions, franges de defensa, confirmació de tongades, reprogramació o cancel·lació de defenses confirmades, cua de sortida i consulta de configuració. Té MFA obligatòria i no pot gestionar comptes d'altres administradors ni de superusuaris. |
+| **Administratiu** (`CLERK_PLAIN`) | Rol bàsic del personal de gestió acadèmica. | Executa la gestió diària: consulta, inscripcions, elegibilitat inicial, matrícules, importacions CSV, assignació de tribunals, planificació i defensa provisional. No pot corregir fets registrats, gestionar persones o referències, accedir a substitucions o franges, confirmar plans complets ni consultar la configuració. |
+| **Administrador de gestió acadèmica** (`CLERK_ADMIN`) | Responsabilitat opcional del personal de gestió acadèmica. | Afegeix correccions, govern de persones i perfils, dades de referència, substitucions, franges de defensa, confirmació de plans complets, reprogramació o cancel·lació de defenses confirmades, cua de sortida i consulta de configuració. Té MFA obligatòria i no pot gestionar comptes d'altres administradors ni de superusuaris. |
 | **Gestió acadèmica** | Funció administrativa àmplia que ordena el circuit. | Agrupa les tasques del personal de gestió: mantenir persones i referències, controlar la disponibilitat, assignar tribunals, planificar defenses, resoldre substitucions i corregir fets. L'operen l'Administratiu i l'Administrador segons els permisos de cada rol; no és un rol diferent. |
 | **Vicedegà** | Responsabilitat acadèmica sobre confidencialitat i incidències. | Revisa les sol·licituds de confidencialitat de les ofertes i decideix si accepta o descarta les incidències dels tribunals. No intervé en la inscripció, la matrícula, la gestió de persones ni la planificació diària. |
 | **Superusuari** | Compte tècnic amb privilegis complets. | Gestiona comptes i rols tècnics, la seguretat dels comptes (MFA i contrasenyes temporals), la configuració global i les operacions de manteniment. Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
 | **OficinaTFE** | Aplicació que dona suport al circuit. | Registra estats i fets, aplica validacions i regles, crea tasques, calcula tribunals i planificació, envia avisos per la cua de sortida i conserva l'auditoria i l'historial. No pren decisions acadèmiques ni substitueix l'actuació de les persones. |
 | **Sistema d'Informació Acadèmica** | Sistema oficial de l'expedient acadèmic. | És la font de la matrícula oficial i de les dades de l'expedient; l'estudiantat hi completa el tràmit i la Secretaria acadèmica o la Gestió acadèmica en traslladen la confirmació a OficinaTFE. |
 
-### 3.3 El circuit principal i els estats del treball
+### 3.3 Execucions i tongades
+
+Les operacions d'assignació de tribunals i de planificació de defenses es poden executar més d'una vegada. Convé separar tres nivells:
+
+| Concepte | Què és | On el veieu |
+|---|---|---|
+| **Operació** | L'assignació de tribunals o la planificació de defenses: el procés que executeu o sol·liciteu. | Botó **Executar assignació de tribunals** o **Sol·licitar planificació**. |
+| **Execució** | Cada vegada que executeu l'operació. Té estat, abast, instantània de dades i política, recomptes, diagnòstics i dates. | Taules **Execucions de l'assignació** i **Execucions de planificació**; calaix **Detall de l'execució**. |
+| **Tongada** | El resultat d'una execució: el conjunt de tribunals o de defenses que produeix. | No té una vista pròpia a la interfície: es resumeix en els recomptes i diagnòstics de l'execució, i el resultat acumulat es consulta a **Tribunals** o **Defenses**. |
+
+A les taules de la interfície, la columna **Objectius** indica quants treballs ha de resoldre l'execució.
+
+**Assignació de tribunals.** Cada execució selecciona els treballs matriculats de la convocatòria que encara no tenen tribunal actiu i genera una **tongada de tribunals** amb els tribunals nous o reutilitzats. Les tongades són additives: els tribunals ja actius no es modifiquen ni es tornen a calcular, les tongades anteriors es conserven a l'historial i una execució nova només pot afegir tribunals als treballs que encara no en tenen. Si no hi ha cap treball pendent, l'execució queda registrada sense assignacions. No hi ha cap acció per recalcular una tongada: per canviar un tribunal actiu es fa una substitució.
+
+**Planificació de defenses.** Cada execució parteix dels treballs sense cita i de les defenses **Provisional** vigents, i respecta les defenses **Confirmada** com a fixes. La **tongada de planificació** és el conjunt de defenses **Provisional** i diagnòstics resultant. Una execució nova torna a calcular el conjunt vigent de defenses provisionals: les que es mantenen a la mateixa franja i aula conserven la cita, les que canvien queden **Substituïdes** i es crea una cita provisional nova, i les **Confirmada** no es recalculen mai. L'historial d'una execució no s'edita ni es recalcula; cada nova execució genera una tongada nova.
+
+Només hi pot haver una execució de planificació **Pendent** o **En curs** alhora per convocatòria; mentre dura, no es poden fer canvis manuals de planificació ni sol·licitar-ne una altra.
+
+**On es veu cada cosa.** La interfície separa el resum de les execucions del resultat acumulat de la convocatòria:
+
+- **Execucions:** les taules **Execucions de l'assignació** i **Execucions de planificació** mostren cada execució amb l'estat, l'abast, els recomptes, la política i els diagnòstics. El calaix **Detall de l'execució** amplia aquestes dades, però no enumera els tribunals o les defenses concretes que formen la tongada.
+- **Tribunals:** la taula **Tribunals** mostra tots els tribunals actius i substituïts de la convocatòria, sense agrupar-los ni filtrar-los per execució o tongada; també recull els canvis fets amb substitucions.
+- **Defenses:** la taula **Defenses** mostra totes les defenses de la convocatòria segons els filtres d'estat, data i aula, sense agrupar-les per execució o tongada; també inclou els canvis manuals posteriors, com moure, confirmar, reprogramar o cancel·lar una defensa.
+
+Per tant, la composició concreta d'una tongada no té una pantalla pròpia: es resumeix en els recomptes i diagnòstics de l'execució, mentre que els tribunals i les defenses resultants es consulten a les llistes globals de la convocatòria.
+
+### 3.4 El circuit principal i els estats del treball
 
 El circuit ordinari té vuit fases. Es poden agrupar en tres blocs: origen (1 i 2), formalització acadèmica (3, 4 i 5) i assignació i defensa (6, 7 i 8). La taula següent indica qui fa cada pas i què desencadena.
 
@@ -173,8 +203,8 @@ El circuit ordinari té vuit fases. Es poden agrupar en tres blocs: origen (1 i 
 | **3. Inscripció** | Secretaria acadèmica | La Secretaria acadèmica confirma o rebutja la inscripció a l'expedient. Confirmar-la deixa el treball **Inscrit** i obre el pas cap a l'elegibilitat i la matrícula; rebutjar-la cancel·la el treball, torna a publicar l'oferta i retorna la sol·licitud a pendent. |
 | **4. Elegibilitat** | Secretaria acadèmica | És una decisió permanent sobre el treball. Per matricular-se en una convocatòria ordinària, l'estudiantat necessita una decisió positiva vigent abans del tancament. L'Administrador de gestió acadèmica pot corregir-la mentre el treball no tingui cap matrícula. |
 | **5. Matrícula** | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) | La matrícula vincula el treball a una convocatòria i pot ser ordinària, ordinària tardana o addicional. La matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat. La matrícula confirmada és la que habilita el tribunal i la defensa. |
-| **6. Tribunal** | Gestió acadèmica | Una tongada assigna **President**, **Primer vocal** i **Segon vocal** a cada treball matriculat de la convocatòria que encara no en tingui. Els candidats han de complir les regles de la política (temps complet, no ser supervisors del treball, àmbits i titulacions, disponibilitat i capacitat de servei). En una convocatòria addicional es pot reutilitzar el tribunal de l'ordinària si tots els membres continuen sent vàlids. El tribunal no s'edita directament. |
-| **7. Planificació i cita** | Gestió acadèmica | Amb el patró de franges, les aules, els bloqueigs i la disponibilitat, una tongada proposa defenses **Provisional**. La confirmació individual o de tota la tongada les converteix en **Confirmada**, que és ferma i genera avisos. Una cita provisional es pot moure o cancel·lar; una confirmada només la pot reprogramar o cancel·lar l'Administrador de gestió acadèmica amb un motiu. |
+| **6. Tribunal** | Gestió acadèmica | L'assignació de tribunals assigna **President**, **Primer vocal** i **Segon vocal** a cada treball matriculat de la convocatòria que encara no en tingui. Cada execució genera una tongada de tribunals additiva amb els tribunals assignats o reutilitzats; no modifica els tribunals ja actius. Els candidats han de complir les regles de la política (temps complet, no ser supervisors del treball, àmbits i titulacions, disponibilitat i capacitat de servei). En una convocatòria addicional es pot reutilitzar el tribunal de l'ordinària si tots els membres continuen sent vàlids. El tribunal no s'edita directament. |
+| **7. Planificació i cita** | Gestió acadèmica | Amb el patró de franges, les aules, els bloqueigs i la disponibilitat, cada execució de la planificació proposa defenses **Provisional** i genera una tongada de planificació. Les defenses **Confirmada** queden fixes. La confirmació individual o de tot el pla d'una execució les converteix en **Confirmada**, que és ferma i genera avisos. Una cita provisional es pot moure o cancel·lar; una confirmada només la pot reprogramar o cancel·lar l'Administrador de gestió acadèmica amb un motiu. |
 | **8. Defensa i tancament** | Estudiantat, tribunal i supervisió | La defensa es fa a la cita confirmada. Després de la defensa, el treball deixa de formar part de les llistes actives quan s'esgota la retenció configurada. L'avaluació i el resultat acadèmic queden fora de l'operativa d'aquest manual. |
 
 La figura 1 resumeix el circuit des del punt de vista de les persones i de l'aplicació. Les fletxes representen accions registrades o fets; els avisos automàtics surten després del canvi d'estat i no substitueixen el registre.
@@ -216,7 +246,7 @@ El treball té un estat visible que indica en quin punt és i per què algunes a
 | **Defensat** | — | La defensa s'ha fet; el treball es manté visible a les llistes segons la retenció configurada. |
 | **Cancel·lat** | — | La inscripció s'ha rebutjat. El treball queda com a historial i l'oferta i la sol·licitud tornen al circuit. En el rebuig de l'estudiant, l'esborrany s'elimina i l'oferta torna a **Publicat**. |
 
-### 3.4 Incidències i canvis de membres del tribunal
+### 3.5 Incidències i canvis de membres del tribunal
 
 Un tribunal nomenat és un òrgan estable: no s'edita directament ni es canvia un membre per la pantalla del tribunal. Qualsevol canvi es fa mitjançant una **substitució**, que és una operació traçada amb origen, àmbit, mode, motiu, comprovacions i resultat. La substitució pot néixer de dues vies:
 
@@ -231,7 +261,7 @@ Tingueu presents aquests límits:
 - No hi pot haver dues substitucions pendents per al mateix tribunal.
 - El **Mode** fixa el marge de moviment de la cita: **Abans de la planificació**, **Mantenir franja i aula** o **Permetre un moviment**. Si el mode és **Mantenir franja i aula** i no hi ha cap franja fixa viable, cal reintentar la substitució amb **Permetre un moviment**.
 - Si la substitució ve d'una incidència i finalment es rebutja, la incidència també queda **Descartada** i el professorat que l'havia informat rep l'avís. Si la substitució es completa, reben l'avís el membre substituït, el nou tribunal i la direcció o tutoria interna; si la nova cita queda provisional, l'avís arriba en confirmar-se.
-- Una incidència no és una exclusió de disponibilitat: la incidència és puntual i es decideix per servei de tribunal; l'exclusió es registra abans de l'assignació i actua com a filtre de les properes tongades.
+- Una incidència no és una exclusió de disponibilitat: la incidència és puntual i es decideix per servei de tribunal; l'exclusió es registra abans de l'assignació i actua com a filtre de les properes execucions de l'assignació de tribunals i de la planificació de defenses.
 
 La gestió operativa de la cua i del formulari és al capítol 8.
 
@@ -247,12 +277,12 @@ flowchart LR
 
 <p class="diagram-caption"><strong>Figura 2.</strong> Circuit d'una incidència o d'una substitució excepcional. La mateixa validació s'aplica a les dues vies; només canvia qui origina la substitució i qui decideix la incidència.</p>
 
-### 3.5 Matrícula tardana i convocatòria addicional
+### 3.6 Matrícula tardana i convocatòria addicional
 
 La matrícula ordinària és la ruta normal i vincula el treball a la convocatòria ordinària. Quan una matrícula no encaixa en la ruta ordinària, l'aplicació permet dos camins secundaris que no són intercanviables:
 
 - **Ordinària tardana.** És l'origen de matrícula que es registra quan la matrícula ordinària es fa fora del termini habitual. Requereix el **Motiu de la tardança** i la mateixa decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria. No crea una matrícula addicional.
-- **Addicional.** Requereix que la matrícula ordinària del mateix període hagi acabat i no concedeix elegibilitat nova. La matrícula addicional es registra a la convocatòria addicional corresponent; el tribunal es pot reutilitzar si tots els membres continuen sent vàlids i, si no, cal una nova tongada. La planificació utilitza les franges i les aules de la convocatòria addicional i no toca les defenses confirmades de la convocatòria ordinària.
+- **Addicional.** Requereix que la matrícula ordinària del mateix període hagi acabat i no concedeix elegibilitat nova. La matrícula addicional es registra a la convocatòria addicional corresponent; el tribunal es pot reutilitzar si tots els membres continuen sent vàlids i, si no, cal executar l'assignació per al treball i obtenir-ne una tongada nova. La planificació utilitza les franges i les aules de la convocatòria addicional i no toca les defenses confirmades de la convocatòria ordinària.
 
 Per a la gestió diària, la diferència pràctica és important: una matrícula tardana continua sent una matrícula ordinària i no allibera el circuit addicional; una matrícula addicional crea una matrícula nova i obliga a comprovar si el tribunal existent és reutilitzable i si la convocatòria addicional ja té franges i aules. El registre de la matrícula es fa al capítol 5 i la planificació al capítol 9.
 
@@ -260,13 +290,13 @@ Per a la gestió diària, la diferència pràctica és important: una matrícula
 flowchart LR
   O["Matrícula ordinària<br/>o ordinària tardana"] -->|lliurament<br/>aprovat| D["Defensa a la<br/>convocatòria ordinària"]
   O -->|matrícula ordinària acabada<br/>sense lliurament aprovat| AD["Matrícula addicional<br/>convocatòria addicional"]
-  AD --> T["Tribunal reutilitzat<br/>o nova tongada"]
+  AD --> T["Tribunal reutilitzat<br/>o tongada nova"]
   T --> P["Planificar amb franges<br/>i aules de l'addicional"]
 ```
 
 <p class="diagram-caption"><strong>Figura 3.</strong> Matrícula ordinària, ordinària tardana i addicional. La matrícula addicional només té sentit quan la matrícula ordinària del mateix període ha acabat; no concedeix elegibilitat nova.</p>
 
-### 3.6 Altres circuits que alteren la ruta ordinària
+### 3.7 Altres circuits que alteren la ruta ordinària
 
 Aquests circuits no formen part de la ruta ordinària, però els heu de reconèixer perquè expliquen la majoria d'estats i diagnòstics que veureu a les pantalles.
 
@@ -279,21 +309,21 @@ Aquests circuits no formen part de la ruta ordinària, però els heu de reconèi
 | **Elegibilitat amb matrícula manual** | L'Administrador concedeix o substitueix l'elegibilitat permanent i registra la matrícula en una sola operació, amb motiu. | Administrador de gestió acadèmica | Capítol 5.3 |
 | **Cancel·lació o reactivació d'una matrícula** | L'Administrador cancel·la una matrícula activa o reactiva una matrícula cancel·lada amb una correcció; l'historial es conserva. | Administrador de gestió acadèmica | Capítol 5.3 |
 | **Exclusió de disponibilitat** | El professorat no està disponible per un període o una convocatòria. L'exclusió filtra les properes assignacions i planificacions; no modifica els tribunals ni les cites ja vigents. | Administrador de gestió acadèmica | Capítol 12.2 |
-| **Diagnòstic de tribunal** | La tongada no ha pogut assignar un objectiu perquè no hi ha prou candidats o no es compleix alguna regla. L'objectiu queda sense tribunal; cal corregir la causa i executar una nova tongada. | Gestió acadèmica (tots dos rols) | Capítol 7.2 |
-| **Diagnòstic de planificació** | La tongada ha acabat **No factible** o **Fallit**. No hi ha un pla parcial per confirmar; cal revisar franges, aules, bloqueigs, disponibilitat i límits. | Gestió acadèmica (tots dos rols) | Capítol 9.1 |
-| **Canvi d'una cita confirmada** | L'Administrador reprograma o cancel·la una defensa ferma amb un motiu; es crea una cita nova o queda cancel·lada, amb historial i avisos. No es pot fer amb una tongada activa. | Administrador de gestió acadèmica | Capítol 9.3 |
+| **Diagnòstic de tribunal** | L'execució de l'assignació no ha pogut assignar tribunal a un treball perquè no hi ha prou candidats o no es compleix alguna regla. El treball queda sense tribunal; cal corregir la causa i tornar a executar l'assignació. | Gestió acadèmica (tots dos rols) | Capítol 7.2 |
+| **Diagnòstic de planificació** | L'execució de planificació ha acabat **No factible**, **Fallit** o **Resultat desconegut**. No hi ha un pla parcial per confirmar i les defenses ja vigents no es modifiquen; cal revisar franges, aules, bloqueigs, disponibilitat i límits. | Gestió acadèmica (tots dos rols) | Capítol 9.1 |
+| **Canvi d'una cita confirmada** | L'Administrador reprograma o cancel·la una defensa ferma amb un motiu; es crea una cita nova o queda cancel·lada, amb historial i avisos. No es pot fer mentre hi ha una execució de planificació activa. | Administrador de gestió acadèmica | Capítol 9.3 |
 | **Desactivació d'una titulació** | Es cancel·len les sol·licituds pendents i els treballs no inscrits de la titulació, les ofertes tornen a esborrany i els dobles graus afectats també es desactiven. Reactivar la titulació no restaura res. | Administrador de gestió acadèmica | Capítol 13.2 |
 | **Bloqueig de sol·licituds d'oferta** | L'Administrador bloqueja la creació de sol·licituds noves d'un estudiant; les existents, els treballs en curs, l'acord i la inscripció continuen. L'estudiant no rep cap avís. | Administrador de gestió acadèmica | Capítol 12.1 |
 
-### 3.7 Ordre de comprovació abans d'actuar
+### 3.8 Ordre de comprovació abans d'actuar
 
-Quan una operació no està disponible o una tongada no acaba com espereu, seguiu sempre el mateix ordre:
+Quan una operació no està disponible o una execució no acaba com espereu, seguiu sempre el mateix ordre:
 
 1. **Estat de l'expedient.** Comproveu l'estat visible del treball, els registres i si la tasca o el lot ja s'ha resolt. Una acció repetida sobre un registre ja resolt no és una correcció: és un duplicat.
 2. **Fets oficials.** Reviseu la inscripció, l'elegibilitat i la matrícula, amb les seves dates, finestres i referències. Si cal substituir un fet ja registrat, feu servir l'operació de correcció corresponent i no una acció nova.
-3. **Restriccions de planificació i configuració.** Reviseu la disponibilitat, el patró de franges, les aules, els bloqueigs, els límits de servei i els conflictes, i comproveu que no hi hagi una tongada activa. Els diagnòstics us diuen quina regla bloqueja el càlcul.
+3. **Restriccions de planificació i configuració.** Reviseu la disponibilitat, el patró de franges, les aules, els bloqueigs, els límits de servei i els conflictes, i comproveu que no hi hagi una execució de planificació activa. Els diagnòstics us diuen quina regla bloqueja el càlcul.
 4. **Rol i finestra.** Si una acció no apareix, pot ser que el rol no la permeti, que l'estat no sigui l'adequat o que la finestra sigui tancada. Demaneu el canvi de rol o la intervenció del superusuari només quan la via ordinària no existeixi.
-5. **Conseqüències i avisos.** Abans de confirmar, tingueu clar quins avisos es generaran, quin historial quedarà i si l'acció és reversible. Després de l'acció, actualitzeu la pàgina i comproveu l'estat; no canvieu dades de referència ni executeu tongades a cegues per provar, perquè tots els canvis queden auditats.
+5. **Conseqüències i avisos.** Abans de confirmar, tingueu clar quins avisos es generaran, quin historial quedarà i si l'acció és reversible. Després de l'acció, actualitzeu la pàgina i comproveu l'estat; no canvieu dades de referència ni executeu l'assignació de tribunals ni la planificació a cegues per provar, perquè tots els canvis queden auditats.
 
 ## 4. Pàgina d'inici i visió general
 
@@ -495,35 +525,56 @@ Els lots es filtren per **Plantilla** i **Estat**. Els fitxers idèntics ja carr
 
 ## 7. Tribunals
 
-> **Com funciona l'assignació de tribunals.** Quan executeu una tongada de tribunal, l'aplicació busca un tribunal de tres membres (**President**, **Primer vocal** i **Segon vocal**) per a cada treball matriculat de la convocatòria que encara no en tingui. Els candidats han de complir les regles de la política vigent: no poden ser supervisors del treball, han de constar a temps complet, han de cobrir els àmbits i les titulacions requerides segons el rol, han de tenir disponibilitat per a la convocatòria i han de respectar la capacitat de servei. En convocatòries addicionals, l'aplicació pot reutilitzar el tribunal de la convocatòria ordinària si tots els membres continuen sent vàlids. La tongada guarda una fotografia de les dades i de la política aplicada, i no es pot desfer. Els tribunals no s'editen directament: si cal canviar-ne un membre, es fa amb una substitució de tribunal. L'assignació no envia cap correu; els avisos arriben quan es confirma la cita de defensa.
+> **Com funciona l'assignació de tribunals.** Quan executeu l'assignació de tribunals, l'aplicació selecciona els treballs matriculats de la convocatòria que encara no tenen tribunal actiu i busca un tribunal de tres membres (**President**, **Primer vocal** i **Segon vocal**) per a cadascun. Els candidats han de complir les regles de la política vigent: no poden ser supervisors del treball, han de constar a temps complet, han de cobrir els àmbits i les titulacions requerides segons el rol, han de tenir disponibilitat per a la convocatòria i han de respectar la capacitat de servei. En convocatòries addicionals, l'aplicació pot reutilitzar el tribunal de la convocatòria ordinària si tots els membres continuen sent vàlids. Cada execució guarda una instantània de les dades i de la política aplicada i produeix una tongada de tribunals amb els tribunals assignats o reutilitzats; l'execució i la tongada queden registrades a l'historial i no es poden desfer. L'assignació es pot executar diverses vegades: les tongades són additives, només inclouen els treballs que encara no tenien tribunal i no modifiquen els tribunals ja actius. No hi ha cap acció per recalcular una tongada; si cal canviar un tribunal actiu, es fa amb una substitució de tribunal. L'assignació no envia cap correu; els avisos arriben quan es confirma la cita de defensa.
 
 <div class="role-scope is-all"><span class="role-chip role-chip-all">Tots dos</span> Els dos rols poden executar l'assignació de tribunals i consultar-ne els resultats.</div>
 
 ### 7.1 Executar l'assignació de tribunals
 
-Obriu **Tribunals** i seleccioneu la **Convocatòria**. El botó **Executar assignació de tribunals** assigna tribunal a tots els treballs matriculats de la convocatòria que encara no en tinguin. En seleccionar-lo, confirmeu l'acció al diàleg **Executar l'assignació de tribunals?**: la tongada queda registrada i no es pot desfer.
+Obriu **Tribunals** i seleccioneu la **Convocatòria**. El botó **Executar assignació de tribunals** assigna tribunal a tots els treballs matriculats de la convocatòria que encara no en tinguin. En seleccionar-lo, confirmeu l'acció al diàleg **Executar l'assignació de tribunals?**: es crea una execució nova, que queda registrada i no es pot desfer.
 
 La pàgina mostra:
 
-- **Tongades de tribunals**: estat, abast (**Convocatòria** o **Matrícula única**), disparador (**Principal**, **Matrícula tardana**, **Convocatòria addicional** o **Substitució**), objectius, assignats, reutilitzats, diagnòstics, finalització i acció **Revisar**.
+- **Execucions de l'assignació**: estat, **Abast** i **Disparador**, **Objectius** (quants treballs ha de resoldre l'execució), assignats, reutilitzats, diagnòstics, finalització i acció **Revisar**. A la columna **Abast**, la primera línia indica l'abast de l'execució i la segona, el disparador. Cada fila és una execució; els tribunals que ha assignat o reutilitzat formen la seva tongada de tribunals i passen a la llista global de **Tribunals** de la convocatòria, sense agrupar-los per execució.
 - **Tribunals**: cada tribunal amb el títol del treball, l'estudiant, l'estat (**Actiu** o **Substituïda**), el nombre i els noms dels membres, i l'acció **Revisar** i l'enllaç al treball.
 
-El calaix **Detall de la tongada** mostra els recomptes, la política aplicada i els diagnòstics amb el codi, el missatge i les regles bloquejants. El calaix **Detall del tribunal** mostra els membres, el rol, si consten a temps complet, els àmbits, les titulacions, el nombre de participacions, la càrrega ponderada i la **Traça de regles**.
+La columna **Abast** indica quants treballs cobreix l'execució:
+
+- **Convocatòria**: tots els treballs de la convocatòria seleccionada que encara no tenen tribunal actiu.
+- **Matrícula única**: una sola matrícula, és a dir, un sol treball de la convocatòria.
+
+El **Disparador** indica per quin circuit s'ha originat l'execució:
+
+- **Principal**: l'execució general creada amb **Executar assignació de tribunals**.
+- **Matrícula tardana**: una execució limitada a una matrícula ordinària tardana.
+- **Convocatòria addicional**: una execució limitada a una matrícula de la convocatòria addicional; pot reutilitzar el tribunal de l'ordinària.
+- **Substitució**: una execució creada en resoldre una substitució de tribunal.
+
+A la pràctica, l'execució general del botó sempre és **Convocatòria** amb disparador **Principal**. La resta de combinacions són **Matrícula única** amb un dels altres disparadors:
+
+| Abast | Disparador | Quan apareix |
+|---|---|---|
+| **Convocatòria** | **Principal** | Execució general de la convocatòria. |
+| **Matrícula única** | **Matrícula tardana** | Matrícula ordinària tardana. |
+| **Matrícula única** | **Convocatòria addicional** | Matrícula de la convocatòria addicional; pot reutilitzar el tribunal de l'ordinària. |
+| **Matrícula única** | **Substitució** | Execució originada per una substitució de tribunal. |
+
+El calaix **Detall de l'execució** mostra els recomptes, la política aplicada i els diagnòstics amb el codi, el missatge i les regles bloquejants; no desglossa els tribunals concrets de la tongada. Per consultar els tribunals, feu servir la taula **Tribunals**, que reuneix tots els tribunals actius i substituïts de la convocatòria. El calaix **Detall del tribunal** mostra els membres, el rol, si consten a temps complet, els àmbits, les titulacions, el nombre de participacions, la càrrega ponderada i la **Traça de regles**.
 
 L'assignació de tribunal no envia cap correu pel sol fet de nomenar el tribunal: els avisos a l'estudiant, al tribunal i a la supervisió arriben quan es confirma la cita de defensa.
 
 El botó **Obrir planificació** porta a la pantalla **Planificació** de la convocatòria.
 
 <figure class="manual-figure manual-figure-wide">
-  <img src="assets/clerk/tribunals.png" alt="Pantalla de Tribunals amb la convocatòria, les tongades de tribunals i els tribunals actius." />
-  <figcaption><strong>Figura 7.</strong> Pantalla <strong>Tribunals</strong>: la convocatòria seleccionada, les tongades amb el resultat i els tribunals actius amb els tres membres. <strong>Revisar</strong> obre el detall i la traça de regles. Dades de demostració.</figcaption>
+  <img src="assets/clerk/tribunals.png" alt="Pantalla de Tribunals amb la convocatòria, les execucions de l'assignació i els tribunals actius." />
+  <figcaption><strong>Figura 7.</strong> Pantalla <strong>Tribunals</strong>: la convocatòria seleccionada, les execucions de l'assignació amb la tongada resultant i els tribunals actius amb els tres membres. <strong>Revisar</strong> obre el detall i la traça de regles. Dades de demostració.</figcaption>
 </figure>
 
-### 7.2 Si la tongada té diagnòstics
+### 7.2 Si l'execució té diagnòstics
 
-Els diagnòstics expliquen per què un o més objectius no s'han pogut assignar o per què s'ha canviat un resultat. Revisiu les regles bloquejants i les dades de referència, disponibilitat, titulacions i àmbits implicats. No canvieu les dades per provar sense deixar constància del motiu; els canvis queden auditats.
+Els diagnòstics expliquen per què un o més treballs no han pogut rebre tribunal o per què s'ha canviat un resultat. Revisiu les regles bloquejants i les dades de referència, disponibilitat, titulacions i àmbits implicats. No canvieu les dades per provar sense deixar constància del motiu; els canvis queden auditats.
 
-> **Com interpretar una tongada.** Els treballs sense matrícula confirmada no entren a la tongada. Una tongada **Completada** vol dir que tots els objectius tenen tribunal. Una tongada **Parcial** vol dir que alguns objectius s'han assignat i altres han quedat amb diagnòstic; **Fallit** indica un error inesperat i **Pendent** o **En curs** que encara s'està executant. Un objectiu pot quedar amb diagnòstic perquè el tribunal no compleix alguna regla o perquè no hi ha prou disponibilitat. Corregiu la causa (per exemple, una exclusió de disponibilitat) i executeu una nova tongada; l'aplicació no modifica els tribunals ja actius i cada tongada només assigna tribunal als objectius que encara no en tenen.
+> **Com interpretar una tongada de tribunals.** Els treballs sense matrícula confirmada no entren a l'execució. L'estat **Completat** vol dir que l'execució ha assignat o reutilitzat tribunal per a tots els treballs i no ha deixat cap diagnòstic; **Parcial** vol dir que alguns treballs s'han resolt i altres han quedat amb diagnòstic; **Fallit** indica un error inesperat i **Pendent** o **En curs** que encara no ha acabat. Un treball pot quedar amb diagnòstic perquè el tribunal no compleix alguna regla o perquè no hi ha prou disponibilitat. Corregiu la causa (per exemple, una exclusió de disponibilitat) i torneu a executar l'assignació de tribunals: l'aplicació no modifica els tribunals ja actius, la nova execució només assigna tribunal als treballs que encara no en tenen i la tongada anterior es conserva a l'historial. Si no hi ha cap treball pendent, la nova execució queda registrada sense assignacions.
 
 ## 8. Substitucions de tribunals
 
@@ -576,28 +627,30 @@ L'acció es crea i s'executa immediatament, sense una segona aprovació. Si no e
 
 ## 9. Planificació de defenses
 
-> **Com funciona la planificació.** La planificació assigna una data, una hora i una aula a cada defensa que ho necessita. Quan sol·liciteu una tongada, l'aplicació calcula una proposta per a tota la convocatòria tenint en compte les franges generades, les aules actives i la seva capacitat, els bloqueigs d'aula, els conflictes de tribunal i de supervisió, el límit de franges consecutives i la disponibilitat. El resultat són defenses **Provisional** (internes, no fermes) i diagnòstics per als objectius que no s'han pogut col·locar. Les defenses provisionals ocupen recursos mentre existeixen, però es poden moure o cancel·lar; només quan es confirmen esdevenen **Confirmada** i queden fixades per a les planificacions posteriors. Una tongada no modifica ni desfà defenses ja confirmades.
+> **Com funciona la planificació.** La planificació assigna una data, una hora i una aula a cada defensa que ho necessita. Cada vegada que seleccioneu **Sol·licitar planificació** es crea una execució nova per a tota la convocatòria; l'aplicació calcula una proposta tenint en compte les franges generades, les aules actives i la seva capacitat, els bloqueigs d'aula, els conflictes de tribunal i de supervisió, el límit de franges consecutives i la disponibilitat. La **tongada de planificació** resultant és el conjunt de defenses **Provisional** (internes, no fermes) i diagnòstics per als treballs que no s'han pogut col·locar. Les defenses provisionals ocupen recursos mentre existeixen, però es poden moure o cancel·lar; només quan es confirmen esdevenen **Confirmada** i queden fixades per a les planificacions posteriors. Les defenses ja **Confirmada** no es modifiquen ni es recalculen, i una execució que acaba **No factible**, **Fallit** o **Resultat desconegut** no aplica cap pla nou ni desfà les defenses existents.
 
-### 9.1 Tongades de planificació
+### 9.1 Execucions de planificació
 
-> **Com funciona una tongada.** Una tongada de planificació és una execució completa sobre la convocatòria seleccionada; no és un esborrany que es pugui editar a mà. Si el resultat és **No factible** o **Fallit**, no hi ha un pla parcial per confirmar: cal revisar els diagnòstics i les dades que bloquegen el pla. Mentre una tongada és **Pendent** o **En curs**, no es poden fer canvis manuals de planificació a la convocatòria perquè no entrin en conflicte amb el càlcul.
+> **Com funciona una execució de planificació.** Cada execució parteix dels treballs sense cita i de les defenses **Provisional** vigents; les **Confirmada** queden fixes com a restriccions. Si el resultat és **No factible**, **Fallit** o **Resultat desconegut**, no hi ha un pla parcial per confirmar i les defenses ja existents es conserven: cal revisar els diagnòstics i les dades que bloquegen el pla. Mentre una execució és **Pendent** o **En curs**, no es pot sol·licitar una altra planificació ni fer canvis manuals a la convocatòria, perquè no entrin en conflicte amb el càlcul.
 
-<div class="role-scope is-all"><span class="role-chip role-chip-all">Tots dos</span> Els dos rols poden sol·licitar una tongada i consultar-ne els resultats i diagnòstics.</div>
+<div class="role-scope is-all"><span class="role-chip role-chip-all">Tots dos</span> Els dos rols poden sol·licitar execucions de la planificació i consultar-ne els resultats i diagnòstics.</div>
 
-Obriu **Planificació** i trieu la **Convocatòria**. El botó **Sol·licitar planificació** demana una tongada per a tota la convocatòria. La taula **Tongades de planificació** mostra la data de creació, l'estat, les defenses assignades respecte dels objectius, els diagnòstics i l'acció **Revisar el pla**.
+Obriu **Planificació** i trieu la **Convocatòria**. El botó **Sol·licitar planificació** crea una execució nova per a tota la convocatòria. La taula **Execucions de planificació** mostra la data de creació, l'estat, les defenses assignades respecte dels treballs, els diagnòstics i l'acció **Revisar el pla**.
 
-El detall de la tongada mostra l'estat, els objectius, els diagnòstics i la política aplicada. Mentre una tongada és **Pendent** o **En curs**, la pantalla s'actualitza automàticament. Si la tongada és **No factible** o **Fallit**, consulteu els diagnòstics i les regles bloquejants abans de reintentar-la.
+El detall de l'execució mostra l'estat, les defenses assignades respecte del total de treballs, els diagnòstics i la política aplicada. Cada execució té la seva pròpia tongada de planificació: el conjunt de defenses **Provisional** que proposa, però el detall no les enumera. Les defenses resultants es consulten a la taula **Defenses**, que reuneix totes les defenses de la convocatòria sense agrupar-les per execució o tongada i també reflecteix els canvis manuals posteriors. Mentre una execució és **Pendent** o **En curs**, la pantalla s'actualitza automàticament. Si és **No factible**, **Fallit** o **Resultat desconegut**, consulteu els diagnòstics i les regles bloquejants abans de tornar a sol·licitar la planificació.
+
+> **Què passa quan torneu a executar la planificació.** Tornar a sol·licitar la planificació no recalcula la tongada històrica: crea una execució nova i una tongada nova. L'aplicació torna a planificar tots els treballs sense cita o amb defensa **Provisional**, respectant les **Confirmada** com a fixes. Les defenses provisionals que queden a la mateixa franja i aula conserven la cita; les que canvien queden **Substituïdes** i es crea una cita provisional nova; els treballs nous reben una cita provisional. Si l'execució acaba sense pla, les defenses vigents no es toquen. No hi ha cap acció per recalcular o editar una tongada de planificació històrica: per obtenir una tongada nova, torneu a executar la planificació, o mogueu, confirmeu o cancel·leu defensa per defensa a **Defenses**.
 
 <figure class="manual-figure manual-figure-wide">
-  <img src="assets/clerk/planificacio.png" alt="Pantalla de Planificació amb les tongades de planificació i la taula de defenses amb una cita provisional i una de confirmada." />
-  <figcaption><strong>Figura 9.</strong> Pantalla <strong>Planificació</strong>: tongades de planificació i taula <strong>Defenses</strong> amb una cita <strong>Provisional</strong> (confirmar, moure o cancel·lar) i una de <strong>Confirmada</strong> (reprogramar o cancel·lar). Dades de demostració.</figcaption>
+  <img src="assets/clerk/planificacio.png" alt="Pantalla de Planificació amb les execucions de planificació i la taula de defenses amb una cita provisional i una de confirmada." />
+  <figcaption><strong>Figura 9.</strong> Pantalla <strong>Planificació</strong>: execucions de planificació i taula <strong>Defenses</strong> amb una cita <strong>Provisional</strong> (confirmar, moure o cancel·lar) i una de <strong>Confirmada</strong> (reprogramar o cancel·lar). Dades de demostració.</figcaption>
 </figure>
 
-<div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Només l'Administrador de gestió acadèmica pot confirmar una tongada completada amb <strong>Confirmar el pla</strong>. La confirmació fa fermes totes les defenses provisionals de la tongada.</div>
+<div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Només l'Administrador de gestió acadèmica pot confirmar el pla complet d'una execució completada amb <strong>Confirmar el pla</strong>. La confirmació fa fermes totes les defenses provisionals de la tongada que encara són <strong>Provisional</strong>.</div>
 
 ### 9.2 Defenses provisionals
 
-> **Per què una defensa provisional no és definitiva.** Una defensa provisional és una proposta de planificació: pot canviar si es refà la planificació, si es mou una altra defensa o si canvia la disponibilitat. Per això l'estudiantat no la veu fins que es confirma. Confirmar una defensa provisional la fixa, la treu del conjunt de defenses movibles i genera els avisos corresponents. Moure o cancel·lar una defensa provisional només canvia la planificació interna i no envia correu.
+> **Per què una defensa provisional no és definitiva.** Una defensa provisional és una proposta de planificació: pot canviar si es torna a executar la planificació, si es mou una altra defensa o si canvia la disponibilitat. Per això l'estudiantat no la veu fins que es confirma. Confirmar una defensa provisional la fixa, la treu del conjunt de defenses movibles i genera els avisos corresponents. Moure o cancel·lar una defensa provisional només canvia la planificació interna i no envia correu.
 
 <div class="role-scope is-all"><span class="role-chip role-chip-all">Tots dos</span> Els dos rols poden confirmar, moure i cancel·lar una defensa provisional.</div>
 
@@ -618,19 +671,19 @@ Una defensa **Confirmada** és ferma i fixada. L'Administrador de gestió acadè
 - **Reprogramar**: trieu una **Franja de destí** candidata i indiqueu el **Motiu** (obligatori). Es crea una nova cita confirmada, l'anterior queda substituïda i s'avisa l'estudiant, el tribunal i la supervisió.
 - **Cancel·lar**: indiqueu el **Motiu** (obligatori). La defensa queda cancel·lada i s'avisa l'estudiant, el tribunal i la supervisió.
 
-Els canvis de planificació només es poden fer si no hi ha cap tongada de planificació activa per a la convocatòria. Si la franja ha començat o no compleix les regles, l'aplicació rebutja el canvi i cal triar una altra franja o actualitzar les dades.
+Els canvis de planificació només es poden fer si no hi ha cap execució de planificació **Pendent** o **En curs** per a la convocatòria. Si la franja ha començat o no compleix les regles, l'aplicació rebutja el canvi i cal triar una altra franja o actualitzar les dades.
 
-### 9.4 Confirmar una tongada completa
+### 9.4 Confirmar el pla complet
 
-> **Quan confirmar la tongada.** Confirmar una tongada sencera és útil quan heu revisat el pla global i totes les defenses provisionals són correctes. L'operació confirma totes les defenses provisionals de la tongada alhora i genera els avisos de totes; per això és una decisió d'administrador. Si només voleu fermar una defensa concreta, podeu confirmar-la individualment a la taula **Defenses** amb el rol de tots dos.
+> **Quan confirmar el pla complet.** Confirmar el pla d'una execució sencera és útil quan heu revisat el pla global i totes les defenses provisionals són correctes. L'operació confirma totes les defenses provisionals de la tongada alhora i genera els avisos de totes; per això és una decisió d'administrador. Si només voleu fermar una defensa concreta, podeu confirmar-la individualment a la taula **Defenses** amb el rol de tots dos.
 
-<div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Només l'Administrador de gestió acadèmica pot confirmar una tongada completada.</div>
+<div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Només l'Administrador de gestió acadèmica pot confirmar el pla complet d'una execució completada.</div>
 
-Quan una tongada és **Completada** i encara té defenses provisionals, el detall mostra **Reviseu les defenses provisionals i els diagnòstics abans de confirmar aquest pla.** i el botó **Confirmar el pla**. En confirmar-lo, totes les defenses provisionals de la tongada esdevenen fermes i es fixen per a planificacions posteriors.
+Quan l'estat d'una execució és **Completat** i la seva tongada encara té defenses provisionals, el detall mostra **Reviseu les defenses provisionals i els diagnòstics abans de confirmar aquest pla.** i el botó **Confirmar el pla**. En confirmar-lo, totes les defenses provisionals de la tongada que encara són **Provisional** esdevenen fermes i es fixen per a planificacions posteriors. La confirmació torna a validar les regles i és atòmica: si una defensa ha quedat obsoleta o la franja és passada, no es confirma cap. Les defenses que ja són **Confirmada**, **Substituïda** o **Cancel·lada** no es toquen.
 
 ## 10. Franges de defensa
 
-> **Com funciona el calendari de franges.** El patró de franges defineix l'esquelet temporal d'una convocatòria: un període diari dividit en franges iguals i les dates de defensa actives. A partir d'aquí l'aplicació genera les franges on es podran col·locar defenses. Els bloqueigs d'aula retiren una aula d'una, diverses o totes les franges sense canviar el patró; la planificació els té en compte com una restricció. Les defenses confirmades protegeixen el patró, les aules i les franges perquè un canvi de configuració no invalidï una cita ferma. El patró queda bloquejat si ja hi ha defenses o una tongada en curs.
+> **Com funciona el calendari de franges.** El patró de franges defineix l'esquelet temporal d'una convocatòria: un període diari dividit en franges iguals i les dates de defensa actives. A partir d'aquí l'aplicació genera les franges on es podran col·locar defenses. Els bloqueigs d'aula retiren una aula d'una, diverses o totes les franges sense canviar el patró; la planificació els té en compte com una restricció. Les defenses confirmades protegeixen el patró, les aules i les franges perquè un canvi de configuració no invalidï una cita ferma. El patró queda bloquejat si ja hi ha defenses o una execució de planificació pendent o en curs.
 
 <div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Aquesta secció és exclusiva de l'Administrador de gestió acadèmica.</div>
 
@@ -640,7 +693,7 @@ Obriu **Franges de defensa** i seleccioneu la **Convocatòria de defensa**. El b
 
 El període diari s'ha de dividir en franges iguals d'almenys un minut. Les dates de defensa es poden marcar o desmarcar individualment o amb **Selecciona-ho tot** i **Neteja**. En desar, l'aplicació genera les franges i mostra el resum de dates actives i franges generades.
 
-Si ja existeix un patró i el vols substituir, el diàleg **Voleu substituir el patró de franges?** avisa que s'eliminaran les franges generades i els bloqueigs d'aula actuals; l'acció no es pot desfer. No es pot canviar el patró si ja hi ha defenses o una tongada de planificació activa.
+Si ja existeix un patró i el vols substituir, el diàleg **Voleu substituir el patró de franges?** avisa que s'eliminaran les franges generades i els bloqueigs d'aula actuals; l'acció no es pot desfer. No es pot canviar el patró si ja hi ha defenses o una execució de planificació pendent o en curs.
 
 ### 10.2 Bloqueig d'aules
 
@@ -721,7 +774,7 @@ El bloqueig només impedeix crear sol·licituds d'oferta noves. Les sol·licitud
 
 ### 12.2 Disponibilitat del professorat
 
-> **Com funciona una exclusió de disponibilitat.** Una exclusió s'aplica a un professor durant tot un període acadèmic o una convocatòria concreta i és un filtre previ per a l'assignació de tribunals i la planificació de defenses. El factor de capacitat pot ser 0,00 (el professor no és candidat en aquella convocatòria) o un valor intermedi que redueix la seva capacitat de càrrega. Les exclusions no reescriuen tribunals ja nomenats ni planificacions ja executades: afecten les properes tongades. Per això una cancel·lació no canvia una cita ja confirmada; només allibera el professorat per a les properes assignacions. Les exclusions solapades actives es rebutgen i la nota privada no s'inclou a les instantànies ni als diagnòstics de planificació.
+> **Com funciona una exclusió de disponibilitat.** Una exclusió s'aplica a un professor durant tot un període acadèmic o una convocatòria concreta i és un filtre previ per a l'assignació de tribunals i la planificació de defenses. El factor de capacitat pot ser 0,00 (el professor no és candidat en aquella convocatòria) o un valor intermedi que redueix la seva capacitat de càrrega. Les exclusions no reescriuen els tribunals ja nomenats ni les defenses ja programades: afecten les properes execucions de l'assignació de tribunals i de la planificació de defenses. Per això una cancel·lació no canvia una cita ja confirmada; només allibera el professorat per a les properes assignacions i planificacions. Les exclusions solapades actives es rebutgen i la nota privada no s'inclou a les instantànies ni als diagnòstics de planificació.
 
 A la pestanya **Disponibilitat del professorat** es mostren les exclusions de disponibilitat amb el professor, el període acadèmic, la convocatòria (o **Període complet**), la categoria del motiu, el factor de capacitat, l'estat i les accions.
 
@@ -785,12 +838,12 @@ Tornar a activar la titulació no restaura les sol·licituds, els treballs ni le
 
 Les convocatòries, les aules i les franges tenen bloquejos de seguretat per protegir defenses confirmades. Entre altres:
 
-- no es pot canviar el període de defensa d'una convocatòria si ja hi ha defenses o una tongada de planificació pendent o en curs;
+- no es pot canviar el període de defensa d'una convocatòria si ja hi ha defenses o una execució de planificació pendent o en curs;
 - no es pot canviar el límit de servei consecutiu ni el màxim de defenses simultànies si hi ha defenses confirmades;
 - no es pot reduir la capacitat d'una aula per sota de les defenses confirmades que ja acull, ni desactivar una aula amb defenses confirmades;
 - no es pot bloquejar una franja d'aula que ja té una defensa confirmada.
 
-Si l'aplicació rebutja un canvi per aquest motiu, reviseu primer les defenses i tongades afectades.
+Si l'aplicació rebutja un canvi per aquest motiu, reviseu primer les defenses i les execucions de planificació afectades.
 
 ## 14. Configuració
 
@@ -858,7 +911,7 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 | No puc confirmar o corregir una elegibilitat. | El treball ja té una matrícula, no hi ha una decisió vigent o l'operació requereix administrador. | Reviseu l'historial; demaneu la correcció a un administrador si escau. |
 | No puc confirmar la matrícula. | Falta una elegibilitat positiva vigent, la convocatòria o el període no és actiu, o el treball ja està matriculat en aquella convocatòria. | Completeu l'elegibilitat, reviseu la convocatòria o cancel·leu la matrícula si cal. |
 | La planificació dona **No factible**. | No hi ha cap pla que compleixi aules, franges, tribunals, disponibilitat i límits. | Reviseu els diagnòstics, les aules, les franges, la disponibilitat i les dades de referència. |
-| No puc reprogramar o cancel·lar una defensa confirmada. | Requereix Administrador de gestió acadèmica, o hi ha una tongada de planificació activa, o la franja és passada. | Demaneu-ho a un administrador o espereu que acabi la tongada. |
+| No puc reprogramar o cancel·lar una defensa confirmada. | Requereix Administrador de gestió acadèmica, o hi ha una execució de planificació pendent o en curs, o la franja és passada. | Demaneu-ho a un administrador o espereu que acabi l'execució. |
 | No puc bloquejar una franja d'aula. | La franja ja té una defensa confirmada o un bloqueig existent. | Trieu una altra franja o allibereu el bloqueig existent. |
 | No puc desactivar una titulació o un perfil. | Hi ha una regla de protecció: última persona interna, darrer superusuari o defensa confirmada. | Reviseu el missatge i les dades dependents. |
 | La sessió ha caducat. | Heu estat inactiu massa estona. | Torneu a entrar; no repetiu l'acció fins a confirmar l'estat. |
@@ -905,6 +958,15 @@ L'Administratiu pot fer la gestió diària: consultar, completar inscripcions, r
 
 **Puc corregir una elegibilitat o una matrícula?**  
 Només l'Administrador de gestió acadèmica, des de **Fets oficials d'aquest treball**. Si el treball ja té una matrícula, la finestra de correcció de l'elegibilitat és tancada. Els lots CSV no fan correccions.
+
+**Puc tornar a executar l'assignació de tribunals o la planificació de defenses?**<br>
+Sí. Cada execució genera una tongada nova i queda a l'historial. En l'assignació de tribunals, les tongades són additives: la nova execució només assigna tribunal als treballs que encara no en tenen i no modifica els tribunals actius; si cal canviar-ne un, feu una substitució. En la planificació, cada execució torna a calcular les defenses **Provisional** vigents respectant les **Confirmada** com a fixes; les provisionals que canvien de franja o aula queden **Substituïdes** i es crea una cita provisional nova.
+
+**Es pot recalcular una tongada?**<br>
+No hi ha cap acció per recalcular una tongada ja registrada. Per obtenir una tongada nova, torneu a executar l'assignació o torneu a sol·licitar la planificació. Les execucions i les tongades anteriors es conserven a l'historial; en la planificació, una execució nova pot mantenir o substituir les defenses provisionals vigents, però mai no recalcula les **Confirmada**.
+
+**Puc veure la tongada d'una execució concreta?**<br>
+No hi ha una pantalla separada per a cada tongada. El detall de l'execució mostra l'estat, els recomptes, la política i els diagnòstics, però no la llista de tribunals o defenses que la formen. Els tribunals es consulten a **Tribunals** i les defenses a **Defenses**; totes dues taules recullen el resultat acumulat de la convocatòria, sense agrupar per execució, i inclouen els canvis manuals o les substitucions posteriors.
 
 **Per què un lot de rebuig d'inscripció falla?**  
 El rebuig d'inscripcions dins d'un lot CSV requereix Administrador de gestió acadèmica. Podeu completar la tasca singular des de **Secretaria acadèmica**.
@@ -960,7 +1022,10 @@ Perquè el bloqueig només impedeix crear sol·licituds noves. Les sol·licituds
 | **Elegibilitat** | Decisió permanent de la Secretaria acadèmica que permet matricular un treball en una convocatòria ordinària. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
 | **Substitució de tribunal** | Canvi d'un membre o del tribunal després d'una incidència o d'una decisió administrativa. |
-| **Tongada** | Execució d'assignació de tribunals o de planificació de defenses. |
+| **Execució** | Cada vegada que es demana o s'executa l'assignació de tribunals o la planificació de defenses. Té estat, abast, instantània de dades i política, diagnòstics i resultat. |
+| **Tongada de tribunals** | Conjunt de tribunals assignats o reutilitzats que produeix una execució de l'assignació de tribunals. Les tongades són additives: no modifiquen els tribunals ja actius i es conserven a l'historial. No té una llista pròpia a la interfície; el resultat acumulat es consulta a **Tribunals**. |
+| **Tongada de planificació** | Conjunt de defenses **Provisional** i diagnòstics que proposa una execució de la planificació de defenses. Cada execució nova torna a calcular les defenses provisionals vigents i genera una tongada nova; les **Confirmada** queden fixes. No té una llista pròpia a la interfície; el resultat acumulat es consulta a **Defenses**. |
+| **Pla de defenses** | Proposta completa d'una execució de planificació, formada per les defenses **Provisional** de la tongada i els diagnòstics. El botó **Confirmar el pla** fa fermes totes les defenses provisionals que encara en formen part. |
 | **Cita de defensa** | Defensa programada amb data, hora i aula; pot ser provisional o confirmada. |
 | **Exclusió de disponibilitat** | Període aprovat en què un professor no pot ser assignat. |
 
@@ -988,17 +1053,17 @@ Perquè el bloqueig només impedeix crear sol·licituds noves. Les sol·licituds
 | **Rebutjat** | El lot CSV no ha superat la validació del fitxer. |
 | **Descartat** | El lot CSV s'ha descartat sense aplicar. |
 
-### 19.4 Estats de les tongades i de les defenses
+### 19.4 Estats de les execucions, de les defenses i dels tribunals
 
 | Estat | Significat |
 |---|---|
-| **Pendent** | La tongada o la cita encara no ha començat o no és ferma. |
-| **En curs** | La tongada s'està executant. |
-| **Completat** | La tongada ha acabat el procés. |
-| **Parcial** | La tongada ha acabat amb algun objectiu no assignat o amb diagnòstics. |
-| **Fallit** | La tongada ha fallat abans de produir un resultat. |
-| **No factible** | La planificació ha acabat sense cap pla factible. |
-| **Resultat desconegut** | La planificació ha acabat sense un resultat concloent. |
+| **Pendent** | L'execució encara no ha començat, o la cita encara no és ferma. |
+| **En curs** | L'execució s'està duent a terme. |
+| **Completat** | L'execució ha acabat correctament. En l'assignació, tots els treballs s'han resolt sense diagnòstics. |
+| **Parcial** | L'execució de l'assignació ha acabat amb algun treball sense tribunal o amb diagnòstics. |
+| **Fallit** | L'execució ha fallat abans de produir una tongada. |
+| **No factible** | L'execució de planificació ha acabat sense cap pla factible i no ha aplicat cap tongada nova. |
+| **Resultat desconegut** | L'execució de planificació ha acabat sense un resultat concloent i no ha aplicat cap tongada nova. |
 | **Provisional** | La cita existeix però encara no és ferma i es pot moure. |
 | **Confirmada** | La cita és ferma i fixada per a planificacions posteriors. |
 | **Cancel·lada** | La cita s'ha anul·lat. |

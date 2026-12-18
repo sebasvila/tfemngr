@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 7 | 2026-12-18 | Distinguished an execution from its result: **Tongada de tribunals** and **Tongada de planificació** now name the result sets produced by one execution, while committee and scheduling runs are **Execució**; updated the run-state meanings and the Catalan UI. |
 | 6 | 2026-12-16 | Reduced the student academic state to the clerk-controlled topic-request access gate: introduced **Allowed** and **Blocked** and removed the six academic-lifecycle states. |
 | 5 | 2026-12-16 | Resolved bugs-008 observation 13: adopted **Vicedegà**, **tribunal**, **Autoritzat per a defensa**, **Committee participation**, and **Pendent d'avaluar**; removed the resolved deviations. |
 | 4 | 2026-11-29 | Recorded the committee and defence overview page label and degree-scoped coordinator access. |
@@ -157,15 +158,15 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Cancelled | Cancelled | Cancel·lat | The thesis workflow was cancelled. | `CANCELLED` | UI, docs | Accepted. |
 | Rejected | Rejected | Rebutjat | The thesis draft was rejected and the request was closed. | `REJECTED` | UI, docs | Accepted. |
 
-### 4.4 <mark class="revision">Student topic-request access</mark>
+### 4.4 Student topic-request access
 
-<mark class="revision">This is the only clerk-controlled progression gate. It controls whether an onboarded student may create a new topic request; it is not an academic lifecycle state and does not block assignment, agreement acceptance, Registrar inscription, enrolment confirmation, or candidate eligibility.</mark>
+This is the only clerk-controlled progression gate. It controls whether an onboarded student may create a new topic request; it is not an academic lifecycle state and does not block assignment, agreement acceptance, Registrar inscription, enrolment confirmation, or candidate eligibility.
 
 | Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
 |---|---|---|---|---|---|---|
-| <mark class="revision">Topic request access</mark> | <mark class="revision">Topic requests</mark> | <mark class="revision">Sol·licituds d'oferta</mark> | <mark class="revision">Clerk-controlled permission to create new topic requests.</mark> | <mark class="revision">`student_topic_request_access`</mark> | <mark class="revision">People policy, staff only</mark> | <mark class="revision">Accepted. No student-facing visibility.</mark> |
-| <mark class="revision">Allowed</mark> | <mark class="revision">Allowed</mark> | <mark class="revision">Permeses</mark> | <mark class="revision">The student may create new topic requests.</mark> | <mark class="revision">`ALLOWED`</mark> | <mark class="revision">People policy, staff only</mark> | <mark class="revision">Accepted. Default for every student.</mark> |
-| <mark class="revision">Blocked</mark> | <mark class="revision">Blocked</mark> | <mark class="revision">Bloquejades</mark> | <mark class="revision">The student may not create new topic requests; existing work continues.</mark> | <mark class="revision">`BLOCKED`</mark> | <mark class="revision">People policy, staff only</mark> | <mark class="revision">Accepted. Requires a fresh reason and confirmation.</mark> |
+| Topic request access | Topic requests | Sol·licituds d'oferta | Clerk-controlled permission to create new topic requests. | `student_topic_request_access` | People policy, staff only | Accepted. No student-facing visibility. |
+| Allowed | Allowed | Permeses | The student may create new topic requests. | `ALLOWED` | People policy, staff only | Accepted. Default for every student. |
+| Blocked | Blocked | Bloquejades | The student may not create new topic requests; existing work continues. | `BLOCKED` | People policy, staff only | Accepted. Requires a fresh reason and confirmation. |
 
 ## 5. Committees, scheduling, and defence
 
@@ -183,10 +184,12 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Provisional | Provisional | Provisional | An appointment that is not yet firm and may change. | `PROVISIONAL` | UI, docs | Accepted. |
 | Confirmed | Confirmed | Confirmada | An appointment that is firm for later planning. | `CONFIRMED` | UI, docs | Accepted. |
 | Scheduling | Scheduling | Planificació | The process of assigning defence slots and rooms. | `Scheduling` | UI, docs | Accepted. |
-| Scheduling run | Scheduling run | Tongada de planificació | One execution of the scheduling planner for a call. | `SchedulingRun` | UI, docs | Accepted. |
-| Committee assignment run | Committee run | Tongada de tribunal | One execution of committee assignment for a call or attempt. | `CommitteeRun` | UI, docs | Accepted. |
-| Run | Run | Tongada | One committee-assignment or scheduling run. | `run` | Committee and scheduling UI | Accepted only for committee or scheduling runs. Do not use **tongada** for system execution. |
-| Execution | Execution | Execució | The runtime execution of a process or job. | `execution` | System status, runtime | Accepted. Keep **Execució** for runtime state and the verb **executar**. |
+| <mark class="revision">Scheduling run</mark> | <mark class="revision">Scheduling run</mark> | <mark class="revision">Execució de la planificació</mark> | <mark class="revision">One execution of the scheduling planner for a call.</mark> | <mark class="revision">`SchedulingRun`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. UI headings use **Execucions de planificació**; **Tongada de planificació** names the set of provisional appointments and diagnostics produced by one execution.</mark> |
+| <mark class="revision">Committee assignment run</mark> | <mark class="revision">Committee run</mark> | <mark class="revision">Execució de l'assignació</mark> | <mark class="revision">One execution of committee assignment for a call or attempt.</mark> | <mark class="revision">`CommitteeRun`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. UI headings use **Execucions de l'assignació**; **Tongada de tribunals** names the set of committees produced by one execution.</mark> |
+| <mark class="revision">Committee assignment result</mark> | <mark class="revision">—</mark> | <mark class="revision">Tongada de tribunals</mark> | <mark class="revision">The set of committees assigned or reused by one committee-assignment execution.</mark> | <mark class="revision">`Committee.run_id`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Additive: each execution adds committees for targets without an active committee and never recalculates existing active committees.</mark> |
+| <mark class="revision">Scheduling result</mark> | <mark class="revision">—</mark> | <mark class="revision">Tongada de planificació</mark> | <mark class="revision">The set of provisional appointments and diagnostics proposed by one scheduling execution.</mark> | <mark class="revision">Scheduling run plan snapshot</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Each new execution recalculates the current provisional set; confirmed appointments stay fixed and historical tongades are not recalculated.</mark> |
+| <mark class="revision">Run</mark> | <mark class="revision">Run</mark> | <mark class="revision">Execució</mark> | <mark class="revision">One committee-assignment or scheduling run.</mark> | <mark class="revision">`run`</mark> | <mark class="revision">Committee and scheduling UI</mark> | <mark class="revision">Accepted. Use **Execució** for the operation instance that has a state; reserve **Tongada** for its result.</mark> |
+| <mark class="revision">Execution</mark> | <mark class="revision">Execution</mark> | <mark class="revision">Execució</mark> | <mark class="revision">One execution of a process, job, committee assignment, or scheduling planner.</mark> | <mark class="revision">`execution`; `run`</mark> | <mark class="revision">System status, runtime, committee and scheduling UI</mark> | <mark class="revision">Accepted. Keep **Execució** for runtime state, for each committee-assignment or scheduling run, and for the verb **executar**. Do not use **Tongada** for the execution itself.</mark> |
 | Diagnostics | Diagnostics | Diagnòstics | The reasons that blocked or changed a planning or assignment result. | `diagnostics` | UI, docs | Accepted. |
 | Policy | Policy | Política | The versioned rules used by committee assignment or scheduling. | `Policy` | UI, docs | Accepted. |
 | Scope | Scope | Abast | The set of records a run, role, or view covers. | `scope` | UI, docs | Accepted. |
@@ -211,11 +214,12 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Replacement pending | Pending | Pendent | The replacement is waiting to be completed. | `PENDING` | UI, docs | Accepted. |
 | Replacement completed | Completed | Completada | The replacement was completed. | `COMPLETED` | UI, docs | Accepted. |
 | Replacement rejected | Rejected | Rebutjada | The replacement could not be completed and was rejected. | `REJECTED` | UI, docs | Accepted. |
-| Run pending | Pending | Pendent | The run has not started. | `PENDING` | UI, docs | Accepted. |
-| Run running | Running | En curs | The run is in progress. | `RUNNING` | UI, docs | Accepted. |
-| Run completed | Completed | Completat | The run has finished. | `COMPLETED` | UI, docs | Accepted. |
-| Run failed | Failed | Fallit | The run failed before producing a result. | `FAILED` | UI, docs | Accepted. |
-| Run infeasible | Infeasible | No factible | The run completed without a feasible plan. | `INFEASIBLE` | UI, docs | Accepted. |
+| Run pending | Pending | Pendent | <mark class="revision">The execution has not started.</mark> | `PENDING` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Run running | Running | En curs | <mark class="revision">The execution is in progress.</mark> | `RUNNING` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Run completed | Completed | Completat | <mark class="revision">The execution has finished successfully.</mark> | `COMPLETED` | UI, docs | <mark class="revision">Accepted.</mark> |
+| <mark class="revision">Committee run partial</mark> | <mark class="revision">Partial</mark> | <mark class="revision">Parcial</mark> | <mark class="revision">The committee-assignment execution finished with at least one diagnostic.</mark> | <mark class="revision">`PARTIAL`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted.</mark> |
+| Run failed | Failed | Fallit | <mark class="revision">The execution failed before producing a result.</mark> | `FAILED` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Run infeasible | Infeasible | No factible | <mark class="revision">The scheduling execution completed without a feasible plan.</mark> | `INFEASIBLE` | UI, docs | <mark class="revision">Accepted.</mark> |
 
 ### 5.2 Call-specific labels
 

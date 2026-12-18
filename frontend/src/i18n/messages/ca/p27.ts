@@ -1,6 +1,6 @@
 export const p27 = {
   "p27.scheduling.kicker": "Planificació de defenses",
-  "p27.scheduling.title": "Tongades i defenses",
+  "p27.scheduling.title": "Planificació i defenses",
   "p27.scheduling.description":
     "Sol·liciteu una planificació, reviseu-ne els diagnòstics, confirmeu el pla i gestioneu el calendari de la convocatòria.",
   "p27.scheduling.readOnlyDescription":
@@ -8,19 +8,19 @@ export const p27 = {
   "p27.scheduling.call": "Convocatòria",
   "p27.scheduling.requestRun": "Sol·licitar planificació",
   "p27.scheduling.requestingRun": "Sol·licitant…",
-  "p27.scheduling.runRequested": "S'ha sol·licitat la tongada de planificació.",
-  "p27.scheduling.runStatusFilter": "Estat de la tongada",
+  "p27.scheduling.runRequested": "S'ha sol·licitat la planificació de defenses.",
+  "p27.scheduling.runStatusFilter": "Estat de l'execució",
   "p27.scheduling.allStatuses": "Tots els estats",
   "p27.scheduling.runsKicker": "Historial",
-  "p27.scheduling.runsTitle": "Tongades de planificació",
-  "p27.scheduling.noRuns": "No hi ha cap planificació sol·licitada per a aquesta convocatòria.",
+  "p27.scheduling.runsTitle": "Execucions de planificació",
+  "p27.scheduling.noRuns": "Encara no s'ha sol·licitat cap planificació per a aquesta convocatòria.",
   "p27.scheduling.created": "Creada",
   "p27.scheduling.status": "Estat",
   "p27.scheduling.targets": "Assignades / objectius",
   "p27.scheduling.diagnostics": "Diagnòstics",
   "p27.scheduling.actions": "Accions",
   "p27.scheduling.openRun": "Revisar el pla",
-  "p27.scheduling.closeRun": "Tancar els detalls de la tongada",
+  "p27.scheduling.closeRun": "Tancar els detalls de l'execució",
   "p27.scheduling.confirmRun": "Confirmar el pla",
   "p27.scheduling.runConfirmed": "S'ha confirmat el pla.",
   "p27.scheduling.confirmRunHint":
@@ -28,10 +28,10 @@ export const p27 = {
   "p27.scheduling.noProvisional":
     "No queden defenses provisionals per confirmar.",
   "p27.scheduling.confirmRunPending":
-    "Aquesta tongada es podrà confirmar quan acabi.",
+    "Aquest pla es podrà confirmar quan acabi l'execució.",
   "p27.scheduling.confirmRunUnavailable":
-    "Només es pot confirmar una tongada completada.",
-  "p27.scheduling.runDetailKicker": "Detall de la tongada",
+    "Només es pot confirmar el pla d'una execució completada.",
+  "p27.scheduling.runDetailKicker": "Detall de l'execució",
   "p27.scheduling.runDetailTitle": "Diagnòstics del pla",
   "p27.scheduling.policy": "Política",
   "p27.scheduling.diagnosticCode": "Codi",
@@ -85,9 +85,9 @@ export const p27 = {
   "p27.scheduling.confirmAppointmentTitle": "Confirmar aquesta defensa?",
   "p27.scheduling.confirmAppointmentBody":
     "La defensa de «{{thesis}}» esdevé ferma, es fixa per a planificacions posteriors i notifica l'estudiant, el tribunal i els directors.",
-  "p27.scheduling.confirmRunTitle": "Confirmar aquesta tongada?",
+  "p27.scheduling.confirmRunTitle": "Confirmar aquest pla?",
   "p27.scheduling.confirmRunBody":
-    "Cada defensa provisional d'aquesta tongada ({{count}} en total) esdevé ferma i es fixa per a planificacions posteriors.",
+    "Cada defensa provisional d'aquest pla ({{count}} en total) esdevé ferma i es fixa per a planificacions posteriors.",
   "p27.committees.kicker": "Els vostres tribunals",
   "p27.committees.title": "Els meus tribunals",
   "p27.committees.description":

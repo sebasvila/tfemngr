@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 23 | 2026-12-19 | Unified the thesis process deadline wording on **submission deadline**. | — |
 | 22 | 2026-12-16 | Documented compact multi-field form rows and warning status regions. | — |
 | 21 | 2026-11-29 | Documented the read-only committee and defence overview, its filters, history drawer, mobile cards, and degree-scoped coordinator access. | — |
 | 20 | 2026-11-29 | Documented the overview call/term cell, the call/term/year filter, the narrow-screen call/term line, and the compact overview filter widths. | — |
@@ -210,7 +211,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
 - Dense TFE task lists switch to record cards at 980 px; other tables keep the 760 px breakpoint. The card leads with the identifier, hides an empty action row, and does not use a spanning label that leaves dead space. The TFE overview is the exception: it keeps a compact table at every width, removes the modality column below 1200 px and the remaining lower-priority columns below 980 px, and keeps its filters available.
 - A management table expected to hold hundreds of rows uses compact row padding, text statuses instead of chips, truncated titles with the full title in a tooltip, and no pagination controls. It is continuous; filters narrow the visible set in place.
-- The thesis process is one continuous diagram, not a set of labeled lanes. A common request/agreement/inscription stem continues into the ordinary call stages. The additional branch appears at automatic eligibility, before additional enrolment, when a dashed fork drops to a second row for its stages; the ordinary path stays on the main line. Show the call only through the panel-level **Additional call** chip at the top right, never with labels inside the diagram. Add an explicit **Approved for defence** stage; a missed approved-for-defence deadline reads **Not approved for defence**, and a cancelled appointment reads **Cancelled**. Failed stages use a symbol and accessible text, not colour alone; failed text is slightly larger than the other stage text. On phones, the common stages run down a single spine and the fork opens two columns: ordinary continues on the left and additional branches to the right, with explicit connectors. Diagram dates use dd/mm/yyyy. Keep every stage visible without horizontal scrolling.
+- The thesis process is one continuous diagram, not a set of labeled lanes. A common request/agreement/inscription stem continues into the ordinary call stages. The additional branch appears at automatic eligibility, before additional enrolment, when a dashed fork drops to a second row for its stages; the ordinary path stays on the main line. Show the call only through the panel-level **Additional call** chip at the top right, never with labels inside the diagram. Add an explicit **Approved for defence** stage; a missed <mark class="revision">submission deadline</mark> reads **Not approved for defence**, and a cancelled appointment reads **Cancelled**. Failed stages use a symbol and accessible text, not colour alone; failed text is slightly larger than the other stage text. On phones, the common stages run down a single spine and the fork opens two columns: ordinary continues on the left and additional branches to the right, with explicit connectors. Diagram dates use dd/mm/yyyy. Keep every stage visible without horizontal scrolling.
 - Never hide the only path to an action inside a hover-only element.
 
 ### Forms
@@ -225,7 +226,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.
 - For incompatible numeric values, show a specific inline message with the actual numbers and connect it to the input through `aria-invalid` and `aria-describedby`. A generic help line or a disabled button alone is not sufficient feedback.
 - Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.
-- <mark class="revision">Use `.form-grid-compact` for a short row of related time or number fields so three fields share one desktop row without stretching; it collapses to one full-width column on mobile. Use `.form-warning` for partial outcomes that need attention and `.form-success` for completed actions.</mark>
+- Use `.form-grid-compact` for a short row of related time or number fields so three fields share one desktop row without stretching; it collapses to one full-width column on mobile. Use `.form-warning` for partial outcomes that need attention and `.form-success` for completed actions.
 
 
 ### Markdown content

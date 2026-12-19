@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 8 | 2026-12-19 | Unified the call deadline term on **Submission deadline** and recorded that formal submission for defence requires upload and approver approval before that deadline. |
 | 7 | 2026-12-18 | Distinguished an execution from its result: **Tongada de tribunals** and **Tongada de planificació** now name the result sets produced by one execution, while committee and scheduling runs are **Execució**; updated the run-state meanings and the Catalan UI. |
 | 6 | 2026-12-16 | Reduced the student academic state to the clerk-controlled topic-request access gate: introduced **Allowed** and **Blocked** and removed the six academic-lifecycle states. |
 | 5 | 2026-12-16 | Resolved bugs-008 observation 13: adopted **Vicedegà**, **tribunal**, **Autoritzat per a defensa**, **Committee participation**, and **Pendent d'avaluar**; removed the resolved deviations. |
@@ -96,7 +97,7 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Defence period | Defence period | Període de defensa | The date range in which defences of a call may take place. | `defence_starts_on`; `defence_ends_on` | UI, docs | Accepted. |
 | Inscription deadline | Inscription deadline | Data límit d'inscripció | The last date for the Registrar's Office inscription step. | `inscription_deadline` | UI, docs | Accepted. |
 | Enrolment window | Enrolment window | Període de matrícula | The period in which a student can enrol in a defence call. | `enrolment_opens_at`; `enrolment_closes_at` | UI, docs | Accepted. |
-| Submission deadline | Submission deadline | Data límit de lliurament | The last date for submitting the thesis manuscript. | `submission_deadline` | UI, docs | Accepted. |
+| Submission deadline | Submission deadline | Data límit de lliurament | <mark class="revision">The single call deadline by which the thesis manuscript must be uploaded and the approver must approve it for defence; the thesis is formally submitted for defence only after both.</mark> | `submission_deadline` | UI, docs | <mark class="revision">Accepted. There is no separate approval deadline.</mark> |
 
 ## 4. Topics, theses, and supervision
 
@@ -144,7 +145,7 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Enrolment pending | Enrolment pending | Pendent de matrícula | The thesis is inscribed and the student must enrol in the call. | `ENROLMENT_PENDING` | UI, docs | Accepted. |
 | Submission pending | Submission pending | Pendent de lliurament | Enrolment is confirmed and the manuscript is still due. | `SUBMISSION_PENDING` | UI, docs | Accepted. |
 | Under review | Under review | En revisió | The manuscript has been submitted and is being reviewed. | `UNDER_REVIEW` | UI, docs | Accepted. |
-| Approved for defence | Approved for defence | Autoritzat per a defensa | The thesis may proceed to committee assignment and scheduling. | `APPROVED_FOR_DEFENCE` | UI, docs | Accepted. |
+| Approved for defence | Approved for defence | Autoritzat per a defensa | <mark class="revision">The uploaded manuscript is approved for defence before the call's submission deadline; the thesis is formally submitted for defence and may proceed to defence.</mark> | `APPROVED_FOR_DEFENCE` | UI, docs | Accepted. |
 | Defended | Defended | Defensat | The defence act has taken place. | `DEFENDED` | UI, docs | Accepted. |
 | Closed | Closed | Tancat | The thesis has completed its workflow. | `CLOSED` | UI, docs | Accepted. |
 
@@ -184,12 +185,12 @@ This is the only clerk-controlled progression gate. It controls whether an onboa
 | Provisional | Provisional | Provisional | An appointment that is not yet firm and may change. | `PROVISIONAL` | UI, docs | Accepted. |
 | Confirmed | Confirmed | Confirmada | An appointment that is firm for later planning. | `CONFIRMED` | UI, docs | Accepted. |
 | Scheduling | Scheduling | Planificació | The process of assigning defence slots and rooms. | `Scheduling` | UI, docs | Accepted. |
-| <mark class="revision">Scheduling run</mark> | <mark class="revision">Scheduling run</mark> | <mark class="revision">Execució de la planificació</mark> | <mark class="revision">One execution of the scheduling planner for a call.</mark> | <mark class="revision">`SchedulingRun`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. UI headings use **Execucions de planificació**; **Tongada de planificació** names the set of provisional appointments and diagnostics produced by one execution.</mark> |
-| <mark class="revision">Committee assignment run</mark> | <mark class="revision">Committee run</mark> | <mark class="revision">Execució de l'assignació</mark> | <mark class="revision">One execution of committee assignment for a call or attempt.</mark> | <mark class="revision">`CommitteeRun`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. UI headings use **Execucions de l'assignació**; **Tongada de tribunals** names the set of committees produced by one execution.</mark> |
-| <mark class="revision">Committee assignment result</mark> | <mark class="revision">—</mark> | <mark class="revision">Tongada de tribunals</mark> | <mark class="revision">The set of committees assigned or reused by one committee-assignment execution.</mark> | <mark class="revision">`Committee.run_id`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Additive: each execution adds committees for targets without an active committee and never recalculates existing active committees.</mark> |
-| <mark class="revision">Scheduling result</mark> | <mark class="revision">—</mark> | <mark class="revision">Tongada de planificació</mark> | <mark class="revision">The set of provisional appointments and diagnostics proposed by one scheduling execution.</mark> | <mark class="revision">Scheduling run plan snapshot</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Each new execution recalculates the current provisional set; confirmed appointments stay fixed and historical tongades are not recalculated.</mark> |
-| <mark class="revision">Run</mark> | <mark class="revision">Run</mark> | <mark class="revision">Execució</mark> | <mark class="revision">One committee-assignment or scheduling run.</mark> | <mark class="revision">`run`</mark> | <mark class="revision">Committee and scheduling UI</mark> | <mark class="revision">Accepted. Use **Execució** for the operation instance that has a state; reserve **Tongada** for its result.</mark> |
-| <mark class="revision">Execution</mark> | <mark class="revision">Execution</mark> | <mark class="revision">Execució</mark> | <mark class="revision">One execution of a process, job, committee assignment, or scheduling planner.</mark> | <mark class="revision">`execution`; `run`</mark> | <mark class="revision">System status, runtime, committee and scheduling UI</mark> | <mark class="revision">Accepted. Keep **Execució** for runtime state, for each committee-assignment or scheduling run, and for the verb **executar**. Do not use **Tongada** for the execution itself.</mark> |
+| Scheduling run | Scheduling run | Execució de la planificació | One execution of the scheduling planner for a call. | `SchedulingRun` | UI, docs | Accepted. UI headings use **Execucions de planificació**; **Tongada de planificació** names the set of provisional appointments and diagnostics produced by one execution. |
+| Committee assignment run | Committee run | Execució de l'assignació | One execution of committee assignment for a call or attempt. | `CommitteeRun` | UI, docs | Accepted. UI headings use **Execucions de l'assignació**; **Tongada de tribunals** names the set of committees produced by one execution. |
+| Committee assignment result | — | Tongada de tribunals | The set of committees assigned or reused by one committee-assignment execution. | `Committee.run_id` | UI, docs | Accepted. Additive: each execution adds committees for targets without an active committee and never recalculates existing active committees. |
+| Scheduling result | — | Tongada de planificació | The set of provisional appointments and diagnostics proposed by one scheduling execution. | Scheduling run plan snapshot | UI, docs | Accepted. Each new execution recalculates the current provisional set; confirmed appointments stay fixed and historical tongades are not recalculated. |
+| Run | Run | Execució | One committee-assignment or scheduling run. | `run` | Committee and scheduling UI | Accepted. Use **Execució** for the operation instance that has a state; reserve **Tongada** for its result. |
+| Execution | Execution | Execució | One execution of a process, job, committee assignment, or scheduling planner. | `execution`; `run` | System status, runtime, committee and scheduling UI | Accepted. Keep **Execució** for runtime state, for each committee-assignment or scheduling run, and for the verb **executar**. Do not use **Tongada** for the execution itself. |
 | Diagnostics | Diagnostics | Diagnòstics | The reasons that blocked or changed a planning or assignment result. | `diagnostics` | UI, docs | Accepted. |
 | Policy | Policy | Política | The versioned rules used by committee assignment or scheduling. | `Policy` | UI, docs | Accepted. |
 | Scope | Scope | Abast | The set of records a run, role, or view covers. | `scope` | UI, docs | Accepted. |
@@ -214,12 +215,12 @@ This is the only clerk-controlled progression gate. It controls whether an onboa
 | Replacement pending | Pending | Pendent | The replacement is waiting to be completed. | `PENDING` | UI, docs | Accepted. |
 | Replacement completed | Completed | Completada | The replacement was completed. | `COMPLETED` | UI, docs | Accepted. |
 | Replacement rejected | Rejected | Rebutjada | The replacement could not be completed and was rejected. | `REJECTED` | UI, docs | Accepted. |
-| Run pending | Pending | Pendent | <mark class="revision">The execution has not started.</mark> | `PENDING` | UI, docs | <mark class="revision">Accepted.</mark> |
-| Run running | Running | En curs | <mark class="revision">The execution is in progress.</mark> | `RUNNING` | UI, docs | <mark class="revision">Accepted.</mark> |
-| Run completed | Completed | Completat | <mark class="revision">The execution has finished successfully.</mark> | `COMPLETED` | UI, docs | <mark class="revision">Accepted.</mark> |
-| <mark class="revision">Committee run partial</mark> | <mark class="revision">Partial</mark> | <mark class="revision">Parcial</mark> | <mark class="revision">The committee-assignment execution finished with at least one diagnostic.</mark> | <mark class="revision">`PARTIAL`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted.</mark> |
-| Run failed | Failed | Fallit | <mark class="revision">The execution failed before producing a result.</mark> | `FAILED` | UI, docs | <mark class="revision">Accepted.</mark> |
-| Run infeasible | Infeasible | No factible | <mark class="revision">The scheduling execution completed without a feasible plan.</mark> | `INFEASIBLE` | UI, docs | <mark class="revision">Accepted.</mark> |
+| Run pending | Pending | Pendent | The execution has not started. | `PENDING` | UI, docs | Accepted. |
+| Run running | Running | En curs | The execution is in progress. | `RUNNING` | UI, docs | Accepted. |
+| Run completed | Completed | Completat | The execution has finished successfully. | `COMPLETED` | UI, docs | Accepted. |
+| Committee run partial | Partial | Parcial | The committee-assignment execution finished with at least one diagnostic. | `PARTIAL` | UI, docs | Accepted. |
+| Run failed | Failed | Fallit | The execution failed before producing a result. | `FAILED` | UI, docs | Accepted. |
+| Run infeasible | Infeasible | No factible | The scheduling execution completed without a feasible plan. | `INFEASIBLE` | UI, docs | Accepted. |
 
 ### 5.2 Call-specific labels
 
@@ -233,7 +234,7 @@ the two-call process diagram. They do not replace the full concepts in §5.
 | Ordinary defence appointment | Ordinary defence appointment | Cita de defensa ordinària | The defence-appointment stamp for the ordinary call. | Ordinary-call appointment | Thesis detail stamps | Accepted. Show **Cancelled** when the ordinary appointment was cancelled. |
 | Additional defence appointment | Additional defence appointment | Cita de defensa addicional | The defence-appointment stamp for the additional call. | Additional-call appointment | Thesis detail stamps | Accepted. |
 | Call | Call | Convocatòria | The call of the current or latest attempt in the overview and My theses lists. | `call_kind`; `term_code`; `academic_year_code` | `/overview`, `/theses-in-progress` | Accepted. Full values are **Ordinary/Additional** or **Ordinària/Addicional**. The overview call cell uses **Ord./Add. (term)** and shows the academic year in the tooltip; `-` when there is no attempt. |
-| Not approved for defence | Not approved for defence | No autoritzat per a defensa | The ordinary manuscript was not approved for defence by the ordinary approved-for-defence deadline. | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
+| Not approved for defence | Not approved for defence | No autoritzat per a defensa | <mark class="revision">The ordinary manuscript was not uploaded and approved for defence before the ordinary submission deadline.</mark> | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
 
 ## 6. Evaluation and results
 

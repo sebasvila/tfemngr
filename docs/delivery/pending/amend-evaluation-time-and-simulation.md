@@ -1,9 +1,9 @@
 # Pending amendment — Evaluation time and training simulation
 
 - **Type:** Amendment
-- **Status:** Proposed — design only; not accepted, not started
+- **Status:** Proposed — design only; not accepted, not started<mark class="revision">; kept outside all current phases by owner direction (2026-12-19)</mark>
 - **Opened:** 2026-11-21
-- **Target phase:** TBD — likely a platform work package after Phase 2
+- **Target phase:** <mark class="revision">None — no spike or package authorized; revisit later</mark>
 - **Owner:** Project owner
 - **Source:** Phase 2 human-testing fixture design review, 2026-11-21
 - **Related:** [plan-amend-003](../phase-2/plan-amend-003-human-fixture-tool.md); [human fixture data catalogue](../../operations/human-verification-fixtures.md)
@@ -11,6 +11,36 @@
 > **New document.** This proposal is not applied to any phase yet. It records a
 > delicate cross-cutting design problem so it can be reviewed and improved
 > before implementation.
+
+<mark class="revision">## Owner direction (2026-12-19)
+
+This proposal remains **Proposed** and outside all current phases; no design
+spike, package, or implementation is authorized now. If revisited later, the
+accepted scope constraints are:
+
+- **Testing only, dev/test instances only:** hard environment allowlist and
+  production refusal; no session-scoped time, no training facilities, and no
+  interactive future-state preview in the evaluation-time capability.
+- **Instance-wide runtime-adjustable evaluation time:** one persisted shared
+  timestamp read by API and worker domain predicates; adjusted through a
+  CLI-only command with audit and concurrency control, with no HTTP/admin UI
+  control.
+- **Forward-only monotonic adjustments:** new evaluation time must be greater
+  than or equal to the current value; rewinding requires resetting the
+  instance/data and re-anchoring fixtures.
+- **Strict clock separation:** sessions, tokens, TOTP, outbox/leases, retries,
+  rate limits, retention, maintenance, backups, metrics, UUIDv7, and
+  model/audit timestamps remain on real system/monotonic clocks.
+- **Visibility and safety:** visible dev banner, server-authoritative
+  `effective_now`, audit marking, and explicit worker/CLI semantics before
+  promotion.
+
+This direction supersedes the request-scoped evaluation clock, future-state
+preview, and training-sandbox parts of this proposal for any future promotion.
+Remaining future design details—shared-setting storage, API/worker refresh and
+locking, whether CLI advance triggers due transitions, worker behavior, audit
+marker format, UI exposure, reset procedure, and exact in-scope domain
+predicates—stay open until the proposal is promoted.</mark>
 
 ## 1. Summary
 
@@ -324,6 +354,8 @@ should not be folded into plan-amend-003.
 
 ## 11. Open decisions
 
+<mark class="revision">The 2026-12-19 owner direction resolves the training/deployment/production-data and session-vs-instance questions below; remaining transition, audit/outbox, worker/CLI, and domain-scope questions stay open until promotion.</mark>
+
 - Is training a separate deployment, a separate database, or a mode in normal
   development?
 - Is simulation time per session or per instance?
@@ -349,4 +381,5 @@ Move this proposal into a phase only when:
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-19 | Recorded owner direction: proposal remains Proposed and outside all current phases; if promoted later, scope is dev/test-only instance-wide evaluation time, CLI-only runtime adjustment, forward-only monotonic changes, no session time or training/preview, and infrastructure on real clocks. | — |
 | 1 | 2026-11-21 | New pending proposal. Recorded evaluation time, discrete-jump limits, UI authority, training simulation, options, and phased design. | — |

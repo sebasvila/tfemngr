@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from backend.modules.enrolment.models import (
     EligibilityDecision,
+    TermEnrolment,
     ThesisAttempt,
     ThesisTermOutcome,
 )
@@ -22,6 +23,7 @@ from backend.shared.domain import (
     RegistrarEventType,
     RegistrarTaskStatus,
     RegistrarTaskType,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisStatus,
@@ -176,7 +178,16 @@ def test_eligibility_attempt_and_term_outcome_reads(
             external_reference="P23-ELIG-1",
             decided_at=utc_now(),
         )
+        enrolment = TermEnrolment(
+            student_id=student.id,
+            thesis_id=thesis.id,
+            term_id=term.json()["id"],
+            status=TermEnrolmentStatus.ACTIVE.value,
+        )
+        session.add(enrolment)
+        session.flush()
         attempt = ThesisAttempt(
+            term_enrolment_id=enrolment.id,
             thesis_id=thesis.id,
             student_id=student.id,
             term_id=term.json()["id"],
@@ -192,6 +203,7 @@ def test_eligibility_attempt_and_term_outcome_reads(
         outcome = ThesisTermOutcome(
             thesis_id=thesis.id,
             term_id=term.json()["id"],
+            term_enrolment_id=enrolment.id,
             status=ThesisTermOutcomeStatus.PENDING.value,
             source_attempt_id=attempt.id,
         )

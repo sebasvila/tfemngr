@@ -22,6 +22,7 @@ from backend.platform.db import Base
 from backend.shared.domain import (
     EligibilityResult,
     EligibilitySource,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisTermOutcomeStatus,
@@ -39,6 +40,7 @@ _SOURCE_VALUES = _values(EligibilitySource)
 _ATTEMPT_STATUS_VALUES = _values(ThesisAttemptStatus)
 _ATTEMPT_SOURCE_VALUES = _values(ThesisAttemptEnrolmentSource)
 _TERM_OUTCOME_VALUES = _values(ThesisTermOutcomeStatus)
+_TERM_ENROLMENT_STATUS_VALUES = _values(TermEnrolmentStatus)
 
 ACTIVE_ATTEMPT_STATUSES: tuple[str, ...] = (
     ThesisAttemptStatus.ENROLLED.value,
@@ -46,7 +48,13 @@ ACTIVE_ATTEMPT_STATUSES: tuple[str, ...] = (
     ThesisAttemptStatus.APPROVED_FOR_DEFENCE.value,
     ThesisAttemptStatus.DEFENDED.value,
 )
+TERMINAL_ATTEMPT_STATUSES: tuple[str, ...] = (
+    ThesisAttemptStatus.EXPIRED.value,
+    ThesisAttemptStatus.CLOSED.value,
+    ThesisAttemptStatus.CANCELLED.value,
+)
 _ACTIVE_ATTEMPT_SQL = ", ".join(f"'{status}'" for status in ACTIVE_ATTEMPT_STATUSES)
+_ACTIVE_TERM_ENROLMENT_SQL = f"status = '{TermEnrolmentStatus.ACTIVE.value}'"
 
 
 class EligibilityDecision(Base):
@@ -123,6 +131,86 @@ class EligibilityDecision(Base):
         return f"EligibilityDecision(thesis_id={self.thesis_id!r}, result={self.result!r})"
 
 
+class TermEnrolment(Base):
+    """Student–thesis–term enrolment aggregate owning call-level attempts."""
+
+    __tablename__ = "term_enrolment"
+    __table_args__ = (
+        CheckConstraint(
+            f"status IN ({_TERM_ENROLMENT_STATUS_VALUES})",
+            name="ck_term_enrolment_status",
+        ),
+        CheckConstraint("version >= 1", name="ck_term_enrolment_version"),
+        Index("ix_term_enrolment_student_id", "student_id"),
+        Index("ix_term_enrolment_thesis_id", "thesis_id"),
+        Index("ix_term_enrolment_term_id", "term_id"),
+        Index("ix_term_enrolment_status", "status"),
+        Index("ix_term_enrolment_replaced_by_id", "replaced_by_enrolment_id"),
+        Index(
+            "uq_term_enrolment_active_student",
+            "student_id",
+            unique=True,
+            sqlite_where=text(_ACTIVE_TERM_ENROLMENT_SQL),
+            postgresql_where=text(_ACTIVE_TERM_ENROLMENT_SQL),
+        ),
+        Index(
+            "uq_term_enrolment_replaced_from",
+            "replaced_from_enrolment_id",
+            unique=True,
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    student_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("student.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    thesis_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("thesis.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    term_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("term.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    status: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+        default=TermEnrolmentStatus.ACTIVE.value,
+    )
+    terminal_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    terminal_reason: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    replaced_from_enrolment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("term_enrolment.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    replaced_by_enrolment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("term_enrolment.id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    version: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    __mapper_args__ = {"version_id_col": version}
+
+    def __repr__(self) -> str:
+        return (
+            f"TermEnrolment(student_id={self.student_id!r}, thesis_id={self.thesis_id!r}, "
+            f"term_id={self.term_id!r}, status={self.status!r})"
+        )
+
+
 class ThesisAttempt(Base):
     """One enrolment and defence cycle for a thesis, term, and call."""
 
@@ -147,6 +235,7 @@ class ThesisAttempt(Base):
         Index("ix_thesis_attempt_student_id", "student_id"),
         Index("ix_thesis_attempt_term_id", "term_id"),
         Index("ix_thesis_attempt_call_id", "call_id"),
+        Index("ix_thesis_attempt_term_enrolment_id", "term_enrolment_id"),
         Index("ix_thesis_attempt_status", "status"),
         Index(
             "uq_thesis_attempt_active",
@@ -159,6 +248,11 @@ class ThesisAttempt(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    term_enrolment_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("term_enrolment.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
     thesis_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("thesis.id", ondelete="RESTRICT"),
@@ -199,6 +293,14 @@ class ThesisAttempt(Base):
         nullable=True,
     )
     cancellation_reason: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    approved_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    expired_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    expiry_reason: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    defended_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    closed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    close_reason: Mapped[str | None] = mapped_column(Text(), nullable=True)
+    cancelled_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
     version: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -230,6 +332,7 @@ class ThesisTermOutcome(Base):
         CheckConstraint("version >= 1", name="ck_thesis_term_outcome_version"),
         Index("ix_thesis_term_outcome_thesis_id", "thesis_id"),
         Index("ix_thesis_term_outcome_term_id", "term_id"),
+        Index("ix_thesis_term_outcome_term_enrolment_id", "term_enrolment_id"),
         Index("ix_thesis_term_outcome_status", "status"),
     )
 
@@ -243,6 +346,11 @@ class ThesisTermOutcome(Base):
         String(36),
         ForeignKey("term.id", ondelete="RESTRICT"),
         nullable=False,
+    )
+    term_enrolment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("term_enrolment.id", ondelete="RESTRICT"),
+        nullable=True,
     )
     status: Mapped[str] = mapped_column(
         String(32),

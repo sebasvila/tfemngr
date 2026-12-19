@@ -141,13 +141,16 @@ def test_seed_is_idempotent(database: Database) -> None:
     second = seed_database(database)
 
     assert first.created == len(FOUNDATION_SETTINGS)
-    assert first.total == len(FOUNDATION_SETTINGS)
+    assert first.total == len(FOUNDATION_SETTINGS) + 1
     assert second.created == 0
-    assert second.total == len(FOUNDATION_SETTINGS)
+    assert second.total == len(FOUNDATION_SETTINGS) + 1
 
     with database.read_session() as session:
         settings = SettingRepository(session).list_all()
-        assert {setting.key for setting in settings} == {key for key, _, _ in FOUNDATION_SETTINGS}
+        assert {setting.key for setting in settings} == {
+            *(key for key, _, _ in FOUNDATION_SETTINGS),
+            "phase3.deadline_cutover_at",
+        }
 
 
 def test_seed_repairs_changed_values(database: Database) -> None:

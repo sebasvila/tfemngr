@@ -671,6 +671,7 @@ class ThesisService:
             reads.append(
                 ThesisAttemptHistoryRead(
                     id=attempt.id,
+                    term_enrolment_id=attempt.term_enrolment_id,
                     call_id=attempt.call_id,
                     call_code=call.code,
                     call_name=call.name,
@@ -680,6 +681,14 @@ class ThesisService:
                     enrolment_confirmed_at=attempt.enrolment_confirmed_at,
                     additional_call_eligible_at=attempt.additional_call_eligible_at,
                     cancellation_reason=attempt.cancellation_reason,
+                    submitted_at=attempt.submitted_at,
+                    approved_at=attempt.approved_at,
+                    expired_at=attempt.expired_at,
+                    expiry_reason=attempt.expiry_reason,
+                    defended_at=attempt.defended_at,
+                    closed_at=attempt.closed_at,
+                    close_reason=attempt.close_reason,
+                    cancelled_at=attempt.cancelled_at,
                     appointments=appointments_by_attempt.get(attempt.id, []),
                 )
             )

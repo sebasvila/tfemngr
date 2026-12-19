@@ -172,6 +172,7 @@ class ThesisAppointmentHistoryRead(BaseModel):
 
 class ThesisAttemptHistoryRead(BaseModel):
     id: str
+    term_enrolment_id: str
     call_id: str
     call_code: str
     call_name: str
@@ -181,6 +182,14 @@ class ThesisAttemptHistoryRead(BaseModel):
     enrolment_confirmed_at: datetime
     additional_call_eligible_at: datetime | None
     cancellation_reason: str | None
+    submitted_at: datetime | None = None
+    approved_at: datetime | None = None
+    expired_at: datetime | None = None
+    expiry_reason: str | None = None
+    defended_at: datetime | None = None
+    closed_at: datetime | None = None
+    close_reason: str | None = None
+    cancelled_at: datetime | None = None
     appointments: list[ThesisAppointmentHistoryRead] = Field(default_factory=list)
 
 

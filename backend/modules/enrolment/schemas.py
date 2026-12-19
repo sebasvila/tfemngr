@@ -11,6 +11,7 @@ from backend.shared.domain import (
     DefenceCallKind,
     EligibilityResult,
     EligibilitySource,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisTermOutcomeStatus,
@@ -69,6 +70,7 @@ class ThesisTermOutcomeRead(BaseModel):
     id: str
     thesis_id: str
     term_id: str
+    term_enrolment_id: str | None
     status: ThesisTermOutcomeStatus
     reason: str | None
     source_event_id: str | None
@@ -83,6 +85,7 @@ class ThesisTermOutcomeRead(BaseModel):
 
 class ThesisAttemptRead(BaseModel):
     id: str
+    term_enrolment_id: str
     thesis_id: str
     student_id: str
     term_id: str
@@ -96,6 +99,14 @@ class ThesisAttemptRead(BaseModel):
     late_confirmation_reference: str | None
     additional_call_eligible_at: datetime | None
     cancellation_reason: str | None
+    submitted_at: datetime | None
+    approved_at: datetime | None
+    expired_at: datetime | None
+    expiry_reason: str | None
+    defended_at: datetime | None
+    closed_at: datetime | None
+    close_reason: str | None
+    cancelled_at: datetime | None
     version: int
     created_at: datetime
     updated_at: datetime
@@ -107,6 +118,65 @@ class ThesisAttemptList(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class TermEnrolmentAttemptSummary(BaseModel):
+    id: str
+    call_id: str
+    call_code: str
+    call_name: str
+    call_kind: DefenceCallKind
+    status: ThesisAttemptStatus
+    enrolment_source: ThesisAttemptEnrolmentSource
+    enrolment_confirmed_at: datetime
+    additional_call_eligible_at: datetime | None
+    cancellation_reason: str | None
+    submitted_at: datetime | None
+    approved_at: datetime | None
+    expired_at: datetime | None
+    expiry_reason: str | None
+    defended_at: datetime | None
+    closed_at: datetime | None
+    close_reason: str | None
+    cancelled_at: datetime | None
+    version: int
+
+
+class TermEnrolmentRead(BaseModel):
+    id: str
+    student_id: str
+    thesis_id: str
+    term_id: str
+    status: TermEnrolmentStatus
+    terminal_at: datetime | None
+    terminal_reason: str | None
+    replaced_from_enrolment_id: str | None
+    replaced_by_enrolment_id: str | None
+    version: int
+    created_at: datetime
+    updated_at: datetime
+    attempts: list[TermEnrolmentAttemptSummary] = Field(default_factory=list)
+    outcome: ThesisTermOutcomeRead | None = None
+
+
+class TermEnrolmentList(BaseModel):
+    items: list[TermEnrolmentRead]
+    total: int
+    limit: int
+    offset: int
+
+
+class TermEnrolmentRemove(BaseModel):
+    reason: str = Field(min_length=1, max_length=2000)
+    version: int = Field(ge=1)
+
+
+class TermEnrolmentReplace(BaseModel):
+    reason: str = Field(min_length=1, max_length=2000)
+    version: int = Field(ge=1)
+    student_id: str = Field(min_length=1, max_length=36)
+    thesis_id: str = Field(min_length=1, max_length=36)
+    term_id: str = Field(min_length=1, max_length=36)
 
 
 class ThesisAttemptCancel(BaseModel):

@@ -16,6 +16,7 @@ from backend.modules.audit.service import record_audit
 from backend.modules.enrolment.models import (
     ACTIVE_ATTEMPT_STATUSES,
     EligibilityDecision,
+    TermEnrolment,
     ThesisAttempt,
     ThesisTermOutcome,
 )
@@ -37,6 +38,7 @@ from backend.shared.domain import (
     EligibilitySource,
     RegistrarEventStatus,
     RegistrarEventType,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisTermOutcomeStatus,
@@ -351,6 +353,45 @@ def _ordinary_attempt(
     )
 
 
+def _term_enrolment_for(
+    session: Session,
+    *,
+    student_id: str,
+    thesis_id: str,
+    term_id: str,
+) -> TermEnrolment | None:
+    rows = list(
+        session.scalars(
+            select(TermEnrolment)
+            .where(
+                TermEnrolment.student_id == student_id,
+                TermEnrolment.thesis_id == thesis_id,
+                TermEnrolment.term_id == term_id,
+            )
+            .order_by(TermEnrolment.created_at.desc(), TermEnrolment.id.desc())
+        ).all()
+    )
+    for row in rows:
+        if row.status == TermEnrolmentStatus.ACTIVE.value:
+            return row
+    return rows[0] if rows else None
+
+
+def _other_active_term_enrolment(
+    session: Session,
+    *,
+    student_id: str,
+    exclude_id: str | None = None,
+) -> TermEnrolment | None:
+    query = select(TermEnrolment).where(
+        TermEnrolment.student_id == student_id,
+        TermEnrolment.status == TermEnrolmentStatus.ACTIVE.value,
+    )
+    if exclude_id is not None:
+        query = query.where(TermEnrolment.id != exclude_id)
+    return session.scalar(query.limit(1))
+
+
 def _ensure_outcome(
     session: Session,
     *,
@@ -368,13 +409,17 @@ def _ensure_outcome(
         outcome = ThesisTermOutcome(
             thesis_id=thesis_id,
             term_id=term_id,
+            term_enrolment_id=attempt.term_enrolment_id,
             status=ThesisTermOutcomeStatus.PENDING.value,
             source_attempt_id=attempt.id,
         )
         session.add(outcome)
         session.flush()
-    elif outcome.source_attempt_id is None:
-        outcome.source_attempt_id = attempt.id
+    else:
+        if outcome.source_attempt_id is None:
+            outcome.source_attempt_id = attempt.id
+        if outcome.term_enrolment_id is None:
+            outcome.term_enrolment_id = attempt.term_enrolment_id
     return outcome
 
 
@@ -712,6 +757,117 @@ def confirm_enrolment_attempt(
             "Another active attempt exists for this term.",
         )
 
+    if is_additional:
+        enrolment = _term_enrolment_for(
+            session,
+            student_id=student.id,
+            thesis_id=thesis.id,
+            term_id=term.id,
+        )
+        if enrolment is None or enrolment.status != TermEnrolmentStatus.ACTIVE.value:
+            raise EnrolmentCommandError(
+                "ACTIVE_TERM_ENROLMENT_REQUIRED",
+                "term_enrolment",
+                "An active term enrolment is required for additional-call enrolment.",
+            )
+    else:
+        owning: TermEnrolment | None = None
+        if attempt is not None:
+            owning = session.get(TermEnrolment, attempt.term_enrolment_id)
+        if reactivating and owning is not None:
+            enrolment = owning
+        else:
+            enrolment = _term_enrolment_for(
+                session,
+                student_id=student.id,
+                thesis_id=thesis.id,
+                term_id=term.id,
+            )
+        if reactivating and enrolment is not None:
+            if enrolment.status == TermEnrolmentStatus.CANCELLED.value:
+                other_enrolment = _other_active_term_enrolment(
+                    session,
+                    student_id=student.id,
+                    exclude_id=enrolment.id,
+                )
+                if other_enrolment is not None:
+                    raise EnrolmentCommandError(
+                        "ACTIVE_TERM_ENROLMENT_EXISTS",
+                        "term_enrolment",
+                        "The student already has an active term enrolment for another "
+                        "thesis or term.",
+                    )
+                before_enrolment = {
+                    "status": enrolment.status,
+                    "terminal_at": enrolment.terminal_at,
+                    "terminal_reason": enrolment.terminal_reason,
+                }
+                enrolment.status = TermEnrolmentStatus.ACTIVE.value
+                enrolment.terminal_at = None
+                enrolment.terminal_reason = None
+                record_audit(
+                    session,
+                    action="term_enrolment.reactivated",
+                    entity_type="term_enrolment",
+                    entity_id=enrolment.id,
+                    actor_user_id=actor.user_id,
+                    request_id=context.request_id,
+                    ip_address=context.ip_address,
+                    before=before_enrolment,
+                    after={
+                        "status": enrolment.status,
+                        "terminal_at": None,
+                        "terminal_reason": None,
+                        "attempt_id": attempt.id if attempt is not None else None,
+                    },
+                )
+            elif enrolment.status != TermEnrolmentStatus.ACTIVE.value:
+                raise EnrolmentCommandError(
+                    "ATTEMPT_CLOSED",
+                    "term_enrolment",
+                    "The term enrolment is closed; start a new procedure.",
+                )
+        elif enrolment is None:
+            other_enrolment = _other_active_term_enrolment(
+                session,
+                student_id=student.id,
+            )
+            if other_enrolment is not None:
+                raise EnrolmentCommandError(
+                    "ACTIVE_TERM_ENROLMENT_EXISTS",
+                    "term_enrolment",
+                    "The student already has an active term enrolment for another thesis or term.",
+                )
+            enrolment = TermEnrolment(
+                student_id=student.id,
+                thesis_id=thesis.id,
+                term_id=term.id,
+                status=TermEnrolmentStatus.ACTIVE.value,
+            )
+            session.add(enrolment)
+            session.flush()
+            record_audit(
+                session,
+                action="term_enrolment.created",
+                entity_type="term_enrolment",
+                entity_id=enrolment.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                after={
+                    "student_id": enrolment.student_id,
+                    "thesis_id": enrolment.thesis_id,
+                    "term_id": enrolment.term_id,
+                    "status": enrolment.status,
+                },
+            )
+        elif enrolment.status != TermEnrolmentStatus.ACTIVE.value:
+            raise EnrolmentCommandError(
+                "ATTEMPT_CLOSED",
+                "term_enrolment",
+                "The term enrolment is closed; start a new procedure.",
+            )
+
     event = RegistrarEvent(
         task_id=task_id,
         item_id=item_id,
@@ -745,6 +901,7 @@ def confirm_enrolment_attempt(
 
     if attempt is None:
         attempt = ThesisAttempt(
+            term_enrolment_id=enrolment.id,
             thesis_id=thesis.id,
             student_id=student.id,
             term_id=term.id,
@@ -763,11 +920,13 @@ def confirm_enrolment_attempt(
         session.add(attempt)
         session.flush()
     else:
+        attempt.term_enrolment_id = enrolment.id
         attempt.status = ThesisAttemptStatus.ENROLLED.value
         attempt.enrolment_source = source.value
         attempt.enrolment_confirmed_at = enrolled_at
         attempt.registrar_event_id = event.id
         attempt.cancellation_reason = None
+        attempt.cancelled_at = None
         attempt.late_reason = (
             late_reason if source is ThesisAttemptEnrolmentSource.LATE_ORDINARY else None
         )

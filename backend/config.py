@@ -76,6 +76,7 @@ class Settings(BaseSettings):
     outbox_retry_base_seconds: int = Field(default=30, ge=1, le=86_400)
     outbox_retry_max_seconds: int = Field(default=900, ge=1, le=86_400)
     outbox_claim_lease_seconds: int = Field(default=120, ge=10, le=3_600)
+    deadline_batch_size: int = Field(default=100, ge=1, le=1000)
 
     @model_validator(mode="after")
     def _validate_security_settings(self) -> "Settings":

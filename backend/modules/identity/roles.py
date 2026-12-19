@@ -99,6 +99,9 @@ class Permission(StrEnum):
     ENROLMENT_READ = "ENROLMENT_READ"
     ENROLMENT_CANCEL = "ENROLMENT_CANCEL"
     TERM_CALENDAR_READ = "TERM_CALENDAR_READ"
+    TERM_ENROLMENT_READ = "TERM_ENROLMENT_READ"
+    TERM_ENROLMENT_CORRECTION = "TERM_ENROLMENT_CORRECTION"
+    SUBMISSION_EXCEPTIONAL_APPROVAL = "SUBMISSION_EXCEPTIONAL_APPROVAL"
     COMMITTEE_READ = "COMMITTEE_READ"
     COMMITTEE_MANAGE_READ = "COMMITTEE_MANAGE_READ"
     COMMITTEE_RUN = "COMMITTEE_RUN"
@@ -179,6 +182,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_CONFIRM,
             Permission.ENROLMENT_CORRECTION,
             Permission.ENROLMENT_CANCEL,
+            Permission.TERM_ENROLMENT_READ,
+            Permission.TERM_ENROLMENT_CORRECTION,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_MANAGE_READ,
             Permission.COMMITTEE_RUN,
@@ -209,6 +214,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ELIGIBILITY_RECORD,
             Permission.ENROLMENT_READ,
             Permission.ENROLMENT_CONFIRM,
+            Permission.TERM_ENROLMENT_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_MANAGE_READ,
             Permission.COMMITTEE_RUN,
@@ -227,6 +233,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.CONFIDENTIALITY_DECIDE,
             Permission.ELIGIBILITY_READ,
             Permission.ENROLMENT_READ,
+            Permission.TERM_ENROLMENT_READ,
+            Permission.SUBMISSION_EXCEPTIONAL_APPROVAL,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_ISSUE_DECIDE,
             Permission.SCHEDULING_READ,
@@ -243,6 +251,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TEACHER_AVAILABILITY_READ,
             Permission.CONFIDENTIALITY_REQUEST,
             Permission.ENROLMENT_READ,
+            Permission.TERM_ENROLMENT_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_ISSUE,
             Permission.SCHEDULING_READ,
@@ -260,6 +269,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.THESIS_READ,
             Permission.THESIS_ACCEPT,
             Permission.ENROLMENT_READ,
+            Permission.TERM_ENROLMENT_READ,
             Permission.TERM_CALENDAR_READ,
             Permission.COMMITTEE_READ,
             Permission.SCHEDULING_READ,

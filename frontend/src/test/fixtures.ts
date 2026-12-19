@@ -254,6 +254,7 @@ function attemptsForThesis(thesis: ThesisRead): ThesisAttemptHistoryRead[] {
   return [
     {
       id: enrolment.attempt_id,
+      term_enrolment_id: `term-enrolment-${enrolment.attempt_id}`,
       call_id: callId,
       call_code: enrolment.call_code,
       call_name: enrolment.call_name,

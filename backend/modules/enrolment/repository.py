@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from backend.modules.enrolment.models import (
     ACTIVE_ATTEMPT_STATUSES,
     EligibilityDecision,
+    TermEnrolment,
     ThesisAttempt,
     ThesisTermOutcome,
 )
@@ -51,6 +52,75 @@ def list_eligibility_decisions(
 
 def get_attempt(session: Session, attempt_id: str) -> ThesisAttempt | None:
     return session.get(ThesisAttempt, attempt_id)
+
+
+def get_term_enrolment(session: Session, enrolment_id: str) -> TermEnrolment | None:
+    return session.get(TermEnrolment, enrolment_id)
+
+
+def list_term_enrolments_for_thesis(
+    session: Session,
+    *,
+    thesis_id: str,
+    limit: int,
+    offset: int,
+) -> tuple[list[TermEnrolment], int]:
+    conditions = [TermEnrolment.thesis_id == thesis_id]
+    total = session.scalar(select(func.count()).select_from(TermEnrolment).where(*conditions)) or 0
+    rows = list(
+        session.scalars(
+            select(TermEnrolment)
+            .where(*conditions)
+            .order_by(TermEnrolment.created_at.desc(), TermEnrolment.id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    )
+    return rows, total
+
+
+def attempts_for_term_enrolments(
+    session: Session,
+    enrolment_ids: list[str],
+) -> list[ThesisAttempt]:
+    if not enrolment_ids:
+        return []
+    return list(
+        session.scalars(
+            select(ThesisAttempt)
+            .where(ThesisAttempt.term_enrolment_id.in_(enrolment_ids))
+            .order_by(ThesisAttempt.created_at, ThesisAttempt.id)
+        ).all()
+    )
+
+
+def calls_by_ids(
+    session: Session,
+    call_ids: list[str],
+) -> dict[str, DefenceCall]:
+    if not call_ids:
+        return {}
+    return {
+        call.id: call
+        for call in session.scalars(
+            select(DefenceCall).where(DefenceCall.id.in_(set(call_ids)))
+        ).all()
+    }
+
+
+def outcomes_for_scope(
+    session: Session,
+    *,
+    thesis_ids: list[str],
+) -> dict[tuple[str, str], ThesisTermOutcome]:
+    if not thesis_ids:
+        return {}
+    return {
+        (outcome.thesis_id, outcome.term_id): outcome
+        for outcome in session.scalars(
+            select(ThesisTermOutcome).where(ThesisTermOutcome.thesis_id.in_(set(thesis_ids)))
+        ).all()
+    }
 
 
 def list_attempts_for_thesis(

@@ -460,7 +460,19 @@ with database.write_session() as session:
     )
     session.add(event)
     session.flush()
+    from backend.modules.enrolment.models import TermEnrolment
+    from backend.shared.domain import TermEnrolmentStatus
+
+    enrolment = TermEnrolment(
+        student_id=student.id,
+        thesis_id=thesis.id,
+        term_id=term.id,
+        status=TermEnrolmentStatus.ACTIVE.value,
+    )
+    session.add(enrolment)
+    session.flush()
     attempt = ThesisAttempt(
+        term_enrolment_id=enrolment.id,
         thesis_id=thesis.id,
         student_id=student.id,
         term_id=term.id,

@@ -10,7 +10,11 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from backend.modules.enrolment.models import EligibilityDecision, ThesisAttempt
+from backend.modules.enrolment.models import (
+    EligibilityDecision,
+    TermEnrolment,
+    ThesisAttempt,
+)
 from backend.modules.identity.roles import Role
 from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.registrar.models import RegistrarEvent, RegistrarTask
@@ -24,6 +28,7 @@ from backend.shared.domain import (
     RegistrarEventType,
     RegistrarTaskStatus,
     RegistrarTaskType,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -276,18 +281,31 @@ def _ordinary_attempt(
     student_id: str,
     term_id: str,
     call_id: str,
+    *,
+    additional_call_eligible_at: datetime | None = None,
+    status: ThesisAttemptStatus = ThesisAttemptStatus.ENROLLED,
 ) -> None:
     with database.write_session() as session:
+        enrolment = TermEnrolment(
+            student_id=student_id,
+            thesis_id=thesis_id,
+            term_id=term_id,
+            status=TermEnrolmentStatus.ACTIVE.value,
+        )
+        session.add(enrolment)
+        session.flush()
         session.add(
             ThesisAttempt(
+                term_enrolment_id=enrolment.id,
                 thesis_id=thesis_id,
                 student_id=student_id,
                 term_id=term_id,
                 call_id=call_id,
-                status=ThesisAttemptStatus.ENROLLED.value,
+                status=status.value,
                 enrolment_source=ThesisAttemptEnrolmentSource.ORDINARY.value,
                 enrolment_confirmed_at=utc_now(),
                 registrar_event_id=session.scalar(select(RegistrarEvent.id)),
+                additional_call_eligible_at=additional_call_eligible_at,
             )
         )
 
@@ -339,6 +357,41 @@ def test_calendar_shows_additional_call_after_deadline_for_ordinary_attempt(
 ) -> None:
     admin, headers, _ = superuser_client
     now = utc_now()
+    deadline = now - timedelta(days=1)
+    thesis_id, student_id, term_id, ordinary_id = _calendar_setup(
+        admin,
+        headers,
+        database,
+        inscription_deadline=now - timedelta(days=40),
+        ordinary_submission_deadline=deadline,
+        additional_opens_at=now + timedelta(days=1),
+        additional_closes_at=now + timedelta(days=5),
+        additional_submission_deadline=now + timedelta(days=10),
+    )
+    _ordinary_attempt(
+        database,
+        thesis_id,
+        student_id,
+        term_id,
+        ordinary_id,
+        additional_call_eligible_at=deadline,
+    )
+
+    response = student_client.get("/api/v1/me/term-calendar")
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["next_action"] == "ENROLLED"
+    assert [call["kind"] for call in body["calls"]] == ["ORDINARY", "ADDITIONAL"]
+    assert body["current_call_id"] == ordinary_id
+
+
+def test_calendar_hides_additional_call_without_eligibility_flag(
+    student_client: TestClient,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    now = utc_now()
     thesis_id, student_id, term_id, ordinary_id = _calendar_setup(
         admin,
         headers,
@@ -354,9 +407,41 @@ def test_calendar_shows_additional_call_after_deadline_for_ordinary_attempt(
     response = student_client.get("/api/v1/me/term-calendar")
     assert response.status_code == 200, response.text
     body = response.json()
-    assert body["next_action"] == "ENROLLED"
+    assert [call["kind"] for call in body["calls"]] == ["ORDINARY"]
+
+
+def test_calendar_keeps_existing_flag_visible_for_cancelled_attempt(
+    student_client: TestClient,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    now = utc_now()
+    deadline = now - timedelta(days=1)
+    thesis_id, student_id, term_id, ordinary_id = _calendar_setup(
+        admin,
+        headers,
+        database,
+        inscription_deadline=now - timedelta(days=40),
+        ordinary_submission_deadline=deadline,
+        additional_opens_at=now + timedelta(days=1),
+        additional_closes_at=now + timedelta(days=5),
+        additional_submission_deadline=now + timedelta(days=10),
+    )
+    _ordinary_attempt(
+        database,
+        thesis_id,
+        student_id,
+        term_id,
+        ordinary_id,
+        additional_call_eligible_at=deadline,
+        status=ThesisAttemptStatus.CANCELLED,
+    )
+
+    response = student_client.get("/api/v1/me/term-calendar")
+    assert response.status_code == 200, response.text
+    body = response.json()
     assert [call["kind"] for call in body["calls"]] == ["ORDINARY", "ADDITIONAL"]
-    assert body["current_call_id"] == ordinary_id
 
 
 def test_calendar_past_inscription_deadline_requires_registrar(

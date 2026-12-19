@@ -158,9 +158,9 @@ def create_call(
             "code": code,
             "name": f"Call {code}",
             "kind": kind,
-            "submission_deadline": "2026-11-15T23:59:00+00:00",
-            "defence_starts_on": "2026-12-01",
-            "defence_ends_on": "2026-12-18",
+            "submission_deadline": "2027-01-15T23:59:00+00:00",
+            "defence_starts_on": "2027-01-16",
+            "defence_ends_on": "2027-01-31",
         },
         headers=csrf(client),
     )

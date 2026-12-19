@@ -17,6 +17,10 @@ from backend.modules.enrolment.schemas import (
     EligibilityDecisionList,
     EligibilityRunRead,
     StudentTermCalendarRead,
+    TermEnrolmentList,
+    TermEnrolmentRead,
+    TermEnrolmentRemove,
+    TermEnrolmentReplace,
     ThesisAttemptCancel,
     ThesisAttemptList,
     ThesisAttemptRead,
@@ -138,3 +142,78 @@ def cancel_attempt(
     context: Annotated[RequestContext, Depends(get_request_context)],
 ) -> ThesisAttemptRead:
     return service.cancel_attempt(actor, attempt_id, payload, context)
+
+
+@router.get(
+    "/theses/{thesis_id}/term-enrolments",
+    response_model=TermEnrolmentList,
+    summary="List term enrolments for a thesis",
+)
+def list_thesis_term_enrolments(
+    thesis_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TERM_ENROLMENT_READ)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 25,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> TermEnrolmentList:
+    return service.list_term_enrolments(
+        actor,
+        thesis_id=thesis_id,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    "/term-enrolments/{term_enrolment_id}",
+    response_model=TermEnrolmentRead,
+    summary="Read a term enrolment with child attempts and outcome",
+)
+def get_term_enrolment(
+    term_enrolment_id: str,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TERM_ENROLMENT_READ)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+) -> TermEnrolmentRead:
+    return service.get_term_enrolment(actor, term_enrolment_id)
+
+
+@router.post(
+    "/term-enrolments/{term_enrolment_id}/remove",
+    response_model=TermEnrolmentRead,
+    summary="Remove an active term enrolment by privileged correction",
+)
+def remove_term_enrolment(
+    term_enrolment_id: str,
+    payload: TermEnrolmentRemove,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.TERM_ENROLMENT_CORRECTION)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> TermEnrolmentRead:
+    return service.remove_term_enrolment(actor, term_enrolment_id, payload, context)
+
+
+@router.post(
+    "/term-enrolments/{term_enrolment_id}/replace",
+    response_model=TermEnrolmentRead,
+    summary="Replace an active term enrolment by privileged correction",
+)
+def replace_term_enrolment(
+    term_enrolment_id: str,
+    payload: TermEnrolmentReplace,
+    actor: Annotated[
+        Actor,
+        Depends(require_permission_mutation(Permission.TERM_ENROLMENT_CORRECTION)),
+    ],
+    service: Annotated[EnrolmentService, Depends(get_enrolment_service)],
+    context: Annotated[RequestContext, Depends(get_request_context)],
+) -> TermEnrolmentRead:
+    return service.replace_term_enrolment(actor, term_enrolment_id, payload, context)

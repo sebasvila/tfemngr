@@ -26,7 +26,7 @@ from backend.modules.committees.models import (
 )
 from backend.modules.committees.policy import COMMITTEE_POLICY_VERSION
 from backend.modules.committees.service import CommitteeService
-from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.enrolment.models import TermEnrolment, ThesisAttempt
 from backend.modules.identity.models import User
 from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
@@ -66,6 +66,7 @@ from backend.shared.domain import (
     RegistrarTaskType,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -255,6 +256,7 @@ def _attempt(
     term: Term,
     call: DefenceCall,
     suffix: str,
+    status: ThesisAttemptStatus = ThesisAttemptStatus.ENROLLED,
 ) -> ThesisAttempt:
     task = RegistrarTask(
         task_type=RegistrarTaskType.THESIS_INSCRIPTION.value,
@@ -283,12 +285,29 @@ def _attempt(
     )
     session.add(event)
     session.flush()
+    active = status in {
+        ThesisAttemptStatus.ENROLLED,
+        ThesisAttemptStatus.UNDER_REVIEW,
+        ThesisAttemptStatus.APPROVED_FOR_DEFENCE,
+        ThesisAttemptStatus.DEFENDED,
+    }
+    enrolment = TermEnrolment(
+        student_id=student.id,
+        thesis_id=thesis.id,
+        term_id=term.id,
+        status=(TermEnrolmentStatus.ACTIVE.value if active else TermEnrolmentStatus.CLOSED.value),
+        terminal_at=None if active else utc_now(),
+        terminal_reason=None if active else "TEST_FIXTURE",
+    )
+    session.add(enrolment)
+    session.flush()
     attempt = ThesisAttempt(
+        term_enrolment_id=enrolment.id,
         thesis_id=thesis.id,
         student_id=student.id,
         term_id=term.id,
         call_id=call.id,
-        status=ThesisAttemptStatus.ENROLLED.value,
+        status=status.value,
         enrolment_source=ThesisAttemptEnrolmentSource.ORDINARY.value,
         enrolment_confirmed_at=utc_now(),
         registrar_event_id=event.id,
@@ -399,6 +418,13 @@ def _seed(
         password=PASSWORD,
         roles=(Role.DEGREE_COORDINATOR,),
     )
+    if with_previous_year:
+        create_account(
+            database,
+            email="committee.previous.student@example.com",
+            password=PASSWORD,
+            roles=(Role.STUDENT,),
+        )
 
     with database.write_session() as session:
         admin = session.scalar(select(User).where(User.login_id == "admin"))
@@ -504,9 +530,16 @@ def _seed(
                 ends_on=date(2026, 1, 31),
             )
             previous_call = _call(session, term=previous_term, code="COM-P-ORD")
+            previous_student = session.scalar(
+                select(Student).where(
+                    Student.person.has(email="committee.previous.student@example.com")
+                )
+            )
+            assert previous_student is not None
+            previous_student.degree_id = degree.id
             previous_thesis = _thesis(
                 session,
-                student=student,
+                student=previous_student,
                 teacher=member,
                 degree=degree,
                 area=area,
@@ -515,7 +548,7 @@ def _seed(
             previous_attempt = _attempt(
                 session,
                 thesis=previous_thesis,
-                student=student,
+                student=previous_student,
                 term=previous_term,
                 call=previous_call,
                 suffix="PREVIOUS",

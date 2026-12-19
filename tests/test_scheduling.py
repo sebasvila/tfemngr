@@ -2226,6 +2226,12 @@ def test_movable_post_scheduling_replacement_moves_only_affected_defence(
 ) -> None:
     admin, headers, _ = superuser_client
     replacement_member_id = _committee_member_id(database, scheduling_fixture)
+    create_account(
+        database,
+        email="scheduling.second.student@example.com",
+        password=PASSWORD,
+        roles=(Role.STUDENT,),
+    )
     appointment_id = _create_appointment(
         database,
         scheduling_fixture,
@@ -2240,7 +2246,11 @@ def test_movable_post_scheduling_replacement_moves_only_affected_defence(
         attempt = session.get(ThesisAttempt, first.attempt_id)
         assert attempt is not None
         thesis = session.get(Thesis, attempt.thesis_id)
-        student = session.get(Student, attempt.student_id)
+        student = session.scalar(
+            select(Student).where(Student.person.has(email="scheduling.second.student@example.com"))
+        )
+        assert student is not None
+        student.degree_id = thesis.degree_id
         degree = session.get(Degree, thesis.degree_id)
         area = session.get(KnowledgeArea, thesis.main_area_id)
         term = session.get(Term, attempt.term_id)
@@ -2982,3 +2992,43 @@ def test_post_scheduling_replacement_candidates_use_fixed_slot(
         },
     )
     assert movable.status_code == 200, movable.text
+
+
+def test_scheduling_run_excludes_expired_attempt_with_diagnostic(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    call_id = scheduling_fixture.committee.current_call_id
+    run_body = _create_run(admin, headers, call_id)
+    with database.write_session() as session:
+        attempt = session.get(ThesisAttempt, scheduling_fixture.committee.attempt_id)
+        assert attempt is not None
+        attempt.status = ThesisAttemptStatus.EXPIRED.value
+        session.flush()
+    worker = SchedulingWorker(database, worker_id="expired-skip-worker")
+    result = worker.process_next()
+    assert result is not None
+    assert result.status == "INFEASIBLE"
+    with database.read_session() as session:
+        run = session.get(SchedulingRun, run_body["id"])
+        assert run is not None
+        assert run.status == "INFEASIBLE"
+        diagnostics = json.loads(run.diagnostics_json)
+        assert any(item["code"] == "ATTEMPT_NOT_SCHEDULABLE" for item in diagnostics)
+        appointments = list(
+            session.scalars(
+                select(DefenceAppointment).where(
+                    DefenceAppointment.attempt_id == scheduling_fixture.committee.attempt_id
+                )
+            ).all()
+        )
+        assert appointments == []
+    no_targets = admin.post(
+        f"/api/v1/defence-calls/{call_id}/scheduling-runs",
+        headers=headers,
+        json={"scope": "CALL", "trigger": "MAIN"},
+    )
+    assert no_targets.status_code == 409, no_targets.text
+    assert no_targets.json()["code"] == "SCHEDULING_NO_TARGETS"

@@ -65,6 +65,7 @@ from backend.modules.directory.schemas import (
 )
 from backend.modules.enrolment.models import (
     EligibilityDecision,
+    TermEnrolment,
     ThesisAttempt,
     ThesisTermOutcome,
 )
@@ -153,6 +154,7 @@ from backend.shared.domain import (
     SchedulingSolverStatus,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -1487,6 +1489,7 @@ def _bulk_populate(
     rows_agreement: list[dict[str, Any]] = []
     rows_eligibility: list[dict[str, Any]] = []
     rows_event: list[dict[str, Any]] = []
+    rows_term_enrolment: list[dict[str, Any]] = []
     rows_attempt: list[dict[str, Any]] = []
     rows_outcome: list[dict[str, Any]] = []
     rows_committee_run: list[dict[str, Any]] = []
@@ -2107,8 +2110,32 @@ def _bulk_populate(
         cancellation_reason: str | None = None,
     ) -> str:
         attempt_id = new_uuid7_str()
+        enrolment_id = new_uuid7_str()
         event_id = new_uuid7_str()
         enrolled_at = _day_at(spec, enrolled_on, 10)
+        cancelled_term_enrolment = status == ThesisAttemptStatus.CANCELLED.value
+        rows_term_enrolment.append(
+            {
+                "id": enrolment_id,
+                "student_id": student_ids[student_index],
+                "thesis_id": thesis_id,
+                "term_id": reference.term_ids[term_code],
+                "status": (
+                    TermEnrolmentStatus.CANCELLED.value
+                    if cancelled_term_enrolment
+                    else TermEnrolmentStatus.ACTIVE.value
+                ),
+                "terminal_at": enrolled_at if cancelled_term_enrolment else None,
+                "terminal_reason": (
+                    "VOLUME_FIXTURE_CANCELLED" if cancelled_term_enrolment else None
+                ),
+                "replaced_from_enrolment_id": None,
+                "replaced_by_enrolment_id": None,
+                "version": 1,
+                "created_at": enrolled_at,
+                "updated_at": enrolled_at,
+            }
+        )
         rows_event.append(
             {
                 "id": event_id,
@@ -2137,6 +2164,7 @@ def _bulk_populate(
         rows_attempt.append(
             {
                 "id": attempt_id,
+                "term_enrolment_id": enrolment_id,
                 "thesis_id": thesis_id,
                 "student_id": student_ids[student_index],
                 "term_id": reference.term_ids[term_code],
@@ -2163,6 +2191,7 @@ def _bulk_populate(
                 "id": new_uuid7_str(),
                 "thesis_id": thesis_id,
                 "term_id": reference.term_ids[term_code],
+                "term_enrolment_id": enrolment_id,
                 "status": ThesisTermOutcomeStatus.PENDING.value,
                 "reason": None,
                 "source_event_id": None,
@@ -2927,6 +2956,7 @@ def _bulk_populate(
         _bulk_insert(session, ThesisAgreement, rows_agreement)
         _bulk_insert(session, EligibilityDecision, rows_eligibility)
         _bulk_insert(session, RegistrarEvent, rows_event)
+        _bulk_insert(session, TermEnrolment, rows_term_enrolment)
         _bulk_insert(session, ThesisAttempt, rows_attempt)
         _bulk_insert(session, ThesisTermOutcome, rows_outcome)
 

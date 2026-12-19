@@ -467,14 +467,25 @@ def _load_snapshot(
                 )
             )
             continue
-        if attempt.call_id != call.id or attempt.status not in SCHEDULABLE_ATTEMPT_STATUSES:
+        if attempt.call_id != call.id:
             diagnostics.append(
                 _diagnostic(
                     "TARGET_NOT_SCHEDULABLE",
                     attempt_id=attempt.id,
                     thesis_id=attempt.thesis_id,
-                    message="The enrolment attempt is no longer schedulable.",
+                    message="The enrolment attempt no longer belongs to this call.",
                     blocking_rules=("TARGET_NOT_SCHEDULABLE",),
+                )
+            )
+            continue
+        if attempt.status not in SCHEDULABLE_ATTEMPT_STATUSES:
+            diagnostics.append(
+                _diagnostic(
+                    "ATTEMPT_NOT_SCHEDULABLE",
+                    attempt_id=attempt.id,
+                    thesis_id=attempt.thesis_id,
+                    message="The enrolment attempt is no longer schedulable.",
+                    blocking_rules=("ATTEMPT_NOT_SCHEDULABLE",),
                 )
             )
             continue

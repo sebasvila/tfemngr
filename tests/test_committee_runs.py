@@ -138,7 +138,28 @@ def _attempt(
     )
     session.add(event)
     session.flush()
+    from backend.modules.enrolment.models import TermEnrolment
+    from backend.shared.domain import TermEnrolmentStatus
+
+    enrolment = session.scalar(
+        select(TermEnrolment).where(
+            TermEnrolment.student_id == student.id,
+            TermEnrolment.thesis_id == thesis.id,
+            TermEnrolment.term_id == term.id,
+            TermEnrolment.status == TermEnrolmentStatus.ACTIVE.value,
+        )
+    )
+    if enrolment is None:
+        enrolment = TermEnrolment(
+            student_id=student.id,
+            thesis_id=thesis.id,
+            term_id=term.id,
+            status=TermEnrolmentStatus.ACTIVE.value,
+        )
+        session.add(enrolment)
+        session.flush()
     attempt = ThesisAttempt(
+        term_enrolment_id=enrolment.id,
         thesis_id=thesis.id,
         student_id=student.id,
         term_id=term.id,

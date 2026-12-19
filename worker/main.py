@@ -17,6 +17,7 @@ from types import FrameType
 
 from backend.config import Settings
 from backend.config import settings as base_settings
+from backend.modules.enrolment.deadlines import EnrollmentDeadlineWorker
 from backend.modules.identity.access import disable_expired_accounts
 from backend.modules.identity.retention import prune_auth_retention
 from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDispatcher
@@ -50,6 +51,7 @@ class Worker:
         email_port: EmailPort | None = None,
         app_settings: Settings | None = None,
         clock: Callable[[], float] = time.monotonic,
+        deadline_worker: EnrollmentDeadlineWorker | None = None,
     ) -> None:
         self._database = database
         self._heartbeat_path = heartbeat_path
@@ -67,6 +69,10 @@ class Worker:
                 database,
                 timezone=self._settings.timezone,
             ),
+        )
+        self._deadline_worker = deadline_worker or EnrollmentDeadlineWorker(
+            database,
+            batch_size=self._settings.deadline_batch_size,
         )
         self._clock = clock
         self._last_maintenance: float | None = None
@@ -165,6 +171,23 @@ class Worker:
             "expired authentication records pruned",
         )
 
+    def _process_deadlines(self) -> None:
+        try:
+            summary = self._deadline_worker.process_once()
+        except Exception:
+            logger.exception("worker deadline task failed; continuing")
+            return
+        if summary.processed_attempts or summary.processed_enrolments:
+            logger.info(
+                "deadline expiry processed",
+                extra={
+                    "attempts": summary.processed_attempts,
+                    "enrolments": summary.processed_enrolments,
+                    "appointments": summary.cancelled_appointments,
+                    "skipped": summary.skipped,
+                },
+            )
+
     def process_once(self) -> DispatchSummary:
         """Process one due batch and any due maintenance. Exposed for tests."""
 
@@ -173,6 +196,7 @@ class Worker:
             self.run_maintenance()
         summary = self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
         self._scheduler.process_next(on_progress=self._touch_heartbeat)
+        self._process_deadlines()
         return summary
 
     def run(self) -> None:

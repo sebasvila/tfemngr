@@ -21,7 +21,7 @@ from backend.modules.committees.planner import (
     CommitteeTarget,
     PlannerTeacher,
 )
-from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.enrolment.models import TermEnrolment, ThesisAttempt
 from backend.modules.people.models import (
     Person,
     Student,
@@ -53,6 +53,7 @@ from backend.shared.domain import (
     RegistrarTaskType,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -333,8 +334,17 @@ def seed_peak_call(database: Database, *, prefix: str = "peak") -> PeakCall:
             )
             session.add(event)
             session.flush()
+            enrolment = TermEnrolment(
+                student_id=student.id,
+                thesis_id=thesis.id,
+                term_id=term.id,
+                status=TermEnrolmentStatus.ACTIVE.value,
+            )
+            session.add(enrolment)
+            session.flush()
             session.add(
                 ThesisAttempt(
+                    term_enrolment_id=enrolment.id,
                     thesis_id=thesis.id,
                     student_id=student.id,
                     term_id=term.id,

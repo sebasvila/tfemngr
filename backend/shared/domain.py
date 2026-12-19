@@ -245,6 +245,15 @@ class ThesisAttemptStatus(StrEnum):
     CANCELLED = "CANCELLED"
 
 
+class TermEnrolmentStatus(StrEnum):
+    """Lifecycle of the student–thesis–term enrolment aggregate."""
+
+    ACTIVE = "ACTIVE"
+    CLOSED = "CLOSED"
+    EXPIRED = "EXPIRED"
+    CANCELLED = "CANCELLED"
+
+
 class ThesisAttemptEnrolmentSource(StrEnum):
     """How an enrolment attempt entered its call."""
 

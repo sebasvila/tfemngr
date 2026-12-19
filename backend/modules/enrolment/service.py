@@ -7,7 +7,9 @@ import io
 from datetime import UTC, datetime, time
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.exc import StaleDataError
 
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
@@ -19,9 +21,14 @@ from backend.modules.enrolment.commands import (
     confirm_enrolment_attempt,
     record_eligibility_decision,
 )
+from backend.modules.enrolment.lifecycle import (
+    LifecycleError,
+    close_term_enrolment_for_correction,
+)
 from backend.modules.enrolment.models import (
     ACTIVE_ATTEMPT_STATUSES,
     EligibilityDecision,
+    TermEnrolment,
     ThesisAttempt,
     ThesisTermOutcome,
 )
@@ -33,6 +40,11 @@ from backend.modules.enrolment.schemas import (
     StudentTermCalendarCallRead,
     StudentTermCalendarRead,
     TermCalendarAction,
+    TermEnrolmentAttemptSummary,
+    TermEnrolmentList,
+    TermEnrolmentRead,
+    TermEnrolmentRemove,
+    TermEnrolmentReplace,
     ThesisAttemptCancel,
     ThesisAttemptList,
     ThesisAttemptRead,
@@ -65,9 +77,11 @@ from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.modules.theses.service import ThesisService
 from backend.platform.db import Database
+from backend.platform.errors import ErrorCode
 from backend.platform.problems import conflict as _conflict
 from backend.platform.problems import forbidden as _forbidden
 from backend.platform.problems import not_found as _not_found
+from backend.platform.problems import problem as _problem
 from backend.platform.problems import stale as _stale
 from backend.platform.problems import validation as _validation
 from backend.shared.domain import (
@@ -79,6 +93,7 @@ from backend.shared.domain import (
     RegistrarEventType,
     RegistrarTaskStatus,
     RegistrarTaskType,
+    TermEnrolmentStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -116,6 +131,7 @@ def _term_outcome_read(value: ThesisTermOutcome) -> ThesisTermOutcomeRead:
         id=value.id,
         thesis_id=value.thesis_id,
         term_id=value.term_id,
+        term_enrolment_id=value.term_enrolment_id,
         status=ThesisTermOutcomeStatus(value.status),
         reason=value.reason,
         source_event_id=value.source_event_id,
@@ -135,6 +151,7 @@ def _attempt_read(
 ) -> ThesisAttemptRead:
     return ThesisAttemptRead(
         id=value.id,
+        term_enrolment_id=value.term_enrolment_id,
         thesis_id=value.thesis_id,
         student_id=value.student_id,
         term_id=value.term_id,
@@ -148,10 +165,75 @@ def _attempt_read(
         late_confirmation_reference=value.late_confirmation_reference,
         additional_call_eligible_at=value.additional_call_eligible_at,
         cancellation_reason=value.cancellation_reason,
+        submitted_at=value.submitted_at,
+        approved_at=value.approved_at,
+        expired_at=value.expired_at,
+        expiry_reason=value.expiry_reason,
+        defended_at=value.defended_at,
+        closed_at=value.closed_at,
+        close_reason=value.close_reason,
+        cancelled_at=value.cancelled_at,
         version=value.version,
         created_at=value.created_at,
         updated_at=value.updated_at,
         term_outcome=_term_outcome_read(outcome) if outcome is not None else None,
+    )
+
+
+def _term_enrolment_read(
+    value: TermEnrolment,
+    *,
+    attempts: list[ThesisAttempt],
+    calls: dict[str, DefenceCall],
+    outcome: ThesisTermOutcome | None,
+) -> TermEnrolmentRead:
+    summaries: list[TermEnrolmentAttemptSummary] = []
+    for attempt in attempts:
+        call = calls.get(attempt.call_id)
+        if call is None:
+            continue
+        summaries.append(
+            TermEnrolmentAttemptSummary(
+                id=attempt.id,
+                call_id=attempt.call_id,
+                call_code=call.code,
+                call_name=call.name,
+                call_kind=DefenceCallKind(call.kind),
+                status=ThesisAttemptStatus(attempt.status),
+                enrolment_source=ThesisAttemptEnrolmentSource(attempt.enrolment_source),
+                enrolment_confirmed_at=attempt.enrolment_confirmed_at,
+                additional_call_eligible_at=attempt.additional_call_eligible_at,
+                cancellation_reason=attempt.cancellation_reason,
+                submitted_at=attempt.submitted_at,
+                approved_at=attempt.approved_at,
+                expired_at=attempt.expired_at,
+                expiry_reason=attempt.expiry_reason,
+                defended_at=attempt.defended_at,
+                closed_at=attempt.closed_at,
+                close_reason=attempt.close_reason,
+                cancelled_at=attempt.cancelled_at,
+                version=attempt.version,
+            )
+        )
+    return TermEnrolmentRead(
+        id=value.id,
+        student_id=value.student_id,
+        thesis_id=value.thesis_id,
+        term_id=value.term_id,
+        status=TermEnrolmentStatus(value.status),
+        terminal_at=value.terminal_at,
+        terminal_reason=value.terminal_reason,
+        replaced_from_enrolment_id=value.replaced_from_enrolment_id,
+        replaced_by_enrolment_id=value.replaced_by_enrolment_id,
+        version=value.version,
+        created_at=value.created_at,
+        updated_at=value.updated_at,
+        attempts=summaries,
+        outcome=(
+            _term_outcome_read(outcome)
+            if outcome is not None and outcome.term_enrolment_id == value.id
+            else None
+        ),
     )
 
 
@@ -378,14 +460,8 @@ class EnrolmentService:
                 limit=limit,
                 offset=offset,
             )
-            items = []
-            for row in rows:
-                outcome = repository.get_term_outcome(
-                    session,
-                    thesis_id=row.thesis_id,
-                    term_id=row.term_id,
-                )
-                items.append(_attempt_read(row, outcome))
+            outcomes = repository.outcomes_for_scope(session, thesis_ids=[thesis_id])
+            items = [_attempt_read(row, outcomes.get((row.thesis_id, row.term_id))) for row in rows]
             return ThesisAttemptList(
                 items=items,
                 total=total,
@@ -406,6 +482,346 @@ class EnrolmentService:
                 term_id=attempt.term_id,
             )
             return _attempt_read(attempt, outcome)
+
+    def _load_enrolment_read(
+        self,
+        session: Session,
+        enrolment: TermEnrolment,
+        *,
+        attempts: list[ThesisAttempt] | None = None,
+    ) -> TermEnrolmentRead:
+        rows = (
+            attempts
+            if attempts is not None
+            else repository.attempts_for_term_enrolments(session, [enrolment.id])
+        )
+        calls = repository.calls_by_ids(session, [row.call_id for row in rows])
+        outcome = repository.get_term_outcome(
+            session,
+            thesis_id=enrolment.thesis_id,
+            term_id=enrolment.term_id,
+        )
+        return _term_enrolment_read(
+            enrolment,
+            attempts=rows,
+            calls=calls,
+            outcome=outcome,
+        )
+
+    def list_term_enrolments(
+        self,
+        actor: Actor,
+        *,
+        thesis_id: str,
+        limit: int,
+        offset: int,
+    ) -> TermEnrolmentList:
+        self._require(actor, Permission.TERM_ENROLMENT_READ)
+        self.theses.get_thesis(actor, thesis_id)
+        with self.database.read_session() as session:
+            rows, total = repository.list_term_enrolments_for_thesis(
+                session,
+                thesis_id=thesis_id,
+                limit=limit,
+                offset=offset,
+            )
+            enrolment_ids = [row.id for row in rows]
+            attempts_by_enrolment: dict[str, list[ThesisAttempt]] = {}
+            all_attempts = repository.attempts_for_term_enrolments(session, enrolment_ids)
+            for attempt in all_attempts:
+                attempts_by_enrolment.setdefault(attempt.term_enrolment_id, []).append(attempt)
+            calls = repository.calls_by_ids(
+                session,
+                [row.call_id for row in all_attempts],
+            )
+            outcomes = repository.outcomes_for_scope(session, thesis_ids=[thesis_id])
+            items = [
+                _term_enrolment_read(
+                    row,
+                    attempts=attempts_by_enrolment.get(row.id, []),
+                    calls=calls,
+                    outcome=outcomes.get((row.thesis_id, row.term_id)),
+                )
+                for row in rows
+            ]
+            return TermEnrolmentList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def get_term_enrolment(
+        self,
+        actor: Actor,
+        term_enrolment_id: str,
+    ) -> TermEnrolmentRead:
+        self._require(actor, Permission.TERM_ENROLMENT_READ)
+        with self.database.read_session() as session:
+            enrolment = repository.get_term_enrolment(session, term_enrolment_id)
+            if enrolment is None:
+                raise _not_found("The term enrolment does not exist.")
+            self.theses.get_thesis(actor, enrolment.thesis_id)
+            return self._load_enrolment_read(session, enrolment)
+
+    def _validate_correction_target(
+        self,
+        enrolment: TermEnrolment,
+        *,
+        version: int,
+        reason: str,
+        session: Session,
+    ) -> str:
+        clean_reason = reason.strip()
+        if not clean_reason:
+            raise _validation("reason", "A correction reason is required.")
+        if enrolment.version != version:
+            raise _stale()
+        if enrolment.status != TermEnrolmentStatus.ACTIVE.value:
+            raise _problem(
+                409,
+                ErrorCode.TERM_ENROLMENT_CORRECTION_BLOCKED,
+                "Only an active term enrolment can be corrected.",
+            )
+        committee = session.scalar(
+            select(Committee.id)
+            .join(ThesisAttempt, ThesisAttempt.id == Committee.attempt_id)
+            .where(ThesisAttempt.term_enrolment_id == enrolment.id)
+            .limit(1)
+        )
+        appointment = session.scalar(
+            select(DefenceAppointment.id)
+            .join(ThesisAttempt, ThesisAttempt.id == DefenceAppointment.attempt_id)
+            .where(ThesisAttempt.term_enrolment_id == enrolment.id)
+            .limit(1)
+        )
+        if committee is not None or appointment is not None:
+            raise _problem(
+                409,
+                ErrorCode.TERM_ENROLMENT_CORRECTION_BLOCKED,
+                "The term enrolment has a committee or defence appointment and cannot "
+                "be corrected.",
+            )
+        return clean_reason
+
+    def remove_term_enrolment(
+        self,
+        actor: Actor,
+        term_enrolment_id: str,
+        payload: TermEnrolmentRemove,
+        context: RequestContext,
+    ) -> TermEnrolmentRead:
+        self._require(actor, Permission.TERM_ENROLMENT_CORRECTION)
+        try:
+            return self._remove_term_enrolment(actor, term_enrolment_id, payload, context)
+        except StaleDataError as exc:
+            raise _stale() from exc
+        except LifecycleError as exc:
+            if exc.code == "STALE_ATTEMPT":
+                raise _stale() from exc
+            raise
+
+    def _remove_term_enrolment(
+        self,
+        actor: Actor,
+        term_enrolment_id: str,
+        payload: TermEnrolmentRemove,
+        context: RequestContext,
+    ) -> TermEnrolmentRead:
+        with self.database.write_session() as session:
+            enrolment = repository.get_term_enrolment(session, term_enrolment_id)
+            if enrolment is None:
+                raise _not_found("The term enrolment does not exist.")
+            self.theses.get_thesis(actor, enrolment.thesis_id)
+            reason = self._validate_correction_target(
+                enrolment,
+                version=payload.version,
+                reason=payload.reason,
+                session=session,
+            )
+            now = utc_now()
+            before = {
+                "status": enrolment.status,
+                "terminal_at": enrolment.terminal_at,
+                "terminal_reason": enrolment.terminal_reason,
+                "replaced_from_enrolment_id": enrolment.replaced_from_enrolment_id,
+                "replaced_by_enrolment_id": enrolment.replaced_by_enrolment_id,
+                "version": enrolment.version,
+            }
+            cancelled_ids = close_term_enrolment_for_correction(
+                session,
+                enrolment,
+                now=now,
+                reason=reason,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+            )
+            record_audit(
+                session,
+                action="term_enrolment.removed",
+                entity_type="term_enrolment",
+                entity_id=enrolment.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                reason=reason,
+                before=before,
+                after={
+                    "status": enrolment.status,
+                    "terminal_at": enrolment.terminal_at,
+                    "terminal_reason": enrolment.terminal_reason,
+                    "replaced_from_enrolment_id": enrolment.replaced_from_enrolment_id,
+                    "replaced_by_enrolment_id": enrolment.replaced_by_enrolment_id,
+                    "cancelled_attempt_ids": cancelled_ids,
+                },
+            )
+            return self._load_enrolment_read(session, enrolment)
+
+    def replace_term_enrolment(
+        self,
+        actor: Actor,
+        term_enrolment_id: str,
+        payload: TermEnrolmentReplace,
+        context: RequestContext,
+    ) -> TermEnrolmentRead:
+        self._require(actor, Permission.TERM_ENROLMENT_CORRECTION)
+        try:
+            return self._replace_term_enrolment(actor, term_enrolment_id, payload, context)
+        except StaleDataError as exc:
+            raise _stale() from exc
+        except LifecycleError as exc:
+            if exc.code == "STALE_ATTEMPT":
+                raise _stale() from exc
+            raise
+
+    def _replace_term_enrolment(
+        self,
+        actor: Actor,
+        term_enrolment_id: str,
+        payload: TermEnrolmentReplace,
+        context: RequestContext,
+    ) -> TermEnrolmentRead:
+        with self.database.write_session() as session:
+            enrolment = repository.get_term_enrolment(session, term_enrolment_id)
+            if enrolment is None:
+                raise _not_found("The term enrolment does not exist.")
+            self.theses.get_thesis(actor, enrolment.thesis_id)
+            reason = self._validate_correction_target(
+                enrolment,
+                version=payload.version,
+                reason=payload.reason,
+                session=session,
+            )
+            replacement_student = session.get(Student, payload.student_id)
+            if replacement_student is None:
+                raise _validation("student_id", "The student does not exist.")
+            replacement_thesis = session.get(Thesis, payload.thesis_id)
+            if replacement_thesis is None:
+                raise _validation("thesis_id", "The thesis does not exist.")
+            replacement_term = session.get(Term, payload.term_id)
+            if replacement_term is None:
+                raise _validation("term_id", "The term does not exist.")
+            if replacement_thesis.student_id != replacement_student.id:
+                raise _validation(
+                    "thesis_id",
+                    "The thesis does not belong to the replacement student.",
+                )
+            if replacement_thesis.status != ThesisStatus.INSCRIBED.value:
+                raise _conflict("The replacement thesis is not inscribed.")
+            now = utc_now()
+            before = {
+                "status": enrolment.status,
+                "terminal_at": enrolment.terminal_at,
+                "terminal_reason": enrolment.terminal_reason,
+                "student_id": enrolment.student_id,
+                "thesis_id": enrolment.thesis_id,
+                "term_id": enrolment.term_id,
+                "replaced_from_enrolment_id": enrolment.replaced_from_enrolment_id,
+                "replaced_by_enrolment_id": enrolment.replaced_by_enrolment_id,
+                "version": enrolment.version,
+            }
+            cancelled_ids = close_term_enrolment_for_correction(
+                session,
+                enrolment,
+                now=now,
+                reason=reason,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+            )
+            other_active = session.scalar(
+                select(TermEnrolment.id)
+                .where(
+                    TermEnrolment.student_id == replacement_student.id,
+                    TermEnrolment.status == TermEnrolmentStatus.ACTIVE.value,
+                    TermEnrolment.id != enrolment.id,
+                )
+                .limit(1)
+            )
+            active_attempt = session.scalar(
+                select(ThesisAttempt.id)
+                .where(
+                    ThesisAttempt.thesis_id == replacement_thesis.id,
+                    ThesisAttempt.term_id == replacement_term.id,
+                    ThesisAttempt.status.in_(ACTIVE_ATTEMPT_STATUSES),
+                )
+                .limit(1)
+            )
+            if other_active is not None or active_attempt is not None:
+                raise _problem(
+                    409,
+                    ErrorCode.TERM_ENROLMENT_REPLACEMENT_CONFLICT,
+                    "The replacement scope conflicts with an active term enrolment or attempt.",
+                )
+            replacement = TermEnrolment(
+                student_id=replacement_student.id,
+                thesis_id=replacement_thesis.id,
+                term_id=replacement_term.id,
+                status=TermEnrolmentStatus.ACTIVE.value,
+                replaced_from_enrolment_id=enrolment.id,
+            )
+            session.add(replacement)
+            try:
+                session.flush()
+            except IntegrityError as exc:
+                message = str(exc.orig).lower()
+                if (
+                    "uq_term_enrolment_active_student" in message
+                    or "term_enrolment.student_id" in message
+                    or "uq_term_enrolment_replaced_from" in message
+                    or "term_enrolment.replaced_from_enrolment_id" in message
+                    or "term_enrolment_i" in message
+                ):
+                    raise _problem(
+                        409,
+                        ErrorCode.TERM_ENROLMENT_REPLACEMENT_CONFLICT,
+                        "The replacement scope conflicts with another term enrolment.",
+                    ) from exc
+                raise
+            enrolment.replaced_by_enrolment_id = replacement.id
+            session.flush()
+            record_audit(
+                session,
+                action="term_enrolment.replaced",
+                entity_type="term_enrolment",
+                entity_id=enrolment.id,
+                actor_user_id=actor.user_id,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+                reason=reason,
+                before=before,
+                after={
+                    "status": enrolment.status,
+                    "terminal_at": enrolment.terminal_at,
+                    "terminal_reason": enrolment.terminal_reason,
+                    "replaced_by_enrolment_id": enrolment.replaced_by_enrolment_id,
+                    "replacement_enrolment_id": replacement.id,
+                    "replacement_student_id": replacement.student_id,
+                    "replacement_thesis_id": replacement.thesis_id,
+                    "replacement_term_id": replacement.term_id,
+                    "cancelled_attempt_ids": cancelled_ids,
+                },
+            )
+            return self._load_enrolment_read(session, replacement, attempts=[])
 
     def get_registrar_actions(
         self,
@@ -489,14 +905,11 @@ class EnrolmentService:
                     .order_by(ThesisAttempt.created_at.desc(), ThesisAttempt.id)
                 ).all()
             )
+            outcomes = repository.outcomes_for_scope(session, thesis_ids=[thesis.id])
             attempts = [
                 _attempt_read(
                     attempt,
-                    repository.get_term_outcome(
-                        session,
-                        thesis_id=attempt.thesis_id,
-                        term_id=attempt.term_id,
-                    ),
+                    outcomes.get((attempt.thesis_id, attempt.term_id)),
                 )
                 for attempt in attempt_rows
             ]
@@ -747,59 +1160,76 @@ class EnrolmentService:
     ) -> ThesisAttemptRead:
         self._require(actor, Permission.ENROLMENT_CONFIRM)
         self.theses.get_thesis(actor, thesis_id)
-        with self.database.write_session() as session:
-            thesis = session.get(Thesis, thesis_id)
-            if thesis is None:
-                raise _not_found("The thesis does not exist.")
-            if thesis.status != ThesisStatus.INSCRIBED.value:
-                raise _conflict("The thesis is not inscribed.")
-            student = session.get(Student, thesis.student_id)
-            if student is None:
-                raise _not_found("The student does not exist.")
-            term = session.get(Term, payload.term_id)
-            if term is None:
-                raise _not_found("The term does not exist.")
-            if term.status != RecordStatus.ACTIVE.value:
-                raise _conflict("The term is not active.")
-            year = session.get(AcademicYear, term.academic_year_id)
-            if year is None or year.status != RecordStatus.ACTIVE.value:
-                raise _conflict("The academic year is not active.")
-            call = session.get(DefenceCall, payload.call_id)
-            if call is None or call.term_id != term.id:
-                raise _not_found("The call does not exist for this term.")
-            if call.status != RecordStatus.ACTIVE.value:
-                raise _conflict("The call is not active.")
-            try:
-                _event, attempt, _reactivating = confirm_enrolment_attempt(
+        try:
+            with self.database.write_session() as session:
+                thesis = session.get(Thesis, thesis_id)
+                if thesis is None:
+                    raise _not_found("The thesis does not exist.")
+                if thesis.status != ThesisStatus.INSCRIBED.value:
+                    raise _conflict("The thesis is not inscribed.")
+                student = session.get(Student, thesis.student_id)
+                if student is None:
+                    raise _not_found("The student does not exist.")
+                term = session.get(Term, payload.term_id)
+                if term is None:
+                    raise _not_found("The term does not exist.")
+                if term.status != RecordStatus.ACTIVE.value:
+                    raise _conflict("The term is not active.")
+                year = session.get(AcademicYear, term.academic_year_id)
+                if year is None or year.status != RecordStatus.ACTIVE.value:
+                    raise _conflict("The academic year is not active.")
+                call = session.get(DefenceCall, payload.call_id)
+                if call is None or call.term_id != term.id:
+                    raise _not_found("The call does not exist for this term.")
+                if call.status != RecordStatus.ACTIVE.value:
+                    raise _conflict("The call is not active.")
+                try:
+                    _event, attempt, _reactivating = confirm_enrolment_attempt(
+                        session,
+                        actor,
+                        context,
+                        thesis=thesis,
+                        student=student,
+                        year=year,
+                        term=term,
+                        call=call,
+                        source=payload.enrolment_source,
+                        external_reference=payload.external_reference,
+                        enrolled_at=datetime.combine(
+                            payload.enrolled_on,
+                            time.min,
+                            tzinfo=UTC,
+                        ),
+                        late_reason=payload.late_reason,
+                        correction_reason=payload.correction_reason,
+                        grant_eligibility=payload.grant_eligibility,
+                        expected_attempt_id=payload.expected_attempt_id,
+                        notes=payload.notes,
+                    )
+                except EnrolmentCommandError as exc:
+                    self._raise_command_error(exc)
+                outcome = repository.get_term_outcome(
                     session,
-                    actor,
-                    context,
-                    thesis=thesis,
-                    student=student,
-                    year=year,
-                    term=term,
-                    call=call,
-                    source=payload.enrolment_source,
-                    external_reference=payload.external_reference,
-                    enrolled_at=datetime.combine(
-                        payload.enrolled_on,
-                        time.min,
-                        tzinfo=UTC,
-                    ),
-                    late_reason=payload.late_reason,
-                    correction_reason=payload.correction_reason,
-                    grant_eligibility=payload.grant_eligibility,
-                    expected_attempt_id=payload.expected_attempt_id,
-                    notes=payload.notes,
+                    thesis_id=attempt.thesis_id,
+                    term_id=attempt.term_id,
                 )
-            except EnrolmentCommandError as exc:
-                self._raise_command_error(exc)
-            outcome = repository.get_term_outcome(
-                session,
-                thesis_id=attempt.thesis_id,
-                term_id=attempt.term_id,
-            )
-            return _attempt_read(attempt, outcome)
+                return _attempt_read(attempt, outcome)
+        except IntegrityError as exc:
+            message = str(exc.orig).lower()
+            if (
+                "uq_term_enrolment_active_student" in message
+                or "term_enrolment.student_id" in message
+            ):
+                raise _problem(
+                    409,
+                    ErrorCode.ACTIVE_TERM_ENROLMENT_EXISTS,
+                    "The student already has an active term enrolment.",
+                ) from exc
+            if "term_enrolment_id" in message and "not null" in message:
+                raise _conflict(
+                    "The enrolment attempt could not be linked to a term enrolment."
+                ) from exc
+            raise
 
     def export_eligibility_candidates(
         self,
@@ -933,11 +1363,17 @@ class EnrolmentService:
     def _raise_command_error(exc: EligibilityCommandError | EnrolmentCommandError) -> None:
         if exc.code == "ELIGIBILITY_GRANT_FORBIDDEN":
             raise _forbidden(exc.message)
+        if exc.code == "ACTIVE_TERM_ENROLMENT_EXISTS":
+            raise _problem(409, ErrorCode.ACTIVE_TERM_ENROLMENT_EXISTS, exc.message)
+        if exc.code == "ACTIVE_TERM_ENROLMENT_REQUIRED":
+            raise _problem(409, ErrorCode.ACTIVE_TERM_ENROLMENT_REQUIRED, exc.message)
+        if exc.code == "ATTEMPT_CLOSED":
+            raise _problem(409, ErrorCode.ATTEMPT_CLOSED, exc.message)
+        if exc.code == "STALE_ATTEMPT":
+            raise _problem(409, ErrorCode.STALE_ATTEMPT, exc.message)
         if exc.code in {
             "CURRENT_DECISION_EXISTS",
             "ACTIVE_ATTEMPT_EXISTS",
-            "ATTEMPT_CLOSED",
-            "STALE_ATTEMPT",
             "ELIGIBILITY_REQUIRED",
             "ELIGIBILITY_CORRECTION_WINDOW_CLOSED",
         }:
@@ -1022,7 +1458,7 @@ class EnrolmentService:
                 additional is not None
                 and ordinary is not None
                 and ordinary_attempt is not None
-                and now >= ordinary.submission_deadline
+                and ordinary_attempt.additional_call_eligible_at is not None
             ):
                 visible.append(additional)
             if current_call is None:
@@ -1089,6 +1525,7 @@ class EnrolmentService:
                 raise _conflict("Only an active attempt can be cancelled.")
             attempt.status = ThesisAttemptStatus.CANCELLED.value
             attempt.cancellation_reason = payload.reason.strip()
+            attempt.cancelled_at = utc_now()
             term = session.get(Term, attempt.term_id)
             year = session.get(AcademicYear, term.academic_year_id) if term is not None else None
             external_reference = (

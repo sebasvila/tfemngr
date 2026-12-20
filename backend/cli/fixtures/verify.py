@@ -31,6 +31,7 @@ from backend.modules.committees.models import (
     CommitteeReplacement,
     CommitteeRun,
 )
+from backend.modules.dossier.models import SubmissionAccessGrant
 from backend.modules.enrolment.models import (
     EligibilityDecision,
     ThesisAttempt,
@@ -42,6 +43,7 @@ from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
 from backend.modules.people.models import (
     Person,
+    Teacher,
     TeacherAvailabilityExclusion,
 )
 from backend.modules.reference.models import (
@@ -61,8 +63,16 @@ from backend.modules.registrar.models import (
     RegistrarTask,
     RegistrarTaskItem,
 )
+from backend.modules.reviews.models import (
+    CheckResult as ReviewCheckResult,
+)
+from backend.modules.reviews.models import (
+    Evaluation,
+    PrivateApproverNotice,
+)
 from backend.modules.scheduling.models import DefenceAppointment, SchedulingRun
-from backend.modules.theses.models import Thesis
+from backend.modules.submissions.models import FileObject, Submission, SubmissionVersion
+from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.platform.errors import ProblemException
 
 
@@ -1178,6 +1188,419 @@ def _check_issue_window_closed(context: FixtureContext) -> list[CheckResult]:
     ]
 
 
+def _fixture_files_ok(context: FixtureContext, session: Session, version_id: str) -> bool:
+    rows = list(
+        session.scalars(
+            select(FileObject).where(FileObject.submission_version_id == version_id)
+        ).all()
+    )
+    if not rows:
+        return False
+    kinds = [row.file_kind for row in rows]
+    if kinds.count("MANUSCRIPT") != 1 or kinds.count("AUXILIARY") > 1:
+        return False
+    for row in rows:
+        if row.file_kind == "MANUSCRIPT" and (
+            not row.original_filename.endswith(".pdf") or row.media_type != "application/pdf"
+        ):
+            return False
+        if row.file_kind == "AUXILIARY" and (
+            not row.original_filename.endswith(".zip") or row.media_type != "application/zip"
+        ):
+            return False
+        if not context.dossier.storage.verify_object(
+            row.storage_key,
+            expected_size=row.size_bytes,
+            expected_sha256=row.sha256,
+        ):
+            return False
+    return True
+
+
+def _fixture_submission_state(
+    context: FixtureContext,
+    *,
+    title: str,
+) -> tuple[
+    Thesis | None,
+    ThesisAttempt | None,
+    Submission | None,
+    SubmissionVersion | None,
+    list[SubmissionVersion],
+]:
+    with context.database.read_session() as session:
+        thesis = _thesis(session, title)
+        attempt = _attempts(session, thesis.id)[-1] if thesis is not None else None
+        submission = (
+            session.scalar(select(Submission).where(Submission.attempt_id == attempt.id))
+            if attempt is not None
+            else None
+        )
+        versions = (
+            list(
+                session.scalars(
+                    select(SubmissionVersion)
+                    .where(SubmissionVersion.submission_id == submission.id)
+                    .order_by(SubmissionVersion.version_number)
+                ).all()
+            )
+            if submission is not None
+            else []
+        )
+        active = next((row for row in versions if row.status == "ACTIVE"), None)
+        return thesis, attempt, submission, active, versions
+
+
+def _fixture_review_rows(
+    context: FixtureContext,
+    version_id: str,
+) -> tuple[list[ReviewCheckResult], list[Evaluation], list[PrivateApproverNotice]]:
+    with context.database.read_session() as session:
+        checks = list(
+            session.scalars(
+                select(ReviewCheckResult).where(
+                    ReviewCheckResult.submission_version_id == version_id
+                )
+            ).all()
+        )
+        evaluations = list(
+            session.scalars(
+                select(Evaluation).where(Evaluation.submission_version_id == version_id)
+            ).all()
+        )
+        notices = list(
+            session.scalars(
+                select(PrivateApproverNotice).where(
+                    PrivateApproverNotice.submission_version_id == version_id
+                )
+            ).all()
+        )
+    return checks, evaluations, notices
+
+
+def _fixture_grants_ok(
+    context: FixtureContext,
+    *,
+    attempt_id: str,
+    version_id: str,
+    committee_id: str | None,
+) -> bool:
+    if committee_id is None:
+        return False
+    with context.database.read_session() as session:
+        member_ids = set(
+            session.scalars(
+                select(CommitteeMember.teacher_id).where(
+                    CommitteeMember.committee_id == committee_id
+                )
+            ).all()
+        )
+        grants = list(
+            session.scalars(
+                select(SubmissionAccessGrant).where(
+                    SubmissionAccessGrant.attempt_id == attempt_id,
+                    SubmissionAccessGrant.submission_version_id == version_id,
+                    SubmissionAccessGrant.revoked_at.is_(None),
+                )
+            ).all()
+        )
+    return len(grants) == 3 and {row.teacher_id for row in grants} == member_ids
+
+
+def _fixture_dossier_accessible(context: FixtureContext, attempt_id: str) -> bool:
+    with context.database.read_session() as session:
+        attempt = session.get(ThesisAttempt, attempt_id)
+        committee = _committee(session, attempt_id, active_only=True) if attempt else None
+        if committee is None:
+            return False
+        member = session.scalar(
+            select(CommitteeMember).where(CommitteeMember.committee_id == committee.id)
+        )
+        if member is None:
+            return False
+        login = session.scalar(
+            select(User.login_id)
+            .join(Person, Person.id == User.person_id)
+            .join(Teacher, Teacher.person_id == Person.id)
+            .where(Teacher.id == member.teacher_id)
+        )
+    if not login:
+        return False
+    try:
+        dossier = context.dossier.get_dossier(
+            actor_for(context, str(login)),
+            attempt_id,
+            context.request,
+        )
+    except ProblemException:
+        return False
+    return dossier.attempt_id == attempt_id and bool(dossier.version.files)
+
+
+def _check_submission_review(context: FixtureContext) -> list[CheckResult]:
+    thesis, attempt, submission, active, versions = _fixture_submission_state(
+        context,
+        title="[HV submission-review] Single-degree thesis",
+    )
+    if attempt is None or submission is None or active is None:
+        return [_result("submission-review state", False)]
+    checks, evaluations, notices = _fixture_review_rows(context, active.id)
+    with context.database.read_session() as session:
+        files_ok = _fixture_files_ok(context, session, active.id)
+        prior_ok = any(
+            row.status == "SUPERSEDED" and _fixture_files_ok(context, session, row.id)
+            for row in versions
+        )
+        kinds = {
+            row.file_kind
+            for row in session.scalars(
+                select(FileObject).where(FileObject.submission_version_id == active.id)
+            ).all()
+        }
+        grants = int(
+            session.scalar(
+                select(func.count())
+                .select_from(SubmissionAccessGrant)
+                .where(SubmissionAccessGrant.attempt_id == attempt.id)
+            )
+            or 0
+        )
+        templates = _outbox_templates(session)
+        approved = session.scalar(
+            select(SubmissionVersion).where(
+                SubmissionVersion.submission_id == submission.id,
+                SubmissionVersion.approved_at.is_not(None),
+            )
+        )
+    return [
+        _result(
+            "submission-review attempt",
+            attempt.status == "UNDER_REVIEW" and submission.status == "OPEN",
+        ),
+        _result(
+            "submission-review versions",
+            len(versions) == 2
+            and sum(1 for row in versions if row.status == "ACTIVE") == 1
+            and sum(1 for row in versions if row.status == "SUPERSEDED") == 1
+            and prior_ok
+            and files_ok,
+        ),
+        _result(
+            "submission-review files",
+            kinds == {"MANUSCRIPT", "AUXILIARY"},
+        ),
+        _result(
+            "submission-review declarations",
+            len(checks) == 1
+            and checks[0].check_type == "PLAGIARISM"
+            and len(evaluations) == 1
+            and evaluations[0].status == "DRAFT"
+            and len(notices) == 1
+            and notices[0].frozen_at is None,
+        ),
+        _result("submission-review no dossier", grants == 0 and approved is None),
+        _result(
+            "submission-review outbox",
+            "submission-submitted" in templates,
+        ),
+    ]
+
+
+def _check_submission_approved(context: FixtureContext) -> list[CheckResult]:
+    thesis, attempt, submission, active, versions = _fixture_submission_state(
+        context,
+        title="[HV submission-approved] Single-degree thesis",
+    )
+    if attempt is None or submission is None or active is None:
+        return [_result("submission-approved state", False)]
+    checks, evaluations, notices = _fixture_review_rows(context, active.id)
+    with context.database.read_session() as session:
+        files_ok = _fixture_files_ok(context, session, active.id)
+        kinds = {
+            row.file_kind
+            for row in session.scalars(
+                select(FileObject).where(FileObject.submission_version_id == active.id)
+            ).all()
+        }
+        committee = _committee(session, attempt.id, active_only=True)
+        appointment = _active_appointment(session, attempt.id)
+        templates = _outbox_templates(session)
+    grants_ok = _fixture_grants_ok(
+        context,
+        attempt_id=attempt.id,
+        version_id=active.id,
+        committee_id=committee.id if committee else None,
+    )
+    return [
+        _result(
+            "submission-approved state",
+            attempt.status == "APPROVED_FOR_DEFENCE"
+            and submission.status == "LOCKED"
+            and submission.locked_at is not None
+            and active.approved_at is not None
+            and len(versions) == 1
+            and versions[0].status == "ACTIVE",
+        ),
+        _result(
+            "submission-approved files",
+            files_ok and kinds == {"MANUSCRIPT", "AUXILIARY"},
+        ),
+        _result(
+            "submission-approved review",
+            len(checks) == 2
+            and all(row.recording_mode == "NORMAL" for row in checks)
+            and len(evaluations) == 1
+            and evaluations[0].status == "FROZEN"
+            and evaluations[0].snapshot_json is not None
+            and len(notices) == 1
+            and notices[0].frozen_at is not None,
+        ),
+        _result(
+            "submission-approved appointment",
+            appointment is not None and appointment.state == "CONFIRMED",
+        ),
+        _result("submission-approved grants", grants_ok),
+        _result("submission-approved dossier", _fixture_dossier_accessible(context, attempt.id)),
+        _result(
+            "submission-approved outbox",
+            {
+                "submission-submitted",
+                "submission-approved",
+                "submission-dossier-available",
+            }.issubset(set(templates)),
+        ),
+    ]
+
+
+def _check_submission_expired(context: FixtureContext) -> list[CheckResult]:
+    thesis, attempt, submission, active, versions = _fixture_submission_state(
+        context,
+        title="[HV submission-expired] Single-degree thesis",
+    )
+    if attempt is None or submission is None or active is None:
+        return [_result("submission-expired state", False)]
+    with context.database.read_session() as session:
+        call = session.get(DefenceCall, attempt.call_id)
+        appointment = _latest_appointment(session, attempt.id)
+        files_ok = _fixture_files_ok(context, session, active.id)
+        grants = int(
+            session.scalar(
+                select(func.count())
+                .select_from(SubmissionAccessGrant)
+                .where(SubmissionAccessGrant.attempt_id == attempt.id)
+            )
+            or 0
+        )
+        templates = _outbox_templates(session)
+    deadline = call.submission_deadline if call is not None else None
+    return [
+        _result(
+            "submission-expired attempt",
+            attempt.status == "EXPIRED"
+            and attempt.expired_at is not None
+            and deadline is not None
+            and attempt.additional_call_eligible_at == deadline,
+        ),
+        _result(
+            "submission-expired submission",
+            submission.status == "OPEN"
+            and active.approved_at is None
+            and files_ok
+            and len(versions) == 1
+            and versions[0].status == "ACTIVE",
+        ),
+        _result(
+            "submission-expired appointment",
+            appointment is not None
+            and appointment.state == "CANCELLED"
+            and appointment.cancel_reason == "SUBMISSION_DEADLINE_EXPIRED",
+        ),
+        _result("submission-expired no dossier", grants == 0),
+        _result(
+            "submission-expired outbox",
+            "submission-deadline-expired" in templates,
+        ),
+    ]
+
+
+def _check_submission_ddst_additional(context: FixtureContext) -> list[CheckResult]:
+    thesis, attempt, submission, active, versions = _fixture_submission_state(
+        context,
+        title="[HV submission-ddst-additional] Double-degree thesis",
+    )
+    if thesis is None or attempt is None or submission is None or active is None:
+        return [_result("submission-ddst-additional state", False)]
+    checks, evaluations, notices = _fixture_review_rows(context, active.id)
+    with context.database.read_session() as session:
+        attempts = _attempts(session, thesis.id)
+        ordinary = next(
+            (row for row in attempts if row.enrolment_source == "ORDINARY"),
+            None,
+        )
+        additional = next(
+            (row for row in attempts if row.enrolment_source == "ADDITIONAL"),
+            None,
+        )
+        primary = session.scalar(
+            select(ThesisDegree).where(
+                ThesisDegree.thesis_id == thesis.id,
+                ThesisDegree.kind == "PRIMARY",
+            )
+        )
+        committee = _committee(session, attempt.id, active_only=True)
+        files_ok = _fixture_files_ok(context, session, active.id)
+        templates = _outbox_templates(session)
+    grants_ok = _fixture_grants_ok(
+        context,
+        attempt_id=attempt.id,
+        version_id=active.id,
+        committee_id=committee.id if committee else None,
+    )
+    return [
+        _result(
+            "submission-ddst-additional degrees",
+            primary is not None and primary.code == "DDST",
+        ),
+        _result(
+            "submission-ddst-additional attempts",
+            ordinary is not None
+            and ordinary.status == "CANCELLED"
+            and additional is not None
+            and additional.id == attempt.id
+            and attempt.status == "APPROVED_FOR_DEFENCE"
+            and submission.status == "LOCKED",
+        ),
+        _result(
+            "submission-ddst-additional committee",
+            committee is not None and committee.reused_from_committee_id is not None,
+        ),
+        _result(
+            "submission-ddst-additional files/review",
+            files_ok
+            and len(versions) == 1
+            and versions[0].status == "ACTIVE"
+            and len(checks) == 2
+            and len(evaluations) == 1
+            and evaluations[0].status == "FROZEN"
+            and len(notices) == 1
+            and notices[0].frozen_at is not None,
+        ),
+        _result("submission-ddst-additional grants", grants_ok),
+        _result(
+            "submission-ddst-additional dossier",
+            _fixture_dossier_accessible(context, attempt.id),
+        ),
+        _result(
+            "submission-ddst-additional outbox",
+            {
+                "submission-submitted",
+                "submission-approved",
+                "submission-dossier-available",
+            }.issubset(set(templates)),
+        ),
+    ]
+
+
 def _scenario_checks(context: FixtureContext) -> list[CheckResult]:
     name = _scenario_name(context)
     if not name:
@@ -1201,6 +1624,10 @@ def _scenario_checks(context: FixtureContext) -> list[CheckResult]:
         "room-concurrency": _check_room_concurrency,
         "issue-window-open": _check_issue_window_open,
         "issue-window-closed": _check_issue_window_closed,
+        "submission-review": _check_submission_review,
+        "submission-approved": _check_submission_approved,
+        "submission-expired": _check_submission_expired,
+        "submission-ddst-additional": _check_submission_ddst_additional,
     }.get(name)
     return function(context) if function is not None else []
 

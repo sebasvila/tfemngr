@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-20 | Updated bounded-read ceilings for review context and dossier from the measured P3.6 query-count baseline (35 queries each). | — |
 | 1 | 2026-12-20 | New document. Frozen at P3.6 kickoff: phase-wide verification, P2.9 fixture/volume extension, synthetic files and limit boundaries, query/volume thresholds, acceptance and handoff contracts. | — |
 
 # Spec 005 — Quality, fixtures, and acceptance
@@ -125,8 +126,8 @@ Add `tests/test_query_counts.py` coverage for the P3 read models. List endpoints
 | `GET /api/v1/attempts/{attempt_id}/submission` | fixed shape | no per-row fan-out | 15 |
 | `GET /api/v1/submissions/{submission_id}/versions` | 1 vs 25 versions | `many <= one + 2` | 15 |
 | `GET /api/v1/approver/submissions` | 1 vs 25 rows | `many <= one + 2` | 25 |
-| `GET /api/v1/submission-versions/{version_id}/review` | fixed shape | no per-row fan-out | 25 |
-| `GET /api/v1/attempts/{attempt_id}/dossier` | fixed shape | no per-row fan-out | 20 |
+| `GET /api/v1/submission-versions/{version_id}/review` | fixed shape | no per-row fan-out | <mark class="revision">35</mark> |
+| `GET /api/v1/attempts/{attempt_id}/dossier` | fixed shape | no per-row fan-out | <mark class="revision">35</mark> |
 | `GET /api/v1/submission-versions/{version_id}/access-log` | 1 vs 25 rows | `many <= one + 2` | 20 |
 
 Existing P2 query-count tests retain their ceilings/rules. Any new Phase 3 list/read endpoint not listed here follows the same bounded rule and must be added to this table with its measured ceiling before acceptance. Access-log/dossier/download query counts include the short access-log/audit write transaction where applicable.

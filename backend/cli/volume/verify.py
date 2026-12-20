@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +18,8 @@ from backend.cli.volume.specs import (
     PASSWORD,
     ROOMS,
     VolumeSpec,
+    call_slot_count,
+    call_slot_size_minutes,
     call_windows,
 )
 from backend.modules.committees.models import (
@@ -28,6 +29,7 @@ from backend.modules.committees.models import (
     CommitteeReplacement,
     CommitteeRun,
 )
+from backend.modules.dossier.models import SubmissionAccessGrant
 from backend.modules.enrolment.models import (
     EligibilityDecision,
     ThesisAttempt,
@@ -59,7 +61,16 @@ from backend.modules.reference.models import (
     Term,
 )
 from backend.modules.registrar.models import RegistrarEvent
+from backend.modules.reviews.models import (
+    CheckResult as ReviewCheckResult,
+)
+from backend.modules.reviews.models import (
+    Evaluation,
+    PrivateApproverNotice,
+)
 from backend.modules.scheduling.models import DefenceAppointment, SchedulingRun
+from backend.modules.submissions.models import FileObject, Submission, SubmissionVersion
+from backend.modules.submissions.storage import LocalContentAddressedStorage
 from backend.modules.theses.models import (
     Thesis,
     ThesisDegree,
@@ -123,7 +134,20 @@ def _expected_counts(spec: VolumeSpec) -> dict[str, int]:
         "committees": spec.theses + spec.additional_theses,
         "active_committees": spec.theses,
         "appointments": spec.theses + spec.additional_theses,
-        "active_appointments": spec.theses,
+        "active_appointments": spec.active_appointments,
+        "cancelled_appointments": spec.cancelled_appointments,
+        "submissions": spec.submissions,
+        "submission_versions": spec.submission_versions,
+        "active_versions": spec.submissions,
+        "superseded_versions": spec.superseded_versions,
+        "file_objects": spec.file_objects,
+        "under_review_submissions": spec.submission_review,
+        "approved_submissions": spec.submission_approved,
+        "expired_submissions": spec.submission_expired,
+        "approved_checks": spec.approved_checks,
+        "approved_evaluations": spec.approved_evaluations,
+        "private_notices": spec.private_notices,
+        "active_access_grants": spec.active_access_grants,
         "scheduling_runs": 4,
         "committee_runs": 4,
         "issues": spec.issues,
@@ -179,14 +203,13 @@ def _check_reference(session: Session, spec: VolumeSpec) -> list[CheckResult]:
             select(DefenceSlotPattern).where(DefenceSlotPattern.call_id == call.id)
         )
         slots = _count(session, DefenceSlot, DefenceSlot.call_id == call.id)
-        start = values["defence_starts_on"]
-        end = values["defence_ends_on"]
-        assert isinstance(start, date) and isinstance(end, date)
-        expected_slots = ((end - start).days + 1) * 9
+        expected_slots = call_slot_count(spec, key)
         results.append(
             _result(
                 f"reference pattern {key}",
-                pattern is not None and slots == expected_slots,
+                pattern is not None
+                and pattern.slot_size_minutes == call_slot_size_minutes(spec)
+                and slots == expected_slots,
                 f"{slots}/{expected_slots} slots",
             )
         )
@@ -666,8 +689,8 @@ def _check_scheduling(session: Session, spec: VolumeSpec) -> list[CheckResult]:
         _result(
             "appointment totals",
             len(appointments) == spec.theses + spec.additional_theses
-            and len(active) == spec.theses
-            and len(cancelled) == spec.additional_theses,
+            and len(active) == spec.active_appointments
+            and len(cancelled) == spec.cancelled_appointments,
             f"{len(appointments)} total, {len(active)} active, {len(cancelled)} cancelled",
         )
     )
@@ -772,10 +795,11 @@ def _check_scheduling(session: Session, spec: VolumeSpec) -> list[CheckResult]:
     cancelled_committee_ids = {row.committee_id for row in cancelled}
     results.append(
         _result(
-            "cancelled additional histories",
-            len(cancelled) == spec.additional_theses
+            "cancelled appointment histories",
+            len(cancelled) == spec.cancelled_appointments
             and all(row.cancel_reason for row in cancelled)
-            and len(cancelled_committee_ids) == spec.additional_theses,
+            and len(cancelled_committee_ids) == spec.cancelled_appointments,
+            f"{len(cancelled)} cancelled, {len(cancelled_committee_ids)} committees",
         )
     )
     return results
@@ -936,6 +960,241 @@ def _check_representative(
     return results
 
 
+def _check_submissions(
+    database: Any,
+    settings: Any,
+    spec: VolumeSpec,
+    manifest: VolumeManifest,
+) -> list[CheckResult]:
+    results: list[CheckResult] = []
+    storage = LocalContentAddressedStorage(settings.files_root)
+    with database.read_session() as session:
+        submissions = list(session.scalars(select(Submission)).all())
+        versions = list(session.scalars(select(SubmissionVersion)).all())
+        files = list(session.scalars(select(FileObject)).all())
+        checks = list(session.scalars(select(ReviewCheckResult)).all())
+        evaluations = list(session.scalars(select(Evaluation)).all())
+        notices = list(session.scalars(select(PrivateApproverNotice)).all())
+        grants = list(session.scalars(select(SubmissionAccessGrant)).all())
+        attempts = list(session.scalars(select(ThesisAttempt)).all())
+        appointments = list(session.scalars(select(DefenceAppointment)).all())
+        active_versions = [row for row in versions if row.status == "ACTIVE"]
+        superseded_versions = [row for row in versions if row.status == "SUPERSEDED"]
+        approved_versions = [row for row in active_versions if row.approved_at is not None]
+        locked_submissions = [row for row in submissions if row.status == "LOCKED"]
+        open_submissions = [row for row in submissions if row.status == "OPEN"]
+        under_review = [
+            row for row in attempts if row.status == ThesisAttemptStatus.UNDER_REVIEW.value
+        ]
+        approved_attempts = [
+            row for row in attempts if row.status == ThesisAttemptStatus.APPROVED_FOR_DEFENCE.value
+        ]
+        expired_attempts = [
+            row for row in attempts if row.status == ThesisAttemptStatus.EXPIRED.value
+        ]
+        approved_attempt_ids = {row.id for row in approved_attempts}
+        approved_version_ids = {row.id for row in approved_versions}
+        grant_versions = {row.submission_version_id for row in grants}
+        current_committee_members: dict[str, set[str]] = defaultdict(set)
+        for member in session.scalars(select(CommitteeMember)).all():
+            current_committee_members[member.committee_id].add(member.teacher_id)
+        approved_committee: dict[str, str] = {}
+        for row in submissions:
+            if row.id in {version.submission_id for version in approved_versions}:
+                attempt = next(
+                    (item for item in attempts if item.id == row.attempt_id),
+                    None,
+                )
+                if attempt is not None:
+                    committee = session.scalar(
+                        select(Committee).where(
+                            Committee.attempt_id == attempt.id,
+                            Committee.status == CommitteeStatus.ACTIVE.value,
+                        )
+                    )
+                    if committee is not None:
+                        approved_committee[row.id] = committee.id
+        storage_ok = all(
+            storage.verify_object(
+                row.storage_key,
+                expected_size=row.size_bytes,
+                expected_sha256=row.sha256,
+            )
+            for row in files
+        )
+        temp_clean = list(storage.iter_temp_files()) == []
+        stored_keys = {key for key, _path in storage.iter_objects()}
+        referenced_keys = {row.storage_key for row in files}
+        objects_exact = stored_keys == referenced_keys
+        stored_bytes = sum(row.size_bytes for row in files)
+        unique_hashes = len({row.sha256 for row in files})
+        granted_ok = all(
+            len({row.teacher_id for row in grants if row.submission_version_id == version.id}) == 3
+            and {
+                row.teacher_id
+                for row in grants
+                if row.submission_version_id == version.id and row.revoked_at is None
+            }
+            == current_committee_members.get(
+                approved_committee.get(version.submission_id, ""), set()
+            )
+            for version in approved_versions
+        )
+        expired_attempts_set = {row.id for row in expired_attempts}
+        expired_appointments = [
+            row
+            for row in appointments
+            if row.attempt_id in expired_attempts_set
+            and row.state == DefenceAppointmentState.CANCELLED.value
+            and row.cancel_reason == "SUBMISSION_DEADLINE_EXPIRED"
+        ]
+        review_approver_ok = all(
+            session.scalar(
+                select(ThesisSupervisor.id).where(
+                    ThesisSupervisor.thesis_id == attempt.thesis_id,
+                    ThesisSupervisor.role == "ADVISOR",
+                )
+            )
+            is not None
+            for attempt in under_review
+        )
+        volteacher = identity_repository.get_user_by_login_id(session, "volteacher")
+        volteacher_person_id = volteacher.person_id if volteacher is not None else ""
+        review_approver_ok = review_approver_ok and all(
+            session.scalar(
+                select(ThesisSupervisor.id)
+                .join(Teacher, Teacher.id == ThesisSupervisor.teacher_id)
+                .where(
+                    ThesisSupervisor.thesis_id == attempt.thesis_id,
+                    ThesisSupervisor.role == "ADVISOR",
+                    Teacher.person_id == volteacher_person_id,
+                )
+            )
+            is not None
+            for attempt in under_review
+        )
+        dossier_attempt_id = manifest.ids.get("submission.approved_attempt_id", "")
+        dossier_version_id = manifest.ids.get("submission.approved_version_id", "")
+        dossier_login = manifest.ids.get("submission.dossier_login", "")
+        dossier_committee = session.scalar(
+            select(Committee).where(
+                Committee.attempt_id == dossier_attempt_id,
+                Committee.status == CommitteeStatus.ACTIVE.value,
+            )
+        )
+        dossier_members: set[str] = set()
+        if dossier_committee is not None:
+            dossier_members = {
+                session.scalar(
+                    select(User.login_id)
+                    .join(Person, Person.id == User.person_id)
+                    .join(Teacher, Teacher.person_id == Person.id)
+                    .where(Teacher.id == member.teacher_id)
+                )
+                or ""
+                for member in session.scalars(
+                    select(CommitteeMember).where(
+                        CommitteeMember.committee_id == dossier_committee.id
+                    )
+                ).all()
+            }
+        dossier_grant_ok = (
+            dossier_attempt_id in approved_attempt_ids
+            and dossier_version_id in approved_version_ids
+            and dossier_login in dossier_members
+            and dossier_version_id in grant_versions
+        )
+        review_expected = spec.submission_review
+        approved_expected = spec.submission_approved
+        expired_expected = spec.submission_expired
+    results.append(
+        _result(
+            "submission totals",
+            len(submissions) == spec.submissions
+            and len(versions) == spec.submission_versions
+            and len(active_versions) == spec.submissions
+            and len(superseded_versions) == spec.superseded_versions
+            and len(files) == spec.file_objects
+            and len(approved_versions) == spec.submission_approved,
+            f"{len(submissions)} submissions, {len(versions)} versions, {len(files)} files",
+        )
+    )
+    results.append(
+        _result(
+            "submission state mix",
+            len(open_submissions) == review_expected + expired_expected
+            and len(locked_submissions) == approved_expected
+            and len(under_review) == review_expected
+            and len(approved_attempts) == approved_expected
+            and len(expired_attempts) == expired_expected,
+            (
+                f"{len(under_review)} review, {len(approved_attempts)} approved, "
+                f"{len(expired_attempts)} expired"
+            ),
+        )
+    )
+    results.append(
+        _result(
+            "submission file objects",
+            storage_ok
+            and temp_clean
+            and objects_exact
+            and stored_bytes == manifest.summary.get("stored_file_bytes")
+            and unique_hashes == len(files)
+            and stored_bytes > 0,
+            f"{len(files)} files, {stored_bytes} bytes",
+        )
+    )
+    results.append(
+        _result(
+            "submission review metadata",
+            len(checks) == spec.approved_checks
+            and all(row.recording_mode == "NORMAL" for row in checks)
+            and len(evaluations) == spec.approved_evaluations
+            and all(row.status == "FROZEN" and row.snapshot_json is not None for row in evaluations)
+            and len(notices) == spec.private_notices
+            and all(row.frozen_at is not None for row in notices),
+            f"{len(checks)} checks, {len(evaluations)} evaluations, {len(notices)} notices",
+        )
+    )
+    required_manifest_ids = (
+        "submission.review_attempt_id",
+        "submission.review_submission_id",
+        "submission.review_version_id",
+        "submission.approved_attempt_id",
+        "submission.approved_version_id",
+        "submission.expired_attempt_id",
+        "submission.dossier_login",
+    )
+    manifest_ids_ok = all(bool(manifest.ids.get(key)) for key in required_manifest_ids)
+    results.append(
+        _result(
+            "submission dossier grants",
+            len(grants) == spec.active_access_grants
+            and all(row.revoked_at is None for row in grants)
+            and granted_ok
+            and dossier_grant_ok
+            and manifest_ids_ok,
+            f"{len(grants)} grants",
+        )
+    )
+    results.append(
+        _result(
+            "submission expired effects",
+            len(expired_appointments) == expired_expected
+            and all(row.additional_call_eligible_at is not None for row in expired_attempts),
+            f"{len(expired_appointments)} cancelled",
+        )
+    )
+    results.append(
+        _result(
+            "submission approver slice",
+            review_approver_ok and review_expected > 0,
+        )
+    )
+    return results
+
+
 def run_volume_checks(
     database: Any,
     settings: Any,
@@ -961,4 +1220,5 @@ def run_volume_checks(
         )
         # Persist nothing; the manifest is written by apply_volume.
         del expected
-        return results
+    results.extend(_check_submissions(database, settings, spec, manifest))
+    return results

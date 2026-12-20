@@ -21,6 +21,11 @@ from backend.cli.volume.specs import PASSWORD
 QUERY_COUNT_HEADER = "X-TFEM-Query-Count"
 
 
+API_MEDIAN_BUDGET_MS = 1000.0
+API_MAX_BUDGET_MS = 3000.0
+DEFAULT_QUERY_BUDGET = 40
+
+
 @dataclass(frozen=True)
 class Probe:
     name: str
@@ -28,6 +33,7 @@ class Probe:
     path: str
     params: dict[str, Any]
     repetitions: int = 3
+    max_queries: int = DEFAULT_QUERY_BUDGET
 
 
 class _Session:
@@ -111,7 +117,9 @@ def _summary(body: Any) -> dict[str, Any]:
     return result
 
 
-def _probe_endpoints() -> list[Probe]:
+def _probe_endpoints(manifest_ids: dict[str, str] | None = None) -> list[Probe]:
+    ids = manifest_ids or {}
+    dossier_login = ids.get("submission.dossier_login", "volteacher2")
     return [
         Probe(
             "vice.overview.topics.first-page",
@@ -251,6 +259,48 @@ def _probe_endpoints() -> list[Probe]:
             "/api/v1/me/defence-appointments",
             {"limit": 50, "offset": 0},
         ),
+        Probe(
+            "teacher.approver.queue",
+            "volteacher",
+            "/api/v1/approver/submissions",
+            {"limit": 25, "offset": 0},
+            max_queries=25,
+        ),
+        Probe(
+            "teacher.approver.review",
+            "volteacher",
+            "/api/v1/submission-versions/{submission_review_version_id}/review",
+            {},
+            max_queries=35,
+        ),
+        Probe(
+            "teacher.submission.status",
+            "volteacher",
+            "/api/v1/attempts/{submission_review_attempt_id}/submission",
+            {},
+            max_queries=15,
+        ),
+        Probe(
+            "teacher.submission.versions",
+            "volteacher",
+            "/api/v1/submissions/{submission_review_submission_id}/versions",
+            {"limit": 25, "offset": 0},
+            max_queries=15,
+        ),
+        Probe(
+            "teacher.dossier",
+            dossier_login,
+            "/api/v1/attempts/{submission_approved_attempt_id}/dossier",
+            {},
+            max_queries=35,
+        ),
+        Probe(
+            "vice.access-log",
+            "volvice",
+            "/api/v1/submission-versions/{submission_approved_version_id}/access-log",
+            {"limit": 25, "offset": 0},
+            max_queries=20,
+        ),
     ]
 
 
@@ -267,6 +317,26 @@ def _resolve_call_ids(session: _Session) -> dict[str, str]:
     return result
 
 
+def _probe_budget_violations(
+    probe: Probe,
+    *,
+    status_code: int,
+    median_ms: float | None,
+    max_ms: float | None,
+    query_counts: list[int],
+) -> list[str]:
+    violations: list[str] = []
+    if status_code != 200:
+        return violations
+    if median_ms is not None and median_ms > API_MEDIAN_BUDGET_MS:
+        violations.append(f"median {median_ms}ms > {API_MEDIAN_BUDGET_MS}ms")
+    if max_ms is not None and max_ms > API_MAX_BUDGET_MS:
+        violations.append(f"max {max_ms}ms > {API_MAX_BUDGET_MS}ms")
+    if query_counts and max(query_counts) > probe.max_queries:
+        violations.append(f"queries {max(query_counts)} > {probe.max_queries}")
+    return violations
+
+
 def collect_baseline(
     base_url: str,
     *,
@@ -281,10 +351,19 @@ def collect_baseline(
         return sessions[login_id]
 
     call_ids = _resolve_call_ids(session_for("volclerk"))
+    manifest_data = manifest or {}
+    raw_manifest_ids = manifest_data.get("ids", {})
+    manifest_ids = (
+        {str(key).replace(".", "_"): str(value) for key, value in raw_manifest_ids.items()}
+        if isinstance(raw_manifest_ids, dict)
+        else {}
+    )
     records: list[dict[str, Any]] = []
-    for probe in _probe_endpoints():
+    for probe in _probe_endpoints(
+        manifest_data.get("ids") if isinstance(manifest_data.get("ids"), dict) else {}
+    ):
         session = session_for(probe.login_id)
-        path = probe.path.format(**call_ids)
+        path = probe.path.format(**call_ids, **manifest_ids)
         timings: list[float] = []
         query_counts: list[int] = []
         status_code = 0
@@ -305,6 +384,15 @@ def collect_baseline(
                 break
             response_summary = _summary(json.loads(payload))
             response_bytes = len(payload.encode("utf-8"))
+        median_ms = round(statistics.median(timings), 3) if timings else None
+        max_ms = round(max(timings), 3) if timings else None
+        violations = _probe_budget_violations(
+            probe,
+            status_code=status_code,
+            median_ms=median_ms,
+            max_ms=max_ms,
+            query_counts=query_counts,
+        )
         records.append(
             {
                 "name": probe.name,
@@ -313,15 +401,16 @@ def collect_baseline(
                 "params": probe.params,
                 "status": status_code,
                 "error": error,
-                "median_ms": round(statistics.median(timings), 3) if timings else None,
+                "median_ms": median_ms,
                 "min_ms": round(min(timings), 3) if timings else None,
-                "max_ms": round(max(timings), 3) if timings else None,
+                "max_ms": max_ms,
                 "queries": sorted(set(query_counts)),
+                "max_queries": probe.max_queries,
+                "budget_violations": violations,
                 "response_bytes": response_bytes,
                 **response_summary,
             }
         )
-    manifest_data = manifest or {}
     return {
         "profile": "volume",
         "diagnostic": True,
@@ -372,11 +461,18 @@ def main(argv: list[str] | None = None) -> int:
     else:
         print(payload, end="")
     failures = [row for row in record["endpoints"] if row["error"]]
+    violations = [row for row in record["endpoints"] if row.get("budget_violations")]
     if failures:
         for row in failures:
             print(f"Probe failed: {row['name']}: {row['error']}", file=sys.stderr)
-        return 1
-    return 0
+    if violations:
+        for row in violations:
+            print(
+                f"Probe budget violation: {row['name']}: "
+                + "; ".join(str(item) for item in row["budget_violations"]),
+                file=sys.stderr,
+            )
+    return 1 if failures or violations else 0
 
 
 if __name__ == "__main__":

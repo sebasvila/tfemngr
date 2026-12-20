@@ -6,12 +6,13 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-20 | Updated the expected volume verification count for Phase 3 (`92/92`) and noted that the walk remains optional for Phase 3 acceptance. | — |
 | 2 | 2026-12-17 | Noted that the human role walk is optional and informal, not a formal acceptance step. | — |
 | 1 | 2026-12-17 | New document. Added the reusable human role-walk record template. | — |
 
 # Volume human role-walk record
 
-- **Status:** <mark class="revision">Template — optional informal record</mark>
+- **Status:** <mark class="revision">Template — optional informal record (Phase 3 surfaces covered by the automated baseline)</mark>
 - **Walk date:** YYYY-MM-DD
 - **Tester:** —
 - **Stack:** `tfemngr-volume` · `http://localhost:8082`
@@ -25,7 +26,7 @@
 - **Linked observation:** [bugs-008 Observation 6](../delivery/phase-2/bugs-008.md#observation-6--realistic-volume-fixture-and-human-performance-test)
 
 > <mark class="revision">The human role walk is optional and informal; this
-> record is not required for Phase 2 acceptance.</mark> Copy this file to a
+> record is not required for Phase 2 or Phase 3 acceptance.</mark> Copy this file to a
 > dated record (for example `volume-walk-2026-12-17.md`) if you choose to run
 > one. Keep this template unchanged. Record findings first; do not fix issues
 > during the walk.
@@ -33,7 +34,7 @@
 ## 1. Setup evidence
 
 - [ ] `make volume-up` completed
-- [ ] `make volume-verify` green (expected `85/85` at scale 1)
+- [ ] `make volume-verify` green (expected <mark class="revision">`92/92`</mark> at scale 1)
 - [ ] `make volume-accounts` run and MFA secrets available
 - [ ] `make volume-baseline` run or existing baseline identified
 - [ ] Default seed/anchor/scale confirmed, or expected counts derived from

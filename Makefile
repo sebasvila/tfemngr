@@ -341,7 +341,7 @@ volume-baseline:
 	$(COMPOSE_VOLUME) exec -T api python -m backend.cli.volume status --json > build/volume/manifest.json
 	@db_size=$$($(COMPOSE_VOLUME) exec -T api python -c "import os; print(os.path.getsize('/data/tfemngr.db'))"); \
 		$(VENV)/bin/python -m backend.cli.volume_baseline --base-url $(VOLUME_PUBLIC_BASE_URL) --manifest build/volume/manifest.json --database-size $$db_size > build/volume/api-baseline.json
-	node tools/volume/baseline_ui.mjs --base-url $(VOLUME_PUBLIC_BASE_URL) --output build/volume/ui-baseline.json
+	node tools/volume/baseline_ui.mjs --base-url $(VOLUME_PUBLIC_BASE_URL) --manifest build/volume/manifest.json --output build/volume/ui-baseline.json
 
 volume-down:
 	$(COMPOSE_VOLUME) down

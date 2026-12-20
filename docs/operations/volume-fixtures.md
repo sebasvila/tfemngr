@@ -2,17 +2,16 @@
 
 **Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
-</div>
-
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-12-20 | Extended the realistic-volume profile for Phase 3 submissions, reviews, approvals, dossiers, and expiry with deterministic synthetic files, 92 verification checks, scale-aware slot granularity, and P3.6 baseline probes/thresholds. | — |
 | 3 | 2026-12-17 | Made the human role walk informal and optional rather than a formal step or Phase 2 acceptance prerequisite. | — |
 | 2 | 2026-12-17 | Completed the human role-walk design: preconditions, pass structure, role matrix, observation checklist, severity model, completion criteria, and walk-record template. | — |
 | 1 | 2026-12-17 | New document. Documented the realistic-volume fixture profile, isolated stack, accounts, dataset contract, bulk-insert exception, diagnostic baseline, and human role-walk script. | — |
 
 # Realistic-volume fixture
 
-- **Status:** <mark class="revision">Implemented — fixture, isolated stack, verification, and diagnostic baseline available; the human role walk is optional and informal.</mark>
+- **Status:** <mark class="revision">Implemented — Phase 3 submission/review/dossier/expiry dataset, deterministic synthetic files, extended verification, and P3.6 diagnostic baseline thresholds available; the human role walk remains optional and informal.</mark>
 - **Audience:** Developers, reviewers, and human testers using the disposable `tfemngr-volume` stack
 - **Source of truth:** `backend.cli.volume` and `make volume-verify`
 - **Related:** [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [human-verification fixtures](human-verification-fixtures.md); [volume baseline record](volume-baseline.md); [volume walk record](volume-walk-record.md)
@@ -33,7 +32,7 @@ benchmark gate. It supports a scale factor of 1–4 for optional stress runs.
 ```bash
 make volume-up                 # clean reset, start stack, apply and verify the fixture
 make volume-fixture            # apply the fixture profile (VOLUME_SEED=..., VOLUME_SCALE=1..4)
-make volume-verify             # 85/85 read-only invariant and count checks
+make volume-verify             # 92/92 read-only invariant and count checks
 make volume-status             # manifest summary
 make volume-accounts           # print walk accounts and MFA secrets
 make volume-baseline           # record diagnostic API and browser baseline in build/volume/
@@ -115,6 +114,52 @@ supervisor exclusion, degree/area rules, and no scheduling conflicts. Active
 appointments use unique feasible slots, active rooms, no blackouts, and valid
 committee links.
 
+<div class="revision">
+
+### 4.1 Phase 3 submission, review, dossier, and expiry extension
+
+On non-representative active attempts, the profile adds a deterministic Phase 3
+dataset at scale 1 (multiplied by `scale` for optional scale 2–4 runs):
+
+| Dataset | Scale-1 count / state |
+|---|---|
+| Submissions | 42: 30 `UNDER_REVIEW`, 8 `APPROVED_FOR_DEFENCE`, 4 `EXPIRED`; the representative thesis remains the service-first late-enrolment `ENROLLED` path |
+| Submission versions | 52: 42 active + 10 superseded; 10 under-review submissions have v1 superseded and v2 active |
+| File objects | 62: 52 manuscript PDFs (one per version) + 10 auxiliary ZIPs on active versions (4 under review, 4 approved, 2 expired), written through the content-addressed storage port under the volume runtime `files_root` |
+| Review records | 16 `NORMAL` checks, 8 frozen evaluations with snapshots, and 4 frozen private notices on the 8 approved submissions |
+| Dossier grants | 24 active access grants (three current-committee grants per approved submission) |
+| Expired effects | 4 expired `T1-ORD` attempts with active version unapproved, `additional_call_eligible_at` equal to the `T1-ORD` deadline, current appointment cancelled with `SUBMISSION_DEADLINE_EXPIRED`, and no dossier grants |
+| Approver slice | All 30 under-review submissions use `volteacher` as current approver so `/api/v1/approver/submissions` returns a full 25-row first page (30 total) |
+| Dossier walk slice | At least one approved submission's active committee includes `volteacher2`, recorded as `submission.dossier_login` in the manifest |
+
+Files are synthetic and small: deterministic valid PDF/ZIP bytes derived from
+the stable row key, with metadata (`sha256`, `size_bytes`, `media_type`,
+`original_filename`, `storage_key`) matching the stored object. Verification
+re-hashes every object and checks no temporary staging files or unreferenced
+objects remain.
+
+The manifest summary adds `submissions=42*scale`, `submission_versions=52*scale`,
+`active_versions=42*scale`, `superseded_versions=10*scale`, `file_objects=62*scale`,
+`stored_file_bytes` (exact sum of generated file sizes),
+`under_review_submissions=30*scale`, `approved_submissions=8*scale`,
+`expired_submissions=4*scale`, `approved_checks=16*scale`,
+`approved_evaluations=8*scale`, `private_notices=4*scale`,
+`active_access_grants=24*scale`, `active_appointments=316*scale`, and
+`cancelled_appointments=8*scale`; existing non-submission keys are unchanged.
+Manifest IDs also include `submission.review_attempt_id`,
+`submission.review_submission_id`, `submission.review_version_id`,
+`submission.approved_attempt_id`, `submission.approved_version_id`,
+`submission.expired_attempt_id`, and `submission.dossier_login` for the baseline
+probes.
+
+Scale 2–4 multiplies the new counts and passes the same verification. Slot
+patterns retain the scale-1 date windows and use scale-aware slot granularity
+(`60 / scale` minutes), keeping each scale's appointments feasible. A matching
+re-run at the same anchor, seed, and scale is a verified no-op returning the same
+manifest; a mismatched manifest requires `make volume-up` to reset.
+
+</div>
+
 ## 5. Service-first exception and verification
 
 The volume profile follows the accepted narrow exception in
@@ -126,33 +171,48 @@ The volume profile follows the accepted narrow exception in
   scheduling run and a confirmed appointment.
 - High-volume profile rows use direct ORM bulk inserts without per-row user
   audit/outbox noise.
-- `make volume-verify` checks 85 read-only invariants covering reference data,
-  account roles/scopes, realistic names/titles, topic/request/confidentiality
-  counts, attempts, outcomes, eligibility, committee composition and rules,
-  reused additional committees, appointment mix/scheduling constraints,
-  issues/replacements, manifest summary, and the representative service path.
+- <mark class="revision">`make volume-verify` checks 92 read-only invariants: the
+  original 85 checks extended (not replaced) with Phase 3 submission totals and
+  state mix, stored file objects/checksums/temporary-file cleanup, review
+  records/frozen snapshots, dossier grants and walk-slice membership, expired
+  effects/eligibility/appointment cancellation, and `volteacher` approver queue
+  ownership. Reference data, account roles/scopes, realistic names/titles,
+  topic/request/confidentiality counts, attempts, outcomes, eligibility,
+  committee composition and rules, reused additional committees, appointment
+  mix/scheduling constraints, issues/replacements, manifest summary, and the
+  representative service path remain covered.</mark>
 
 ## 6. Diagnostic baseline
+
+<div class="revision">
 
 `make volume-baseline` records:
 
 - `build/volume/api-baseline.json`: HTTP latency and per-request SQL query
-  counts for 23 target read endpoints, plus response totals and database size.
-  The query-count header is enabled only in development/test environments when
-  explicitly requested.
+  counts for 29 target read endpoints (the 23 P2 probes plus the Phase 3
+  approver queue/review, submission status/versions, dossier, and access-log
+  probes), plus response totals and database size. The query-count header is
+  enabled only in development/test environments when explicitly requested.
 - `build/volume/ui-baseline.json`: Playwright route timing, table row counts,
   load-more/filter/tab/history-drawer timings, long tasks, and JS heap
-  observations at 1440×900.
-- `build/volume/manifest.json`: volume manifest summary from the stack.
+  observations at 1440×900, including the Phase 3 approver queue/review,
+  committee dossier, and access-log routes.
+- `build/volume/manifest.json`: volume manifest summary and baseline probe IDs
+  from the stack.
 
-The first run is recorded in [volume-baseline.md](volume-baseline.md) as a
-diagnostic baseline, not a hard pass/fail gate. Re-run after changes and
-compare trends; the API baseline also supports checking for new query
-fan-out.
+Every API probe must return HTTP 200 with median latency ≤ 1000 ms, maximum of
+three repetitions ≤ 3000 ms, and query counts within the endpoint ceiling
+(Phase 3 ceilings from spec-005; existing P2 probes remain ≤ 40). Every browser
+route must complete within 2000 ms with total long tasks ≤ 500 ms, maximum
+single long task ≤ 300 ms, no page/HTTP errors, and JS heap ≤ 100 MiB. A probe
+error or threshold breach exits non-zero; thresholds are not raised silently.
+The measured Phase 3 baseline is recorded in
+[volume-baseline.md](volume-baseline.md); the P2 diagnostic timings remain
+historical.
+
+</div>
 
 ## 7. Human role-walk design and script
-
-<div class="revision">
 
 A **human role walk** is an informal, optional manual diagnostic pass through
 the UI as each role using the realistic-volume stack. It is not a formal step
@@ -165,12 +225,10 @@ It is not a pass/fail gate or acceptance condition. If useful, record
 observations in the [volume walk record](volume-walk-record.md) and link them to
 the relevant observation or issue; no walk record is required for acceptance.
 
-</div>
-
 ### 7.1 Preconditions
 
 1. Run `make volume-up` for a clean reset, fixture apply, and verification.
-2. Confirm `make volume-verify` is green (85/85 at default scale).
+2. Confirm `make volume-verify` is green (<mark class="revision">92/92</mark> at default scale).
 3. Run `make volume-accounts` and keep the persona list and MFA secrets handy.
 4. Record in the walk record:
    - commit and schema head;
@@ -211,6 +269,15 @@ against the manifest before starting.
 | `volstud2` | `/topics`, `/requests` | Confirm pending request and catalogue redirect behaviour; inspect request detail. |
 | `volstud3` | `/topics` | Page through the open catalogue (baseline 25 of 73), search, filter by degree, open an abstract. |
 | `voladmin` | Login/MFA and `/admin/*` smoke | Confirm MFA login and at least one large administrative list; optional unless a security or administration question is part of the walk. |
+
+<div class="revision">
+
+Phase 3 surfaces are covered by the automated baseline as well:
+`volteacher` approver queue/review, `volteacher2` committee dossier, and
+`volvice` submission access log. The manual role walk remains optional and
+informal.
+
+</div>
 
 ### 7.4 Observation checklist
 
@@ -275,7 +342,8 @@ remains reusable.
 - Do not run the volume profile against `tfemngr-hv` or production data.
 - Keep the normal `make test-load` planner/solver benchmark path unchanged.
 - <mark class="revision">The human role walk is optional and informal; no
-  completion record is required for Phase 2 acceptance. The automated baseline
-  is diagnostic only.</mark>
+  completion record is required for Phase 2 or Phase 3 acceptance. The Phase
+  3.6 automated baseline thresholds and measured values are recorded in
+  [volume-baseline.md](volume-baseline.md).</mark>
 - Baseline findings and candidate follow-ups, including measured read-model
   fan-out, are recorded in [volume-baseline.md](volume-baseline.md).

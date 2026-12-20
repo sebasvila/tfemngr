@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections import defaultdict
 from dataclasses import dataclass
@@ -19,6 +20,7 @@ from backend.cli.fixtures.context import (
     build_context,
     ensure_credentials,
 )
+from backend.cli.fixtures.files import synthetic_auxiliary_zip, synthetic_pdf
 from backend.cli.fixtures.specs import PersonaSpec
 from backend.cli.volume.manifest import (
     VolumeManifest,
@@ -37,6 +39,7 @@ from backend.cli.volume.specs import (
     STUDENT_NAME_OFFSET,
     TEACHER_NAME_OFFSET,
     VolumeSpec,
+    call_slot_size_minutes,
     call_windows,
     confidentiality_window,
     degree_for_index,
@@ -63,6 +66,7 @@ from backend.modules.directory.schemas import (
     StudentProfileInput,
     TeacherProfileInput,
 )
+from backend.modules.dossier.models import SubmissionAccessGrant
 from backend.modules.enrolment.models import (
     EligibilityDecision,
     TermEnrolment,
@@ -107,6 +111,20 @@ from backend.modules.reference.schemas import (
 )
 from backend.modules.registrar.models import RegistrarEvent
 from backend.modules.registrar.schemas import RegistrarEnrolmentConfirm, RegistrarTaskComplete
+from backend.modules.reviews.models import (
+    CheckResult,
+    Evaluation,
+    EvaluationScheme,
+    PrivateApproverNotice,
+    Rubric,
+    RubricDimension,
+)
+from backend.modules.reviews.policy import (
+    build_snapshot,
+    calculate_score_hundredths,
+    dump_scores,
+    dump_snapshot,
+)
 from backend.modules.scheduling.models import DefenceAppointment, SchedulingRun
 from backend.modules.scheduling.policy import SCHEDULING_POLICY_VERSION
 from backend.modules.scheduling.schemas import (
@@ -114,6 +132,8 @@ from backend.modules.scheduling.schemas import (
     SchedulingRunCreate,
 )
 from backend.modules.scheduling.worker import SchedulingWorker
+from backend.modules.submissions.models import FileObject, Submission, SubmissionVersion
+from backend.modules.submissions.storage import LocalContentAddressedStorage
 from backend.modules.theses.models import (
     Thesis,
     ThesisAgreement,
@@ -130,6 +150,7 @@ from backend.modules.topics.models import (
 )
 from backend.platform.schema import inspect_schema
 from backend.shared.domain import (
+    CheckOutcome,
     CommitteeIssueStatus,
     CommitteeMemberRole,
     CommitteeReplacementMode,
@@ -144,14 +165,20 @@ from backend.shared.domain import (
     DefenceAppointmentState,
     EligibilityResult,
     EligibilitySource,
+    EvaluationStatus,
     RecordStatus,
     RegistrarEventStatus,
     RegistrarEventType,
     RegistrarOutcome,
+    ReviewRecordingMode,
     SchedulingRunScope,
     SchedulingRunStatus,
     SchedulingRunTrigger,
     SchedulingSolverStatus,
+    SubmissionCheckType,
+    SubmissionFileKind,
+    SubmissionStatus,
+    SubmissionVersionStatus,
     TeacherAvailabilityReason,
     TeacherAvailabilityStatus,
     TermEnrolmentStatus,
@@ -745,7 +772,7 @@ def _ensure_reference(context: FixtureContext, spec: VolumeSpec) -> ReferenceIds
                 payload=DefenceSlotPatternCreate(
                     start_time=time(9, 0),
                     end_time=time(18, 0),
-                    slot_size_minutes=60,
+                    slot_size_minutes=call_slot_size_minutes(spec),
                     excluded_dates=[],
                 ),
                 context=context.request,
@@ -1439,7 +1466,7 @@ def _bulk_populate(
     persona_accounts: dict[str, tuple[str, str]],
     representative: dict[str, str],
     people: PeopleIds,
-) -> dict[str, int]:
+) -> tuple[dict[str, int], dict[str, str]]:
     """Bulk-insert the high-volume rows under the accepted plan-amendment exception."""
 
     now = _now(spec)
@@ -2300,6 +2327,43 @@ def _bulk_populate(
                 external_reference=f"VOL-ENR-{index + 1:05d}",
             )
 
+    t2_start = spec.t1_total
+    review_candidates = [
+        index
+        for index in range(t2_start, spec.theses)
+        if index != rep_index and modality_by_assigned[index] == ThesisModality.A
+    ]
+    submission_review_indices = review_candidates[: spec.submission_review]
+    if len(submission_review_indices) < spec.submission_review:
+        raise VolumeError("Not enough T2-ORD candidate theses for the submission review slice.")
+    expired_candidates = [
+        index
+        for index in range(spec.additional_theses + spec.late_theses, spec.t1_total)
+        if index != rep_index and modality_by_assigned[index] == ThesisModality.A
+    ]
+    submission_expired_indices = expired_candidates[: spec.submission_expired]
+    if len(submission_expired_indices) < spec.submission_expired:
+        raise VolumeError("Not enough T1-ORD candidate theses for the submission expiry slice.")
+
+    def _set_fixture_advisor(index: int) -> None:
+        thesis_id = thesis_ids[index]
+        rows_thesis_supervisor[:] = [
+            row for row in rows_thesis_supervisor if row["thesis_id"] != thesis_id
+        ]
+        rows_thesis_supervisor.append(
+            {
+                "id": new_uuid7_str(),
+                "thesis_id": thesis_id,
+                "role": ThesisSupervisorRole.ADVISOR.value,
+                "teacher_id": teacher_ids[0],
+                "external_person_id": None,
+            }
+        )
+        supervisors_by_assigned[index] = {0}
+
+    for index in submission_review_indices:
+        _set_fixture_advisor(index)
+
     # Runs are inserted before committees and appointments so foreign keys hold.
     committee_run_ids = {
         "t1": new_uuid7_str(),
@@ -2612,6 +2676,36 @@ def _bulk_populate(
                 created_at=created_at,
             )
             committee_by_thesis[index] = committee_id
+
+    review_set = set(submission_review_indices)
+    approved_candidates = [
+        index
+        for index in range(t2_start, spec.theses)
+        if index not in review_set
+        and modality_by_assigned[index] == ThesisModality.A
+        and 0
+        not in {
+            teacher_index
+            for teacher_index, _role in members_by_committee[committee_by_thesis[index]]
+        }
+    ]
+    with_teacher2 = [
+        index
+        for index in approved_candidates
+        if 1
+        in {
+            teacher_index
+            for teacher_index, _role in members_by_committee[committee_by_thesis[index]]
+        }
+    ]
+    if not with_teacher2 or len(approved_candidates) < spec.submission_approved:
+        raise VolumeError("Not enough T2-ORD candidate theses for the submission approval slice.")
+    dossier_index = with_teacher2[0]
+    submission_approved_indices = [dossier_index] + [
+        index for index in approved_candidates if index != dossier_index
+    ][: spec.submission_approved - 1]
+    for index in submission_approved_indices:
+        _set_fixture_advisor(index)
 
     # Scheduling runs now that we know appointment counts per call.
     appointment_counts = {"t1": 0, "t2": 0, "additional": 0}
@@ -2941,6 +3035,357 @@ def _bulk_populate(
             f"Expected {spec.replacements} replacement rows, built {replacement_ordinal}."
         )
 
+    # --- Phase 3 submission/review/dossier/expiry sample rows -----------
+    rows_submission: list[dict[str, Any]] = []
+    rows_submission_version: list[dict[str, Any]] = []
+    rows_file_object: list[dict[str, Any]] = []
+    rows_check: list[dict[str, Any]] = []
+    rows_evaluation: list[dict[str, Any]] = []
+    rows_notice: list[dict[str, Any]] = []
+    rows_grant: list[dict[str, Any]] = []
+    submission_ids_by_index: dict[int, dict[str, str]] = {}
+    appointment_by_attempt = {str(row["attempt_id"]): row for row in rows_appointment}
+    attempt_row_by_id = {str(row["id"]): row for row in rows_attempt}
+    volteacher_user_id = persona_accounts["volteacher"][0]
+    storage = LocalContentAddressedStorage(settings.files_root)
+    stored_file_bytes = 0
+    auxiliary_review_used = 0
+    auxiliary_approved_used = 0
+    auxiliary_expired_used = 0
+    superseded_used = 0
+    notice_used = 0
+    submitted_ordinal = 0
+
+    with database.read_session() as session:
+        schemes_by_level: dict[str, tuple[EvaluationScheme, Rubric, list[RubricDimension]]] = {}
+        for level_value in ("UNDERGRADUATE", "MASTER"):
+            scheme_row = session.scalar(
+                select(EvaluationScheme).where(
+                    EvaluationScheme.level == level_value,
+                    EvaluationScheme.status == "ACTIVE",
+                )
+            )
+            if scheme_row is None:
+                continue
+            rubric_row = session.scalar(
+                select(Rubric).where(
+                    Rubric.evaluation_scheme_id == scheme_row.id,
+                    Rubric.kind == "ADVISOR",
+                )
+            )
+            if rubric_row is None:
+                continue
+            dimension_rows = list(
+                session.scalars(
+                    select(RubricDimension)
+                    .where(RubricDimension.rubric_id == rubric_row.id)
+                    .order_by(RubricDimension.position)
+                ).all()
+            )
+            schemes_by_level[level_value] = (scheme_row, rubric_row, dimension_rows)
+
+    def _store_synthetic(file_data: Any) -> str:
+        nonlocal stored_file_bytes
+        temp = storage.create_temp_path()
+        temp.write_bytes(file_data.content)
+        key = storage.finalize(
+            temp,
+            sha256=file_data.sha256,
+            size_bytes=file_data.size_bytes,
+        )
+        stored_file_bytes += file_data.size_bytes
+        return str(key)
+
+    def _add_version(
+        *,
+        submission_id: str,
+        version_number: int,
+        status: str,
+        key: str,
+        created_at: datetime,
+        superseded_at: datetime | None = None,
+        approved_at: datetime | None = None,
+        auxiliary: bool = False,
+    ) -> tuple[str, str]:
+        version_id = new_uuid7_str()
+        rows_submission_version.append(
+            {
+                "id": version_id,
+                "submission_id": submission_id,
+                "version_number": version_number,
+                "status": status,
+                "uploaded_by_user_id": None,
+                "upload_idempotency_key": f"volume-{key}",
+                "upload_fingerprint": hashlib.sha256(f"volume:{key}".encode()).hexdigest(),
+                "created_at": created_at,
+                "superseded_at": superseded_at,
+                "approved_at": approved_at,
+            }
+        )
+        manuscript = synthetic_pdf(key)
+        manuscript_key = _store_synthetic(manuscript)
+        manuscript_file_id = new_uuid7_str()
+        rows_file_object.append(
+            {
+                "id": manuscript_file_id,
+                "submission_version_id": version_id,
+                "file_kind": SubmissionFileKind.MANUSCRIPT.value,
+                "original_filename": manuscript.filename,
+                "media_type": manuscript.media_type,
+                "size_bytes": manuscript.size_bytes,
+                "sha256": manuscript.sha256,
+                "storage_key": manuscript_key,
+                "uploaded_by_user_id": None,
+                "created_at": created_at,
+            }
+        )
+        if auxiliary:
+            archive = synthetic_auxiliary_zip(f"{key}-aux")
+            archive_key = _store_synthetic(archive)
+            rows_file_object.append(
+                {
+                    "id": new_uuid7_str(),
+                    "submission_version_id": version_id,
+                    "file_kind": SubmissionFileKind.AUXILIARY.value,
+                    "original_filename": archive.filename,
+                    "media_type": archive.media_type,
+                    "size_bytes": archive.size_bytes,
+                    "sha256": archive.sha256,
+                    "storage_key": archive_key,
+                    "uploaded_by_user_id": None,
+                    "created_at": created_at,
+                }
+            )
+        return version_id, manuscript_file_id
+
+    def _add_submission(index: int, kind: str) -> None:
+        nonlocal auxiliary_review_used, auxiliary_approved_used, auxiliary_expired_used
+        nonlocal superseded_used, notice_used, submitted_ordinal
+        submitted_ordinal += 1
+        attempt_id = active_attempt_by_thesis[index]
+        degree = _volume_thesis_degree(spec, index)
+        submission_id = new_uuid7_str()
+        if kind == "expired":
+            call = call_by_key["t1"]
+            deadline = call.submission_deadline
+            upload_at = deadline - timedelta(days=5)
+            submission_status = SubmissionStatus.OPEN.value
+            locked_at = None
+            sealed_at = None
+        else:
+            upload_at = now - timedelta(days=10)
+            if kind == "approved":
+                sealed_at = now - timedelta(days=3)
+                submission_status = SubmissionStatus.LOCKED.value
+                locked_at = sealed_at
+            else:
+                sealed_at = None
+                submission_status = SubmissionStatus.OPEN.value
+                locked_at = None
+
+        if kind == "review" and superseded_used < spec.superseded_versions:
+            superseded_used += 1
+            superseded_at = upload_at + timedelta(days=1)
+            _add_version(
+                submission_id=submission_id,
+                version_number=1,
+                status=SubmissionVersionStatus.SUPERSEDED.value,
+                key=f"VOL-SUB-{submitted_ordinal:04d}-v1",
+                created_at=upload_at,
+                superseded_at=superseded_at,
+            )
+            active_created = superseded_at
+            version_number = 2
+        else:
+            active_created = upload_at
+            version_number = 1
+
+        use_aux = False
+        if kind == "review" and auxiliary_review_used < 4 * spec.scale:
+            auxiliary_review_used += 1
+            use_aux = True
+        elif kind == "approved" and auxiliary_approved_used < 4 * spec.scale:
+            auxiliary_approved_used += 1
+            use_aux = True
+        elif kind == "expired" and auxiliary_expired_used < 2 * spec.scale:
+            auxiliary_expired_used += 1
+            use_aux = True
+        active_version_id, manuscript_file_id = _add_version(
+            submission_id=submission_id,
+            version_number=version_number,
+            status=SubmissionVersionStatus.ACTIVE.value,
+            key=f"VOL-SUB-{submitted_ordinal:04d}-v{version_number}",
+            created_at=active_created,
+            approved_at=sealed_at,
+            auxiliary=use_aux,
+        )
+        rows_submission.append(
+            {
+                "id": submission_id,
+                "attempt_id": attempt_id,
+                "status": submission_status,
+                "locked_at": locked_at,
+                "locked_by_user_id": volteacher_user_id if kind == "approved" else None,
+                "version": 1,
+                "created_at": upload_at,
+                "updated_at": sealed_at or active_created,
+            }
+        )
+        submission_ids_by_index[index] = {
+            "submission_id": submission_id,
+            "version_id": active_version_id,
+            "file_id": manuscript_file_id,
+            "attempt_id": attempt_id,
+        }
+        attempt_row = attempt_row_by_id[attempt_id]
+        attempt_row["submitted_at"] = upload_at
+        if kind == "review":
+            attempt_row["status"] = ThesisAttemptStatus.UNDER_REVIEW.value
+            attempt_row["updated_at"] = active_created
+        elif kind == "approved":
+            assert sealed_at is not None
+            attempt_row["status"] = ThesisAttemptStatus.APPROVED_FOR_DEFENCE.value
+            attempt_row["approved_at"] = sealed_at
+            attempt_row["updated_at"] = sealed_at
+            scheme_row, rubric_row, dimension_rows = schemes_by_level[degree.level.value]
+            scores = {dimension.id: 850 for dimension in dimension_rows}
+            computed = calculate_score_hundredths(scores, dimension_rows)
+            snapshot = build_snapshot(
+                scheme=scheme_row,
+                rubric=rubric_row,
+                dimensions=dimension_rows,
+                scores=scores,
+            )
+            checks_at = sealed_at - timedelta(days=1)
+            for check_type, outcome in (
+                (SubmissionCheckType.PLAGIARISM.value, CheckOutcome.NO_ISSUE.value),
+                (SubmissionCheckType.FORMAT.value, CheckOutcome.PASSED.value),
+            ):
+                rows_check.append(
+                    {
+                        "id": new_uuid7_str(),
+                        "submission_version_id": active_version_id,
+                        "check_type": check_type,
+                        "outcome": outcome,
+                        "notes": None,
+                        "recorded_by_user_id": volteacher_user_id,
+                        "recorded_at": checks_at,
+                        "recording_mode": ReviewRecordingMode.NORMAL.value,
+                        "exceptional_approval_id": None,
+                        "version": 1,
+                        "created_at": checks_at,
+                        "updated_at": checks_at,
+                    }
+                )
+            completed_at = sealed_at - timedelta(hours=2)
+            rows_evaluation.append(
+                {
+                    "id": new_uuid7_str(),
+                    "submission_version_id": active_version_id,
+                    "evaluation_scheme_id": scheme_row.id,
+                    "rubric_id": rubric_row.id,
+                    "status": EvaluationStatus.FROZEN.value,
+                    "scores_json": dump_scores(scores),
+                    "computed_score_hundredths": computed,
+                    "snapshot_json": dump_snapshot(snapshot),
+                    "created_by_user_id": volteacher_user_id,
+                    "updated_by_user_id": volteacher_user_id,
+                    "completed_by_user_id": volteacher_user_id,
+                    "frozen_by_user_id": volteacher_user_id,
+                    "exceptional_approval_id": None,
+                    "completed_at": completed_at,
+                    "frozen_at": sealed_at,
+                    "version": 1,
+                    "created_at": upload_at,
+                    "updated_at": sealed_at,
+                }
+            )
+            if notice_used < spec.private_notices:
+                notice_used += 1
+                rows_notice.append(
+                    {
+                        "id": new_uuid7_str(),
+                        "submission_version_id": active_version_id,
+                        "content": (
+                            f"Nota privada del director per al tribunal (expedient {index + 1})."
+                        ),
+                        "created_by_user_id": volteacher_user_id,
+                        "updated_by_user_id": volteacher_user_id,
+                        "recording_mode": ReviewRecordingMode.NORMAL.value,
+                        "exceptional_approval_id": None,
+                        "frozen_at": sealed_at,
+                        "frozen_by_user_id": volteacher_user_id,
+                        "version": 1,
+                        "created_at": upload_at,
+                        "updated_at": sealed_at,
+                    }
+                )
+            committee_id = committee_by_thesis[index]
+            for teacher_index, _role in members_by_committee[committee_id]:
+                rows_grant.append(
+                    {
+                        "id": new_uuid7_str(),
+                        "attempt_id": attempt_id,
+                        "submission_version_id": active_version_id,
+                        "teacher_id": teacher_ids[teacher_index],
+                        "source_committee_id": committee_id,
+                        "granted_at": sealed_at,
+                        "granted_by_user_id": volteacher_user_id,
+                        "revoked_at": None,
+                        "revoked_by_user_id": None,
+                        "revocation_reason": None,
+                        "version": 1,
+                        "created_at": sealed_at,
+                        "updated_at": sealed_at,
+                    }
+                )
+        elif kind == "expired":
+            deadline = call_by_key["t1"].submission_deadline
+            attempt_row["status"] = ThesisAttemptStatus.EXPIRED.value
+            attempt_row["expired_at"] = deadline
+            attempt_row["expiry_reason"] = "SUBMISSION_DEADLINE_PASSED"
+            attempt_row["additional_call_eligible_at"] = deadline
+            attempt_row["updated_at"] = deadline
+            appointment_row = appointment_by_attempt.get(attempt_id)
+            if appointment_row is not None:
+                appointment_row["state"] = DefenceAppointmentState.CANCELLED.value
+                appointment_row["cancelled_by_user_id"] = None
+                appointment_row["cancelled_at"] = deadline
+                appointment_row["cancel_reason"] = "SUBMISSION_DEADLINE_EXPIRED"
+                appointment_row["updated_at"] = deadline
+
+    for index in submission_review_indices:
+        _add_submission(index, "review")
+    for index in submission_approved_indices:
+        _add_submission(index, "approved")
+    for index in submission_expired_indices:
+        _add_submission(index, "expired")
+
+    p3_manifest_ids = {
+        "submission.review_attempt_id": submission_ids_by_index[submission_review_indices[0]][
+            "attempt_id"
+        ],
+        "submission.review_submission_id": submission_ids_by_index[submission_review_indices[0]][
+            "submission_id"
+        ],
+        "submission.review_version_id": submission_ids_by_index[submission_review_indices[0]][
+            "version_id"
+        ],
+        "submission.approved_attempt_id": submission_ids_by_index[submission_approved_indices[0]][
+            "attempt_id"
+        ],
+        "submission.approved_version_id": submission_ids_by_index[submission_approved_indices[0]][
+            "version_id"
+        ],
+        "submission.expired_attempt_id": submission_ids_by_index[submission_expired_indices[0]][
+            "attempt_id"
+        ],
+        "submission.expired_version_id": submission_ids_by_index[submission_expired_indices[0]][
+            "version_id"
+        ],
+        "submission.dossier_login": "volteacher2",
+    }
+
     # --- persist all bulk rows in dependency order ------------------------
     with database.write_session() as session:
         _bulk_insert(session, ThesisTopic, rows_topic)
@@ -2973,11 +3418,18 @@ def _bulk_populate(
         _bulk_insert(session, DefenceAppointment, rows_appointment)
         _bulk_insert(session, CommitteeIssue, rows_issue)
         _bulk_insert(session, CommitteeReplacement, rows_replacement)
+        _bulk_insert(session, Submission, rows_submission)
+        _bulk_insert(session, SubmissionVersion, rows_submission_version)
+        _bulk_insert(session, FileObject, rows_file_object)
+        _bulk_insert(session, CheckResult, rows_check)
+        _bulk_insert(session, Evaluation, rows_evaluation)
+        _bulk_insert(session, PrivateApproverNotice, rows_notice)
+        _bulk_insert(session, SubmissionAccessGrant, rows_grant)
 
     # Add representative blackouts through the reference service on unused room/slot pairs.
     _create_representative_blackouts(context, spec, reference)
 
-    return {
+    summary = {
         "teachers": spec.teachers,
         "students": spec.students,
         "external_advisors": spec.external_advisors,
@@ -2989,13 +3441,28 @@ def _bulk_populate(
         "committees": spec.theses + spec.additional_theses,
         "active_committees": spec.theses,
         "appointments": spec.theses + spec.additional_theses,
-        "active_appointments": spec.theses,
+        "active_appointments": spec.active_appointments,
+        "cancelled_appointments": spec.cancelled_appointments,
         "scheduling_runs": 4,
         "committee_runs": 4,
         "issues": spec.issues,
         "replacements": spec.replacements,
         "pending_replacements": spec.pending_replacements,
+        "submissions": spec.submissions,
+        "submission_versions": spec.submission_versions,
+        "active_versions": spec.submissions,
+        "superseded_versions": spec.superseded_versions,
+        "file_objects": spec.file_objects,
+        "stored_file_bytes": stored_file_bytes,
+        "under_review_submissions": spec.submission_review,
+        "approved_submissions": spec.submission_approved,
+        "expired_submissions": spec.submission_expired,
+        "approved_checks": spec.approved_checks,
+        "approved_evaluations": spec.approved_evaluations,
+        "private_notices": spec.private_notices,
+        "active_access_grants": spec.active_access_grants,
     }
+    return summary, p3_manifest_ids
 
 
 def _organisations() -> tuple[str, ...]:
@@ -3070,6 +3537,20 @@ def apply_volume(
                 "theses": spec.theses,
                 "committees": spec.theses + spec.additional_theses,
                 "appointments": spec.theses + spec.additional_theses,
+                "submissions": spec.submissions,
+                "submission_versions": spec.submission_versions,
+                "active_versions": spec.submissions,
+                "superseded_versions": spec.superseded_versions,
+                "file_objects": spec.file_objects,
+                "under_review_submissions": spec.submission_review,
+                "approved_submissions": spec.submission_approved,
+                "expired_submissions": spec.submission_expired,
+                "approved_checks": spec.approved_checks,
+                "approved_evaluations": spec.approved_evaluations,
+                "private_notices": spec.private_notices,
+                "active_access_grants": spec.active_access_grants,
+                "active_appointments": spec.active_appointments,
+                "cancelled_appointments": spec.cancelled_appointments,
             },
         )
     manifest = load_volume_manifest(settings)
@@ -3111,7 +3592,7 @@ def apply_volume(
         reference,
         thesis_index=spec.representative_index,
     )
-    summary = _bulk_populate(
+    summary, p3_manifest_ids = _bulk_populate(
         database,
         settings,
         context,
@@ -3122,6 +3603,7 @@ def apply_volume(
         people,
     )
     ids = {f"representative.{key}": value for key, value in representative.items()}
+    ids.update(p3_manifest_ids)
     manifest = VolumeManifest(
         version=1,
         profile="volume",

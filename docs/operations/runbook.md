@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 6 | 2026-12-20 | Linked the Phase 3 handoff and acceptance records and clarified that submission files now use the verified file volume. |
 | 5 | 2026-12-17 | Updated the Phase 3 handoff reference and clarified that the reserved file volume is used by the Phase 3 manuscript workflow; removed the previous revision wrapper. |
 | 4 | 2026-11-26 | Added order-of-magnitude host capacity guidance for the 320-thesis, six-year retention case. |
 | 3 | 2026-11-25 | Added the Registrar CSV imports section. |
@@ -17,7 +18,7 @@
 **Scope:** Phase 0 container delivery, monitoring, backup, restore, updates, rollback, and secret rotation.  
 **Audience:** A second operator who did not build the system.
 
-Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), [Phase 1 handoff](../delivery/phase-1/handoff.md), and <mark class="revision">[Phase 2 handoff](../delivery/phase-2/handoff.md) with [acceptance](../delivery/phase-2/acceptance.md)</mark>.
+Related records: [Phase 0 acceptance](../delivery/phase-0/acceptance.md), [reviewer demo script](demo-script.md), [Phase 1 handoff](../delivery/phase-1/handoff.md), [Phase 2 handoff](../delivery/phase-2/handoff.md) with [acceptance](../delivery/phase-2/acceptance.md), and <mark class="revision">[Phase 3 handoff](../delivery/phase-3/handoff.md) with [acceptance](../delivery/phase-3/acceptance.md)</mark>.
 
 ## 1. Delivery shape
 
@@ -36,7 +37,7 @@ The host needs only Docker Engine and the Compose plugin. Python, Node, Nginx, M
 Named volumes:
 
 - `tfemngr_app-data`: SQLite database and its WAL files.
-- `tfemngr_file-data`: reserved manuscript/file volume. <mark class="revision">The Phase 3 manuscript workflow will use it; backups already include and restore it.</mark>
+- `tfemngr_file-data`: <mark class="revision">content-addressed submission file volume used by Phase 3 uploads; backups include every stored object and verify its SHA-256 on creation and restore.</mark>
 - `tfemngr_backup-data`: verified backup directories.
 - `tfemngr_tls-certs`: TLS certificate and key.
 - `tfemngr_runtime-data`: worker and backup heartbeats read by metrics.

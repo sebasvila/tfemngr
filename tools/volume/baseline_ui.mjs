@@ -1,7 +1,7 @@
 // Diagnostic browser baseline for the realistic-volume stack.
 // Usage: node tools/volume/baseline_ui.mjs --base-url http://localhost:8082 --output build/volume/ui-baseline.json
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
 import { chromium } from "../../frontend/node_modules/playwright/index.mjs";
@@ -15,6 +15,14 @@ function option(name, fallback) {
 const baseUrl = option("base-url", "http://localhost:8082").replace(/\/$/, "");
 const output = option("output", "build/volume/ui-baseline.json");
 const password = "test-0000-ppp";
+const manifestPath = option("manifest", "");
+const manifest = manifestPath ? JSON.parse(readFileSync(manifestPath, "utf8")) : null;
+const manifestIds = manifest?.ids ?? {};
+
+const ROUTE_MS_BUDGET = 2000;
+const LONG_TASK_TOTAL_BUDGET = 500;
+const LONG_TASK_MAX_BUDGET = 300;
+const HEAP_BUDGET_BYTES = 100 * 1024 * 1024;
 
 const measurements = [
   {
@@ -80,6 +88,38 @@ const measurements = [
     waitFor: "main",
     actions: [],
   },
+  ...(manifest
+    ? [
+        {
+          name: "teacher.approver-queue",
+          login: "volteacher",
+          path: "/approver/submissions",
+          waitFor: ".approver-queue-page tbody tr",
+          actions: [],
+        },
+        {
+          name: "teacher.approver-review",
+          login: "volteacher",
+          path: `/approver/submissions/${manifestIds["submission.review_version_id"]}`,
+          waitFor: ".approver-review-page #review-checks-title",
+          actions: [],
+        },
+        {
+          name: "teacher.dossier",
+          login: manifestIds["submission.dossier_login"] ?? "volteacher2",
+          path: `/my-defence/dossier/${manifestIds["submission.approved_attempt_id"]}`,
+          waitFor: ".dossier-page .submission-file-list",
+          actions: [],
+        },
+        {
+          name: "vice.access-log",
+          login: "volvice",
+          path: `/submission-versions/${manifestIds["submission.approved_version_id"]}/access-log`,
+          waitFor: ".access-log-page .panel-heading h2",
+          actions: [],
+        },
+      ]
+    : []),
 ];
 
 async function login(page, loginId) {
@@ -239,14 +279,35 @@ try {
       for (const action of item.actions) {
         actions.push(await measureAction(page, action, item.name));
       }
+      const budgetViolations = [];
+      if (routeMs > ROUTE_MS_BUDGET) {
+        budgetViolations.push(`route ${routeMs}ms > ${ROUTE_MS_BUDGET}ms`);
+      }
+      if ((baseSnapshot.long_task_ms ?? 0) > LONG_TASK_TOTAL_BUDGET) {
+        budgetViolations.push(
+          `long tasks ${baseSnapshot.long_task_ms}ms > ${LONG_TASK_TOTAL_BUDGET}ms`,
+        );
+      }
+      if ((baseSnapshot.max_long_task_ms ?? 0) > LONG_TASK_MAX_BUDGET) {
+        budgetViolations.push(
+          `max long task ${baseSnapshot.max_long_task_ms}ms > ${LONG_TASK_MAX_BUDGET}ms`,
+        );
+      }
+      if ((baseSnapshot.memory?.used_js_heap_size ?? 0) > HEAP_BUDGET_BYTES) {
+        budgetViolations.push("JS heap observation exceeds 100 MiB");
+      }
+      if (errors.length > 0) {
+        budgetViolations.push(`${errors.length} page/HTTP error(s)`);
+      }
       results.push({
         ...item,
         route_ms: routeMs,
         ...baseSnapshot,
         actions,
         errors,
+        budget_violations: budgetViolations,
       });
-      if (errors.length > 0) {
+      if (budgetViolations.length > 0) {
         failed = true;
       }
     } catch (error) {
@@ -270,6 +331,12 @@ const record = {
   generated_at: new Date().toISOString(),
   base_url: baseUrl,
   viewport: { width: 1440, height: 900 },
+  thresholds: {
+    route_ms: ROUTE_MS_BUDGET,
+    long_task_ms: LONG_TASK_TOTAL_BUDGET,
+    max_long_task_ms: LONG_TASK_MAX_BUDGET,
+    js_heap_bytes: HEAP_BUDGET_BYTES,
+  },
   routes: results,
 };
 mkdirSync(dirname(output), { recursive: true });
@@ -279,6 +346,9 @@ if (failed) {
   for (const row of results) {
     if (row.error) console.error(`${row.name}: ${row.error}`);
     for (const error of row.errors ?? []) console.error(`${row.name}: ${error}`);
+    for (const violation of row.budget_violations ?? []) {
+      console.error(`${row.name}: ${violation}`);
+    }
   }
   process.exitCode = 1;
 }

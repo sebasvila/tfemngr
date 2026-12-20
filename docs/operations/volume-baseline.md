@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-20 | Recorded the measured P3.6 baseline at schema head `0043_dossier_access_deadlines_reminders` (29 API probes, 13 browser routes, hard thresholds, artifacts); retained P2 timings as historical. | — |
 | 5 | 2026-12-17 | Made the human role walk informal and optional rather than a formal step or acceptance prerequisite. | — |
 | 4 | 2026-12-17 | Fixed the UI baseline visibility measurement, added rail chunk/data prefetch, added combined committee/scheduling console endpoints, and refreshed API and browser data. | — |
 | 3 | 2026-12-17 | Refreshed the diagnostic baseline after the read-model query fixes and 50-row overview pages; updated API, browser, and findings data. | — |
@@ -21,6 +22,90 @@
 - **Commands:** `make volume-baseline`
 - **Raw artifacts (not committed):** `build/volume/api-baseline.json`, `build/volume/ui-baseline.json`, `build/volume/manifest.json`
 - **Related:** [volume fixture guide](volume-fixtures.md); [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [bugs-009](../delivery/phase-2/bugs-009.md)
+
+## P3.6 measured baseline — 2026-12-20
+
+<div class="revision">
+
+- **Type:** P3.6 acceptance baseline with fixed hard thresholds (a probe error, query-ceiling breach, or latency/browser-budget breach exits non-zero)
+- **Stack:** isolated `tfemngr-volume`, default seed `20261217`, anchor `2026-12-20`, scale `1`
+- **Schema head:** `0043_dossier_access_deadlines_reminders`
+- **Data:** 320 theses, 224 peak call, 60 teachers, 360 students, 500 topics, 432 requests, 324 attempts/committees, 42 submissions, 52 versions, 62 stored file objects, 24 active dossier grants, 316 active appointments, 8 cancelled appointments; SQLite database `6,836,224` bytes
+- **Commands:** `make volume-up`; `make volume-verify` (`92/92 checks passed`); `make volume-baseline`
+- **Raw artifacts (not committed):** `build/volume/api-baseline.json`, `build/volume/ui-baseline.json`, `build/volume/manifest.json`
+- **Thresholds:** every API probe HTTP 200, median ≤ 1000 ms, max of three repetitions ≤ 3000 ms, query counts within spec-005 ceilings (P2 probes ≤ 40); browser route time ≤ 2000 ms, total long-task duration ≤ 500 ms, max single long task ≤ 300 ms, JS heap observation ≤ 100 MiB, and no page/HTTP errors
+
+### API probes (29)
+
+| Probe | Median | Max (3 reps) | Queries / ceiling | Result | Status |
+|---|---:|---:|---:|---|---|
+| `vice.overview.topics.first-page` | 53 ms | 367 ms | 18 / 40 | 100 of 140 | passed |
+| `vice.overview.topics.second-page` | 38 ms | 38 ms | 18 / 40 | 40 of 140 | passed |
+| `vice.overview.topics.filtered` | 36 ms | 38 ms | 18 / 40 | 4 of 4 | passed |
+| `vice.overview.theses.first-page` | 128 ms | 166 ms | 36/39 / 40 | 100 of 320 | passed |
+| `vice.overview.theses.search` | 110 ms | 312 ms | 36 / 40 | 87 of 87 | passed |
+| `vice.overview.committee-defence.first-page` | 123 ms | 139 ms | 28 / 40 | 100 of 316 | passed |
+| `vice.overview.committee-defence.later-page` | 112 ms | 144 ms | 28 / 40 | 100 of 316 | passed |
+| `vice.committee.issues` | 29 ms | 40 ms | 18 / 40 | 14 of 14 | passed |
+| `clerk.committees.calls` | 15 ms | 18 ms | 7 / 40 | 3 | passed |
+| `clerk.committees.runs` | 18 ms | 23 ms | 10 / 40 | 1 of 1 | passed |
+| `clerk.committees.first-page` | 40 ms | 48 ms | 15 / 40 | 50 of 224 | passed |
+| `clerk.committees.second-page` | 40 ms | 44 ms | 15 / 40 | 50 of 224 | passed |
+| `clerk.scheduling.runs` | 27 ms | 32 ms | 9 / 40 | 1 of 1 | passed |
+| `clerk.scheduling.appointments.first-page` | 38 ms | 50 ms | 15 / 40 | 50 of 224 | passed |
+| `clerk.scheduling.appointments.provisional` | 39 ms | 41 ms | 15 / 40 | 50 of 140 | passed |
+| `clerk.scheduling.rooms` | 18 ms | 23 ms | 8 / 40 | 7 of 7 | passed |
+| `teacher.topics` | 63 ms | 88 ms | 28 / 40 | 25 of 53 | passed |
+| `teacher.inbox.pending` | 28 ms | 31 ms | 17 / 40 | 12 of 12 | passed |
+| `teacher.my-committees` | 32 ms | 37 ms | 22 / 40 | 11 of 11 | passed |
+| `teacher.my-defence` | 35 ms | 41 ms | 20 / 40 | 27 of 27 | passed |
+| `student.catalogue` | 43 ms | 45 ms | 25 / 40 | 25 of 73 | passed |
+| `student.my-thesis` | 36 ms | 48 ms | 20 / 40 | — | passed |
+| `student.my-defence` | 33 ms | 35 ms | 19 / 40 | 1 of 1 | passed |
+| `teacher.approver.queue` | 37 ms | 61 ms | 15 / 25 | 25 of 30 | passed |
+| `teacher.approver.review` | 32 ms | 42 ms | 25 / 35 | — | passed |
+| `teacher.submission.status` | 25 ms | 32 ms | 15 / 15 | — | passed |
+| `teacher.submission.versions` | 20 ms | 21 ms | 15 / 15 | 2 of 2 | passed |
+| `teacher.dossier` | 39 ms | 82 ms | 32 / 35 | — | passed |
+| `vice.access-log` | 29 ms | 31 ms | 14 / 20 | 3 of 3 | passed |
+
+### Browser routes (13, 1440×900)
+
+| Route | Route time | Table rows | Long tasks | Max long task | JS heap | Status |
+|---|---:|---:|---:|---:|---:|---|
+| `vice.overview` | 479 ms | 50 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `vice.committee-defence` | 563 ms | 50 | 164 ms | 88 ms | ~9.5 MiB | passed |
+| `clerk.committees` | 557 ms | 5 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `clerk.scheduling` | 586 ms | 52 | 55 ms | 55 ms | ~9.5 MiB | passed |
+| `teacher.requests` | 318 ms | 24 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `teacher.theses-in-progress` | 390 ms | 53 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `teacher.my-defence` | 511 ms | 10 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `student.catalogue` | 324 ms | 25 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `student.my-thesis` | 107 ms | 0 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `teacher.approver-queue` | 298 ms | 25 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `teacher.approver-review` | 293 ms | 0 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `teacher.dossier` | 281 ms | 0 | 0 ms | 0 ms | ~9.5 MiB | passed |
+| `vice.access-log` | 312 ms | 0 | 0 ms | 0 ms | ~9.5 MiB | passed |
+
+### Findings
+
+- All 29 API probes returned HTTP 200 and stayed within the configured query
+  ceilings and latency budgets; the P2 theses overview probe reached 39
+  queries against the 40-query P2 ceiling (the measured P2 maximum was 36 with
+  +4 headroom), leaving one query of headroom in this run.
+- The Phase 3 probes stayed within their ceilings: approver queue 15/25,
+  approver review 25/35, submission status 15/15, submission versions 15/15,
+  dossier 32/35, and access log 14/20.
+- All 13 browser routes (including approver queue/review, committee dossier,
+  and access log) completed below 2000 ms with long-task and heap observations
+  within budget and no page/HTTP errors.
+- No baseline threshold was raised and no new baseline defect was opened.
+
+</div>
+
+<mark class="revision">The remaining sections preserve the 2026-12-17 P2
+diagnostic timing record; those timings are historical and are not the P3.6
+thresholds.</mark>
 
 This refreshed run is diagnostic. It was executed after the read-model query
 fixes, 50-row overview pages, UI baseline measurement fix, rail prefetch, and
@@ -114,15 +199,15 @@ data on hover/focus.
   committee-defence.
 - The student catalogue and request flows show bounded pages rather than a full
   catalogue render; `/my-thesis` renders in about 0.14 s.
-- <mark class="revision">An informal, optional human walk may confirm table
+- An informal, optional human walk may confirm table
   density, scrolling, and narrow/mobile cards; these automated measurements are
-  diagnostic only.</mark>
+  diagnostic only.
 
 ## 3. Follow-ups
 
-1. <mark class="revision">The human role walk is optional and informal; if run,
+1. The human role walk is optional and informal; if run,
    observations may be recorded in [volume-fixtures.md](volume-fixtures.md),
-   without gating acceptance.</mark>
+   without gating acceptance.
 2. Read-model query-count and scaling findings are tracked in
    [bugs-009](../delivery/phase-2/bugs-009.md).
 3. Re-run `make volume-baseline` after any read-model or fixture change and

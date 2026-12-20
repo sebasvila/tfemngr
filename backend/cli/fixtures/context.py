@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from backend.cli.fixtures.specs import PASSWORD, PersonaSpec
 from backend.config import Settings
 from backend.modules.committees.service import CommitteeService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.dossier.hooks import (
+    DossierApprovalHook,
+    SubmissionNotificationHook,
+    reconcile_exceptional_approval,
+)
+from backend.modules.dossier.service import DossierService
 from backend.modules.enrolment.eligibility_apply import register_eligibility_handler
 from backend.modules.enrolment.enrolment_apply import register_enrolment_handler
 from backend.modules.identity import repository as identity_repository
@@ -24,7 +30,9 @@ from backend.modules.registrar.import_service import RegistrarImportService
 from backend.modules.registrar.inscription_apply import register_inscription_handler
 from backend.modules.registrar.onboarding_apply import register_onboarding_handlers
 from backend.modules.registrar.service import RegistrarService
+from backend.modules.reviews.service import ReviewService
 from backend.modules.scheduling.service import SchedulingService
+from backend.modules.submissions.service import SubmissionService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.crypto import decrypt_text, encrypt_text
@@ -61,6 +69,9 @@ class FixtureContext:
     imports: RegistrarImportService
     committees: CommitteeService
     scheduling: SchedulingService
+    submissions: SubmissionService
+    reviews: ReviewService
+    dossier: DossierService
 
     @property
     def timezone(self) -> ZoneInfo:
@@ -115,6 +126,7 @@ def build_context(
     actor = _actor_by_login(database, actor_login)
     if Role.SUPERUSER not in actor.roles:
         raise FixtureError(f"Account {actor_login!r} is not a superuser.")
+    fixture_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
     return FixtureContext(
         database=database,
         settings=settings,
@@ -130,6 +142,25 @@ def build_context(
         imports=RegistrarImportService(database, settings),
         committees=CommitteeService(database, timezone=settings.timezone),
         scheduling=SchedulingService(database, timezone=settings.timezone),
+        submissions=SubmissionService(
+            database,
+            settings,
+            hook=SubmissionNotificationHook(
+                timezone=settings.timezone,
+                max_attempts=settings.outbox_max_attempts,
+            ),
+            clock=lambda: fixture_now,
+        ),
+        reviews=ReviewService(
+            database,
+            approval_hook=DossierApprovalHook(
+                timezone=settings.timezone,
+                max_attempts=settings.outbox_max_attempts,
+            ),
+            reconciliation_hook=reconcile_exceptional_approval,
+            clock=lambda: fixture_now,
+        ),
+        dossier=DossierService(database, settings),
     )
 
 

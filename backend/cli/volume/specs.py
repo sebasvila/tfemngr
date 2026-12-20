@@ -203,6 +203,63 @@ class VolumeSpec:
     def pending_replacements(self) -> int:
         return 6 * self.scale
 
+    # Phase 3 submission/review/dossier/expiry sample dataset.
+    @property
+    def submission_review(self) -> int:
+        return 30 * self.scale
+
+    @property
+    def submission_approved(self) -> int:
+        return 8 * self.scale
+
+    @property
+    def submission_expired(self) -> int:
+        return 4 * self.scale
+
+    @property
+    def submissions(self) -> int:
+        return self.submission_review + self.submission_approved + self.submission_expired
+
+    @property
+    def superseded_versions(self) -> int:
+        return 10 * self.scale
+
+    @property
+    def submission_versions(self) -> int:
+        return self.submissions + self.superseded_versions
+
+    @property
+    def auxiliary_files(self) -> int:
+        return 10 * self.scale
+
+    @property
+    def file_objects(self) -> int:
+        return self.submission_versions + self.auxiliary_files
+
+    @property
+    def approved_checks(self) -> int:
+        return 16 * self.scale
+
+    @property
+    def approved_evaluations(self) -> int:
+        return 8 * self.scale
+
+    @property
+    def private_notices(self) -> int:
+        return 4 * self.scale
+
+    @property
+    def active_access_grants(self) -> int:
+        return 24 * self.scale
+
+    @property
+    def active_appointments(self) -> int:
+        return self.theses - self.submission_expired
+
+    @property
+    def cancelled_appointments(self) -> int:
+        return self.additional_theses + self.submission_expired
+
     @property
     def rejected_replacements(self) -> int:
         return 4 * self.scale
@@ -829,12 +886,20 @@ def manifest_relative_path() -> Path:
     return Path("volume") / "volume-manifest.json"
 
 
+def call_slot_size_minutes(spec: VolumeSpec) -> int:
+    return 60 // spec.scale
+
+
+def call_slots_per_day(spec: VolumeSpec) -> int:
+    return 9 * spec.scale
+
+
 def call_slot_count(spec: VolumeSpec, key: str) -> int:
     call = call_windows(spec)[key]
     start = call["defence_starts_on"]
     end = call["defence_ends_on"]
     assert isinstance(start, date) and isinstance(end, date)
-    return ((end - start).days + 1) * 9
+    return ((end - start).days + 1) * call_slots_per_day(spec)
 
 
 def representative_topic_title(spec: VolumeSpec) -> str:

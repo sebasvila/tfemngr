@@ -10,6 +10,13 @@ from sqlalchemy import select
 from backend.cli.fixtures.context import FixtureContext, FixtureError
 from backend.cli.fixtures.levels import apply_levels
 from backend.cli.fixtures.manifest import record_level, record_scenario
+from backend.cli.fixtures.p3 import (
+    approve_fixture_version,
+    expire_fixture_attempt,
+    fixture_submission_ids,
+    prepare_ready_review,
+    upload_fixture_version,
+)
 from backend.cli.fixtures.specs import PERSONAS
 from backend.cli.fixtures.workflows import (
     SCENARIO_REGISTRY,
@@ -66,6 +73,7 @@ from backend.shared.domain import (
     DefenceAppointmentState,
     SchedulingRunScope,
     SchedulingRunTrigger,
+    SubmissionCheckType,
     TeacherAvailabilityReason,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
@@ -1173,6 +1181,181 @@ def _manifest_scenario_ids(context: FixtureContext, name: str) -> dict[str, str]
         if all(session.get(Thesis, thesis_id) is not None for thesis_id in thesis_ids):
             return dict(manifest.ids)
     return None
+
+
+@scenario("submission-review")
+def apply_submission_review(context: FixtureContext, data: ScenarioData) -> None:
+    bundle = _ginf_bundle(
+        context,
+        prefix="submission-review",
+        title_suffix="Single-degree thesis",
+    )
+    attempt_id = bundle.attempt_id
+    if attempt_id is None:
+        raise FixtureError("The submission-review attempt is missing.")
+    first = upload_fixture_version(
+        context,
+        attempt_id=attempt_id,
+        actor_login=bundle.student_login or "stud1",
+        key="HV-submission-review-v1",
+        idempotency_key="fixture-submission-review-v1",
+    )
+    active = upload_fixture_version(
+        context,
+        attempt_id=attempt_id,
+        actor_login=bundle.student_login or "stud1",
+        key="HV-submission-review-v2",
+        auxiliary=True,
+        expected_active_version_id=first.version.id,
+        idempotency_key="fixture-submission-review-v2",
+    )
+    prepare_ready_review(
+        context,
+        attempt_id=attempt_id,
+        version_id=active.version.id,
+        thesis_id=bundle.thesis_id,
+        checks=(SubmissionCheckType.PLAGIARISM,),
+        complete_evaluation=False,
+        notice="Draft private notice for the committee",
+    )
+    bundle = refresh_bundle(context, bundle)
+    data.add(bundle)
+    data.ids.update(fixture_submission_ids(context, attempt_id=attempt_id))
+
+
+@scenario("submission-approved")
+def apply_submission_approved(context: FixtureContext, data: ScenarioData) -> None:
+    bundle = _ginf_bundle(
+        context,
+        prefix="submission-approved",
+        title_suffix="Single-degree thesis",
+    )
+    run_committee(context, call_code="HV-ORD")
+    run = create_scheduling_run(context, call_code="HV-ORD")
+    confirm_run(context, run.id)
+    bundle = refresh_bundle(context, bundle)
+    attempt_id = bundle.attempt_id
+    if attempt_id is None:
+        raise FixtureError("The submission-approved attempt is missing.")
+    uploaded = upload_fixture_version(
+        context,
+        attempt_id=attempt_id,
+        actor_login=bundle.student_login or "stud1",
+        key="HV-submission-approved-v1",
+        auxiliary=True,
+        idempotency_key="fixture-submission-approved-v1",
+    )
+    prepare_ready_review(
+        context,
+        attempt_id=attempt_id,
+        version_id=uploaded.version.id,
+        thesis_id=bundle.thesis_id,
+        checks=(SubmissionCheckType.PLAGIARISM, SubmissionCheckType.FORMAT),
+        complete_evaluation=True,
+        notice="Approved private notice for the current committee",
+    )
+    approve_fixture_version(
+        context,
+        attempt_id=attempt_id,
+        version_id=uploaded.version.id,
+    )
+    bundle = refresh_bundle(context, bundle)
+    data.add(bundle)
+    data.ids.update(fixture_submission_ids(context, attempt_id=attempt_id))
+
+
+@scenario("submission-expired")
+def apply_submission_expired(context: FixtureContext, data: ScenarioData) -> None:
+    bundle = _ginf_bundle(
+        context,
+        prefix="submission-expired",
+        title_suffix="Single-degree thesis",
+    )
+    run_committee(context, call_code="HV-ORD")
+    run = create_scheduling_run(context, call_code="HV-ORD")
+    confirm_run(context, run.id)
+    bundle = refresh_bundle(context, bundle)
+    attempt_id = bundle.attempt_id
+    if attempt_id is None:
+        raise FixtureError("The submission-expired attempt is missing.")
+    upload_fixture_version(
+        context,
+        attempt_id=attempt_id,
+        actor_login=bundle.student_login or "stud1",
+        key="HV-submission-expired-v1",
+        idempotency_key="fixture-submission-expired-v1",
+    )
+    expire_fixture_attempt(context, attempt_id=attempt_id)
+    bundle = refresh_bundle(context, bundle)
+    data.add(bundle)
+    data.ids.update(fixture_submission_ids(context, attempt_id=attempt_id))
+
+
+@scenario("submission-ddst-additional")
+def apply_submission_ddst_additional(context: FixtureContext, data: ScenarioData) -> None:
+    bundle = _ddst_bundle(
+        context,
+        prefix="submission-ddst-additional",
+        title_suffix="Double-degree thesis",
+    )
+    run_committee(context, call_code="HV-ORD")
+    ordinary_call = call_by_code(context, "HV-ORD")
+    ordinary = attempt_for(context, bundle.thesis_id, call_id=ordinary_call.id)
+    if ordinary is None:
+        raise FixtureError("The DDST ordinary attempt is missing.")
+    if ordinary.status != ThesisAttemptStatus.CANCELLED.value:
+        cancel_attempt(
+            context,
+            ordinary.id,
+            reason="Replaced by the additional-call enrolment.",
+        )
+    apply_enrolment(
+        context,
+        bundle=refresh_bundle(context, bundle),
+        student_registrar_user_id=_student_registrar("stud4"),
+        external_reference="submission-ddst-additional-ADD-EN",
+        source=ThesisAttemptEnrolmentSource.ADDITIONAL.value,
+        call_code="HV-ADD",
+        enrolled_on=context.anchor + timedelta(days=16),
+    )
+    additional = attempt_for(
+        context,
+        bundle.thesis_id,
+        call_id=call_by_code(context, "HV-ADD").id,
+    )
+    if additional is None:
+        raise FixtureError("The DDST additional attempt is missing.")
+    run_committee(
+        context,
+        call_code="HV-ADD",
+        trigger=CommitteeRunTrigger.ADDITIONAL_CALL,
+        attempt_id=additional.id,
+    )
+    uploaded = upload_fixture_version(
+        context,
+        attempt_id=additional.id,
+        actor_login="stud4",
+        key="HV-submission-ddst-additional-v1",
+        idempotency_key="fixture-submission-ddst-additional-v1",
+    )
+    prepare_ready_review(
+        context,
+        attempt_id=additional.id,
+        version_id=uploaded.version.id,
+        thesis_id=bundle.thesis_id,
+        checks=(SubmissionCheckType.PLAGIARISM, SubmissionCheckType.FORMAT),
+        complete_evaluation=True,
+        notice="Additional-call committee notice",
+    )
+    approve_fixture_version(
+        context,
+        attempt_id=additional.id,
+        version_id=uploaded.version.id,
+    )
+    bundle = refresh_bundle(context, bundle)
+    data.add(bundle)
+    data.ids.update(fixture_submission_ids(context, attempt_id=additional.id))
+    data.ids["additional_attempt"] = additional.id
 
 
 def apply_scenario(context: FixtureContext, name: str) -> dict[str, str]:

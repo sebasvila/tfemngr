@@ -6,14 +6,15 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-20 | Corrected acceptance status: owner acceptance has not been recorded; reverted Phase 3/P3.5/P3.6 status and release handoff to pending owner review (`v0.4.0` remains reserved). | — |
 | 2 | 2026-12-20 | Recorded owner acceptance of Phase 3 and closed P3.5/P3.6; completed the sign-off and release/tag handoff. | — |
 | 1 | 2026-12-20 | New document. Phase 3 technical acceptance evidence at schema head `0043_dossier_access_deadlines_reminders`, mapped to spec-005, plan §9, planning brief D1–D7, and the definition of done. | — |
 
 # Phase 3 acceptance record
 
 **Date:** 2026-12-20<br />
-**Status:** <mark class="revision">Accepted — Project owner accepted Phase 3 (including P3.5 and P3.6) on 2026-12-20.</mark><br />
-**Phase status:** <mark class="revision">Accepted; the [phase handoff](handoff.md) records the accepted boundary and the `v0.4.0` release is recorded in [releases.md](../releases.md).</mark><br />
+**Status:** <mark class="revision">Technical evidence complete — **owner acceptance pending**.</mark><br />
+**Phase status:** <mark class="revision">Implementation and P3.6 verification complete; [handoff.md](handoff.md) is written and `v0.4.0` remains reserved in [releases.md](../releases.md) until owner acceptance.</mark><br />
 **Accepted baseline:** Phase 2 accepted 2026-12-17 (tag `v0.3.0`) at schema head `0039_topic_request_access`.<br />
 **Schema head:** `0043_dossier_access_deadlines_reminders` (linear chain `0040`→`0041`→`0042`→`0043`; P3.6 adds no migration or product behavior).<br />
 **Plan:** [Phase 3 plan](plan.md) · [README](README.md) · [spec-005](spec-005-fixtures-volume-acceptance.md)<br />
@@ -100,7 +101,7 @@ make volume-baseline
 | No standalone upload/deadline load benchmark; retain 224-target `make test-load` | No new load target added; existing `tests/test_committee_load.py`/`tests/test_scheduling_load.py` and `make test-load` unchanged; P3.6 uses targeted tests + volume baseline |
 | Visual checks at 390/1440 px; human role walk optional/informal | `make visual` 53 passed, 3 project-specific skips at 390 and 1440 px; walk remains optional/informal and is documented as such in the fixture guides |
 | `make check`, `make visual`, `make schema-check`, `make api-check`, OpenAPI/client drift, docs freshness | All passed; see §2 and the updated operations/guides/delivery docs |
-| Acceptance record written after implementation evidence; handoff and tag policy | This record is written after the evidence above; [handoff.md](handoff.md) records stable contracts, commands, accounts, deferred boundaries, and tag handoff; <mark class="revision">Phase 3 was accepted 2026-12-20 and `v0.4.0` was tagged from `main` per the release-versioning policy.</mark> |
+| Acceptance record written after implementation evidence; handoff and tag policy | This record is written after the evidence above; [handoff.md](handoff.md) records stable contracts, commands, accounts, deferred boundaries, and tag handoff; <mark class="revision">`v0.4.0` remains reserved pending owner acceptance</mark> |
 
 ## 5. Definition-of-done mapping
 
@@ -118,7 +119,7 @@ make volume-baseline
 | Migrations from `0039` fresh/populated; authorization, invariants, concurrency, storage failure, Q-012, E2E, query-count, fixture/volume tests pass | §2–§4 above |
 | Frontend surfaces and visual checks pass at 390/1440 px in CA/EN | `make visual` 53 passed, 3 project-specific skips at 390 and 1440 px; frontend suite 372 tests passed (59 test files); lint, typecheck, audit (0 vulnerabilities), and production build passed; P3.5 screen/role/copy tests |
 | OpenAPI/client, architecture, authorization, API, database, operations docs reflect implemented behavior | `make api-check`; Phase 3 guides/operations docs and this acceptance/handoff record; P3.6 operations docs updated |
-| `make check`, `make visual`, `make schema-check`, `make api-check`, D7 evidence pass; acceptance and handoff written before `v0.4.0` | §2 results; [handoff.md](handoff.md); <mark class="revision">Phase 3 accepted and `v0.4.0` tagged 2026-12-20.</mark> |
+| `make check`, `make visual`, `make schema-check`, `make api-check`, D7 evidence pass; acceptance and handoff written before `v0.4.0` | §2 results; [handoff.md](handoff.md); <mark class="revision">`v0.4.0` reserved, not tagged pending owner acceptance</mark> |
 
 ## 6. Accepted decisions D1–D7 mapping
 
@@ -135,7 +136,7 @@ make volume-baseline
 
 ## 7. Deferred items and limitations
 
-- **Owner acceptance:** <mark class="revision">recorded 2026-12-20; Phase 3 and P3.5/P3.6 are closed. The `v0.4.0` release record is in [releases.md](../releases.md).</mark>
+- **Owner acceptance:** <mark class="revision">not yet recorded; this record and [handoff.md](handoff.md) are ready for owner review. `v0.4.0` remains reserved in [releases.md](../releases.md) and has not been tagged.</mark>
 - **PostgreSQL local run:** `tests/test_postgres_smoke.py` passed `2 passed` against an ephemeral PostgreSQL 16 container during P3.6 verification; the default local SQLite `make check` skips those tests when `TFEM_TEST_POSTGRES_URL` is unset, and the CI PostgreSQL 16 job supplies the URL for the same migration/API/Phase 3/concurrency checks.
 - **Human role walk:** optional and informal; automated `make visual` and `make volume-baseline` are the required evidence. No standalone upload/deadline load benchmark was added; `make test-load` remains the committee/scheduling benchmark.
 - **Later phases:** defence acts, incidence minutes, committee rubrics/results, `NP`, honours, grade transfer, public directory/KPIs, retention exports/purge (Phases 4–5), and object storage/automated check adapters/OIDC/PostgreSQL replacement (Phase 6) remain deferred per the handoff. D6 evaluation time remains outside all phases.
@@ -146,6 +147,6 @@ make volume-baseline
 | Responsibility | Name | Result | Date |
 |---|---|---|---|
 | Implementation and technical verification | Implementation agent | Passed | 2026-12-20 |
-| <mark class="revision">Owner / school acceptance</mark> | <mark class="revision">Project owner (recorded by owner instruction)</mark> | <mark class="revision">Accepted</mark> | <mark class="revision">2026-12-20</mark> |
+| <mark class="revision">Owner / school acceptance</mark> | <mark class="revision">Project owner</mark> | <mark class="revision">Pending</mark> | <mark class="revision">—</mark> |
 
-<mark class="revision">Phase 3, including P3.5 and P3.6, is accepted; the [handoff note](handoff.md) records the accepted boundary and the `v0.4.0` release follows [release-versioning.md](../../guides/release-versioning.md).</mark>
+<mark class="revision">After owner acceptance is recorded here, follow the release/tag handoff in [handoff.md](handoff.md) and [release-versioning.md](../../guides/release-versioning.md).</mark>

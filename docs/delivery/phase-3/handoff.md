@@ -6,16 +6,17 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-20 | Corrected handoff status: owner acceptance and release tagging remain pending; `v0.4.0` is reserved and not tagged. | — |
 | 2 | 2026-12-20 | Recorded owner acceptance of Phase 3 and updated the release/tag handoff note. | — |
 | 1 | 2026-12-20 | New document. Phase 3 technical handoff at schema head `0043_dossier_access_deadlines_reminders`, including stable contracts, fixtures/volume commands and accounts, verification commands, deferred boundaries, and release/tag handoff. | — |
 
 # Phase 3 handoff — Submission, approver review, and term-enrolment lifecycle
 
 **Date:** 2026-12-20<br />
-**Status:** <mark class="revision">Accepted — Project owner accepted Phase 3 on 2026-12-20; the `v0.4.0` release is recorded in [releases.md](../releases.md).</mark><br />
+**Status:** <mark class="revision">Technical handoff ready — [acceptance.md](acceptance.md) technical evidence is complete; owner acceptance and release tagging remain pending.</mark><br />
 **Accepted baseline:** Phase 2 accepted 2026-12-17 (tag `v0.3.0`) at schema head `0039_topic_request_access`.<br />
 **Phase 3 schema head:** `0043_dossier_access_deadlines_reminders` (linear chain from `0039_topic_request_access` through `0040_term_enrolment_lifecycle`, `0041_submission_storage_versioning`, `0042_checks_advisor_evaluation`, and `0043_dossier_access_deadlines_reminders`; P3.6 adds no migration or product code).<br />
-**Release:** <mark class="revision">`v0.4.0` — Submission accepted and tagged 2026-12-20 (see [releases.md](../releases.md)).</mark><br />
+**Release target:** <mark class="revision">`v0.4.0` — reserved in [releases.md](../releases.md); do not create it until the owner accepts this handoff and the release-versioning gates are green.</mark><br />
 **Acceptance:** [Phase 3 acceptance record](acceptance.md)<br />
 **Plan:** [Phase 3 plan](plan.md) · [README](README.md) · [specs](README.md#21-delivery-records)
 
@@ -159,16 +160,21 @@ informal.
 
 <div class="revision">
 
-The Phase 3 baseline was accepted on 2026-12-20 and tagged `v0.4.0` from
-`main` with an annotated tag per [release-versioning.md](../../guides/release-versioning.md).
-The tag annotation records the phase outcome, schema head
-`0043_dossier_access_deadlines_reminders`, acceptance record path, verification
-commands/counts, image tag `tfemngr-api:v0.4.0`, and the forward-only
-migration/verified-backup rollback note. [releases.md](../releases.md) records
-the tag and its commit.
+Follow [release-versioning.md](../../guides/release-versioning.md):
 
-Post-acceptance fixes use patch tags; never move or delete a published tag.
-Phase 4 may start from this accepted handoff without reopening the accepted
-Phase 3 contracts.
+1. The owner reviews [acceptance.md](acceptance.md) and records acceptance
+   status/date there.
+2. Confirm `make check`, `make visual`, `make schema-check`, `make api-check`,
+   `make volume-verify`, and `make volume-baseline` remain green on the accepted
+   commit.
+3. Tag `v0.4.0` from `main` with an annotated tag only after owner acceptance;
+   record the tag and commit in [releases.md](../releases.md) in the same change.
+   The tag annotation must include the phase outcome, schema head
+   `0043_dossier_access_deadlines_reminders`, acceptance record path,
+   verification commands/counts, image tag `tfemngr-api:v0.4.0`, and the
+   forward-only migration/verified-backup rollback note.
+4. Never move or delete a published tag; use a new patch tag for
+   post-acceptance fixes. `v0.4.0` remains reserved and does not exist until
+   step 3 is completed.
 
 </div>

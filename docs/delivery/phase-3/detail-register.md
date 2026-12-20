@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 12 | 2026-12-20 | Corrected Phase 3 register status: acceptance remains pending owner review; register stays active with no open items. | — |
 | 11 | 2026-12-20 | Recorded owner acceptance of Phase 3 and confirmed no open register items at P3.5/P3.6 closure. | — |
 | 10 | 2026-12-20 | P3.5/P3.6 close-out review: confirmed no open package/phase-level register items, Q-111–Q-113 resolved by spec-005, and acceptance evidence complete pending owner acceptance. | — |
 | 9 | 2026-12-20 | P3.6 kickoff: resolved Q-111–Q-113 by frozen spec-005 and recorded P3.6 slices in plan; no open phase-level items. | — |
@@ -22,7 +23,7 @@
 
 - **Phase:** 3
 - **Type:** Working note (detail inbox)
-- **Status:** <mark class="revision">Closed — Phase 3 accepted 2026-12-20; no open register items.</mark>
+- **Status:** <mark class="revision">Active</mark>
 - **Opened:** 2026-12-19
 - **Policy:** [detail-control.md](detail-control.md)
 
@@ -78,4 +79,4 @@
 | 2026-12-20 | P3.5 implementation review | P3.5 UI slices delivered in the working tree with CA/EN copy, authorization guards, and frontend/visual evidence pending close-out; no new register items and no open phase-level items. Q-111–Q-113 remain routed to P3.6. |
 | 2026-12-20 | P3.6 kickoff | Q-111–Q-113 resolved by frozen spec-005; P3.6 slices recorded in plan; no open phase-level items. |
 | 2026-12-20 | P3.5/P3.6 close-out | Confirmed no open register items; P3.5 and P3.6 evidence recorded in plan; acceptance/handoff written with owner acceptance pending. |
-| <mark class="revision">2026-12-20</mark> | <mark class="revision">Phase 3 acceptance close</mark> | <mark class="revision">Owner accepted Phase 3; P3.5/P3.6 closed; acceptance and handoff records accepted and `v0.4.0` released. No open register items.</mark> |
+| <mark class="revision">2026-12-20</mark> | <mark class="revision">Phase 3 acceptance correction</mark> | <mark class="revision">Owner acceptance not yet recorded; acceptance/handoff remain pending owner review and `v0.4.0` remains reserved. No open register items.</mark> |

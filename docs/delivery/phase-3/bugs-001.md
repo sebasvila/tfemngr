@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 14 | 2026-12-20 | Resolved item 7: submission stamp shows the relevant attempt’s formatted `submitted_at` timestamp, retaining the generic `Recorded`/`Registrat` fallback for missing legacy timestamps; added regression tests (`c9fda4c`). | `c9fda4c` |
 | 13 | 2026-12-20 | Resolved item 1: set nginx `client_max_body_size` to `1200m`, manuscript default to 200 MB (auxiliary 1 GB), added proxy/API limit drift test, and aligned spec/study records (`ae81dd8`). | `ae81dd8` |
 | 12 | 2026-12-20 | Filed item 10: `/admin/evaluation-schemes` “Scheme detail” rubric presentation review — rubric title position/font and component title/weight/description hierarchy. | — |
 | 11 | 2026-12-20 | Filed item 9: reassess who can view approved/non-approved thesis manuscripts, including co-advisors and VICEDEAN/coordinator access. | — |
@@ -28,8 +29,8 @@
 - **Opened:** 2026-12-20
 - **Reported by:** Project owner
 - **Related:** [spec-002 §5.3](spec-002-submission-storage-files.md#53-limits-budgets-and-configuration); [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §8; `deploy/nginx.conf`; `backend/config.py`; `.env.example`; `deploy/compose.yaml` ; `frontend/src/i18n/messages/ca/p35.ts`; `frontend/src/i18n/messages/ca/tfe.ts`; [terminology guide](../../guides/terminology.md) ; `frontend/src/pages/tfe/ThesisPage.tsx`; `frontend/src/pages/approver/ExceptionalApprovalPage.tsx`; `frontend/src/app/routeMeta.ts`; [human-verification fixtures](../../operations/human-verification-fixtures.md) ; `frontend/src/styles/features.css`; `frontend/src/styles/components.css`; `frontend/src/features/reviews/api.ts` ; `frontend/src/pages/HomePage.tsx`; `frontend/src/pages/home/useHomeView.ts`; `frontend/src/pages/home/homeView.ts`; `frontend/src/pages/home/HomeCards.tsx`; `frontend/src/components/layout/PrimaryNavigation.tsx`; `frontend/src/components/Layout.tsx`; [frontend style guide](../../guides/frontend-style-guide.md) ; `backend/modules/submissions/validation.py`; `backend/modules/submissions/models.py`; `backend/modules/submissions/service.py`; `backend/modules/dossier/service.py`; `frontend/src/pages/tfe/SubmissionPanel.tsx`; `frontend/src/pages/approver/ApproverReviewPage.tsx`; `frontend/src/pages/CommitteeDossierPage.tsx`; `frontend/src/pages/AccessLogPage.tsx` ; `frontend/src/pages/tfe/ThesisStampList.tsx`; `frontend/src/pages/tfe/ThesisPanels.tsx`; `frontend/src/i18n/messages/en/tfe.ts`; `frontend/src/i18n/messages/ca/tfe.ts` ; `frontend/src/pages/EvaluationSchemesPage.tsx`; `frontend/src/app/routes.tsx`; `frontend/src/i18n/messages/en/p33.ts`; `frontend/src/i18n/messages/ca/p33.ts` ; `backend/modules/identity/roles.py`; `backend/modules/submissions/service.py`; `backend/modules/reviews/service.py`; `backend/modules/dossier/service.py`; `backend/shared/domain.py` ; `frontend/src/styles/base.css`; `frontend/src/pages/EvaluationSchemes.test.tsx`
-- **Applied:** <mark class="revision">2026-12-20 — item 1</mark>
-- **Verification:** <mark class="revision">item 1 — `make check` passed (452 backend passed, 2 skipped, 5 deselected, 87.92% coverage; 372 frontend tests across 59 files); `tests/test_security.py` proxy/API limit test; Compose config check</mark>
+- **Applied:** 2026-12-20 — item 1;<mark class="revision"> item 7</mark>
+- **Verification:** item 1 — `make check` passed (452 backend passed, 2 skipped, 5 deselected, 87.92% coverage; 372 frontend tests across 59 files); `tests/test_security.py` proxy/API limit test; Compose config check; <mark class="revision">item 7 — frontend lint, typecheck, production build, and 375 frontend tests across 59 files passed</mark>
 
 ## Original report
 
@@ -86,13 +87,13 @@
 
 | # | Result | Effort | Notes |
 |---|---|---|---|
-| <mark class="revision">1</mark> | <mark class="revision">Resolved</mark> | <mark class="revision">S</mark> | <mark class="revision">nginx `client_max_body_size 1200m` (1,258,291,200 bytes) covers the adopted 200 MB manuscript plus 1 GB auxiliary payload (1,200,000,000 bytes) with multipart headroom; manuscript default lowered from 250 MB to 200 MB; drift test added</mark> |
+| 1 | Resolved | S | nginx `client_max_body_size 1200m` (1,258,291,200 bytes) covers the adopted 200 MB manuscript plus 1 GB auxiliary payload (1,200,000,000 bytes) with multipart headroom; manuscript default lowered from 250 MB to 200 MB; drift test added |
 | 2 | Confirmed | S | Catalan catalogue uses `Manuscrit` for English `Manuscript` and `Fitxer auxiliar`/`arxiu auxiliar` for auxiliary material across submission, file-kind, field, help, and error copy; no fix applied |
 | 3 | Confirmed | M pending decision | VICEDEAN exceptional approval is reachable only from the thesis detail page; no VICEDEAN queue/nav entry or Overview/Committee-defence row action exists; the `submission-review` fixture meets the data conditions but has no catalogue guidance; UX/workflow decision needed |
 | 4 | Confirmed — review required | M | Exceptional-approval page has six reported UI/input issues: element spacing, explicit check acknowledgement ticks, required/optional marking standard, note/text-field policy, rubric 0–10 validation, and committee notice small-text treatment, plus Catalan wording for **Informe privat pel tribunal**; no fix applied |
 | 5 | Confirmed — policy review required | M | Teacher rail “Submissions to review” has no counter; home `/` always shows “Committee participation” for teachers regardless of active committee assignments, omits pending approver submissions, and lacks a general role/state composition policy; no fix applied |
 | 6 | Confirmed — assessment required | M | Uploaded files preserve and display `FileObject.original_filename` (safe basename up to 255 chars) with no standard automatic title convention; long filenames can be inconvenient across lists, review/dossier surfaces, downloads, and access logs; assess automatic title policy and compatibility impact |
-| 7 | Confirmed | S | Submission stamp hard-codes `"Recorded"`/`"Registrat"` instead of using the attempt’s `submitted_at` timestamp; `/theses/{id}` Registered stamps shows generic text for a submitted thesis; no fix applied |
+| 7 | <mark class="revision">Resolved</mark> | S | <mark class="revision">Submission stamp uses the relevant attempt’s formatted `submitted_at` date/time, retaining the generic `Recorded`/`Registrat` fallback when a legacy submission timestamp is missing; regression coverage added for `/theses/{id}` and the student stamps panel</mark> |
 | 8 | Confirmed — policy correction required | S | `/admin/evaluation-schemes` has route metadata and labels for `admin`/`SUPERUSER`/`CLERK_ADMIN` but no left-rail entry or any in-app link; only `SUPERUSER` may edit/create rubrics, yet `CLERK_ADMIN` currently has `EVALUATION_SCHEME_WRITE` and editor route access; no fix applied |
 | 9 | Confirmed — access-policy review required | M | Manuscript visibility is implicit: `CO_ADVISOR` is excluded from raw submission access; `VICEDEAN`/`CLERK_ADMIN`/`CLERK_PLAIN`/`SUPERUSER` get operational metadata but no raw downloads; approved dossier requires current committee membership plus access grant, leaving `VICEDEAN`/`DEGREE_COORDINATOR` without dossier access; reassess role-by-state view/download policy; no fix applied |
 | 10 | Confirmed — UI review required | S | Scheme detail renders the rubric as a generic `dl.facts` list: rubric title lacks a distinct heading/position/font, component title/weight is a muted `dt`, and the description is right-aligned beside it rather than under in soft foreground; no fix applied |
@@ -103,7 +104,7 @@
 
 **Fix.** Align the nginx request-body allowance with the effective submission limits so it exceeds `submission_manuscript_max_bytes + submission_auxiliary_max_bytes` plus multipart overhead. For the current defaults this requires at least roughly 1.25 GB; for the proposed 100 MB manuscript + 1 GB auxiliary pair, at least roughly 1.1 GB (for example `client_max_body_size 1200m;`). Alternatively, reduce the configured API limits to fit the proxy limit, but the proxy must not silently be tighter than the API's configured per-file limits. Add configuration/deployment verification that guards the nginx limit against the chosen API limits, and update the operations/runbook or study reference when the final limit pair is settled.
 
-<mark class="revision">**Resolution (2026-12-20).** The owner adopted a 200,000,000-byte (200 MB) manuscript default and retained the 1,000,000,000-byte (1 GB) auxiliary limit. `deploy/nginx.conf` now sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes), leaving roughly 58 MB above the combined 1.2 GB decimal payload for multipart overhead. `backend/config.py`, `.env.example`, and `deploy/compose.yaml` defaults were aligned; `spec-002` §5.3 and the UPCommons study record the decision and trade-off. `tests/test_security.py` now guards both the proxy/API relationship and the aligned defaults. Existing host `.env` overrides must be updated manually.</mark>
+**Resolution (2026-12-20).** The owner adopted a 200,000,000-byte (200 MB) manuscript default and retained the 1,000,000,000-byte (1 GB) auxiliary limit. `deploy/nginx.conf` now sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes), leaving roughly 58 MB above the combined 1.2 GB decimal payload for multipart overhead. `backend/config.py`, `.env.example`, and `deploy/compose.yaml` defaults were aligned; `spec-002` §5.3 and the UPCommons study record the decision and trade-off. `tests/test_security.py` now guards both the proxy/API relationship and the aligned defaults. Existing host `.env` overrides must be updated manually.
 
 ### 2. Catalan submission file terminology
 
@@ -140,6 +141,8 @@
 **Confirmed.** In `ThesisStampList`, the `submission` stamp branch uses `when: t("tfe.thesis.stampRecorded")`, rendering “Recorded” / “Registrat” whenever the enrolment status is `UNDER_REVIEW`, `APPROVED_FOR_DEFENCE`, or `DEFENDED`. The API exposes `submitted_at` on each `ThesisAttemptHistoryRead`, so the actual upload/submission timestamp is available for display and formatting alongside the other stamps.
 
 **Fix.** Render the relevant attempt’s `submitted_at` in the submission stamp using the shared school-date/time formatter (with a safe fallback if absent), instead of the generic recorded label; align the selected attempt with the current submission/status logic, update `ThesisDetail`/stamp tests for submitted states, and remove or reuse the obsolete `tfe.thesis.stampRecorded` copy as appropriate.
+
+<mark class="revision">**Resolution (2026-12-20).** `ThesisStampList` now selects the attempt matching the current enrolment’s `attempt_id` (with a status fallback) and formats its `submitted_at` with `formatSchoolDateTime` for the submission stamp. Missing timestamps from legacy or migrated attempts keep the generic `Recorded`/`Registrat` fallback, so the stamp does not revert to “Not reached”. Regression tests cover the formatted submission date on `/theses/{id}`, the student workspace stamps panel, the missing-timestamp fallback, and selection of the current additional-call attempt.</mark>
 
 ### 8. Evaluation-scheme rubric editor missing from navigation
 
@@ -186,13 +189,13 @@
 
 | # | Commit | Result |
 |---|---|---|
-| <mark class="revision">1</mark> | <mark class="revision">`ae81dd8`</mark> | <mark class="revision">Resolved — nginx limit aligned; 200 MB manuscript default adopted with 1 GB auxiliary; verification passed</mark> |
+| 1 | `ae81dd8` | Resolved — nginx limit aligned; 200 MB manuscript default adopted with 1 GB auxiliary; verification passed |
 | 2 | — | Open — no fix applied |
 | 3 | — | Open — no fix applied |
 | 4 | — | Open — no fix applied |
 | 5 | — | Open — no fix applied |
 | 6 | — | Open — assessment required; no fix applied |
-| 7 | — | Open — no fix applied |
+| 7 | <mark class="revision">`c9fda4c`</mark> | <mark class="revision">Resolved — submission stamp shows the relevant attempt’s formatted `submitted_at`; generic `Recorded` retained as fallback for missing legacy timestamps; regression coverage added</mark> |
 | 8 | — | Open — no fix applied |
 | 9 | — | Open — access-policy review required; no fix applied |
 | 10 | — | Open — no fix applied |

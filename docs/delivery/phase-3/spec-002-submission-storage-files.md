@@ -6,13 +6,14 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-20 | Recorded the owner decision to set the default manuscript per-file limit to 200 MB and keep the 1 GB auxiliary limit, aligned with the proxy request-body allowance. | — |
 | 1 | 2026-12-19 | New document. Frozen at P3.2 kickoff: submission/version/file models, content-addressed storage and validation ports, upload/download/read contract, durability, retry/idempotency, budgets, cleanup, and concurrency boundaries. | — |
 
 # Spec 002 — Submission storage and versioning
 
 - **Phase:** 3
 - **Type:** Spec
-- **Status:** Active — frozen at P3.2 kickoff
+- **Status:** <mark class="revision">Active — frozen at P3.2 kickoff; default manuscript limit revised 2026-12-20</mark>
 - **Opened:** 2026-12-19
 - **Package:** P3.2
 - **Authoritative inputs:** [planning brief](planning-brief.md) D3 and D4 visibility/download rules; [plan](plan.md) §§2.1, 2.2, 2.6, 7; [spec-001](spec-001-term-enrolment-attempt-lifecycle.md) attempt transitions and migration order.
@@ -172,7 +173,7 @@ All configuration is environment settings under the `TFEM_` prefix, validated at
 
 | Setting | Default | Validation |
 |---|---|---|
-| `submission_manuscript_max_bytes` (`TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES`) | `250_000_000` | `>= 1` and `<= submission_manuscript_budget_bytes` |
+| `submission_manuscript_max_bytes` (`TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES`) | <mark class="revision">`200_000_000`</mark> | `>= 1` and `<= submission_manuscript_budget_bytes` |
 | `submission_auxiliary_max_bytes` (`TFEM_SUBMISSION_AUXILIARY_MAX_BYTES`) | `1_000_000_000` | `>= 1` and `<= submission_auxiliary_budget_bytes` |
 | `submission_manuscript_budget_bytes` (`TFEM_SUBMISSION_MANUSCRIPT_BUDGET_BYTES`) | `40_000_000_000` | `>= submission_manuscript_max_bytes` |
 | `submission_auxiliary_budget_bytes` (`TFEM_SUBMISSION_AUXILIARY_BUDGET_BYTES`) | `60_000_000_000` | `>= submission_auxiliary_max_bytes` |
@@ -181,6 +182,8 @@ All configuration is environment settings under the `TFEM_` prefix, validated at
 | `submission_orphan_grace_minutes` (`TFEM_SUBMISSION_ORPHAN_GRACE_MINUTES`) | `1440` | `1..10080` |
 | `submission_cleanup_batch_size` (`TFEM_SUBMISSION_CLEANUP_BATCH_SIZE`) | `100` | `1..1000` |
 | `submission_inspection_provider` (`TFEM_SUBMISSION_INSPECTION_PROVIDER`) | `"none"` | `none` only in Phase 3 |
+
+<mark class="revision">The Compose web proxy sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes), above the combined 200 MB manuscript plus 1 GB auxiliary payload (1,200,000,000 bytes) plus multipart framing overhead, so the API per-file limits remain reachable through nginx.</mark>
 
 Per-file limits are enforced while streaming and again in the write transaction; a file at or below the limit is accepted, one byte over is rejected with `SUBMISSION_FILE_TOO_LARGE` (413). Aggregate budgets are advisory: usage for each kind is the sum of `FileObject.size_bytes` for that kind (logical retained-version bytes; content dedupe may use less disk). Uploads are never rejected solely for exceeding an aggregate budget and versions are never auto-deleted. When post-upload usage is at or above `submission_capacity_warning_percent`, the service logs a structured capacity warning and exposes the metrics in §8. No hard version-count cap exists.
 

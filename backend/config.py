@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     outbox_claim_lease_seconds: int = Field(default=120, ge=10, le=3_600)
     deadline_batch_size: int = Field(default=100, ge=1, le=1000)
 
-    submission_manuscript_max_bytes: int = Field(default=250_000_000, ge=1)
+    submission_manuscript_max_bytes: int = Field(default=200_000_000, ge=1)
     submission_auxiliary_max_bytes: int = Field(default=1_000_000_000, ge=1)
     submission_manuscript_budget_bytes: int = Field(default=40_000_000_000, ge=1)
     submission_auxiliary_budget_bytes: int = Field(default=60_000_000_000, ge=1)

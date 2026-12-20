@@ -6,13 +6,14 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-20 | Recorded the owner decision to adopt 200 MB manuscript and 1 GB auxiliary limits and aligned the nginx request-body guidance. | — |
 | 2 | 2026-12-20 | Added the auxiliary-material size distribution for items having auxiliary files, corrected the archive-only over-100 MB count, and recorded the auxiliary limit assessment. | — |
 | 1 | 2026-12-20 | New document. Measured EPSEM open-access TFE PDF sizes from UPCommons and evaluated candidate manuscript per-file limits. | — |
 
 # UPCommons TFE manuscript-size study (December 2026)
 
 - **Status:** Historical — point-in-time evidence for the Phase 3 manuscript limit decision (snapshot 2026-12-20)
-- **Scope:** Open-access TFE records in the EPSEM community on UPCommons; manuscript <mark class="revision">and auxiliary</mark> file size distributions and candidate per-file limits
+- **Scope:** Open-access TFE records in the EPSEM community on UPCommons; manuscript and auxiliary file size distributions and candidate per-file limits
 - **Source:** [EPSEM community search, open access](https://upcommons.upc.edu/communities/5925b917-f1c3-4f1e-96b2-ab7802a0e1e5/search?spc.page=1&f.rights=Acc%C3%A9s%20obert)
 - **Related:** [spec-002 §5.3](../delivery/phase-3/spec-002-submission-storage-files.md#53-limits-budgets-and-configuration), [detail register Q-105](../delivery/phase-3/detail-register.md), [runbook §1.1](../operations/runbook.md#11-host-sizing-hint-order-of-magnitude), [architecture storage budgets](../architecture.md)
 
@@ -42,9 +43,9 @@ Phase 3 configures a per-file manuscript limit inside the advisory 40 GB manuscr
 | Multi-PDF items | 231 | 21.1% |
 | Archive-only items | 26 | 2.4% |
 
-The 26 archive-only deposits range from 0.9 MB to 140.8 MB; <mark class="revision">two</mark> exceed 100 MB. Their `ORIGINAL` sizes are included only in the all-bundle sensitivity check.
+The 26 archive-only deposits range from 0.9 MB to 140.8 MB; two exceed 100 MB. Their `ORIGINAL` sizes are included only in the all-bundle sensitivity check.
 
-## 4. Manuscript <mark class="revision">and auxiliary</mark> size distribution
+## 4. Manuscript and auxiliary size distribution
 
 All PDF items (n=1,066) and the recent 2023–2026 subset (n=485; 498 recent records, 13 archive-only):
 
@@ -94,8 +95,6 @@ Sensitivity to the multi-PDF classification does not change the conclusion:
 | Sum of all `ORIGINAL` files | 1,092 | 131.2 MB | 17 (1.56%) |
 
 For 2023–2026, counting all `ORIGINAL` files gives 6 of 498 items (1.20%) over 100 MB. Thus 100 MB covers at least 98.4% of all records even when every deposited bundle file is counted as a single body.
-
-<div class="revision">
 
 ### 4.1 Auxiliary-material size distribution
 
@@ -156,8 +155,6 @@ Candidate auxiliary per-file limits, conditional on having auxiliary material:
 
 The 26 archive-only deposits have a median size of 10.2 MB, p90 of 57.1 MB and maximum of 140.8 MB (two over 100 MB).
 
-</div>
-
 ## 5. Candidate limits
 
 | Limit | Accepted, all (1,066) | Accepted, 2023–2026 (485) | Rejected all / recent |
@@ -180,12 +177,8 @@ A 100 MiB limit (104,857,600 bytes) has the same rejected counts as a 100 MB lim
 - The maximum observed main manuscript is 198.7 MB; 250 MB leaves 51.3 MB above that observed maximum and no observed thesis needs it.
 - For auxiliary files, the maximum observed `ORIGINAL` bundle total is 499.2 MB and the p99 is 131.2 MB, so the existing 1 GB auxiliary limit covers every observed bundle.
 
-<div class="revision">
-
 - Across all 1,066 PDF items, the 336 items with auxiliary material carry 5.0 GB of auxiliary bytes; the 2023–2026 subset has 70 such items carrying 1.10 GB. At 320 theses/year, the recent 14.4% auxiliary share and 15.8 MB conditional mean imply about 46 auxiliary uploads/year totaling roughly 0.73 GB/year.
 - Auxiliary bytes are dominated by archives and annex PDFs: `.zip` 2.09 GB, `.pdf` 1.99 GB, `.rar` 0.39 GB, and `.dwg` 0.10 GB across all PDF items.
-
-</div>
 
 ## 7. Recommendation
 
@@ -196,19 +189,17 @@ A 100 MiB limit (104,857,600 bytes) has the same rejected counts as a 100 MB lim
 - The three rejected historical cases are 0.28% of PDF items; two are 2026 image-heavy projects (128.2 MB and 198.7 MB) and one is a 2013 project (105.2 MB). Those authors would need to optimize the PDF or use another allowed form of delivery.
 - If accepting the 128.2 MB case is important, **128 MiB** (134,217,728 bytes) leaves only the 198.7 MB outlier rejected (99.91% coverage), but a 320-thesis worst case becomes about 42.9 GB, slightly above the 40 GB budget. **200 MB** covers every observed item (100%) but gives no budget-driven reason to prefer it over 128 MiB or 100 MB.
 
-<div class="revision">
-
 **Keep the 1 GB auxiliary per-file limit.** It covers every observed auxiliary payload (336 of 336 items; maximum 491.5 MB) with roughly 2× headroom. A 500 MB limit would also cover 100% of observed payloads but leaves only 8.5 MB above the largest multi-PDF annex bundle; 250 MB covers 99.40% of auxiliary-bearing items and 100% of recent ones but would reject two historical bundles (491.5 MB and 274.4 MB).
-
-</div>
 
 ## 8. Required operational alignment
 
-`deploy/nginx.conf` currently sets `client_max_body_size 100m;` (104,857,600 bytes). Because a submission is one multipart request that may contain both the manuscript and the optional auxiliary file, this nginx limit already conflicts with the API defaults (250 MB manuscript and 1 GB auxiliary): it rejects any request over roughly 100 MiB regardless of the API settings.
+<div class="revision">
 
-If the 100 MB manuscript limit is adopted with the 1 GB auxiliary limit, raise the nginx request-body allowance above the combined limits plus multipart overhead — for example `1200m` — or reduce the auxiliary limit to match the chosen proxy allowance.
+**Owner decision (2026-12-20):** adopt **200,000,000 bytes (200 MB)** as the default manuscript per-file limit and keep **1,000,000,000 bytes (1 GB)** as the auxiliary per-file limit. This covers every observed manuscript and auxiliary payload; the advisory 40 GB manuscript budget remains unchanged and is not a hard upload rejection threshold.
 
-The actual default change belongs in a separate delivery decision: record it in `docs/delivery/phase-3/` while Phase 3 is in progress (plan amendment) or as a post-acceptance amendment, link this study from that record, and update `backend/config.py`, `.env.example`, `deploy/compose.yaml`, `deploy/nginx.conf`, and `docs/delivery/phase-3/spec-002-submission-storage-files.md` §5.3 together. The storage sizing text in `docs/operations/runbook.md` §1.1 should be revisited at the same time if the operational assumptions change.
+Because a submission is one multipart request that may contain both files, `deploy/nginx.conf` sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes). That exceeds the combined 1.2 GB decimal payload by roughly 58 MB for multipart framing overhead, so the API per-file limits remain reachable through the proxy. The defaults were aligned across `backend/config.py`, `.env.example`, `deploy/compose.yaml`, `deploy/nginx.conf`, and [spec-002 §5.3](../delivery/phase-3/spec-002-submission-storage-files.md#53-limits-budgets-and-configuration), with [bugs-001](../delivery/phase-3/bugs-001.md) tracking the fix and verification. Existing deployments that override `TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES` in a host environment file must update that override; Compose defaults apply only when it is unset. The storage sizing text in [runbook §1.1](../operations/runbook.md#11-host-sizing-hint-order-of-magnitude) remains based on the advisory 40 GB/60 GB budgets.
+
+</div>
 
 ## 9. Limitations
 
@@ -217,8 +208,4 @@ The actual default change belongs in a separate delivery decision: record it in 
 - Item metadata does not distinguish a single-file upload from a bundle of separately deposited project files; the sensitivity table bounds this uncertainty.
 - Archive-only deposits (26 items) have no PDF manuscript to measure; their archive sizes are reported separately and in the all-bundle sensitivity row.
 
-<div class="revision">
-
 - Auxiliary statistics are conditional on having at least one non-manuscript `ORIGINAL` file and exclude the 26 archive-only deposits; the same main-PDF heuristic determines the manuscript/auxiliary split for multi-PDF items. UPCommons often stores annexes as several separate files whereas the application accepts at most one ZIP/TAR.GZ auxiliary file, so the per-item auxiliary sum is the appropriate proxy for a single consolidated auxiliary archive.
-
-</div>

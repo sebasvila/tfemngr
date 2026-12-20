@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -203,3 +204,39 @@ def test_reverse_proxy_security_configuration_is_present() -> None:
     ):
         assert required in headers, required
     assert "COPY deploy/security-headers.conf /etc/nginx/security-headers.conf" in dockerfile
+
+
+def _parse_nginx_size(raw: str) -> int:
+    units = {"": 1, "k": 1024, "m": 1024**2, "g": 1024**3}
+    suffix = raw[-1].lower() if raw[-1].isalpha() else ""
+    number = raw[:-1] if suffix else raw
+    return int(number) * units[suffix]
+
+
+def test_reverse_proxy_body_limit_covers_submission_file_limits() -> None:
+    root = Path(__file__).resolve().parents[1]
+    config = (root / "deploy" / "nginx.conf").read_text(encoding="utf-8")
+    env_example = (root / ".env.example").read_text(encoding="utf-8")
+    compose = (root / "deploy" / "compose.yaml").read_text(encoding="utf-8")
+
+    match = re.search(r"client_max_body_size\s+(\d+[kKmMgG]?)\s*;", config)
+    assert match is not None
+    nginx_limit = _parse_nginx_size(match.group(1))
+
+    fields = Settings.model_fields
+    manuscript_default = fields["submission_manuscript_max_bytes"].default
+    auxiliary_default = fields["submission_auxiliary_max_bytes"].default
+    assert manuscript_default == 200_000_000
+    assert auxiliary_default == 1_000_000_000
+    assert nginx_limit >= manuscript_default + auxiliary_default + 1_048_576
+
+    assert f"TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES={manuscript_default}" in env_example
+    assert f"TFEM_SUBMISSION_AUXILIARY_MAX_BYTES={auxiliary_default}" in env_example
+    assert (
+        "TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES: "
+        f"${{TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES:-{manuscript_default}}}"
+    ) in compose
+    assert (
+        "TFEM_SUBMISSION_AUXILIARY_MAX_BYTES: "
+        f"${{TFEM_SUBMISSION_AUXILIARY_MAX_BYTES:-{auxiliary_default}}}"
+    ) in compose

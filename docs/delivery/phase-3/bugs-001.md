@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-20 | Added to item 4: English "Private notice for the committee" should be Catalan "Informe privat pel tribunal". | — |
 | 5 | 2026-12-20 | Filed item 5: teacher-profile rail counter/home-page review — counter for "Submissions to review", avoid "Committee participation" when unassigned, show pending submissions to review on `/`, and settle a general home-page composition policy. | — |
 | 4 | 2026-12-20 | Filed item 4: `/submission-versions/{id}/exceptional-approval` UI/input review — spacing, explicit check ticks, required/optional marking, note/text-field policy, rubric 0–10 validation, and committee notice small-text treatment. | — |
 | 3 | 2026-12-20 | Filed item 3: reconsider how VICEDEAN should find exceptional approval of an uploaded thesis. | — |
@@ -19,7 +20,7 @@
 - **Status:** Open
 - **Opened:** 2026-12-20
 - **Reported by:** Project owner
-- **Related:** [spec-002 §5.3](spec-002-submission-storage-files.md#53-limits-budgets-and-configuration); [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §8; `deploy/nginx.conf`; `backend/config.py`; `.env.example`; `deploy/compose.yaml` ; `frontend/src/i18n/messages/ca/p35.ts`; `frontend/src/i18n/messages/ca/tfe.ts`; [terminology guide](../../guides/terminology.md) ; `frontend/src/pages/tfe/ThesisPage.tsx`; `frontend/src/pages/approver/ExceptionalApprovalPage.tsx`; `frontend/src/app/routeMeta.ts`; [human-verification fixtures](../../operations/human-verification-fixtures.md) ; `frontend/src/styles/features.css`; `frontend/src/styles/components.css`; `frontend/src/features/reviews/api.ts` <mark class="revision">; `frontend/src/pages/HomePage.tsx`; `frontend/src/pages/home/useHomeView.ts`; `frontend/src/pages/home/homeView.ts`; `frontend/src/pages/home/HomeCards.tsx`; `frontend/src/components/layout/PrimaryNavigation.tsx`; `frontend/src/components/Layout.tsx`; [frontend style guide](../../guides/frontend-style-guide.md)</mark>
+- **Related:** [spec-002 §5.3](spec-002-submission-storage-files.md#53-limits-budgets-and-configuration); [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §8; `deploy/nginx.conf`; `backend/config.py`; `.env.example`; `deploy/compose.yaml` ; `frontend/src/i18n/messages/ca/p35.ts`; `frontend/src/i18n/messages/ca/tfe.ts`; [terminology guide](../../guides/terminology.md) ; `frontend/src/pages/tfe/ThesisPage.tsx`; `frontend/src/pages/approver/ExceptionalApprovalPage.tsx`; `frontend/src/app/routeMeta.ts`; [human-verification fixtures](../../operations/human-verification-fixtures.md) ; `frontend/src/styles/features.css`; `frontend/src/styles/components.css`; `frontend/src/features/reviews/api.ts` ; `frontend/src/pages/HomePage.tsx`; `frontend/src/pages/home/useHomeView.ts`; `frontend/src/pages/home/homeView.ts`; `frontend/src/pages/home/HomeCards.tsx`; `frontend/src/components/layout/PrimaryNavigation.tsx`; `frontend/src/components/Layout.tsx`; [frontend style guide](../../guides/frontend-style-guide.md)
 - **Applied:** —
 - **Verification:** —
 
@@ -46,12 +47,13 @@
      4. **Small note fields do not need long text** — review text fields across the application and settle a general policy for short text, multiline/textarea, and long-form content, lengths, and hints.
      5. **Rubric marks must be checked in the 0–10 value range** — enforce and validate the numeric range and precision consistently in the form and submission handling.
      6. **Committee notice should be treated as a small text (not a string)** — apply the agreed small-text field/content treatment to the private notice for the committee rather than treating it as a plain string.
-5. <mark class="revision">**Teacher-profile navigation and home-page composition** — teacher role; rail menu and `/` home page.</mark>
-   - <mark class="revision">Reported issues:</mark>
-     1. <mark class="revision">**“Submissions to review” in the rail menu requires a counter** — the teacher rail item links to `/approver/submissions` without showing the pending count, unlike other rail items that display `nav-count`.</mark>
-     2. <mark class="revision">**`/` shows “Committee participation” even when no committee participation is assigned** — the home page should not present that card for a teacher with no active committee assignment.</mark>
-     3. <mark class="revision">**`/` does not show pending submissions to review** — a teacher with submissions awaiting review sees no home-page task/indicator for them.</mark>
-     4. <mark class="revision">**Settle a general policy for how `/` pages must be composed** — define what the home page shows per role/state (pending actions, participation cards, counters, context, empty states, ordering, and when cards are hidden) and apply it consistently.</mark>
+     7. <mark class="revision">**Catalan wording for the committee notice** — English **Private notice for the committee** should be translated as **Informe privat pel tribunal**, with related Catalan notice copy using **informe privat** consistently.</mark>
+5. **Teacher-profile navigation and home-page composition** — teacher role; rail menu and `/` home page.
+   - Reported issues:
+     1. **“Submissions to review” in the rail menu requires a counter** — the teacher rail item links to `/approver/submissions` without showing the pending count, unlike other rail items that display `nav-count`.
+     2. **`/` shows “Committee participation” even when no committee participation is assigned** — the home page should not present that card for a teacher with no active committee assignment.
+     3. **`/` does not show pending submissions to review** — a teacher with submissions awaiting review sees no home-page task/indicator for them.
+     4. **Settle a general policy for how `/` pages must be composed** — define what the home page shows per role/state (pending actions, participation cards, counters, context, empty states, ordering, and when cards are hidden) and apply it consistently.
 
 ## Assessment
 
@@ -60,8 +62,8 @@
 | 1 | Confirmed | S | `client_max_body_size 100m` applies to the whole multipart body, while the API defaults permit 250 MB manuscript plus 1 GB auxiliary in one request |
 | 2 | Confirmed | S | Catalan catalogue uses `Manuscrit` for English `Manuscript` and `Fitxer auxiliar`/`arxiu auxiliar` for auxiliary material across submission, file-kind, field, help, and error copy; no fix applied |
 | 3 | Confirmed | M pending decision | VICEDEAN exceptional approval is reachable only from the thesis detail page; no VICEDEAN queue/nav entry or Overview/Committee-defence row action exists; the `submission-review` fixture meets the data conditions but has no catalogue guidance; UX/workflow decision needed |
-| 4 | Confirmed — review required | M | Exceptional-approval page has six reported UI/input issues: element spacing, explicit check acknowledgement ticks, required/optional marking standard, note/text-field policy, rubric 0–10 validation, and committee notice small-text treatment; no fix applied |
-| <mark class="revision">5</mark> | <mark class="revision">Confirmed — policy review required</mark> | <mark class="revision">M</mark> | <mark class="revision">Teacher rail “Submissions to review” has no counter; home `/` always shows “Committee participation” for teachers regardless of active committee assignments, omits pending approver submissions, and lacks a general role/state composition policy; no fix applied</mark> |
+| 4 | Confirmed — review required | M | Exceptional-approval page has six reported UI/input issues: element spacing, explicit check acknowledgement ticks, required/optional marking standard, note/text-field policy, rubric 0–10 validation, and committee notice small-text treatment<mark class="revision">, plus Catalan wording for **Informe privat pel tribunal**</mark>; no fix applied |
+| 5 | Confirmed — policy review required | M | Teacher rail “Submissions to review” has no counter; home `/` always shows “Committee participation” for teachers regardless of active committee assignments, omits pending approver submissions, and lacks a general role/state composition policy; no fix applied |
 
 ### 1. nginx rejects uploads allowed by the configured submission limits
 
@@ -83,15 +85,15 @@
 
 ### 4. Exceptional-approval page UI, inputs, and validation review
 
-**Confirmed — review required.** The exceptional-approval route uses `ExceptionalApprovalPage` with several nested panels and ad-hoc field layouts rather than one consistent form layout. Missing check declarations render cards with the outcome as static text plus an optional notes textarea, with no explicit acknowledgement control. The reason field is marked `required` in HTML, the private notice label says "optional", and other fields have no uniform required/optional marker. Textfields use differing textarea limits (`maxLength` 2000 for check notes/reason, 1000 for notice) and some values are rendered as plain strings. Rubric inputs advertise `min=0`, `max=10`, `step=0.01` and submit parsing checks 0–10/two decimals, but the form does not provide a consistent field-level validation standard. The reusable committee notice is displayed as plain paragraph text while the new notice uses a textarea.
+**Confirmed — review required.** The exceptional-approval route uses `ExceptionalApprovalPage` with several nested panels and ad-hoc field layouts rather than one consistent form layout. Missing check declarations render cards with the outcome as static text plus an optional notes textarea, with no explicit acknowledgement control. The reason field is marked `required` in HTML, the private notice label says "optional", and other fields have no uniform required/optional marker. Textfields use differing textarea limits (`maxLength` 2000 for check notes/reason, 1000 for notice) and some values are rendered as plain strings. Rubric inputs advertise `min=0`, `max=10`, `step=0.01` and submit parsing checks 0–10/two decimals, but the form does not provide a consistent field-level validation standard. The reusable committee notice is displayed as plain paragraph text while the new notice uses a textarea. <mark class="revision">English `p35.approver.noticeTitle` is "Private notice for the committee", while Catalan currently uses "Avís privat per al tribunal" and related strings use "Avís privat" (`p35.approver.notice`, `noticeKicker`, `noticeDescription`, `noticePlaceholder`, `noticeSaved`, `noticeCleared`, `noticeFailed`, `noticeFrozen`, exceptional reusable/new notice, dossier private notice, and `field.private_notice`).</mark>
 
-**Fix / decisions.** (1) Align spacing and structure with the frontend style guide and shared form/panel primitives; add visual coverage. (2) Replace implicit missing-check outcomes with explicit affirmative acknowledgement ticks/confirmation controls and validation. (3) Settle and document a global required/optional field-marking standard and apply it across the application, including this page. (4) Review all application text fields and define a general policy for short text, multiline text, limits, hints, and validation; apply it to these note fields. (5) Enforce and test rubric scores in 0–10 with the agreed decimal precision and localized field errors. (6) Apply the agreed small-text field/content treatment to the committee/private notice consistently for new and reusable notices, rather than treating it as a plain string.
+**Fix / decisions.** (1) Align spacing and structure with the frontend style guide and shared form/panel primitives; add visual coverage. (2) Replace implicit missing-check outcomes with explicit affirmative acknowledgement ticks/confirmation controls and validation. (3) Settle and document a global required/optional field-marking standard and apply it across the application, including this page. (4) Review all application text fields and define a general policy for short text, multiline text, limits, hints, and validation; apply it to these note fields. (5) Enforce and test rubric scores in 0–10 with the agreed decimal precision and localized field errors. (6) Apply the agreed small-text field/content treatment to the committee/private notice consistently for new and reusable notices, rather than treating it as a plain string. <mark class="revision">(7) Change the Catalan label for English **Private notice for the committee** to **Informe privat pel tribunal** and update related Catalan notice copy to **informe privat** consistently, with tests and terminology-register entry.</mark>
 
-### <mark class="revision">5. Teacher-profile navigation counter and home-page composition review</mark>
+### 5. Teacher-profile navigation counter and home-page composition review
 
-<mark class="revision">**Confirmed — policy review required.** `PrimaryNavigation` renders the `nav.approverQueue` (“Submissions to review” / “Lliuraments per revisar”) link without a `nav-count`, while other rail items show counters from backend totals; `Layout` does not query the approver-queue total for the rail. On `/`, `HomePage` derives `hasStaffDefence` from staff roles including `TEACHER` and always renders the “Committee participation” card with `/my-defence`, even when the teacher has no active committee participation. `useHomeView`/`buildHomeView` do not query `/api/v1/approver/submissions` or include pending-review tasks, so a teacher's pending submissions are not shown on `/`. The home composition rules are currently implicit and vary by role/state.</mark>
+**Confirmed — policy review required.** `PrimaryNavigation` renders the `nav.approverQueue` (“Submissions to review” / “Lliuraments per revisar”) link without a `nav-count`, while other rail items show counters from backend totals; `Layout` does not query the approver-queue total for the rail. On `/`, `HomePage` derives `hasStaffDefence` from staff roles including `TEACHER` and always renders the “Committee participation” card with `/my-defence`, even when the teacher has no active committee participation. `useHomeView`/`buildHomeView` do not query `/api/v1/approver/submissions` or include pending-review tasks, so a teacher's pending submissions are not shown on `/`. The home composition rules are currently implicit and vary by role/state.
 
-<mark class="revision">**Fix / decisions.** (1) Add a pending approver-queue counter to the “Submissions to review” rail item using the existing approver-queue total pattern, with tests and visual coverage. (2) Show the “Committee participation” home card only when the teacher has actual committee participation, or replace it with the agreed empty-state guidance. (3) Query pending approver submissions on `/` and surface them in the home pending-actions/task model with the appropriate action link and count. (4) Settle and document a general `/` composition policy in the frontend style guide: role/state-specific tasks and counters, when participation/context cards appear, ordering, empty states, and hiding irrelevant cards; cover it with frontend and visual tests.</mark>
+**Fix / decisions.** (1) Add a pending approver-queue counter to the “Submissions to review” rail item using the existing approver-queue total pattern, with tests and visual coverage. (2) Show the “Committee participation” home card only when the teacher has actual committee participation, or replace it with the agreed empty-state guidance. (3) Query pending approver submissions on `/` and surface them in the home pending-actions/task model with the appropriate action link and count. (4) Settle and document a general `/` composition policy in the frontend style guide: role/state-specific tasks and counters, when participation/context cards appear, ordering, empty states, and hiding irrelevant cards; cover it with frontend and visual tests.
 
 ## Implementation order
 
@@ -104,10 +106,10 @@
 7. Implement the chosen entry point with tests for the `submission-review` fixture and update the fixture catalogue and navigation guidance.
 8. Align the exceptional-approval page spacing/layout and form structure with the shared style guide and visual checks.
 9. Add explicit plagiarism/format acknowledgement ticks, settle and apply the global required/optional field-marking standard, and define the application text-field/note policy.
-10. Enforce and test rubric 0–10 validation and apply the agreed committee-notice small-text treatment.
-11. <mark class="revision">Add the pending counter to the teacher “Submissions to review” rail item and cover it in frontend tests.</mark>
-12. <mark class="revision">Hide or conditionally render the “Committee participation” home card when no committee participation is assigned, and show pending submissions to review on `/`.</mark>
-13. <mark class="revision">Document and apply the general home-page composition policy across roles/states, with frontend and visual test coverage.</mark>
+10. Enforce and test rubric 0–10 validation and apply the agreed committee-notice small-text treatment. <mark class="revision">Use **Informe privat pel tribunal** for the Catalan translation of **Private notice for the committee** and align related notice copy.</mark>
+11. Add the pending counter to the teacher “Submissions to review” rail item and cover it in frontend tests.
+12. Hide or conditionally render the “Committee participation” home card when no committee participation is assigned, and show pending submissions to review on `/`.
+13. Document and apply the general home-page composition policy across roles/states, with frontend and visual test coverage.
 
 ## Resolution
 
@@ -117,7 +119,7 @@
 | 2 | — | Open — no fix applied |
 | 3 | — | Open — no fix applied |
 | 4 | — | Open — no fix applied |
-| <mark class="revision">5</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 5 | — | Open — no fix applied |
 
 **Verification:** —
 
@@ -126,5 +128,5 @@
 - Related decision: [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §7–§8; any adopted limit change must update nginx and API configuration together.
 - Item 2 terminology: update `frontend/src/i18n/messages/ca/p35.ts`, `frontend/src/i18n/messages/ca/tfe.ts`, affected frontend tests, and [the terminology guide](../../guides/terminology.md) together; keep internal file-kind identifiers unchanged.
 - Item 3 discoverability: cover the chosen VICEDEAN entry point in frontend tests using the `submission-review` fixture and document it in [human-verification-fixtures.md](../../operations/human-verification-fixtures.md) §4.12; do not expose an exceptional-approval entry to non-`VICEDEAN` roles.
-- Item 4 exceptional-approval UI/input policy: update `ExceptionalApprovalPage.tsx`, shared form styles, translation catalogues, and frontend/visual tests; coordinate the global required/optional marking and text-field policy in the frontend style guide.
-- <mark class="revision">Item 5 teacher profile home/rail: update `PrimaryNavigation.tsx`, `Layout.tsx`, `HomePage.tsx`, `useHomeView.ts`, `homeView.ts` and their frontend/visual tests; document the general home-page composition policy in the frontend style guide and coordinate with the existing rail counter patterns.</mark>
+- Item 4 exceptional-approval UI/input policy: update `ExceptionalApprovalPage.tsx`, shared form styles, translation catalogues, and frontend/visual tests; coordinate the global required/optional marking and text-field policy in the frontend style guide. <mark class="revision">Update Catalan private-notice strings (`frontend/src/i18n/messages/ca/p35.ts`) to **Informe privat pel tribunal** and the corresponding terminology register entry.</mark>
+- Item 5 teacher profile home/rail: update `PrimaryNavigation.tsx`, `Layout.tsx`, `HomePage.tsx`, `useHomeView.ts`, `homeView.ts` and their frontend/visual tests; document the general home-page composition policy in the frontend style guide and coordinate with the existing rail counter patterns.

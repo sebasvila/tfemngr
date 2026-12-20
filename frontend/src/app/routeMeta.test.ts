@@ -266,6 +266,42 @@ describe("route access metadata", () => {
     }
   });
 
+  it("restricts evaluation-scheme administration to superusers", () => {
+    expect(
+      canAccess(
+        sessionFor(["SUPERUSER"]),
+        ROUTE_META["/admin/evaluation-schemes"].access,
+      ),
+    ).toBe(true);
+    expect(
+      canSeeNav(
+        sessionFor(["SUPERUSER"]),
+        ROUTE_META["/admin/evaluation-schemes"],
+      ),
+    ).toBe(true);
+    for (const role of [
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "TEACHER",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "STUDENT",
+    ] as const) {
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/admin/evaluation-schemes"].access,
+        ),
+      ).toBe(false);
+      expect(
+        canSeeNav(
+          sessionFor([role]),
+          ROUTE_META["/admin/evaluation-schemes"],
+        ),
+      ).toBe(false);
+    }
+  });
+
   it("has a page label for every navigation destination", () => {
     for (const meta of Object.values(ROUTE_META)) {
       expect(meta.labelKey).toBeTruthy();

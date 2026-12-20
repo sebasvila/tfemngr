@@ -22,6 +22,7 @@ export type LayoutNavModel = {
   registrarReader: boolean;
   foundationReader: boolean;
   adminReader: boolean;
+  evaluationSchemesReader: boolean;
   settingsReader: boolean;
   superuser: boolean;
   stepPath: string;

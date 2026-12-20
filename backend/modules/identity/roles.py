@@ -199,7 +199,6 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.TERM_ENROLMENT_CORRECTION,
             Permission.SUBMISSION_OPERATIONAL_READ,
             Permission.EVALUATION_SCHEME_READ,
-            Permission.EVALUATION_SCHEME_WRITE,
             Permission.SUBMISSION_ACCESS_LOG_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_MANAGE_READ,

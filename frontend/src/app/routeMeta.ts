@@ -327,11 +327,11 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   "/admin/evaluation-schemes": {
     path: "/admin/evaluation-schemes",
     labelKey: "p33.schemes.title",
-    access: ["SUPERUSER", "CLERK_ADMIN"],
+    access: ["SUPERUSER"],
     nav: {
       group: "admin",
       labelKey: "nav.evaluationSchemes",
-      roles: ["SUPERUSER", "CLERK_ADMIN"],
+      roles: ["SUPERUSER"],
     },
   },
 };

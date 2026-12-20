@@ -38,6 +38,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     registrarReader,
     foundationReader,
     adminReader,
+    evaluationSchemesReader,
     settingsReader,
     superuser,
     stepPath,
@@ -282,6 +283,14 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
         <>
           <NavLink to="/admin/outbox" className={navLink}>
             <span>{t("nav.outbox")}</span>
+          </NavLink>
+        </>
+      ) : null}
+
+      {fullSession && evaluationSchemesReader ? (
+        <>
+          <NavLink to="/admin/evaluation-schemes" className={navLink}>
+            <span>{t("nav.evaluationSchemes")}</span>
           </NavLink>
         </>
       ) : null}

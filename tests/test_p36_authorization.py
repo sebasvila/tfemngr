@@ -73,7 +73,6 @@ def test_phase3_permission_matrix_matches_role_catalogue() -> None:
             Permission.TERM_ENROLMENT_CORRECTION,
             Permission.SUBMISSION_OPERATIONAL_READ,
             Permission.EVALUATION_SCHEME_READ,
-            Permission.EVALUATION_SCHEME_WRITE,
             Permission.SUBMISSION_ACCESS_LOG_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_RUN,

@@ -20,6 +20,7 @@ from tests.p32_support import csrf, logged_in_client
 from tests.p33_support import (
     make_clerk_admin,
     make_plain_clerk,
+    make_superuser,
     make_teacher,
     make_vice,
 )
@@ -150,6 +151,36 @@ def test_scheme_reads_seed_content_and_role_permissions(
         assert scheme["committee_rubric"] is None
         assert scheme["advisor_weight_percent"] is None
         assert scheme["honors_threshold"] is None
+        denied = admin_client.post(
+            "/api/v1/admin/evaluation-schemes",
+            headers=csrf(admin_client),
+            json={"level": "MASTER", "copy_from_scheme_id": item["id"]},
+        )
+        assert denied.status_code == 403, denied.text
+        denied = admin_client.patch(
+            f"/api/v1/admin/evaluation-schemes/{item['id']}",
+            headers=csrf(admin_client),
+            json={
+                "version": item["version"],
+                "advisor_rubric": {
+                    "title": "Denied edit",
+                    "dimensions": [
+                        {
+                            "title": "Only",
+                            "description": "Only dimension",
+                            "weight_percent": 100,
+                        }
+                    ],
+                },
+            },
+        )
+        assert denied.status_code == 403, denied.text
+        denied = admin_client.post(
+            f"/api/v1/admin/evaluation-schemes/{item['id']}/activate",
+            headers=csrf(admin_client),
+            json={"version": item["version"]},
+        )
+        assert denied.status_code == 403, denied.text
 
     with logged_in_client(app, "p33.clerk@example.com", PASSWORD) as clerk:
         assert clerk.get("/api/v1/evaluation-schemes").status_code == 200
@@ -183,8 +214,8 @@ def test_scheme_draft_update_activation_validation_and_audit(
     app: FastAPI,
     database: Database,
 ) -> None:
-    make_clerk_admin(database)
-    with logged_in_client(app, "p33.clerkadmin@example.com", PASSWORD) as admin_client:
+    make_superuser(database)
+    with logged_in_client(app, "p33.superuser@example.com", PASSWORD) as admin_client:
         schemes = admin_client.get("/api/v1/evaluation-schemes").json()["items"]
         current_ug = next(item for item in schemes if item["level"] == "UNDERGRADUATE")
 

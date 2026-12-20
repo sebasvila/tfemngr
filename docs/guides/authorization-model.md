@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-20 | Restricted `EVALUATION_SCHEME_WRITE` to `SUPERUSER`, removing `CLERK_ADMIN` evaluation-scheme write access. | — |
 | 5 | 2026-12-20 | Documented implemented Phase 3 surfaces: term-enrolment/attempt reads and corrections, submission/upload/download, review/evaluation/approval and exceptional approval, evaluation-scheme administration, dossier/access-log permissions, and object-level rules. | — |
 | 4 | 2026-12-17 | Updated the scope through Phase 2; completed the exhaustive permission matrix; added the combined committee and scheduling console endpoints; documented Phase 2 registrar, eligibility/enrolment, committee, and scheduling surfaces and current limitations. | — |
 | 3 | 2026-12-16 | Added `COMMITTEE_MANAGE_READ` and `SCHEDULING_MANAGE_READ` so the operative committee and scheduling APIs are clerk/superuser-only; vice-deans and degree coordinators keep their self-service and oversight surfaces. | — |
@@ -15,8 +16,8 @@
 # Authorization model
 
 **Status:** Current
-<mark class="revision">**Date:** 2026-12-20
-**Scope:** The implemented Phase 0 foundation plus Phase 1 topics/theses, Phase 2 eligibility/enrolment, registrar actions and CSV imports, availability, rooms/slots/blackouts, committees, replacements, scheduling, notifications, and oversight surfaces, and Phase 3 term-enrolment lifecycle, submissions/files, checks and evaluation schemes, approval and exceptional approval, dossier access, and access-log surfaces.</mark>
+**Date:** 2026-12-20
+**Scope:** The implemented Phase 0 foundation plus Phase 1 topics/theses, Phase 2 eligibility/enrolment, registrar actions and CSV imports, availability, rooms/slots/blackouts, committees, replacements, scheduling, notifications, and oversight surfaces, and Phase 3 term-enrolment lifecycle, submissions/files, checks and evaluation schemes, approval and exceptional approval, dossier access, and access-log surfaces.
 **Source of truth:** `backend/modules/identity/roles.py` defines the permission matrix and grant ceilings. `backend/modules/identity/repository.py` resolves effective roles and scopes. API and service code enforce the checks.
 
 This document describes **current behaviour**, not the wider capabilities described by the product roadmap or the role descriptions shown in the UI.
@@ -153,22 +154,22 @@ The matrix below is exhaustive for the current `Permission` enum.
 | `ENROLMENT_READ` | yes | yes | yes | yes | yes | no | yes |
 | `ENROLMENT_CANCEL` | yes | yes | no | no | no | no | no |
 | `TERM_CALENDAR_READ` | yes | no | no | no | no | no | yes |
-| <mark class="revision">`TERM_ENROLMENT_READ`</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> |
-| <mark class="revision">`TERM_ENROLMENT_CORRECTION`</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_READ_SELF`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> |
-| <mark class="revision">`SUBMISSION_UPLOAD`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> |
-| <mark class="revision">`SUBMISSION_DOWNLOAD_SELF`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> |
-| <mark class="revision">`SUBMISSION_APPROVER_READ`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_OPERATIONAL_READ`</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_REVIEW`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`CHECK_RECORD`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_APPROVE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_EXCEPTIONAL_APPROVAL`</mark> | <mark class="revision">yes*</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`EVALUATION_SCHEME_READ`</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`EVALUATION_SCHEME_WRITE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_DOSSIER_READ`</mark> | <mark class="revision">yes*</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_DOSSIER_DOWNLOAD`</mark> | <mark class="revision">yes*</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
-| <mark class="revision">`SUBMISSION_ACCESS_LOG_READ`</mark> | <mark class="revision">yes</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
+| `TERM_ENROLMENT_READ` | yes | yes | yes | yes | yes | no | yes |
+| `TERM_ENROLMENT_CORRECTION` | yes | yes | no | no | no | no | no |
+| `SUBMISSION_READ_SELF` | yes | no | no | no | no | no | yes |
+| `SUBMISSION_UPLOAD` | yes | no | no | no | no | no | yes |
+| `SUBMISSION_DOWNLOAD_SELF` | yes | no | no | no | no | no | yes |
+| `SUBMISSION_APPROVER_READ` | yes | no | no | no | yes | no | no |
+| `SUBMISSION_OPERATIONAL_READ` | yes | yes | yes | yes | no | no | no |
+| `SUBMISSION_REVIEW` | yes | no | no | no | yes | no | no |
+| `CHECK_RECORD` | yes | no | no | no | yes | no | no |
+| `SUBMISSION_APPROVE` | yes | no | no | no | yes | no | no |
+| `SUBMISSION_EXCEPTIONAL_APPROVAL` | yes* | no | no | yes | no | no | no |
+| `EVALUATION_SCHEME_READ` | yes | yes | yes | yes | yes | no | no |
+| `EVALUATION_SCHEME_WRITE` | yes | <mark class="revision">no</mark> | no | no | no | no | no |
+| `SUBMISSION_DOSSIER_READ` | yes* | no | no | no | yes | no | no |
+| `SUBMISSION_DOSSIER_DOWNLOAD` | yes* | no | no | no | yes | no | no |
+| `SUBMISSION_ACCESS_LOG_READ` | yes | yes | no | yes | no | no | no |
 | `COMMITTEE_READ` | yes | yes | yes | yes | yes | yes | yes |
 | `COMMITTEE_MANAGE_READ` | yes | yes | yes | no | no | no | no |
 | `COMMITTEE_RUN` | yes | yes | yes | no | no | no | no |
@@ -187,7 +188,7 @@ The matrix below is exhaustive for the current `Permission` enum.
 
 `SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion and routine eligibility/enrolment/scheduling work but no settings or correction permissions. `COMMITTEE_ISSUE` and `TOPIC_REQUEST` come from the Teacher baseline, so effective Vice-dean and Coordinator accounts also hold them; the table lists the role contribution, not the combined baseline.
 
-The Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1, Phase 2, and <mark class="revision">Phase 3</mark> permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred. <mark class="revision">`SUPERUSER` receives every permission, but `*` marks Phase 3 actions where the role matrix alone is not sufficient: `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN` explicitly, and dossier read/download require an active committee access grant and current committee membership even for a superuser.</mark>
+The Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1, Phase 2, and Phase 3 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred. `SUPERUSER` receives every permission, but `*` marks Phase 3 actions where the role matrix alone is not sufficient: `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN` explicitly, and dossier read/download require an active committee access grant and current committee membership even for a superuser.
 
 ### 3.1 Committee and replacement surfaces
 
@@ -329,8 +330,6 @@ All Phase 2 mutations require a full session and CSRF. Route permissions are the
 | TFE overview and committee-defence oversight | Vice-dean, staff, and degree coordinators with exact degree scopes read the topics, theses, and committee-defence overviews; coordinators see only primary degrees in scope. Read-only. |
 
 
-<div class="revision">
-
 ### 4.7 Phase 3 surfaces
 
 Phase 3 adds authenticated term-enrolment, submission, review, dossier, and access-log surfaces. Route permissions are the first gate; services enforce ownership, current-approver/current-committee relationships, active access grants, deadline, lock, and optimistic-version rules. `SUPERUSER` holds every permission but does not bypass these object relationships.
@@ -341,12 +340,10 @@ Phase 3 adds authenticated term-enrolment, submission, review, dossier, and acce
 | Student submission reads/uploads/downloads | `SUBMISSION_READ_SELF`, `SUBMISSION_UPLOAD`, `SUBMISSION_DOWNLOAD_SELF`: student owner only; upload first/replacement only while unapproved and strictly before deadline; download own active/superseded versions; `Idempotency-Key` and active-version rules apply; never sees checks, evaluation, private notice, dossier, or other students' data. |
 | Approver submission/review/download | `SUBMISSION_APPROVER_READ`, `SUBMISSION_REVIEW`, `CHECK_RECORD`, `SUBMISSION_APPROVE`: current internal teacher approver only (advisor modality A or tutor modality B); external advisors never authenticate or review. Active version plus prior history read-only/download; checks/evaluation/notice only on active version under review before deadline; approval freezes/locks; no request-changes action, reversal, reopen, clerk intervention, or stale-review override. |
 | Exceptional Academic Administration approval | `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN` explicitly (superuser does not gain it); mandatory reason/category/audit; eligible unapproved attempt with active version, pre/post deadline or `EXPIRED` while no later attempt exists; reuses valid current-approver records and records missing ones; same freeze/lock/dossier/no-reversal path. |
-| Evaluation-scheme administration | `EVALUATION_SCHEME_READ` for teachers, vice-deans, both clerk roles, superuser; `EVALUATION_SCHEME_WRITE` for `CLERK_ADMIN`/`SUPERUSER`; active/retired schemes immutable, draft-only edits/activation, one active scheme per degree level. |
+| Evaluation-scheme administration | `EVALUATION_SCHEME_READ` for teachers, vice-deans, both clerk roles, superuser; <mark class="revision">`EVALUATION_SCHEME_WRITE` for `SUPERUSER` only, with the `/admin/evaluation-schemes` editor route and rail entry restricted to superusers</mark>; active/retired schemes immutable, draft-only edits/activation, one active scheme per degree level. |
 | Operational submission metadata | `SUBMISSION_OPERATIONAL_READ`: `CLERK_PLAIN`, `CLERK_ADMIN`, `VICEDEAN`, `SUPERUSER` metadata/status reads only; no file content, private notice, checks, advisor evaluation, dossier, or private exceptional records. |
 | Committee dossier and file downloads | `SUBMISSION_DOSSIER_READ`/`SUBMISSION_DOSSIER_DOWNLOAD`: current `TEACHER` committee member with both a current active `ACTIVE` committee membership and an unrevoked active `SubmissionAccessGrant` for the approved version. Access begins on approval without waiting for an appointment; committee replacement revokes removed members and grants new members while preserving history; never sees checks, advisor evaluation, exceptional reason, or superseded versions; private notice is committee-only after approval and never student-visible. |
 | Sensitive access log | `SUBMISSION_ACCESS_LOG_READ`: `VICEDEAN`, `CLERK_ADMIN`, `SUPERUSER` only; paginated/filtered reads over append-only `submission_access_log`; no file content/private notices/evaluations; read itself audited. |
-
-</div>
 
 ## 5. Account-management safeguards
 
@@ -435,7 +432,7 @@ The authorization model is exercised by:
 - `tests/test_topic_policy.py` — degree-disable cascade, inactivity setting, and worker expiry;
 - `tests/test_registrar.py` — registrar clerk access, idempotent rejection, thesis removal, request/topic restoration, all-actor notification, and authorization;
 - `tests/test_enrolment_flow.py`, `tests/test_eligibility_flow.py`, `tests/test_committees.py`, `tests/test_scheduling.py`, and `tests/test_phase2_e2e.py` — eligibility/enrolment, committee issue/replacement, scheduling object/role rules, and single-degree/DDST end-to-end paths.
-- <mark class="revision">`tests/test_term_enrolment_lifecycle.py`, `tests/test_attempt_lifecycle.py`, `tests/test_deadline_worker.py`, `tests/test_submissions_flow.py`, `tests/test_submission_operations.py`, `tests/test_reviews_contract.py`, `tests/test_reviews_flow.py`, `tests/test_reviews_exceptional.py`, `tests/test_reviews_schemes.py`, `tests/test_p34_dossier.py`, `tests/test_p34_notifications.py`, and `tests/test_p34_reminders.py` — Phase 3 term-enrolment/attempt permissions and object scopes, upload/download authorization, current-approver review and exceptional authority, dossier/access-grant/access-log rules, actor-silent notifications, and reminder idempotency.</mark>
+- `tests/test_term_enrolment_lifecycle.py`, `tests/test_attempt_lifecycle.py`, `tests/test_deadline_worker.py`, `tests/test_submissions_flow.py`, `tests/test_submission_operations.py`, `tests/test_reviews_contract.py`, `tests/test_reviews_flow.py`, `tests/test_reviews_exceptional.py`, `tests/test_reviews_schemes.py`, `tests/test_p34_dossier.py`, `tests/test_p34_notifications.py`, and `tests/test_p34_reminders.py` — Phase 3 term-enrolment/attempt permissions and object scopes, upload/download authorization, current-approver review and exceptional authority, dossier/access-grant/access-log rules, actor-silent notifications, and reminder idempotency.
 
 When changing authorization:
 
@@ -453,5 +450,5 @@ When changing authorization:
 - [Four-profile user-model amendment](../delivery/phase-1/plan-amend-002-user-model.md)
 - [Phase 1 handoff](../delivery/phase-1/handoff.md)
 - [Phase 2 acceptance](../delivery/phase-2/acceptance.md) and [Phase 2 handoff](../delivery/phase-2/handoff.md)
-- <mark class="revision">[Phase 3 plan](../delivery/phase-3/plan.md) and [Phase 3 specs](../delivery/phase-3/README.md#21-delivery-records)</mark>
+- [Phase 3 plan](../delivery/phase-3/plan.md) and [Phase 3 specs](../delivery/phase-3/README.md#21-delivery-records)
 - [Generated OpenAPI contract](../openapi.json)

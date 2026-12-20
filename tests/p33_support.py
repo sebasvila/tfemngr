@@ -85,6 +85,15 @@ def upload_submission_version(
     return dict(response.json()["version"])
 
 
+def make_superuser(database: Database, *, email: str = "p33.superuser@example.com") -> str:
+    return create_account(
+        database,
+        email=email,
+        password=PASSWORD,
+        roles=(Role.SUPERUSER,),
+    )
+
+
 def make_clerk_admin(database: Database, *, email: str = "p33.clerkadmin@example.com") -> str:
     return create_account(
         database,

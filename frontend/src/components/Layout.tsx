@@ -105,6 +105,10 @@ export function Layout() {
   const registrarReader = canSeeNav(session, ROUTE_META["/registrar"]);
   const foundationReader = canSeeNav(session, ROUTE_META["/admin/people"]);
   const adminReader = canSeeNav(session, ROUTE_META["/admin/outbox"]);
+  const evaluationSchemesReader = canSeeNav(
+    session,
+    ROUTE_META["/admin/evaluation-schemes"],
+  );
   const settingsReader = canSeeNav(session, ROUTE_META["/admin/settings"]);
   const requestsLabel = teacherWorkspace
     ? t("nav.requests")
@@ -238,6 +242,7 @@ export function Layout() {
     registrarReader,
     foundationReader,
     adminReader,
+    evaluationSchemesReader,
     settingsReader,
     superuser,
     stepPath,

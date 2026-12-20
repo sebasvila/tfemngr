@@ -22,8 +22,8 @@ from tests.p33_support import (
     attempt_version,
     create_review_world,
     full_scores,
-    make_clerk_admin,
     make_plain_clerk,
+    make_superuser,
     make_teacher,
     make_vice,
     scheme_dimensions_for,
@@ -37,7 +37,7 @@ def test_exact_half_up_score_and_scheme_binding_across_activation(
     database: Database,
 ) -> None:
     world = create_review_world(database, prefix="P33A1", level=DegreeLevel.MASTER)
-    make_clerk_admin(database)
+    make_superuser(database)
     version = upload_submission_version(app, world)
     version_id = version["id"]
     old_scheme = active_scheme(database, DegreeLevel.MASTER)
@@ -59,10 +59,10 @@ def test_exact_half_up_score_and_scheme_binding_across_activation(
         assert evaluation["evaluation_scheme_id"] == old_scheme.id
 
         # A new master scheme is activated while the draft remains bound to the old one.
-        with logged_in_client(app, "p33.clerkadmin@example.com", PASSWORD) as admin_client:
-            created = admin_client.post(
+        with logged_in_client(app, "p33.superuser@example.com", PASSWORD) as superuser:
+            created = superuser.post(
                 "/api/v1/admin/evaluation-schemes",
-                headers=csrf(admin_client),
+                headers=csrf(superuser),
                 json={
                     "level": "MASTER",
                     "advisor_rubric": {
@@ -79,9 +79,9 @@ def test_exact_half_up_score_and_scheme_binding_across_activation(
             )
             assert created.status_code == 201, created.text
             draft = created.json()
-            activated = admin_client.post(
+            activated = superuser.post(
                 f"/api/v1/admin/evaluation-schemes/{draft['id']}/activate",
-                headers=csrf(admin_client),
+                headers=csrf(superuser),
                 json={"version": draft["version"]},
             )
             assert activated.status_code == 200, activated.text
@@ -155,7 +155,7 @@ def test_evaluation_and_notice_validation_clear_and_scheme_rebind(
     database: Database,
 ) -> None:
     world = create_review_world(database, prefix="P33A2")
-    make_clerk_admin(database)
+    make_superuser(database)
     version = upload_submission_version(app, world)
     version_id = version["id"]
     scheme = active_scheme(database, DegreeLevel.UNDERGRADUATE)
@@ -248,10 +248,10 @@ def test_evaluation_and_notice_validation_clear_and_scheme_rebind(
 
         # New upload after a completed scheme activation still requires fresh records
         # and binds the new active scheme when an evaluation is created.
-        with logged_in_client(app, "p33.clerkadmin@example.com", PASSWORD) as admin_client:
-            created_scheme = admin_client.post(
+        with logged_in_client(app, "p33.superuser@example.com", PASSWORD) as superuser:
+            created_scheme = superuser.post(
                 "/api/v1/admin/evaluation-schemes",
-                headers=csrf(admin_client),
+                headers=csrf(superuser),
                 json={
                     "level": "UNDERGRADUATE",
                     "advisor_rubric": {
@@ -267,9 +267,9 @@ def test_evaluation_and_notice_validation_clear_and_scheme_rebind(
                 },
             )
             draft = created_scheme.json()
-            admin_client.post(
+            superuser.post(
                 f"/api/v1/admin/evaluation-schemes/{draft['id']}/activate",
-                headers=csrf(admin_client),
+                headers=csrf(superuser),
                 json={"version": draft["version"]},
             )
 
@@ -484,7 +484,8 @@ def test_permission_grants_include_p3_3_roles() -> None:
     assert Permission.EVALUATION_SCHEME_READ in permissions_for_roles({Role.TEACHER})
     assert Permission.EVALUATION_SCHEME_READ in permissions_for_roles({Role.CLERK_PLAIN})
     assert Permission.EVALUATION_SCHEME_READ in permissions_for_roles({Role.VICEDEAN})
-    assert Permission.EVALUATION_SCHEME_WRITE in permissions_for_roles({Role.CLERK_ADMIN})
+    assert Permission.EVALUATION_SCHEME_WRITE in permissions_for_roles({Role.SUPERUSER})
+    assert Permission.EVALUATION_SCHEME_WRITE not in permissions_for_roles({Role.CLERK_ADMIN})
     assert Permission.EVALUATION_SCHEME_WRITE not in permissions_for_roles({Role.TEACHER})
     assert Permission.EVALUATION_SCHEME_WRITE not in permissions_for_roles({Role.VICEDEAN})
     assert Permission.SUBMISSION_REVIEW not in permissions_for_roles({Role.VICEDEAN})

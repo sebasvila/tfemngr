@@ -5,7 +5,22 @@ import { appRoutes } from "../test/api";
 import { makeSession, makeUser } from "../test/fixtures";
 import { installFetchMock, jsonResponse, route } from "../test/http";
 import { renderRoute } from "../test/renderRoute";
-import { clerkAdminSession } from "./tfe/testSupport";
+
+const superuserSession = makeSession(
+  makeUser({
+    id: "user-superuser",
+    person_id: "person-superuser",
+    login_id: "admin",
+    first_name: "Sami",
+    last_name: "Superuser",
+    display_name: "Sami Superuser",
+    email: "admin@example.com",
+    roles: ["SUPERUSER"],
+    role_grants: [],
+    mfa_enabled: true,
+    mfa_required: true,
+  }),
+);
 
 type Scheme = {
   id: string;
@@ -116,7 +131,7 @@ describe("evaluation scheme administration", () => {
       activated_at: "2026-12-19T10:00:00Z",
     });
     installFetchMock(
-      appRoutes(clerkAdminSession, [
+      appRoutes(superuserSession, [
         route("GET", "/api/v1/evaluation-schemes", () =>
           jsonResponse({
             items: [draft, active],
@@ -225,7 +240,7 @@ describe("evaluation scheme administration", () => {
     });
     let createBody: unknown = null;
     installFetchMock(
-      appRoutes(clerkAdminSession, [
+      appRoutes(superuserSession, [
         route("GET", "/api/v1/evaluation-schemes", () =>
           jsonResponse({ items: [source], total: 1, limit: 100, offset: 0 }),
         ),
@@ -254,17 +269,24 @@ describe("evaluation scheme administration", () => {
     ).toBeInTheDocument();
   });
 
-  it("hides the page from roles outside clerk administration", async () => {
-    const plainClerk = makeSession(
+  it.each([
+    "CLERK_ADMIN",
+    "CLERK_PLAIN",
+    "TEACHER",
+    "VICEDEAN",
+    "DEGREE_COORDINATOR",
+    "STUDENT",
+  ] as const)("hides the page from %s", async (role) => {
+    const otherUser = makeSession(
       makeUser({
-        id: "user-clerk",
-        person_id: "person-clerk",
-        login_id: "clerk",
-        roles: ["CLERK_PLAIN"],
+        id: `user-${role.toLowerCase()}`,
+        person_id: `person-${role.toLowerCase()}`,
+        login_id: role.toLowerCase(),
+        roles: [role],
         role_grants: [],
       }),
     );
-    installFetchMock(appRoutes(plainClerk));
+    installFetchMock(appRoutes(otherUser));
     renderRoute("/admin/evaluation-schemes");
     expect(
       await screen.findByText("Not available for this account"),

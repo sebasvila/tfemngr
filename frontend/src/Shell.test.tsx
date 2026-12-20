@@ -140,7 +140,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     ["DEGREE_COORDINATOR", []],
     ["CLERK_PLAIN", ["Directory", "Reference data"]],
     ["CLERK_ADMIN", ["Directory", "Reference data", "Outbox"]],
-    ["SUPERUSER", ["Directory", "Reference data", "Outbox"]],
+    ["SUPERUSER", ["Directory", "Reference data", "Outbox", "Evaluation schemes"]],
   ] as const)(
     "renders the %s home and navigation",
     async (role, allowedLinks) => {
@@ -149,7 +149,12 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
       expect(await screen.findByRole("heading", { name: "Home" })).toBeInTheDocument();
       const nav = screen.getByRole("navigation", { name: "Primary" });
-      const allAdminLinks = ["Directory", "Reference data", "Outbox"];
+      const allAdminLinks = [
+        "Directory",
+        "Reference data",
+        "Outbox",
+        "Evaluation schemes",
+      ];
       for (const name of allAdminLinks) {
         const link = within(nav).queryByRole("link", { name });
         if (allowedLinks.includes(name as never)) {
@@ -172,6 +177,24 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
       }
     },
   );
+
+  it("links superusers to evaluation schemes and marks the active rail item", async () => {
+    installShellFetch(sessionFor("SUPERUSER"), [
+      route("GET", "/api/v1/evaluation-schemes", () =>
+        jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+      ),
+    ]);
+    renderRoute("/admin/evaluation-schemes");
+
+    expect(
+      await screen.findByRole("heading", { name: "Evaluation schemes" }),
+    ).toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    const link = within(nav).getByRole("link", { name: "Evaluation schemes" });
+    expect(link).toHaveAttribute("href", "/admin/evaluation-schemes");
+    expect(link).toHaveClass("is-active");
+    expect(link).toHaveAttribute("aria-current", "page");
+  });
 
   it.each([
     ["TEACHER", false],

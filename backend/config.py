@@ -87,6 +87,11 @@ class Settings(BaseSettings):
     submission_orphan_grace_minutes: int = Field(default=1440, ge=1, le=10_080)
     submission_cleanup_batch_size: int = Field(default=100, ge=1, le=1000)
     submission_inspection_provider: Literal["none"] = "none"
+    reminder_student_first_lead_days: int = Field(default=7, ge=1)
+    reminder_student_second_lead_days: int = Field(default=2, ge=1)
+    reminder_approver_wait_days: int = Field(default=5, ge=1)
+    reminder_approver_lead_days: int = Field(default=2, ge=1)
+    reminder_batch_size: int = Field(default=100, ge=1, le=1000)
 
     @model_validator(mode="after")
     def _validate_security_settings(self) -> "Settings":
@@ -109,6 +114,10 @@ class Settings(BaseSettings):
             raise ValueError("The manuscript per-file limit cannot exceed the manuscript budget.")
         if self.submission_auxiliary_max_bytes > self.submission_auxiliary_budget_bytes:
             raise ValueError("The auxiliary per-file limit cannot exceed the auxiliary budget.")
+        if self.reminder_student_second_lead_days >= self.reminder_student_first_lead_days:
+            raise ValueError(
+                "The second student reminder lead must be shorter than the first lead."
+            )
         if self.environment in {"staging", "production"} and self.email_transport == "mailpit":
             raise ValueError(
                 "TFEM_EMAIL_TRANSPORT=mailpit is only allowed in development and tests."

@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.orm.exc import StaleDataError
 
 from backend.modules.audit.service import record_audit
+from backend.modules.dossier.access import record_submission_access
 from backend.modules.enrolment.lifecycle import (
     LifecycleError,
     ReconciliationHook,
@@ -98,6 +99,8 @@ from backend.shared.domain import (
     ExceptionalApprovalReasonCategory,
     ReviewRecordingMode,
     RubricKind,
+    SubmissionAccessKind,
+    SubmissionAccessRoleScope,
     SubmissionCheckType,
     SubmissionFileKind,
     SubmissionStatus,
@@ -1967,6 +1970,7 @@ class ReviewService:
                 can_edit=can_edit,
                 can_approve=can_edit and checks_ok and evaluation_ok,
             )
+            version_status = raw.version.status
             audit_payload = {
                 "attempt_id": raw.attempt.id,
                 "submission_id": raw.submission.id,
@@ -1974,6 +1978,18 @@ class ReviewService:
                 "role_scope": "current_approver",
             }
         with self.database.write_session() as session:
+            record_submission_access(
+                session,
+                actor_user_id=actor.user_id,
+                attempt_id=audit_payload["attempt_id"],
+                submission_id=audit_payload["submission_id"],
+                submission_version_id=audit_payload["version_id"],
+                access_kind=SubmissionAccessKind.REVIEW_VIEW,
+                role_scope=SubmissionAccessRoleScope.CURRENT_APPROVER,
+                version_status=version_status,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
             record_audit(
                 session,
                 action="submission.review.viewed",
@@ -2119,6 +2135,7 @@ class ReviewService:
                 original_approver_teacher_id=teacher.id if teacher is not None else None,
                 can_approve=True,
             )
+            version_status = raw.version.status
             audit_payload = {
                 "attempt_id": raw.attempt.id,
                 "submission_id": raw.submission.id,
@@ -2126,6 +2143,18 @@ class ReviewService:
                 "role_scope": "vicdean_exceptional",
             }
         with self.database.write_session() as session:
+            record_submission_access(
+                session,
+                actor_user_id=actor.user_id,
+                attempt_id=audit_payload["attempt_id"],
+                submission_id=audit_payload["submission_id"],
+                submission_version_id=audit_payload["version_id"],
+                access_kind=SubmissionAccessKind.EXCEPTIONAL_REVIEW_VIEW,
+                role_scope=SubmissionAccessRoleScope.VICEDEAN_EXCEPTIONAL,
+                version_status=version_status,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
             record_audit(
                 session,
                 action="submission.exceptional_review.viewed",

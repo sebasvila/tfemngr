@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-12-20 | Recorded P3.4 implementation slices delivered with package close-out evidence pending. | — |
 | 6 | 2026-12-20 | Kicked off P3.4: recorded spec-004, resolved Q-104 (P3.4 portion) and Q-109–Q-110, and recorded P3.4 in-progress status. | — |
 | 5 | 2026-12-20 | Recorded P3.3 implementation slices delivered with package close-out evidence pending. | — |
 | 4 | 2026-12-20 | Kicked off P3.3: recorded spec-003, resolved Q-107–Q-108, and recorded P3.3 in-progress status; refreshed P3.1/P3.2 status to implementation delivered with close-out pending. | — |
@@ -15,7 +16,7 @@
 
 # Phase 3 — Submission, approver review, and term-enrolment lifecycle
 
-<mark class="revision">**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, and P3.3 have implementation slices delivered with close-out evidence pending; P3.4 is in progress — kicked off 2026-12-20 with frozen spec-004 and Q-104 (P3.4 portion), Q-109–Q-110 resolved. Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.</mark><br />
+**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, and P3.3 have implementation slices delivered with close-out evidence pending; <mark class="revision">P3.4 has implementation slices delivered with close-out evidence pending</mark>. Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
 **Baseline:** Phase 2 accepted 2026-12-17 (tag `v0.3.0`) at schema head `0039_topic_request_access`<br />
 **Outcome:** A confirmed term enrolment and attempt can flow through immutable manuscript submission, approver checks and advisor evaluation, normal or exceptional approval for defence, committee dossier access, deadline expiry/additional-call handoff, reminders, and privileged lifecycle corrections.<br />
 **Release target:** `v0.4.0` — Submission accepted (reserved; see [releases.md](../releases.md))<br />
@@ -27,7 +28,7 @@ Phase 2 is accepted at `v0.3.0` (`0039_topic_request_access`), with the accepted
 
 D1–D5, the D4 exceptional Academic Administration approval addendum, and D7 are accepted and frozen as the Phase 3 phase contract. D6 records that the evaluation-time/training proposal remains `Proposed` and outside all current phases; Phase 3 uses existing injectable clocks and fixture snapshot/interim time-control probes. Detail handling follows [detail-control.md](detail-control.md), and spec-level/routed items are tracked in [detail-register.md](detail-register.md).
 
-The [plan](plan.md) was approved on 2026-12-19. P3.1 was kicked off on 2026-12-19; its spec-001 is frozen and the P3.1 register items Q-101–Q-103 are resolved (with the P3.1 portion of Q-104). P3.2 was kicked off on 2026-12-19 in parallel; its spec-002 is frozen and Q-105–Q-106 are resolved. P3.1 and P3.2 implementation slices are delivered with package close-out evidence pending. P3.3 was kicked off on 2026-12-20; its spec-003 is frozen and Q-107–Q-108 are resolved. P3.3 implementation slices are delivered with package close-out evidence pending. <mark class="revision">P3.4 was kicked off on 2026-12-20; its spec-004 is frozen and Q-104 (P3.4 portion), Q-109–Q-110 are resolved. P3.4 implementation slices have not started.</mark>
+The [plan](plan.md) was approved on 2026-12-19. P3.1 was kicked off on 2026-12-19; its spec-001 is frozen and the P3.1 register items Q-101–Q-103 are resolved (with the P3.1 portion of Q-104). P3.2 was kicked off on 2026-12-19 in parallel; its spec-002 is frozen and Q-105–Q-106 are resolved. P3.1 and P3.2 implementation slices are delivered with package close-out evidence pending. P3.3 was kicked off on 2026-12-20; its spec-003 is frozen and Q-107–Q-108 are resolved. P3.3 implementation slices are delivered with package close-out evidence pending. <mark class="revision">P3.4 was kicked off on 2026-12-20; its spec-004 is frozen and Q-104 (P3.4 portion), Q-109–Q-110 are resolved. P3.4 implementation slices are delivered with package close-out evidence pending.</mark>
 
 ## 2. Planning records
 
@@ -49,7 +50,7 @@ The plan is the implementation contract; the planning brief is the accepted poli
 | [spec-001-term-enrolment-attempt-lifecycle.md](spec-001-term-enrolment-attempt-lifecycle.md) | Spec | Active — frozen at P3.1 kickoff 2026-12-19 | TermEnrolment aggregate, migration/backfill, corrections, attempt transitions, Q-012 deadline worker/backfill, Phase 4 hooks |
 | [spec-002-submission-storage-files.md](spec-002-submission-storage-files.md) | Spec | Active — frozen at P3.2 kickoff 2026-12-19 | Submission/version/file models, content-addressed storage and validation ports, upload/download API, durability, idempotency, budgets, cleanup, concurrency boundaries |
 | [spec-003-checks-advisor-evaluation-approval.md](spec-003-checks-advisor-evaluation-approval.md) | Spec | Active — frozen at P3.3 kickoff 2026-12-20 | Check declarations, versioned advisor evaluation schemes/rubrics/evaluations, private notice, approver queue/review, normal and exceptional approval, scheme admin API/UI, P3.4 interfaces |
-| <mark class="revision">[spec-004-dossier-access-deadlines-reminders.md](spec-004-dossier-access-deadlines-reminders.md)</mark> | <mark class="revision">Spec</mark> | <mark class="revision">Active — frozen at P3.4 kickoff 2026-12-20</mark> | <mark class="revision">Access grants, dossier projection/downloads, sensitive access log, approval/upload/expiry/replacement hooks, notifications, reminders, post-deadline reconciliation</mark> |
+| [spec-004-dossier-access-deadlines-reminders.md](spec-004-dossier-access-deadlines-reminders.md) | Spec | Active — frozen at P3.4 kickoff 2026-12-20 | Access grants, dossier projection/downloads, sensitive access log, approval/upload/expiry/replacement hooks, notifications, reminders, post-deadline reconciliation |
 
 Plan amendments, bugs, and acceptance/handoff records will be added to this directory as they are created.
 
@@ -94,12 +95,8 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-<div class="revision">
-
 1. Complete the P3.1, P3.2, and P3.3 package close-out evidence from frozen [spec-001](spec-001-term-enrolment-attempt-lifecycle.md), [spec-002](spec-002-submission-storage-files.md), and [spec-003](spec-003-checks-advisor-evaluation-approval.md) and their recorded slices; keep the migration chain linear from `0039_topic_request_access` through `0042_checks_advisor_evaluation`.
-2. Execute P3.4 from frozen [spec-004](spec-004-dossier-access-deadlines-reminders.md) and the four recorded slices in [plan.md](plan.md) §4; keep migration `0043_dossier_access_deadlines_reminders` on the linear chain after `0042_checks_advisor_evaluation` and close each slice with tests/API/client/docs verification.
+2. <mark class="revision">Complete the P3.4 package close-out evidence from frozen [spec-004](spec-004-dossier-access-deadlines-reminders.md) and the four recorded slices in [plan.md](plan.md) §4; keep migration `0043_dossier_access_deadlines_reminders` on the linear chain after `0042_checks_advisor_evaluation` and record the verification evidence.</mark>
 3. Keep the P3.6 fixture/volume acceptance spec just-in-time at its package kickoff; do not write all specs upfront.
 4. Preserve all accepted decisions and Phase 2 contracts; use a plan amendment for any scope/interface change after plan approval.
 5. Keep `make check`, `make visual`, `make schema-check`, and `make api-check` green; record acceptance evidence only after implementation and write `acceptance.md`/`handoff.md` before tagging `v0.4.0`.
-
-</div>

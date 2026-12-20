@@ -21,6 +21,12 @@ from backend.config import settings as base_settings
 from backend.modules.admin.service import AdminSettingsService
 from backend.modules.committees.service import CommitteeService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.dossier.hooks import (
+    DossierApprovalHook,
+    SubmissionNotificationHook,
+    reconcile_exceptional_approval,
+)
+from backend.modules.dossier.service import DossierService
 from backend.modules.enrolment.eligibility_apply import register_eligibility_handler
 from backend.modules.enrolment.enrolment_apply import register_enrolment_handler
 from backend.modules.enrolment.service import EnrolmentService
@@ -121,8 +127,23 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         timezone=active_settings.timezone,
     )
     application.state.enrolment_service = EnrolmentService(database, active_settings)
-    application.state.submission_service = SubmissionService(database, active_settings)
-    application.state.review_service = ReviewService(database)
+    application.state.submission_service = SubmissionService(
+        database,
+        active_settings,
+        hook=SubmissionNotificationHook(
+            timezone=active_settings.timezone,
+            max_attempts=active_settings.outbox_max_attempts,
+        ),
+    )
+    application.state.review_service = ReviewService(
+        database,
+        approval_hook=DossierApprovalHook(
+            timezone=active_settings.timezone,
+            max_attempts=active_settings.outbox_max_attempts,
+        ),
+        reconciliation_hook=reconcile_exceptional_approval,
+    )
+    application.state.dossier_service = DossierService(database, active_settings)
     application.state.registrar_service = RegistrarService(database)
     application.state.registrar_import_service = RegistrarImportService(
         database,

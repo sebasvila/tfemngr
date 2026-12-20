@@ -10,6 +10,7 @@ from backend.config import Settings
 from backend.modules.admin.service import AdminSettingsService
 from backend.modules.committees.service import CommitteeService
 from backend.modules.directory.service import DirectoryService
+from backend.modules.dossier.service import DossierService
 from backend.modules.enrolment.service import EnrolmentService
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.roles import Permission, Role
@@ -117,6 +118,11 @@ def get_submission_service(request: Request) -> SubmissionService:
 
 def get_review_service(request: Request) -> ReviewService:
     service: ReviewService = request.app.state.review_service
+    return service
+
+
+def get_dossier_service(request: Request) -> DossierService:
+    service: DossierService = request.app.state.dossier_service
     return service
 
 

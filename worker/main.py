@@ -17,10 +17,12 @@ from types import FrameType
 
 from backend.config import Settings
 from backend.config import settings as base_settings
+from backend.modules.dossier.hooks import AttemptLifecycleNotifications
 from backend.modules.enrolment.deadlines import EnrollmentDeadlineWorker
 from backend.modules.identity.access import disable_expired_accounts
 from backend.modules.identity.retention import prune_auth_retention
 from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDispatcher
+from backend.modules.notifications.reminders import ReminderWorker
 from backend.modules.scheduling.execution import SchedulingExecutor
 from backend.modules.scheduling.planner import require_solver_available
 from backend.modules.scheduling.worker import SchedulingWorker
@@ -53,6 +55,7 @@ class Worker:
         app_settings: Settings | None = None,
         clock: Callable[[], float] = time.monotonic,
         deadline_worker: EnrollmentDeadlineWorker | None = None,
+        reminder_worker: ReminderWorker | None = None,
     ) -> None:
         self._database = database
         self._heartbeat_path = heartbeat_path
@@ -74,6 +77,14 @@ class Worker:
         self._deadline_worker = deadline_worker or EnrollmentDeadlineWorker(
             database,
             batch_size=self._settings.deadline_batch_size,
+            notifications=AttemptLifecycleNotifications(
+                timezone=self._settings.timezone,
+                max_attempts=self._settings.outbox_max_attempts,
+            ),
+        )
+        self._reminders = reminder_worker or ReminderWorker(
+            database,
+            settings=self._settings,
         )
         self._clock = clock
         self._last_maintenance: float | None = None
@@ -199,6 +210,23 @@ class Worker:
                 },
             )
 
+    def _process_reminders(self) -> None:
+        try:
+            summary = self._reminders.process_once()
+        except Exception:
+            logger.exception("worker reminder task failed; continuing")
+            return
+        logger.info(
+            "submission reminders evaluated",
+            extra={
+                "scanned_student": summary.scanned_student,
+                "scanned_approver": summary.scanned_approver,
+                "student_enqueued": summary.student_enqueued,
+                "approver_enqueued": summary.approver_enqueued,
+                "total": summary.total,
+            },
+        )
+
     def process_once(self) -> DispatchSummary:
         """Process one due batch and any due maintenance. Exposed for tests."""
 
@@ -208,6 +236,7 @@ class Worker:
         summary = self._dispatcher.process_batch(on_progress=self._touch_heartbeat)
         self._scheduler.process_next(on_progress=self._touch_heartbeat)
         self._process_deadlines()
+        self._process_reminders()
         return summary
 
     def run(self) -> None:

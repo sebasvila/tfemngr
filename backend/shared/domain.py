@@ -352,6 +352,31 @@ class ExceptionalApprovalReasonCategory(StrEnum):
     OTHER = "OTHER"
 
 
+class SubmissionAccessKind(StrEnum):
+    """Sensitive submission and dossier access event kinds."""
+
+    FILE_DOWNLOAD = "FILE_DOWNLOAD"
+    REVIEW_VIEW = "REVIEW_VIEW"
+    EXCEPTIONAL_REVIEW_VIEW = "EXCEPTIONAL_REVIEW_VIEW"
+    DOSSIER_VIEW = "DOSSIER_VIEW"
+    DOSSIER_FILE_DOWNLOAD = "DOSSIER_FILE_DOWNLOAD"
+
+
+class SubmissionAccessRoleScope(StrEnum):
+    """Object relationship used to authorize a sensitive access."""
+
+    STUDENT_OWNER = "student_owner"
+    CURRENT_APPROVER = "current_approver"
+    CURRENT_COMMITTEE = "current_committee"
+    VICEDEAN_EXCEPTIONAL = "vicdean_exceptional"
+
+
+class AccessGrantRevocationReason(StrEnum):
+    """Closed reasons for revoking a dossier access grant."""
+
+    COMMITTEE_REPLACEMENT = "COMMITTEE_REPLACEMENT"
+
+
 class CommitteeRunScope(StrEnum):
     """Batch scope of a committee run."""
 

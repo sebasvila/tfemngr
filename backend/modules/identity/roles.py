@@ -112,6 +112,9 @@ class Permission(StrEnum):
     SUBMISSION_EXCEPTIONAL_APPROVAL = "SUBMISSION_EXCEPTIONAL_APPROVAL"
     EVALUATION_SCHEME_READ = "EVALUATION_SCHEME_READ"
     EVALUATION_SCHEME_WRITE = "EVALUATION_SCHEME_WRITE"
+    SUBMISSION_DOSSIER_READ = "SUBMISSION_DOSSIER_READ"
+    SUBMISSION_DOSSIER_DOWNLOAD = "SUBMISSION_DOSSIER_DOWNLOAD"
+    SUBMISSION_ACCESS_LOG_READ = "SUBMISSION_ACCESS_LOG_READ"
     COMMITTEE_READ = "COMMITTEE_READ"
     COMMITTEE_MANAGE_READ = "COMMITTEE_MANAGE_READ"
     COMMITTEE_RUN = "COMMITTEE_RUN"
@@ -197,6 +200,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.SUBMISSION_OPERATIONAL_READ,
             Permission.EVALUATION_SCHEME_READ,
             Permission.EVALUATION_SCHEME_WRITE,
+            Permission.SUBMISSION_ACCESS_LOG_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_MANAGE_READ,
             Permission.COMMITTEE_RUN,
@@ -252,6 +256,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.SUBMISSION_OPERATIONAL_READ,
             Permission.SUBMISSION_EXCEPTIONAL_APPROVAL,
             Permission.EVALUATION_SCHEME_READ,
+            Permission.SUBMISSION_ACCESS_LOG_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_ISSUE_DECIDE,
             Permission.SCHEDULING_READ,
@@ -274,6 +279,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.CHECK_RECORD,
             Permission.SUBMISSION_APPROVE,
             Permission.EVALUATION_SCHEME_READ,
+            Permission.SUBMISSION_DOSSIER_READ,
+            Permission.SUBMISSION_DOSSIER_DOWNLOAD,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_ISSUE,
             Permission.SCHEDULING_READ,

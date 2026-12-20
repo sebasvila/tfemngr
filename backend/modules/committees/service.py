@@ -82,6 +82,10 @@ from backend.modules.committees.schemas import (
     MyCommitteeRead,
     MyCommitteeReplacementRead,
 )
+from backend.modules.dossier.hooks import (
+    sync_committee_activation_dossier,
+    sync_replacement_dossier_grants,
+)
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.overview import overview_access
@@ -2144,6 +2148,7 @@ class CommitteeService:
         )
         committee.status = CommitteeStatus.SUPERSEDED.value
         session.flush()
+        now = utc_now()
         new_committee = self._write_committee(
             session,
             run=run,
@@ -2152,11 +2157,22 @@ class CommitteeService:
             reused_from_committee_id=None,
             actor=actor,
             context=context,
+            sync_dossier=False,
+        )
+        sync_replacement_dossier_grants(
+            session,
+            attempt_id=target.attempt_id,
+            old_committee_id=committee.id,
+            new_committee=new_committee,
+            replacement_id=replacement.id,
+            actor_user_id=actor.user_id,
+            at=now,
+            request_id=context.request_id,
+            ip_address=context.ip_address,
         )
         committee.superseded_by_id = new_committee.id
         previous_slot_id = appointment.slot_id if appointment is not None else None
         previous_room_id = appointment.room_id if appointment is not None else None
-        now = utc_now()
         new_appointment: DefenceAppointment | None = None
         if appointment is not None:
             assert placement is not None
@@ -3542,6 +3558,7 @@ class CommitteeService:
         actor: Actor | None,
         context: RequestContext | None,
         audit_action: str = "committee.created",
+        sync_dossier: bool = True,
     ) -> Committee:
         committee = Committee(
             run_id=run.id,
@@ -3585,6 +3602,18 @@ class CommitteeService:
                 "reused_from_committee_id": reused_from_committee_id,
             },
         )
+        session.flush()
+        if sync_dossier:
+            sync_committee_activation_dossier(
+                session,
+                attempt_id=target.attempt_id,
+                committee=committee,
+                actor_user_id=(actor.user_id if actor is not None else run.requested_by_user_id),
+                at=utc_now(),
+                request_id=context.request_id if context is not None else None,
+                ip_address=context.ip_address if context is not None else None,
+                timezone=self.timezone,
+            )
         return committee
 
     def _create_reconciliation_task(

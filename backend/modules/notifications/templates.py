@@ -625,7 +625,102 @@ COMMITTEE_ISSUE_REPLACEMENT_FAILED_TEMPLATE = _workflow_template(
     ),
 )
 
+SUBMISSION_SUBMITTED_TEMPLATE = _workflow_template(
+    key="submission-submitted",
+    ca_subject="OficinaTFE — lliurament pendent de revisió: {thesis_title}",
+    en_subject="OficinaTFE — submission awaiting review: {thesis_title}",
+    ca_body=(
+        "S'ha tramès la versió {version_number} del treball «{thesis_title}» per a "
+        "la convocatòria {call_name}. La data límit de lliurament és "
+        "{submission_deadline}. Reviseu el lliurament a OficinaTFE."
+    ),
+    en_body=(
+        "Version {version_number} of the thesis “{thesis_title}” was submitted for "
+        "the call {call_name}. The submission deadline is {submission_deadline}. "
+        "Review the submission in OficinaTFE."
+    ),
+)
+SUBMISSION_APPROVED_TEMPLATE = _workflow_template(
+    key="submission-approved",
+    ca_subject="OficinaTFE — treball autoritzat per a defensa: {thesis_title}",
+    en_subject="OficinaTFE — thesis approved for defence: {thesis_title}",
+    ca_body=(
+        "El treball «{thesis_title}» ha estat autoritzat per a defensa a la "
+        "convocatòria {call_name}. Data d'autorització: {approved_at}."
+    ),
+    en_body=(
+        "The thesis “{thesis_title}” was approved for defence in the call "
+        "{call_name}. Approval time: {approved_at}."
+    ),
+)
+SUBMISSION_DOSSIER_AVAILABLE_TEMPLATE = _workflow_template(
+    key="submission-dossier-available",
+    ca_subject="OficinaTFE — dossier de defensa disponible: {thesis_title}",
+    en_subject="OficinaTFE — defence dossier available: {thesis_title}",
+    ca_body=(
+        "El dossier de defensa del treball «{thesis_title}» ja és disponible per "
+        "al tribunal a la convocatòria {call_name}. Podeu consultar-lo i "
+        "descarregar-ne els fitxers a OficinaTFE."
+    ),
+    en_body=(
+        "The defence dossier for the thesis “{thesis_title}” is now available to "
+        "the committee for the call {call_name}. View it and download its files "
+        "in OficinaTFE."
+    ),
+)
+SUBMISSION_DEADLINE_EXPIRED_TEMPLATE = _workflow_template(
+    key="submission-deadline-expired",
+    ca_subject="OficinaTFE — data límit de lliurament superada: {thesis_title}",
+    en_subject="OficinaTFE — submission deadline passed: {thesis_title}",
+    ca_body=(
+        "La data límit de lliurament de la convocatòria {call_name} per al treball "
+        "«{thesis_title}» ha passat sense autorització per a defensa, i l'intent "
+        "ha vençut. {appointment_note} Consulteu les dates de la convocatòria a "
+        "OficinaTFE."
+    ),
+    en_body=(
+        "The submission deadline for the call {call_name} for the thesis "
+        "“{thesis_title}” passed without approval for defence, and the attempt "
+        "has expired. {appointment_note} Check the call dates in OficinaTFE."
+    ),
+)
+SUBMISSION_DEADLINE_REMINDER_TEMPLATE = _workflow_template(
+    key="submission-deadline-reminder",
+    ca_subject="OficinaTFE — recordatori de data límit de lliurament: {thesis_title}",
+    en_subject="OficinaTFE — submission deadline reminder: {thesis_title}",
+    ca_body=(
+        "La data límit de lliurament de la convocatòria {call_name} per al treball "
+        "«{thesis_title}» és {submission_deadline}. Reviseu l'estat del vostre "
+        "lliurament a OficinaTFE."
+    ),
+    en_body=(
+        "The submission deadline for the call {call_name} for the thesis "
+        "“{thesis_title}” is {submission_deadline}. Check your submission status "
+        "in OficinaTFE."
+    ),
+)
+SUBMISSION_REVIEW_REMINDER_TEMPLATE = _workflow_template(
+    key="submission-review-reminder",
+    ca_subject="OficinaTFE — revisió pendent: {thesis_title}",
+    en_subject="OficinaTFE — review pending: {thesis_title}",
+    ca_body=(
+        "Hi ha una versió del treball «{thesis_title}» pendent de revisió per a la "
+        "convocatòria {call_name}. La data límit de lliurament és "
+        "{submission_deadline}."
+    ),
+    en_body=(
+        "A version of the thesis “{thesis_title}” is awaiting review for the call "
+        "{call_name}. The submission deadline is {submission_deadline}."
+    ),
+)
+
 _WORKFLOW_TEMPLATES = (
+    SUBMISSION_SUBMITTED_TEMPLATE,
+    SUBMISSION_APPROVED_TEMPLATE,
+    SUBMISSION_DOSSIER_AVAILABLE_TEMPLATE,
+    SUBMISSION_DEADLINE_EXPIRED_TEMPLATE,
+    SUBMISSION_DEADLINE_REMINDER_TEMPLATE,
+    SUBMISSION_REVIEW_REMINDER_TEMPLATE,
     TOPIC_RETURNED_TEMPLATE,
     CONFIDENTIALITY_REQUESTED_TEMPLATE,
     CONFIDENTIALITY_APPROVED_TEMPLATE,

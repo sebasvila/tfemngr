@@ -22,6 +22,7 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 
 from backend.config import Settings
 from backend.modules.audit.service import record_audit
+from backend.modules.dossier.access import record_submission_access
 from backend.modules.enrolment.lifecycle import LifecycleError, mark_under_review
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
@@ -61,6 +62,8 @@ from backend.modules.theses.models import ThesisSupervisor
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
 from backend.shared.domain import (
+    SubmissionAccessKind,
+    SubmissionAccessRoleScope,
     SubmissionFileKind,
     SubmissionStatus,
     SubmissionVersionStatus,
@@ -1350,6 +1353,19 @@ class SubmissionService:
                 "The stored file is temporarily unavailable.",
             ) from exc
         with self.database.write_session() as session:
+            record_submission_access(
+                session,
+                actor_user_id=actor.user_id,
+                attempt_id=attempt_id,
+                submission_id=submission_id,
+                submission_version_id=loaded_version_id,
+                file_object_id=file_object_id,
+                access_kind=SubmissionAccessKind.FILE_DOWNLOAD,
+                role_scope=SubmissionAccessRoleScope(role_scope),
+                version_status=version_status,
+                request_id=context.request_id,
+                ip_address=context.ip_address,
+            )
             record_audit(
                 session,
                 action="submission.file.downloaded",

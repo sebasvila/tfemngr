@@ -21,8 +21,9 @@ LABEL org.opencontainers.image.title="TFEMngr web" \
       org.opencontainers.image.description="TFEMngr SPA and TLS reverse proxy"
 
 USER root
-# Refresh the Alpine package index and upgrade OS packages on every cache miss.
-RUN echo "Refreshing Alpine packages" \
+# Refresh the Alpine package index and upgrade OS packages when this layer is built.
+# Bump the refresh label to bypass a stale cached layer when the security scan finds new fixes.
+RUN echo "Alpine OS package refresh 2026-12-20" \
     && apk upgrade --no-cache \
     && apk add --no-cache openssl \
     && mkdir -p /certs \

@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Evaluation scheme detail proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-strong: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-bg: #e1efe7;
+        --pending: #84621d;
+        --pending-bg: #f8eed8;
+        --error: #8b2f3d;
+        --error-bg: #f8e3e6;
+        --serif: "Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        --mono: "SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 940px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 64px); line-height: .99; }
+      h2 { margin-bottom: 10px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 5px; font-size: 20px; line-height: 1.15; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .88em; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 20px;
+        padding: 24px 0 19px; border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small {
+        display: block; margin-top: 1px; color: var(--muted); font-size: 10px;
+        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      }
+      .proposal-pill {
+        display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
+        background: rgb(255 253 248 / 58%); color: var(--ink-3);
+        font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+      }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 54px 0 90px; }
+
+      .hero {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .52fr);
+        gap: 44px; align-items: end; padding-bottom: 40px;
+      }
+      .eyebrow {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 15px;
+        color: var(--accent); font-size: 11px; font-weight: 800;
+        letter-spacing: .16em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 780px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong {
+        display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px;
+        letter-spacing: .12em; text-transform: uppercase;
+      }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+        gap: 14px 30px; margin-bottom: 22px;
+      }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 660px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+
+      .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .compare-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .compare-card h3 { margin-bottom: 4px; font-size: 20px; }
+      .compare-card p { margin-bottom: 12px; font-size: 12px; line-height: 1.6; }
+      .compare-card ul { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; }
+      .compare-card li { position: relative; padding-left: 16px; }
+      .compare-card li + li { margin-top: 6px; }
+      .compare-card li::before {
+        content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px;
+        border-radius: 50%; background: var(--line-strong);
+      }
+      .compare-card.before { border-top: 3px solid var(--clay); }
+      .compare-card.after { border-top: 3px solid var(--ok); }
+
+      .mockup-wrap { overflow-x: auto; padding: 4px 2px 10px; }
+      .app-frame {
+        display: grid; grid-template-columns: 184px minmax(0, 1fr); min-width: 1060px;
+        overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 8px;
+        background: var(--paper); box-shadow: 0 18px 44px rgb(19 37 44 / 8%);
+      }
+      .mini-rail {
+        display: flex; min-height: 770px; flex-direction: column;
+        padding: 18px 12px 14px; background: var(--ink); color: var(--surface);
+      }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 24px; font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 27px; height: 27px; object-fit: contain; }
+      .mini-brand small {
+        display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px;
+        font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      }
+      .mini-group { margin: 12px 6px 5px; color: #91a8ae; font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-bottom { margin-top: auto; padding: 12px 6px 0; border-top: 1px solid rgb(255 253 248 / 12%); color: #9fb3b8; font-size: 9px; line-height: 1.45; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        min-height: 49px; padding: 0 22px; border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%);
+        color: var(--muted); font-size: 10px;
+      }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { padding: 24px 28px 30px; }
+      .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+      .page-head h2 { margin: 0; font-size: 30px; }
+      .page-head p { margin: 4px 0 0; font-size: 12px; }
+      .page-kicker { margin: 0 0 4px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+
+      .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .panel-head { padding: 20px 22px 14px; border-bottom: 1px solid var(--line); }
+      .panel-kicker { margin: 0 0 4px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .panel-head h3 { margin: 0 0 3px; font-size: 22px; }
+      .panel-meta { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .panel-body { padding: 15px 22px 22px; }
+      .panel-note-copy { margin: 0 0 16px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+
+      /* Proposed read-only rubric presentation */
+      .scheme-rubric { display: grid; gap: 16px; }
+      .scheme-rubric-head { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+      .scheme-rubric-label { margin: 0; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+      .scheme-rubric-title { margin: 0; font-size: 20px; line-height: 1.15; }
+      .scheme-rubric-dimensions { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .scheme-rubric-dimension { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line); }
+      .scheme-rubric-dimension:first-child { padding-top: 0; border-top: 0; }
+      .scheme-rubric-dimension-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+      .scheme-rubric-dimension-title { color: var(--ink); font-size: 14px; font-weight: 700; line-height: 1.35; }
+      .scheme-rubric-dimension-weight { color: var(--ink-3); font-size: 13px; font-weight: 600; line-height: 1.35; white-space: nowrap; }
+      .scheme-rubric-dimension-description { margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 1.6; }
+
+      /* Narrow view */
+      .narrow-section { display: flex; justify-content: center; }
+      .phone-frame {
+        width: 390px; max-width: 100%; overflow: hidden; border: 1px solid rgb(19 37 44 / 20%);
+        border-radius: 24px; background: var(--paper); box-shadow: 0 18px 44px rgb(19 37 44 / 10%);
+      }
+      .phone-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        min-height: 46px; padding: 0 16px; border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 10px;
+      }
+      .phone-top strong { color: var(--ink); }
+      .phone-body { padding: 16px; }
+      .phone-body .panel-head { padding: 17px 17px 12px; }
+      .phone-body .panel-head h3 { font-size: 20px; }
+      .phone-body .panel-body { padding: 13px 17px 18px; }
+      .phone-body .scheme-rubric-title { font-size: 19px; }
+      .phone-body .scheme-rubric-dimension { padding: 12px 0; }
+
+      .draft-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .draft-card { padding: 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .draft-card h3 { margin-bottom: 5px; font-size: 20px; }
+      .draft-card > p { margin-bottom: 14px; font-size: 12px; line-height: 1.6; }
+      .form-stack { display: grid; gap: 12px; }
+      .form-stack label { display: grid; gap: 5px; color: var(--ink); font-size: 11px; font-weight: 700; }
+      .form-stack input, .form-stack textarea {
+        width: 100%; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 4px;
+        background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500;
+      }
+      .form-stack textarea { min-height: 70px; resize: vertical; }
+      .draft-dimension { display: grid; gap: 10px; padding: 13px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); }
+      .draft-dimension-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 10px; }
+      .draft-dimension-sublabel { color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .draft-inline { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; }
+      .weight-sum { margin: 0; color: var(--muted); font-size: 11px; }
+      .mini-button {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 34px;
+        padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 4px;
+        background: transparent; color: var(--ink); font-size: 11px; font-weight: 700;
+      }
+
+      .notes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .note-card { padding: 17px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .note-card h3 { margin-bottom: 5px; font-size: 18px; }
+      .note-card p { margin-bottom: 0; font-size: 12px; line-height: 1.6; }
+      .decision-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--surface); }
+      .decision-table th, .decision-table td { padding: 11px 13px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .decision-table thead th { border-top: 0; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+      .decision-table tbody th { color: var(--ink); font-weight: 700; }
+      .decision-table td { color: var(--ink-3); line-height: 1.55; }
+      .status { display: inline-flex; align-items: center; padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .status.ok { border-color: #b9d8c3; background: var(--ok-bg); color: var(--ok); }
+      .status.pending { border-color: #dcc78e; background: var(--pending-bg); color: var(--pending); }
+
+      .footer { padding: 20px 0 34px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+      .footer strong { color: var(--ink); }
+
+      @media (max-width: 900px) {
+        .hero, .compare, .draft-compare, .notes-grid { grid-template-columns: 1fr; }
+        .proposal-header { align-items: flex-start; }
+        main { padding-top: 36px; }
+      }
+      @media (max-width: 520px) {
+        .shell { width: min(100% - 24px, 1240px); }
+        .proposal-header { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>
+          OficinaTFE
+          <small>UPC Manresa · Design proposal</small>
+        </span>
+      </div>
+      <span class="proposal-pill"><i></i>Evaluation scheme detail · item 10</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Design artifact · read-only Scheme detail</div>
+          <h1>Give the rubric a readable hierarchy.</h1>
+          <p class="lede">
+            Proposal for the read-only Scheme detail panel at
+            <code>/admin/evaluation-schemes</code>. The goal is to replace the
+            generic facts list with a clear rubric heading and stacked rubric
+            components: stronger component title and weight on the first line,
+            description directly underneath in muted text.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>What to agree on</strong>
+          <p>Rubric title as a serif heading, component title weight 700, weight adjacent on the same line, description below in muted body text.</p>
+          <p>The draft editor keeps its editable controls; its headings and spacing align with the same rubric structure.</p>
+        </aside>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Before and after</h2>
+          </div>
+          <p>The current view flattens the rubric into a <code>dl.facts</code> layout. The proposal turns it into a small editorial hierarchy using the existing tokens.</p>
+        </div>
+        <div class="compare">
+          <article class="compare-card before">
+            <h3>Current presentation</h3>
+            <p>Generic facts list with a space-between row.</p>
+            <ul>
+              <li>Rubric title is a plain “Rubric title” / value fact pair.</li>
+              <li>Dimension title is muted <code>dt</code> at weight 600.</li>
+              <li>Description is right-aligned <code>dd</code> at weight 650 beside the title.</li>
+              <li>No clear rubric heading or visual relationship between title and detail.</li>
+            </ul>
+          </article>
+          <article class="compare-card after">
+            <h3>Proposed presentation</h3>
+            <p>Dedicated rubric block with a clear hierarchy.</p>
+            <ul>
+              <li>Small uppercase rubric label above a serif rubric title heading.</li>
+              <li>Each component starts with a strong title line and adjacent weight.</li>
+              <li>Description sits directly below in muted body text.</li>
+              <li>Hairline row separators and 4/8/12/16 spacing rhythm.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>Desktop · read-only Scheme detail</h2>
+          </div>
+          <p>Shown inside the administration shell with the Evaluation schemes rail item active. The proposed block is the full-width rubric layout inside the detail panel.</p>
+        </div>
+        <div class="mockup-wrap">
+          <div class="app-frame" aria-label="Desktop mockup of the evaluation scheme detail">
+            <aside class="mini-rail" aria-hidden="true">
+              <div class="mini-brand">
+                <img src="assets/upc-logo.svg" alt="" />
+                <span>OficinaTFE<small>UPC Manresa</small></span>
+              </div>
+              <div class="mini-group">Workspace</div>
+              <div class="mini-nav"><span>Home</span></div>
+              <div class="mini-group">Oversight</div>
+              <div class="mini-nav">
+                <span>TFE overview</span>
+                <span>Committee and defence overview</span>
+              </div>
+              <div class="mini-group">Administration sections</div>
+              <div class="mini-nav">
+                <span>Directory</span>
+                <span>Reference data</span>
+                <span>Outbox</span>
+                <span class="active">Evaluation schemes</span>
+                <span>People policy</span>
+                <span>Slots</span>
+                <span>Settings</span>
+              </div>
+              <div class="mini-bottom">Superuser<br />S. Superuser</div>
+            </aside>
+            <div class="mini-main">
+              <div class="mini-topbar">
+                <strong>Evaluation schemes</strong>
+                <span>2026–27 · Term 1</span>
+              </div>
+              <div class="mini-page">
+                <div class="page-head">
+                  <div>
+                    <p class="page-kicker">Evaluation policy</p>
+                    <h2>Evaluation schemes</h2>
+                    <p>Versioned schemes and advisor rubrics for undergraduate and master theses.</p>
+                  </div>
+                </div>
+
+                <section class="panel" aria-labelledby="desktop-scheme-detail-title">
+                  <div class="panel-head">
+                    <p class="panel-kicker">Scheme detail</p>
+                    <h3 id="desktop-scheme-detail-title">Undergraduate scheme v1</h3>
+                    <p class="panel-meta">Active · Activated 20 Dec 2026, 10:00</p>
+                  </div>
+                  <div class="panel-body">
+                    <p class="panel-note-copy">Active and retired schemes are read-only.</p>
+
+                    <section class="scheme-rubric" aria-labelledby="desktop-rubric-title">
+                      <header class="scheme-rubric-head">
+                        <p class="scheme-rubric-label">Rubric title</p>
+                        <h4 class="scheme-rubric-title" id="desktop-rubric-title">Undergraduate advisor rubric</h4>
+                      </header>
+                      <ol class="scheme-rubric-dimensions">
+                        <li class="scheme-rubric-dimension">
+                          <div class="scheme-rubric-dimension-head">
+                            <span class="scheme-rubric-dimension-title">1. Problem definition and objectives</span>
+                            <span class="scheme-rubric-dimension-weight">15%</span>
+                          </div>
+                          <p class="scheme-rubric-dimension-description">Defines the problem, scope, and objectives clearly and relates them to the project context.</p>
+                        </li>
+                        <li class="scheme-rubric-dimension">
+                          <div class="scheme-rubric-dimension-head">
+                            <span class="scheme-rubric-dimension-title">2. Methodology and technical work</span>
+                            <span class="scheme-rubric-dimension-weight">25%</span>
+                          </div>
+                          <p class="scheme-rubric-dimension-description">Applies an appropriate methodology and demonstrates sound technical execution.</p>
+                        </li>
+                        <li class="scheme-rubric-dimension">
+                          <div class="scheme-rubric-dimension-head">
+                            <span class="scheme-rubric-dimension-title">3. Results and analysis</span>
+                            <span class="scheme-rubric-dimension-weight">20%</span>
+                          </div>
+                          <p class="scheme-rubric-dimension-description">Presents verifiable results and analyses them critically against the objectives.</p>
+                        </li>
+                        <li class="scheme-rubric-dimension">
+                          <div class="scheme-rubric-dimension-head">
+                            <span class="scheme-rubric-dimension-title">4. Conclusions and contribution</span>
+                            <span class="scheme-rubric-dimension-weight">15%</span>
+                          </div>
+                          <p class="scheme-rubric-dimension-description">Draws justified conclusions and explains the contribution and limitations of the work.</p>
+                        </li>
+                        <li class="scheme-rubric-dimension">
+                          <div class="scheme-rubric-dimension-head">
+                            <span class="scheme-rubric-dimension-title">5. Autonomy and professional competence</span>
+                            <span class="scheme-rubric-dimension-weight">15%</span>
+                          </div>
+                          <p class="scheme-rubric-dimension-description">Shows initiative, planning, independence, and professional responsibility throughout the project.</p>
+                        </li>
+                        <li class="scheme-rubric-dimension">
+                          <div class="scheme-rubric-dimension-head">
+                            <span class="scheme-rubric-dimension-title">6. Written report</span>
+                            <span class="scheme-rubric-dimension-weight">10%</span>
+                          </div>
+                          <p class="scheme-rubric-dimension-description">Communicates the work in a clear, structured, and coherent written report.</p>
+                        </li>
+                      </ol>
+                    </section>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Narrow width · the description stays under the title</h2>
+          </div>
+          <p>The component header wraps naturally, while the weight stays adjacent to the title and the description remains a full-width line beneath it.</p>
+        </div>
+        <div class="narrow-section">
+          <div class="phone-frame" aria-label="Narrow mockup of the evaluation scheme detail">
+            <div class="phone-top">
+              <strong>Evaluation schemes</strong>
+              <span>Admin</span>
+            </div>
+            <div class="phone-body">
+              <section class="panel" aria-labelledby="mobile-scheme-detail-title">
+                <div class="panel-head">
+                  <p class="panel-kicker">Scheme detail</p>
+                  <h3 id="mobile-scheme-detail-title">Undergraduate scheme v1</h3>
+                  <p class="panel-meta">Active · Activated 20 Dec 2026, 10:00</p>
+                </div>
+                <div class="panel-body">
+                  <p class="panel-note-copy">Active and retired schemes are read-only.</p>
+                  <section class="scheme-rubric" aria-labelledby="mobile-rubric-title">
+                    <header class="scheme-rubric-head">
+                      <p class="scheme-rubric-label">Rubric title</p>
+                      <h4 class="scheme-rubric-title" id="mobile-rubric-title">Undergraduate advisor rubric</h4>
+                    </header>
+                    <ol class="scheme-rubric-dimensions">
+                      <li class="scheme-rubric-dimension">
+                        <div class="scheme-rubric-dimension-head">
+                          <span class="scheme-rubric-dimension-title">1. Problem definition and objectives</span>
+                          <span class="scheme-rubric-dimension-weight">15%</span>
+                        </div>
+                        <p class="scheme-rubric-dimension-description">Defines the problem, scope, and objectives clearly and relates them to the project context.</p>
+                      </li>
+                      <li class="scheme-rubric-dimension">
+                        <div class="scheme-rubric-dimension-head">
+                          <span class="scheme-rubric-dimension-title">2. Methodology and technical work</span>
+                          <span class="scheme-rubric-dimension-weight">25%</span>
+                        </div>
+                        <p class="scheme-rubric-dimension-description">Applies an appropriate methodology and demonstrates sound technical execution.</p>
+                      </li>
+                      <li class="scheme-rubric-dimension">
+                        <div class="scheme-rubric-dimension-head">
+                          <span class="scheme-rubric-dimension-title">3. Results and analysis</span>
+                          <span class="scheme-rubric-dimension-weight">20%</span>
+                        </div>
+                        <p class="scheme-rubric-dimension-description">Presents verifiable results and analyses them critically against the objectives.</p>
+                      </li>
+                    </ol>
+                  </section>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Draft editor consistency</h2>
+          </div>
+          <p>The draft editor keeps its controls but adopts the same rubric title/dimension heading rhythm so switching between draft and read-only does not feel like a different component.</p>
+        </div>
+        <div class="draft-compare">
+          <article class="draft-card">
+            <h3>Read-only component</h3>
+            <p>Same title line, weight alignment, and description placement used above.</p>
+            <div class="scheme-rubric">
+              <div class="scheme-rubric-dimension" style="padding-top:0;border-top:0;">
+                <div class="scheme-rubric-dimension-head">
+                  <span class="scheme-rubric-dimension-title">1. Problem definition and objectives</span>
+                  <span class="scheme-rubric-dimension-weight">15%</span>
+                </div>
+                <p class="scheme-rubric-dimension-description">Defines the problem, scope, and objectives clearly and relates them to the project context.</p>
+              </div>
+            </div>
+          </article>
+          <article class="draft-card">
+            <h3>Draft editor component</h3>
+            <p>Editable controls keep the same vertical order: title + weight, then description.</p>
+            <div class="form-stack">
+              <label>
+                <span>Rubric title</span>
+                <input value="Undergraduate advisor rubric" readonly />
+              </label>
+              <div class="draft-dimension">
+                <div class="draft-dimension-head">
+                  <span class="draft-dimension-sublabel">Dimension 1</span>
+                </div>
+                <div class="draft-inline">
+                  <label>
+                    <span>Dimension 1 title</span>
+                    <input value="Problem definition and objectives" readonly />
+                  </label>
+                  <label>
+                    <span>Weight (%)</span>
+                    <input value="15" readonly />
+                  </label>
+                </div>
+                <label>
+                  <span>Description</span>
+                  <textarea readonly>Defines the problem, scope, and objectives clearly and relates them to the project context.</textarea>
+                </label>
+              </div>
+              <p class="weight-sum">Weights total 100%.</p>
+              <div><span class="mini-button">Save draft</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>Design notes to confirm</h2>
+          </div>
+          <p>These choices keep the implementation inside the existing style-guide tokens and avoid new colours or type scales.</p>
+        </div>
+        <div class="notes-grid">
+          <article class="note-card">
+            <h3>Rubric heading</h3>
+            <p>Use the existing label as a small uppercase eyebrow and the actual rubric title as a serif heading, matching the draft editor’s “Rubric title” concept.</p>
+          </article>
+          <article class="note-card">
+            <h3>Component row</h3>
+            <p>Position and title in ink, weight 700, with the percentage aligned on the same line. The description follows underneath in muted 13 px text with normal weight.</p>
+          </article>
+          <article class="note-card">
+            <h3>Shared tokens only</h3>
+            <p>No new palette or one-off type scale: reuse <code>--ink</code>, <code>--muted</code>, <code>--line</code>, the serif heading stack, and the 4/8/12/16 spacing rhythm.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">06</span>
+            <h2>Open choices for sign-off</h2>
+          </div>
+          <p>The artifact proposes the recommended option for each; adjustments can be made before implementation.</p>
+        </div>
+        <table class="decision-table">
+          <thead>
+            <tr>
+              <th scope="col">Decision</th>
+              <th scope="col">Recommended presentation</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Rubric title</th>
+              <td>Small “Rubric title” label above the actual rubric title as a serif heading.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Weight treatment</th>
+              <td>Right-aligned percentage on the same line as the component title, using ink-3 at weight 600.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Description placement</th>
+              <td>Full-width muted text directly under the component title; never in a side column.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Draft editor alignment</th>
+              <td>Keep editable controls but mirror the rubric title/dimension heading hierarchy and spacing.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Visual test surface</th>
+              <td>Capture active/read-only Scheme detail at 1440 and 390 px after implementation.</td>
+              <td><span class="status ok">Planned</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <strong>Status:</strong> Design proposal only — no production code has been changed for item 10 yet.
+      Uses the existing OficinaTFE tokens and style-guide typography; file to be reviewed before implementation.
+    </footer>
+  </body>
+</html>

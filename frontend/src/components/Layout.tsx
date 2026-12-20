@@ -84,6 +84,7 @@ export function Layout() {
     session,
     ROUTE_META["/committee-defence"],
   );
+  const approverQueueReader = canSeeNav(session, ROUTE_META["/approver/submissions"]);
   const confidentialityReader = canSeeNav(
     session,
     ROUTE_META["/confidentiality"],
@@ -139,7 +140,15 @@ export function Layout() {
           ? location.pathname.endsWith("/workspace")
             ? "nav.myThesis"
             : "nav.thesis"
-          : (routeLabelKey(location.pathname) ?? "notFound.title");
+          : location.pathname.startsWith("/approver/submissions/")
+            ? "p35.approver.reviewTitle"
+            : location.pathname.startsWith("/my-defence/dossier/")
+              ? "p35.dossier.title"
+              : location.pathname.endsWith("/exceptional-approval")
+                ? "p35.exceptional.title"
+                : location.pathname.endsWith("/access-log")
+                  ? "p35.accessLog.title"
+                  : (routeLabelKey(location.pathname) ?? "notFound.title");
   useEffect(() => {
     document.title = `${t(pageLabel)} · ${t("app.name")}`;
   }, [pageLabel, t]);
@@ -211,6 +220,7 @@ export function Layout() {
     topicWorkspace,
     studentWorkspace,
     teacherWorkspace,
+    approverQueueReader,
     activeCommitteeCount,
     pendingDecisionCount,
     unresolvedIssueCount,

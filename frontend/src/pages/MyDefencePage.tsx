@@ -5,9 +5,10 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 
 import type { components } from "../api/schema";
-import { isTeacher, useAuth } from "../auth/session";
+import { isSuperuser, isTeacher, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
 import { ProblemAlert } from "../components/ProblemAlert";
@@ -46,6 +47,8 @@ export function MyDefencePage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const teacher = isTeacher(user);
+  const canOpenDossier =
+    user.roles.includes("TEACHER") || isSuperuser(user);
   const userKey = user.id;
 
   const committeesQuery = useInfiniteQuery({
@@ -269,6 +272,17 @@ export function MyDefencePage() {
                         data-label={t("p27.scheduling.actions")}
                       >
                         <div className="row-actions">
+                          {canOpenDossier ? (
+                            <Link
+                              className="button button-secondary button-small"
+                              to={`/my-defence/dossier/${committee.attempt_id}`}
+                              aria-label={t("p35.dossier.actionFor", {
+                                title: committee.thesis_title,
+                              })}
+                            >
+                              {t("p35.dossier.action")}
+                            </Link>
+                          ) : null}
                           <ThesisLinkIcon
                             thesisId={committee.thesis_id}
                             thesisTitle={committee.thesis_title}

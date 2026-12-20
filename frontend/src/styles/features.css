@@ -410,3 +410,37 @@
 @media (max-width: 900px) {
   .registrar-download-row { grid-template-columns: 1fr 1fr; }
 }
+
+@layer features {
+/* Phase 3 role surfaces: submission, approver review, dossier, access log. */
+.submission-panel { display: grid; gap: 12px; }
+.submission-facts { margin: 0; }
+.submission-upload-form { padding: 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
+.submission-upload-form h3 { margin: 0 0 4px; font-size: 1rem; }
+.submission-file-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.submission-file-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.submission-file-list li:first-child { border-top: 0; padding-top: 0; }
+.submission-file-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: var(--ink-3); font-size: var(--type-table-meta); line-height: 1.45; overflow-wrap: anywhere; }
+.submission-file-meta strong { color: var(--ink); }
+.submission-file-meta .cell-subtitle { flex-basis: 100%; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.submission-history { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.file-download-control { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.review-check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.review-check-card { display: grid; align-content: start; gap: 8px; }
+.review-check-card h3 { margin: 0; font-size: 1rem; }
+.rubric-grid { display: grid; gap: 10px; }
+.rubric-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 140px); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.rubric-row:first-child { border-top: 0; }
+.rubric-row > span { display: grid; gap: 2px; }
+.rubric-row small { color: var(--muted); font-size: var(--type-table-meta); }
+.rubric-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; }
+.dossier-page .panel-body-text { margin: 0 0 6px; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.65; white-space: pre-wrap; }
+.oversight-submission-panel .link-row { margin-top: 10px; }
+@media (max-width: 760px) {
+  .review-check-grid { grid-template-columns: 1fr; }
+  .rubric-row { grid-template-columns: 1fr; }
+  .submission-file-list li { align-items: flex-start; flex-direction: column; }
+  .submission-file-list .file-download-control .button,
+  .submission-upload-form .button { min-height: 44px; }
+}
+}

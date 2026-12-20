@@ -1,20 +1,20 @@
 <div class="revision-legend">
 
-<mark class="revision">New document.</mark> This security baseline was introduced with WP8 and has no previous revision.
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
 </div>
 
-<div class="revision-legend">
-
-<mark class="revision">Revision:</mark> the authorization section now links to the current authorization-model guide, includes the foundation-settings write permission, and records the host-only break-glass MFA recovery path and its residual risk.
-
-</div>
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 3 | 2026-12-20 | Extended scope and controls summary for implemented Phase 2/3 academic workflows: term lifecycle, file upload/storage and authorized downloads, review/approval and exceptional approval, dossier access grants, append-only access log, notifications, and reminders. | — |
+| 2 | 2026-11-04 | Extended baseline through Phase 1 with authorization-model link, MFA/break-glass controls, and security control results. | f778ee0 |
+| 1 | 2026-10-31 | New document. Introduced the WP8 security and quality baseline. | 5676dd5 |
 
 # Security and quality baseline
 
-**Date:** <mark class="revision">2026-11-04</mark>
-**Scope:** <mark class="revision">Phase 0 foundation and Phase 1 topics/theses, including identity, sessions, roles, topic and thesis object-level authorization, registrar operations, administration, reference data, people, outbox, email, containers, and operational surfaces.</mark>
-**Status:** <mark class="revision">Baseline accepted for Phase 0 and extended for Phase 1; revisit at each phase handover and whenever a dependency or base image changes.</mark>
+**Date:** <mark class="revision">2026-12-20</mark>
+**Scope:** <mark class="revision">Phase 0 foundation plus Phase 1 topics/theses, Phase 2 academic/enrolment/committee/scheduling workflows, and Phase 3 term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, normal/exceptional approval, evaluation-scheme administration, dossier access grants, access logging, notifications/reminders, and operational surfaces.</mark>
+**Status:** <mark class="revision">Baseline accepted through Phase 1 and extended for the implemented Phase 2/3 surfaces; revisit at each phase handover and whenever a dependency or base image changes.</mark>
 
 ## 1. Assets and trust boundaries
 
@@ -22,9 +22,10 @@ Protected assets:
 
 - Account credentials, MFA secrets, session tokens, CSRF tokens, and first-login/reset tokens.
 - Audit history and academic reference/people records.
+- <mark class="revision">Submitted manuscript/auxiliary files, file metadata, advisor evaluations, private approver notices, check declarations, exceptional approval records, dossier access grants, and the append-only sensitive access log.</mark>
 - Outbox payloads, delivery attempts, and backups.
 - The SQLite database, reserved file volume, backups, and TLS private key.
-- Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, <mark class="revision">superuser-only in-app MFA reset, per-account MFA requirement changes, host-only break-glass MFA recovery, temporary-password fallback, and reference/people mutation, and outbox resend</mark>.
+- Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, superuser-only in-app MFA reset, per-account MFA requirement changes, host-only break-glass MFA recovery, temporary-password fallback, and reference/people mutation, and outbox resend.
 
 Trust boundaries:
 
@@ -41,21 +42,25 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 
 | Threat | Control | Evidence |
 |---|---|---|
-| Credential stuffing / brute force | <mark class="revision">Per-login-ID sliding-window limiter, per-account lockout, identical generic failure response</mark> | `test_login_rate_limit`, `test_account_lockout_and_successful_login`, `test_rate_limiter_window` |
+| Credential stuffing / brute force | Per-login-ID sliding-window limiter, per-account lockout, identical generic failure response | `test_login_rate_limit`, `test_account_lockout_and_successful_login`, `test_rate_limiter_window` |
 | Session theft via JavaScript | HttpOnly session cookie; opaque random token stored only as SHA-256 | `test_session_cookie_flags_and_csrf_cookie_is_readable` |
 | CSRF on cookie-authenticated mutation | Session-bound double-submit token required on every mutation; unsafe browser requests must also name an allowed `Origin`/`Referer` | Matrix and identity/reference/outbox tests; `test_cross_origin_unsafe_request_is_rejected`; `require_permission_mutation` |
-| Privilege escalation | <mark class="revision">Code-defined permission matrix and degree-scoped coordinator assignments; clerk admins cannot manage superusers or clerk admins; only superusers grant sensitive roles; global roles cannot carry degree scopes</mark> | `test_role_permissions_and_last_superuser_guard`, `test_authorization_matrix`, <mark class="revision">scope validation tests</mark> |
+| Privilege escalation | Code-defined permission matrix and degree-scoped coordinator assignments; clerk admins cannot manage superusers or clerk admins; only superusers grant sensitive roles; global roles cannot carry degree scopes | `test_role_permissions_and_last_superuser_guard`, `test_authorization_matrix`, scope validation tests |
 | Orphaning the system | Last active superuser cannot be disabled or lose the role | `test_role_permissions_and_last_superuser_guard` |
-| Stolen MFA device | <mark class="revision">A superuser can reset MFA and revoke sessions; the requirement is unchanged, so the next login re-enters setup when MFA is still required. If the only active superuser is locked out, a designated host operator may use the audited break-glass CLI described in the <a href="../operations/mfa-recovery-break-glass.md">MFA recovery runbook</a>.</mark> | Identity tests, admin UI, and break-glass recovery tests |
+| Stolen MFA device | A superuser can reset MFA and revoke sessions; the requirement is unchanged, so the next login re-enters setup when MFA is still required. If the only active superuser is locked out, a designated host operator may use the audited break-glass CLI described in the <a href="../operations/mfa-recovery-break-glass.md">MFA recovery runbook</a>. | Identity tests, admin UI, and break-glass recovery tests |
 | TOTP secret exposure | Fernet encryption with a key derived from `TFEM_SECRET_KEY`; no plaintext in responses | `test_mfa_secret_is_encrypted_at_rest`, projection security test |
 | Password guessing via MFA path | Password and TOTP failures share account failure state; five TOTP failures revoke the pending session | `test_mfa_verification_and_attempt_limit`, lockout tests |
-| <mark class="revision">MFA scope bypass</mark> | <mark class="revision">Superusers and clerk administrators are mandatory; staff and teachers use a superuser-controlled per-account requirement; student-only accounts are outside MFA and have no MFA UI; self-enable and self-disable are rejected.</mark> | <mark class="revision">MFA account-requirement and role/profile tests</mark> |
-| <mark class="revision">First-login link abuse</mark> | <mark class="revision">Generic reset response, rate limiting, one-time tokens stored as digests, short expiry, outbox delivery, and no reset for disabled accounts.</mark> | <mark class="revision">Directory and password-reset tests</mark> |
-| <mark class="revision">Dormant student access</mark> | <mark class="revision">TFE access expiry disables the account and revokes sessions; re-enablement clears the password and starts a fresh first-login flow.</mark> | <mark class="revision">`test_expired_student_access...` and directory access tests</mark> |
-| <mark class="revision">Clerk-admin account misuse</mark> | <mark class="revision">Clerk administrators can only manage non-sensitive accounts; plain clerks cannot manage accounts or re-enable students.</mark> | <mark class="revision">Directory permission tests</mark> |
+| MFA scope bypass | Superusers and clerk administrators are mandatory; staff and teachers use a superuser-controlled per-account requirement; student-only accounts are outside MFA and have no MFA UI; self-enable and self-disable are rejected. | MFA account-requirement and role/profile tests |
+| First-login link abuse | Generic reset response, rate limiting, one-time tokens stored as digests, short expiry, outbox delivery, and no reset for disabled accounts. | Directory and password-reset tests |
+| Dormant student access | TFE access expiry disables the account and revokes sessions; re-enablement clears the password and starts a fresh first-login flow. | `test_expired_student_access...` and directory access tests |
+| Clerk-admin account misuse | Clerk administrators can only manage non-sensitive accounts; plain clerks cannot manage accounts or re-enable students. | Directory permission tests |
 | Admin endpoint abuse | Read/manage permissions plus target-role checks; mutations require CSRF | `test_role_permissions_and_last_superuser_guard`, matrix |
 | Unauthorized foundation reads/writes | Explicit `REFERENCE_*` and `PEOPLE_*` permissions on every route and service | `test_authorization_matrix`, `test_reference_and_people_permissions` |
 | Unauthorized outbox/account access | `OUTBOX_*`, `USERS_*`, and `ROLES_*` permissions; outbox/account UI hidden for non-admin roles | Matrix, `test_worker_loop_dispatches_test_email_and_permissions` |
+| <mark class="revision">Malicious or invalid manuscript upload</mark> | <mark class="revision">Streamed size/type/extension/magic validation, mandatory single PDF plus optional allowed auxiliary, no active version on failure, fsync/atomic content-addressed storage, SHA-256 verification, deferred AV/archive validation port, no binary content in DB or public file keys in responses</mark> | <mark class="revision">`test_submissions_flow.py`, `test_submission_operations.py`</mark> |
+| <mark class="revision">Unauthorized manuscript, evaluation, notice, or dossier access</mark> | <mark class="revision">Code-defined Phase 3 permissions plus object checks: student ownership, current internal approver, current active committee membership with unrevoked `SubmissionAccessGrant`; private evaluation/checks/exceptional reason excluded from dossier; superseded versions hidden from committee; append-only access log; revoked grants deny access immediately</mark> | <mark class="revision">`test_reviews_contract.py`, `test_p34_dossier.py`, `test_authorization_matrix.py`</mark> |
+| <mark class="revision">Unauthorized exceptional approval or review intervention</mark> | <mark class="revision">`SUBMISSION_EXCEPTIONAL_APPROVAL` reserved to `VICEDEAN` explicitly, mandatory reason/category/audit, later-attempt guard, active-version eligibility, same freeze/lock/no-reversal; clerks and stale-review overrides denied</mark> | <mark class="revision">`test_reviews_exceptional.py`, `test_reviews_flow.py`</mark> |
+| <mark class="revision">Duplicate or self-notifying workflow email / reminder replay</mark> | <mark class="revision">Transactional outbox with unique dedupe keys, canonical-person actor-silent recipient resolution, one consolidated expiry/approval message, bounded state-derived reminder worker with outbox idempotency and no email I/O in transactions</mark> | <mark class="revision">`test_p34_notifications.py`, `test_p34_reminders.py`</mark> |
 | SQL injection / unsafe raw SQL | SQLAlchemy parameter binding; raw SQL limited to migration/test infrastructure | Code review; persistence tests |
 | Stored secret leakage in logs | Logs contain IDs, routes, status, and actor references, never passwords, TOTP secrets, or CSRF/session tokens | Logging review and correlation tests |
 | Error detail leakage | RFC 9457 problem details with safe messages; unexpected errors log stack traces server-side only | `test_unexpected_error_does_not_leak_details` |
@@ -71,37 +76,35 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 
 The code-defined role matrix is:
 
-<div class="revision">
 
 The [authorization model](authorization-model.md) is the current end-to-end reference for profile-derived baseline roles, effective-role resolution, the complete permission-to-data mapping, target-account safeguards, and implementation limitations.
 
-</div>
 
-<mark class="revision">`VICEDEAN` is school-wide. `DEGREE_COORDINATOR` grants require one or more active degree scopes; no other role accepts scopes. Student registrar user IDs are student-only, and ID-card numbers are optional, non-unique, and never used for authentication or authorization.</mark>
+`VICEDEAN` is school-wide. `DEGREE_COORDINATOR` grants require one or more active degree scopes; no other role accepts scopes. Student registrar user IDs are student-only, and ID-card numbers are optional, non-unique, and never used for authentication or authorization.
 
 | Permission | Superuser | Clerk admin | Clerk | Vice-dean | Teacher | Coordinator | Student |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | `USERS_READ` / `USERS_MANAGE` | yes | yes | no | no | no | no | no |
 | `ROLES_MANAGE` | yes | yes | no | no | no | no | no |
-| <mark class="revision">`MFA_POLICY_MANAGE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
+| `MFA_POLICY_MANAGE` | yes | no | no | no | no | no | no |
 | `REFERENCE_READ` | yes | yes | yes | no | no | no | no |
 | `REFERENCE_WRITE` | yes | yes | no | no | no | no | no |
 | `PEOPLE_READ` | yes | yes | yes | no | no | no | no |
 | `PEOPLE_WRITE` | yes | yes | no | no | no | no | no |
 | `OUTBOX_READ` / `OUTBOX_MANAGE` | yes | yes | no | no | no | no | no |
 | `AUDIT_READ` | yes | yes | no | no | no | no | no |
-| `FOUNDATION_SETTINGS_READ` | yes | yes | <mark class="revision">no</mark> | no | no | no | no |
-| <mark class="revision">`TOPIC_READ`</mark> | yes | yes | yes | yes | yes | no | yes |
-| <mark class="revision">`TOPIC_WRITE`</mark> | yes | no | no | no | yes | no | no |
-| <mark class="revision">`TOPIC_DECIDE`</mark> | yes | no | no | no | yes | no | no |
-| <mark class="revision">`TOPIC_REQUEST`</mark> | yes | no | no | no | no | no | yes |
-| <mark class="revision">`THESIS_READ`</mark> | yes | yes | yes | yes | yes | no | yes |
-| <mark class="revision">`THESIS_ACCEPT`</mark> | yes | no | no | no | yes | no | yes |
-| <mark class="revision">`CONFIDENTIALITY_REQUEST`</mark> | yes | no | no | no | yes | no | no |
-| <mark class="revision">`CONFIDENTIALITY_DECIDE`</mark> | yes | no | no | yes | no | no | no |
-| <mark class="revision">`REGISTRAR_TASK_READ` / `REGISTRAR_TASK_COMPLETE`</mark> | yes | yes | yes | no | no | no | no |
-| <mark class="revision">`REGISTRAR_EVENT_APPLY`</mark> | yes | yes | yes | no | no | no | no |
-| <mark class="revision">`FOUNDATION_SETTINGS_WRITE`</mark> | <mark class="revision">yes</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> | <mark class="revision">no</mark> |
+| `FOUNDATION_SETTINGS_READ` | yes | yes | no | no | no | no | no |
+| `TOPIC_READ` | yes | yes | yes | yes | yes | no | yes |
+| `TOPIC_WRITE` | yes | no | no | no | yes | no | no |
+| `TOPIC_DECIDE` | yes | no | no | no | yes | no | no |
+| `TOPIC_REQUEST` | yes | no | no | no | no | no | yes |
+| `THESIS_READ` | yes | yes | yes | yes | yes | no | yes |
+| `THESIS_ACCEPT` | yes | no | no | no | yes | no | yes |
+| `CONFIDENTIALITY_REQUEST` | yes | no | no | no | yes | no | no |
+| `CONFIDENTIALITY_DECIDE` | yes | no | no | yes | no | no | no |
+| `REGISTRAR_TASK_READ` / `REGISTRAR_TASK_COMPLETE` | yes | yes | yes | no | no | no | no |
+| `REGISTRAR_EVENT_APPLY` | yes | yes | yes | no | no | no | no |
+| `FOUNDATION_SETTINGS_WRITE` | yes | no | no | no | no | no | no |
 
 `test_authorization_matrix.py` exercises every role against:
 
@@ -114,7 +117,7 @@ The [authorization model](authorization-model.md) is the current end-to-end refe
 - missing-CSRF mutation rejection;
 - anonymous rejection.
 
-It also verifies the superuser path after MFA completion, rather than relying only on the permission table. <mark class="revision">Phase 1 object-level tests cover teacher ownership, co-advisor read-only access, student own-request visibility, vice-dean confidentiality queue access, clerk registrar access, approver acceptance, and superuser operational access.</mark>
+It also verifies the superuser path after MFA completion, rather than relying only on the permission table. Phase 1 object-level tests cover teacher ownership, co-advisor read-only access, student own-request visibility, vice-dean confidentiality queue access, clerk registrar access, approver acceptance, and superuser operational access.
 
 ## 4. Security control results
 
@@ -122,7 +125,7 @@ It also verifies the superuser path after MFA completion, rather than relying on
 |---|---|
 | Session cookies | Production session cookie is `Secure`, `HttpOnly`, and `SameSite=Lax`; CSRF cookie is readable and Secure. |
 | CSRF | Missing or mismatched token returns `403 CSRF_INVALID`; matrix checks mutations with and without the header. Unsafe browser requests with a disallowed Origin/Referer are rejected before CSRF dependency resolution. |
-| Authentication failures | <mark class="revision">Generic message, timing-equalized unknown-login-ID path, rate limit, and account lockout are covered.</mark> |
+| Authentication failures | Generic message, timing-equalized unknown-login-ID path, rate limit, and account lockout are covered. |
 | Role escalation | Clerk admins cannot manage superusers or other clerk admins, cannot grant `SUPERUSER`/`CLERK_ADMIN`, and cannot remove the last superuser. |
 | Projection safety | Session and admin responses contain no password hash, MFA secret, token hash, or plaintext password. |
 | CORS | Configured origin receives `Access-Control-Allow-Origin`; an attacker origin does not. |
@@ -131,6 +134,8 @@ It also verifies the superuser path after MFA completion, rather than relying on
 | OpenAPI | `tools/openapi/build.py --check` and the generated-client check run in CI. |
 | Audit | State changes write actor/request/entity before/after records in the same transaction; audit rows are database-immutable. |
 | Outbox | Dedupe, retry, dead-letter, and correlation handling are covered by WP5/WP7 tests. |
+| <mark class="revision">File storage</mark> | <mark class="revision">Content-addressed under `files_root`, SHA-256 on write and integrity rehash, backup/restore includes/verifies files, access logged, no client-controlled paths or public storage keys.</mark> |
+| <mark class="revision">Phase 3 lifecycle/review/access</mark> | <mark class="revision">Term-enrolment global one-active constraint and correction gates; approval prerequisites and freeze; commit-time hooks and outbox; dossier grant revocation history; access-log append-only triggers.</mark> |
 
 ## 5. SQLite concurrency baseline
 
@@ -150,26 +155,26 @@ Result: **no lock errors or failed reads** in the local and CI test configuratio
 - `pip-audit --skip-editable`: no known Python vulnerabilities.
 - `npm audit`: 0 vulnerabilities.
 - Gitleaks: no leaks after allowlisting only synthetic test passwords and documentation placeholders in `.gitleaks.toml`.
-- <mark class="revision">Trivy fixable HIGH/CRITICAL gate: 0 on the shared API runtime and web images.</mark>
-- <mark class="revision">SBOMs: CycloneDX 1.7 generated for the shared API runtime (API, worker, migrate, and backup) and web images by `tools/security/scan.sh`; CI uploads them as the `tfemngr-sboms` artifact.</mark>
+- Trivy fixable HIGH/CRITICAL gate: 0 on the shared API runtime and web images.
+- SBOMs: CycloneDX 1.7 generated for the shared API runtime (API, worker, migrate, and backup) and web images by `tools/security/scan.sh`; CI uploads them as the `tfemngr-sboms` artifact.
 - Compose smoke: dependency-free stack startup, non-root users, internal API, TLS/headers, CORS, metrics, backup/restore, and E2E foundation flow.
 
 ### Accepted findings
 
 | Finding | Severity | Decision and rationale | Owner / review |
 |---|---|---|---|
-| <mark class="revision">Debian 13.7 base utilities report 44 HIGH, 0 CRITICAL, unfixed findings in the shared API runtime image</mark> (`util-linux`/`libblkid`/`mount`, `ncurses`, `perl-base`, `libsystemd`, `libacl1`) | High, unfixed | Accepted for the Phase 0 foundation. Trivy reports no fix available in the pinned Debian slim base; the affected utilities are not part of the application request path. The CI gate blocks fixable HIGH/CRITICAL findings and will flag these when Debian publishes fixes. | Phase 0 maintainers; review at every base-image refresh and WP9 handover |
+| Debian 13.7 base utilities report 44 HIGH, 0 CRITICAL, unfixed findings in the shared API runtime image (`util-linux`/`libblkid`/`mount`, `ncurses`, `perl-base`, `libsystemd`, `libacl1`) | High, unfixed | Accepted for the Phase 0 foundation. Trivy reports no fix available in the pinned Debian slim base; the affected utilities are not part of the application request path. The CI gate blocks fixable HIGH/CRITICAL findings and will flag these when Debian publishes fixes. | Phase 0 maintainers; review at every base-image refresh and WP9 handover |
 | In-process login rate limiter | Medium | Accepted for the documented single-API-process topology. Per-account lockout still protects an account; a shared limiter is required before horizontally scaling the API. | Phase 0 maintainers; revisit before multi-process deployment |
 | Development TLS certificate | Low | Self-signed and generated locally; production must mount a real certificate. | Operations; verify at production handover |
 | Mailpit image uses a development `latest` tag | Low | Mailpit is excluded from production by Compose profile and by application configuration. | Phase 0 maintainers; pin a digest before any non-development use |
 | Backup volume is not application-encrypted | Medium | Accepted for local Phase 0. Protect host/volume encryption and copy verified backups to the school’s encrypted off-host store; application-level encryption is deferred. | Operations; required before production data |
 | `TFEM_SECRET_KEY` rotation requires MFA re-enrolment | Medium | Documented as planned maintenance in the runbook; no key-ring/online re-encryption in Phase 0. | Security owner; revisit before Phase 1 |
-| <mark class="revision">API docs are restricted to superusers</mark> | <mark class="revision">Resolved</mark> | <mark class="revision">`/api/docs` and `/api/openapi.json` require a fully authenticated superuser session. Public and non-superuser access is rejected by the application.</mark> | <mark class="revision">Identity tests cover unauthenticated, clerk, and superuser access.</mark> |
-| <mark class="revision">Field-level API validation messages are server-authored English</mark> | <mark class="revision">Low</mark> | <mark class="revision">Resolved in the SPA: stable problem codes, known field messages, dynamic validation messages, and unknown field errors are translated or replaced by a localized fallback. The API payload remains English for non-browser clients.</mark> | <mark class="revision">Product/UX; keep translation coverage under review</mark> |
+| API docs are restricted to superusers | Resolved | `/api/docs` and `/api/openapi.json` require a fully authenticated superuser session. Public and non-superuser access is rejected by the application. | Identity tests cover unauthenticated, clerk, and superuser access. |
+| Field-level API validation messages are server-authored English | Low | Resolved in the SPA: stable problem codes, known field messages, dynamic validation messages, and unknown field errors are translated or replaced by a localized fallback. The API payload remains English for non-browser clients. | Product/UX; keep translation coverage under review |
 
 No HIGH or CRITICAL finding is unresolved without an explicit acceptance above. The 44 unfixed Debian findings are the only accepted HIGH set; there are no accepted CRITICAL findings.
 
-<mark class="revision">Authentication records are pruned by the worker maintenance loop and by `tfemngr-maintenance`: sessions expired or revoked, and tokens expired or used, older than 30 days by default. Outbox/delivery records and audit events follow the school records policy. Audit events remain append-only; export them before any future archive or deletion. Automatic deletion of outbox or audit data is intentionally not enabled.</mark>
+Authentication records are pruned by the worker maintenance loop and by `tfemngr-maintenance`: sessions expired or revoked, and tokens expired or used, older than 30 days by default. Outbox/delivery records and audit events follow the school records policy. Audit events remain append-only; export them before any future archive or deletion. Automatic deletion of outbox or audit data is intentionally not enabled.
 
 ## 7. End-to-end and CI gates
 
@@ -192,15 +197,16 @@ CI gates now include:
 - Gitleaks secret scan with the reviewed allowlist;
 - Trivy fixable HIGH/CRITICAL image gates;
 - CycloneDX SBOM artifact generation;
-- <mark class="revision">Compose config, TLS/header/CORS/health checks, non-root checks, live metrics/heartbeats, verified backup/restore, and the foundation E2E smoke.</mark>
+- Compose config, TLS/header/CORS/health checks, non-root checks, live metrics/heartbeats, verified backup/restore, and the foundation E2E smoke.
 
-<mark class="revision">CI runs two lanes: fast backend/frontend checks on every code push, and the container integration lane on pull requests, `main`, and manual runs. Documentation-only changes run the secret scan but skip code jobs. The image is built once, cached, scanned, and reused by Compose with `--no-build`; see the [CI policy](ci-policy.md).</mark>
+CI runs two lanes: fast backend/frontend checks on every code push, and the container integration lane on pull requests, `main`, and manual runs. Documentation-only changes run the secret scan but skip code jobs. The image is built once, cached, scanned, and reused by Compose with `--no-build`; see the [CI policy](ci-policy.md).
 
 ## 8. Residual risks and follow-up
 
 - PostgreSQL portability remains a smoke-profile exercise, not a supported production database yet.
-- <mark class="revision">The host-only break-glass MFA recovery command is available to designated operators when the last active superuser loses an authenticator. It does not create a new boundary because container/database access is already privileged, but it lowers the friction of an MFA bypass; the controls and residual risks are documented in the MFA recovery runbook.</mark>
+- The host-only break-glass MFA recovery command is available to designated operators when the last active superuser loses an authenticator. It does not create a new boundary because container/database access is already privileged, but it lowers the friction of an MFA bypass; the controls and residual risks are documented in the MFA recovery runbook.
 - No WebAuthn, recovery codes, device/session management, or email delivery of activation/reset tokens in Phase 0.
 - Backups are local-volume artifacts until the operator copies them off-host; encryption and retention policy must be applied operationally.
-- <mark class="revision">API docs are protected by superuser authentication; deployment policy may still disable the routes entirely.</mark>
-- <mark class="revision">The remote GitHub Actions workflow passed all jobs on run `40410652469`; local checks, Compose verification, scans, and SBOM generation also passed.</mark>
+- <mark class="revision">Archive inspection and antivirus/malware scanning remain deferred behind the validation port; Phase 3 stores validated PDF/archive payloads without deep content inspection. Access-log retention/pruning follows the later Phase 5 retention policy.</mark>
+- API docs are protected by superuser authentication; deployment policy may still disable the routes entirely.
+- The remote GitHub Actions workflow passed all jobs on run `40410652469`; local checks, Compose verification, scans, and SBOM generation also passed.

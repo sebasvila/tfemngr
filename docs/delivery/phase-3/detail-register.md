@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 8 | 2026-12-20 | P3.5 implementation review: confirmed no new register items and no open package-level items for the delivered UI slices. | — |
+| 7 | 2026-12-20 | P3.1–P3.4 close-out review: confirmed no open package-level register items and remaining Q-111–Q-113 routed to P3.6. | — |
 | 6 | 2026-12-20 | P3.5 kickoff: recorded package-local kickoff in the plan with no scheduled spec and no new register items. | — |
 | 5 | 2026-12-20 | P3.4 kickoff: resolved Q-104 (P3.4 portion), Q-109, and Q-110 by spec-004. | — |
 | 4 | 2026-12-20 | P3.3 kickoff: resolved Q-107–Q-108 by spec-003. | — |
@@ -68,4 +70,6 @@
 | 2026-12-19 | P3.2 kickoff | Q-105–Q-106 resolved by frozen spec-002; P3.2 slices recorded in plan; no open phase-level items. |
 | 2026-12-20 | P3.3 kickoff | Q-107–Q-108 resolved by frozen spec-003; P3.3 slices recorded in plan; no open phase-level items. |
 | 2026-12-20 | P3.4 kickoff | Q-104 (P3.4 portion), Q-109, and Q-110 resolved by frozen spec-004; P3.4 slices recorded in plan; no open phase-level items. |
-| <mark class="revision">2026-12-20</mark> | <mark class="revision">P3.5 kickoff</mark> | <mark class="revision">No scheduled spec required: package contract is the plan plus the frontend style guide; P3.5 kickoff, status, and slices recorded in plan; no new register items and no open phase-level items.</mark> |
+| 2026-12-20 | P3.5 kickoff | No scheduled spec required: package contract is the plan plus the frontend style guide; P3.5 kickoff, status, and slices recorded in plan; no new register items and no open phase-level items. |
+| 2026-12-20 | P3.1–P3.4 close-out | Package close-out evidence recorded in plan: P3.1–P3.4 verified with full checks; no open register items for these packages; Q-104/Q-105–Q-110 resolved, remaining Q-111–Q-113 stay routed to P3.6. |
+| <mark class="revision">2026-12-20</mark> | <mark class="revision">P3.5 implementation review</mark> | <mark class="revision">P3.5 UI slices delivered in the working tree with CA/EN copy, authorization guards, and frontend/visual evidence pending close-out; no new register items and no open phase-level items. Q-111–Q-113 remain routed to P3.6.</mark> |

@@ -141,6 +141,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
     labelKey: "nav.thesis",
     access: [
       "TEACHER",
+      "VICEDEAN",
       "DEGREE_COORDINATOR",
       "STUDENT",
       "CLERK_ADMIN",
@@ -242,6 +243,36 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       labelKey: "nav.committeeService",
       roles: ["TEACHER"],
     },
+  },
+  "/my-defence/dossier/:attemptId": {
+    path: "/my-defence/dossier/:attemptId",
+    labelKey: "p35.dossier.title",
+    access: ["TEACHER", "SUPERUSER"],
+  },
+  "/approver/submissions": {
+    path: "/approver/submissions",
+    labelKey: "nav.approverQueue",
+    access: ["TEACHER", "SUPERUSER"],
+    nav: {
+      group: "tfe",
+      labelKey: "nav.approverQueue",
+      roles: ["TEACHER"],
+    },
+  },
+  "/approver/submissions/:versionId": {
+    path: "/approver/submissions/:versionId",
+    labelKey: "p35.approver.reviewTitle",
+    access: ["TEACHER", "SUPERUSER"],
+  },
+  "/submission-versions/:versionId/exceptional-approval": {
+    path: "/submission-versions/:versionId/exceptional-approval",
+    labelKey: "p35.exceptional.title",
+    access: ["VICEDEAN"],
+  },
+  "/submission-versions/:versionId/access-log": {
+    path: "/submission-versions/:versionId/access-log",
+    labelKey: "p35.accessLog.title",
+    access: ["VICEDEAN", "CLERK_ADMIN", "SUPERUSER"],
   },
   "/scheduling": {
     path: "/scheduling",

@@ -161,6 +161,111 @@ describe("route access metadata", () => {
     ).toBe(true);
   });
 
+
+  it("gates Phase 3 role surfaces and keeps exceptional approval VICEDEAN-only", () => {
+    expect(
+      canAccess(sessionFor(["VICEDEAN"]), ROUTE_META["/theses/:thesisId"].access),
+    ).toBe(true);
+
+    for (const role of ["TEACHER", "SUPERUSER"] as const) {
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/approver/submissions"].access),
+      ).toBe(true);
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/approver/submissions/:versionId"].access,
+        ),
+      ).toBe(true);
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/my-defence/dossier/:attemptId"].access,
+        ),
+      ).toBe(true);
+    }
+    for (const role of [
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "CLERK_ADMIN",
+      "CLERK_PLAIN",
+      "STUDENT",
+    ] as const) {
+      expect(
+        canAccess(sessionFor([role]), ROUTE_META["/approver/submissions"].access),
+      ).toBe(false);
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/approver/submissions/:versionId"].access,
+        ),
+      ).toBe(false);
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/my-defence/dossier/:attemptId"].access,
+        ),
+      ).toBe(false);
+    }
+    expect(
+      canSeeNav(sessionFor(["TEACHER"]), ROUTE_META["/approver/submissions"]),
+    ).toBe(true);
+    for (const role of [
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "CLERK_ADMIN",
+      "STUDENT",
+      "SUPERUSER",
+    ] as const) {
+      expect(
+        canSeeNav(sessionFor([role]), ROUTE_META["/approver/submissions"]),
+      ).toBe(false);
+    }
+
+    expect(
+      canAccess(
+        sessionFor(["VICEDEAN"]),
+        ROUTE_META["/submission-versions/:versionId/exceptional-approval"].access,
+      ),
+    ).toBe(true);
+    for (const role of [
+      "TEACHER",
+      "SUPERUSER",
+      "CLERK_ADMIN",
+      "DEGREE_COORDINATOR",
+      "STUDENT",
+    ] as const) {
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/submission-versions/:versionId/exceptional-approval"].access,
+        ),
+      ).toBe(false);
+    }
+
+    for (const role of ["VICEDEAN", "CLERK_ADMIN", "SUPERUSER"] as const) {
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/submission-versions/:versionId/access-log"].access,
+        ),
+      ).toBe(true);
+    }
+    for (const role of [
+      "TEACHER",
+      "CLERK_PLAIN",
+      "DEGREE_COORDINATOR",
+      "STUDENT",
+    ] as const) {
+      expect(
+        canAccess(
+          sessionFor([role]),
+          ROUTE_META["/submission-versions/:versionId/access-log"].access,
+        ),
+      ).toBe(false);
+    }
+  });
+
   it("has a page label for every navigation destination", () => {
     for (const meta of Object.values(ROUTE_META)) {
       expect(meta.labelKey).toBeTruthy();

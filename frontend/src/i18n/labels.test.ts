@@ -38,6 +38,11 @@ describe("translation label maps", () => {
   it("resolves known statuses and falls back for unknown values", () => {
     expect(statusKey("PENDING")).toBe("status.PENDING");
     expect(statusKey("DEAD_LETTER")).toBe("status.DEAD_LETTER");
+    expect(statusKey("EXPIRED")).toBe("status.EXPIRED");
+    expect(statusKey("UNDER_REVIEW")).toBe("status.UNDER_REVIEW");
+    expect(statusKey("APPROVED_FOR_DEFENCE")).toBe(
+      "status.APPROVED_FOR_DEFENCE",
+    );
     expect(statusKey("SOMETHING_NEW")).toBe("status.unknown");
   });
 

@@ -109,3 +109,28 @@ export const CommitteeReplacementsPage = lazy(() =>
     default: module.CommitteeReplacementsPage,
   })),
 );
+export const ApproverSubmissionsPage = lazy(() =>
+  import("../pages/approver/ApproverSubmissionsPage").then((module) => ({
+    default: module.ApproverSubmissionsPage,
+  })),
+);
+export const ApproverReviewPage = lazy(() =>
+  import("../pages/approver/ApproverReviewPage").then((module) => ({
+    default: module.ApproverReviewPage,
+  })),
+);
+export const ExceptionalApprovalPage = lazy(() =>
+  import("../pages/approver/ExceptionalApprovalPage").then((module) => ({
+    default: module.ExceptionalApprovalPage,
+  })),
+);
+export const CommitteeDossierPage = lazy(() =>
+  import("../pages/CommitteeDossierPage").then((module) => ({
+    default: module.CommitteeDossierPage,
+  })),
+);
+export const AccessLogPage = lazy(() =>
+  import("../pages/AccessLogPage").then((module) => ({
+    default: module.AccessLogPage,
+  })),
+);

@@ -20,6 +20,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     topicWorkspace,
     studentWorkspace,
     teacherWorkspace,
+    approverQueueReader,
     activeCommitteeCount,
     pendingDecisionCount,
     unresolvedIssueCount,
@@ -120,6 +121,16 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
               {activeCommitteeCount > 0 ? (
                 <span className="nav-count">{activeCommitteeCount}</span>
               ) : null}
+            </NavLink>
+          ) : null}
+          {approverQueueReader ? (
+            <NavLink
+              to="/approver/submissions"
+              className={navLink}
+              title={compact ? t("nav.approverQueue") : undefined}
+            >
+              {compact ? <CompactNavIcon name="topics" /> : null}
+              <span>{t("nav.approverQueue")}</span>
             </NavLink>
           ) : null}
         </>

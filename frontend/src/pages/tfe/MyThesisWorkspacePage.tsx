@@ -21,6 +21,7 @@ import {
 import { orderedSupervisors } from "./thesisSupervisors";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { isStudent, useAuth } from "../../auth/session";
+import { SubmissionPanel } from "./SubmissionPanel";
 import { LocalizedError } from "../../errors";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useI18n } from "../../i18n";
@@ -396,6 +397,14 @@ export function MyThesisWorkspacePage() {
   })();
 
   const attempts = thesis.attempts ?? [];
+  const currentAttemptForSubmission =
+    [...attempts]
+      .reverse()
+      .find((attempt) => attempt.status === "ENROLLED" || attempt.status === "UNDER_REVIEW") ??
+    attempts.at(-1);
+  const submissionCall = calendar?.calls.find(
+    (call) => call.call_id === currentAttemptForSubmission?.call_id,
+  );
   const ordinaryAttempt = attemptForCall(attempts, "ORDINARY");
   const additionalAttempt = attemptForCall(attempts, "ADDITIONAL");
   const additionalEligible = Boolean(
@@ -735,6 +744,18 @@ export function MyThesisWorkspacePage() {
               />
             ) : null}
           </section>
+
+          {studentReader && currentAttemptForSubmission ? (
+            <SubmissionPanel
+              attempt={{
+                id: currentAttemptForSubmission.id,
+                status: currentAttemptForSubmission.status,
+                call_code: currentAttemptForSubmission.call_code,
+                call_name: currentAttemptForSubmission.call_name,
+              }}
+              deadline={submissionCall?.submission_deadline ?? null}
+            />
+          ) : null}
 
           <section
             className="panel my-thesis-committee-defence"

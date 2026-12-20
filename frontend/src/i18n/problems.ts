@@ -38,6 +38,23 @@ const FIELD_LABEL_KEYS: Record<string, TranslationKey> = {
   sequence: "field.sequence",
   kind: "field.kind",
   role: "field.role",
+  manuscript: "field.manuscript",
+  auxiliary: "field.auxiliary",
+  expected_active_version_id: "field.expected_active_version_id",
+  expected_version: "field.expected_version",
+  expected_attempt_version: "field.expected_attempt_version",
+  reason_category: "field.reason_category",
+  reason: "field.reason",
+  content: "field.content",
+  check_type: "field.check_type",
+  outcome: "field.outcome",
+  scores: "field.scores",
+  dimension_id: "field.dimension_id",
+  score: "field.score",
+  files: "field.files",
+  private_notice: "field.private_notice",
+  checks: "field.checks",
+  evaluation: "field.evaluation",
 };
 
 const FIELD_MESSAGE_KEYS: Record<string, TranslationKey> = {

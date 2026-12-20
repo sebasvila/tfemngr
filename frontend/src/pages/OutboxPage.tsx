@@ -39,8 +39,21 @@ function statusTone(status: OutboxStatus): string {
   return "status-badge status-badge-pending";
 }
 
-function formatEventLabel(event: OutboxEvent): string {
-  return event.template_key ?? event.event_type;
+const TEMPLATE_LABEL_KEYS: Record<string, TranslationKey> = {
+  "submission-submitted": "p35.outbox.submissionSubmitted",
+  "submission-approved": "p35.outbox.submissionApproved",
+  "submission-dossier-available": "p35.outbox.submissionDossierAvailable",
+  "submission-deadline-expired": "p35.outbox.submissionDeadlineExpired",
+  "submission-deadline-reminder": "p35.outbox.submissionDeadlineReminder",
+  "submission-review-reminder": "p35.outbox.submissionReviewReminder",
+};
+
+function formatEventLabel(
+  event: OutboxEvent,
+  t: ReturnType<typeof useI18n>["t"],
+): string {
+  const key = event.template_key ? TEMPLATE_LABEL_KEYS[event.template_key] : undefined;
+  return key ? t(key) : (event.template_key ?? event.event_type);
 }
 
 export function OutboxPage() {
@@ -209,7 +222,7 @@ export function OutboxPage() {
                       {formatSchoolDateTime(event.created_at, locale)}
                     </td>
                     <td data-label={t("outbox.event")}>
-                      <strong>{formatEventLabel(event)}</strong>
+                      <strong>{formatEventLabel(event, t)}</strong>
                       <span className="cell-subtitle break-code">{event.id}</span>
                     </td>
                     <td data-label={t("outbox.recipientHeader")}>{event.recipient ?? "—"}</td>

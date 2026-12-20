@@ -4,6 +4,7 @@ import { tfe } from "./tfe";
 import { foundation } from "./foundation";
 import { p27 } from "./p27";
 import { p33 } from "./p33";
+import { p35 } from "./p35";
 
 export const english = {
   ...shell,
@@ -12,4 +13,5 @@ export const english = {
   ...foundation,
   ...p27,
   ...p33,
+  ...p35,
 } as const;

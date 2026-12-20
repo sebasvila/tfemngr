@@ -12,9 +12,14 @@ import { LoginPage } from "../pages/LoginPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 import { RouteErrorPage } from "../pages/RouteErrorPage";
 import {
+  AccessLogPage,
   AccountPage,
   AccountPasswordPage,
+  ApproverReviewPage,
+  ApproverSubmissionsPage,
+  CommitteeDossierPage,
   ConfidentialityPage,
+  ExceptionalApprovalPage,
   DirectoryPage,
   EvaluationSchemesPage,
   ForgotPasswordPage,
@@ -167,6 +172,41 @@ export const routes: RouteObject[] = [
       {
         path: "my-defence",
         element: protectedPage("/my-defence", <MyDefencePage />),
+      },
+      {
+        path: "my-defence/dossier/:attemptId",
+        element: protectedPage(
+          "/my-defence/dossier/:attemptId",
+          <CommitteeDossierPage />,
+        ),
+      },
+      {
+        path: "approver/submissions",
+        element: protectedPage(
+          "/approver/submissions",
+          <ApproverSubmissionsPage />,
+        ),
+      },
+      {
+        path: "approver/submissions/:versionId",
+        element: protectedPage(
+          "/approver/submissions/:versionId",
+          <ApproverReviewPage />,
+        ),
+      },
+      {
+        path: "submission-versions/:versionId/exceptional-approval",
+        element: protectedPage(
+          "/submission-versions/:versionId/exceptional-approval",
+          <ExceptionalApprovalPage />,
+        ),
+      },
+      {
+        path: "submission-versions/:versionId/access-log",
+        element: protectedPage(
+          "/submission-versions/:versionId/access-log",
+          <AccessLogPage />,
+        ),
       },
       {
         path: "scheduling",

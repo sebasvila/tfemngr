@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-12-20 | Recorded P3.5 implementation slices delivered with package close-out evidence pending. | — |
+| 9 | 2026-12-20 | Closed out P3.1–P3.4: recorded verification evidence and complete statuses, refreshed implementation documentation, and advanced next steps to P3.5. | — |
 | 8 | 2026-12-20 | Kicked off P3.5: recorded package-local kickoff, status, and slices in the plan with no scheduled spec required. | — |
 | 7 | 2026-12-20 | Recorded P3.4 implementation slices delivered with package close-out evidence pending. | — |
 | 6 | 2026-12-20 | Kicked off P3.4: recorded spec-004, resolved Q-104 (P3.4 portion) and Q-109–Q-110, and recorded P3.4 in-progress status. | — |
@@ -17,7 +19,7 @@
 
 # Phase 3 — Submission, approver review, and term-enrolment lifecycle
 
-**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, P3.3, and P3.4 have implementation slices delivered with close-out evidence pending; <mark class="revision">P3.5 is in progress — kicked off 2026-12-20 with package-local slices recorded in the plan and no scheduled spec</mark>. Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
+**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, P3.3, and P3.4 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4. <mark class="revision">P3.5 is in progress — kicked off 2026-12-20 with package-local slices recorded in the plan; implementation slices are delivered with package close-out evidence pending.</mark> Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
 **Baseline:** Phase 2 accepted 2026-12-17 (tag `v0.3.0`) at schema head `0039_topic_request_access`<br />
 **Outcome:** A confirmed term enrolment and attempt can flow through immutable manuscript submission, approver checks and advisor evaluation, normal or exceptional approval for defence, committee dossier access, deadline expiry/additional-call handoff, reminders, and privileged lifecycle corrections.<br />
 **Release target:** `v0.4.0` — Submission accepted (reserved; see [releases.md](../releases.md))<br />
@@ -29,7 +31,7 @@ Phase 2 is accepted at `v0.3.0` (`0039_topic_request_access`), with the accepted
 
 D1–D5, the D4 exceptional Academic Administration approval addendum, and D7 are accepted and frozen as the Phase 3 phase contract. D6 records that the evaluation-time/training proposal remains `Proposed` and outside all current phases; Phase 3 uses existing injectable clocks and fixture snapshot/interim time-control probes. Detail handling follows [detail-control.md](detail-control.md), and spec-level/routed items are tracked in [detail-register.md](detail-register.md).
 
-The [plan](plan.md) was approved on 2026-12-19. P3.1 was kicked off on 2026-12-19; its spec-001 is frozen and the P3.1 register items Q-101–Q-103 are resolved (with the P3.1 portion of Q-104). P3.2 was kicked off on 2026-12-19 in parallel; its spec-002 is frozen and Q-105–Q-106 are resolved. P3.1 and P3.2 implementation slices are delivered with package close-out evidence pending. P3.3 was kicked off on 2026-12-20; its spec-003 is frozen and Q-107–Q-108 are resolved. P3.3 implementation slices are delivered with package close-out evidence pending. P3.4 was kicked off on 2026-12-20; its spec-004 is frozen and Q-104 (P3.4 portion), Q-109–Q-110 are resolved. P3.4 implementation slices are delivered with package close-out evidence pending. <mark class="revision">P3.5 was kicked off on 2026-12-20; its package contract is [plan](plan.md) plus the [frontend style guide](../../guides/frontend-style-guide.md), no scheduled spec is required, and implementation slices have not started.</mark>
+The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 and the P3.1 portion of Q-104), P3.2 (spec-002; Q-105–Q-106), P3.3 (spec-003; Q-107–Q-108), and P3.4 (spec-004; Q-104 P3.4 portion, Q-109–Q-110) are complete and verified 2026-12-20; their acceptance evidence and close-out bullets are recorded in [plan.md](plan.md) §4, and the documentation guides reflect the implemented Phase 3 surfaces. P3.5 was kicked off on 2026-12-20; its package contract is [plan](plan.md) plus the [frontend style guide](../../guides/frontend-style-guide.md), no scheduled spec is required, and <mark class="revision">implementation slices are delivered with package close-out evidence pending.</mark>
 
 ## 2. Planning records
 
@@ -96,12 +98,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-<div class="revision">
-
-1. Complete the P3.1, P3.2, P3.3, and P3.4 package close-out evidence from frozen [spec-001](spec-001-term-enrolment-attempt-lifecycle.md), [spec-002](spec-002-submission-storage-files.md), [spec-003](spec-003-checks-advisor-evaluation-approval.md), and [spec-004](spec-004-dossier-access-deadlines-reminders.md) and their recorded slices; keep the migration chain linear from `0039_topic_request_access` through `0043_dossier_access_deadlines_reminders`.
-2. Execute P3.5 from the four recorded slices in [plan.md](plan.md) §4 under the [frontend style guide](../../guides/frontend-style-guide.md); no scheduled spec is required, so close screen layout, empty/loading/error states, mobile behavior, and CA/EN copy in the P3.5 UI increments and tests, with 390/1440 px visual checks and no raw API `detail` as primary error copy.
-3. Keep the P3.6 fixture/volume acceptance spec just-in-time at its package kickoff; do not write all specs upfront.
-4. Preserve all accepted decisions and Phase 2 contracts; use a plan amendment for any scope/interface change after plan approval.
-5. Keep `make check`, `make visual`, `make schema-check`, and `make api-check` green; record acceptance evidence only after implementation and write `acceptance.md`/`handoff.md` before tagging `v0.4.0`.
-
-</div>
+1. <mark class="revision">Complete P3.5 close-out evidence for the delivered slices in [plan.md](plan.md) §4 under the [frontend style guide](../../guides/frontend-style-guide.md), confirming screen layout, empty/loading/error states, mobile behavior, CA/EN copy, 390/1440 px visual checks, and localized error copy.</mark>
+2. Keep the P3.6 fixture/volume acceptance spec just-in-time at its package kickoff; do not write all specs upfront, and carry the verified P3.1–P3.4 evidence into phase acceptance.
+3. Preserve all accepted decisions and Phase 2 contracts; use a plan amendment for any scope/interface change after plan approval.
+4. Keep `make check`, `make visual`, `make schema-check`, and `make api-check` green; record acceptance evidence only after implementation and write `acceptance.md`/`handoff.md` before tagging `v0.4.0`.

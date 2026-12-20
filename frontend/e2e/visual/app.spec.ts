@@ -2170,3 +2170,467 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
   await expect(orderDialog.getByText("Secure telemetry")).toBeVisible();
   await capture(page, testInfo, "committee-replacements-order");
 });
+
+const p35Version = {
+  id: "version-1",
+  submission_id: "submission-1",
+  version_number: 2,
+  status: "ACTIVE" as const,
+  uploaded_by_user_id: "user-student",
+  created_at: "2026-12-01T10:00:00Z",
+  superseded_at: null,
+  approved_at: null,
+  files: [
+    {
+      id: "file-1",
+      file_kind: "MANUSCRIPT" as const,
+      original_filename: "thesis-v2.pdf",
+      media_type: "application/pdf",
+      size_bytes: 1200,
+      sha256: "a".repeat(64),
+      created_at: "2026-12-01T10:00:00Z",
+    },
+  ],
+};
+
+test("student submission upload and history surface", async ({
+  page,
+}, testInfo) => {
+  const submissionThesis = makeThesis({
+    status: "INSCRIBED",
+    visible_state: "SUBMISSION_PENDING",
+    registrar_confirmed_at: "2026-11-12T10:00:00Z",
+    registrar_reference: "HV-INSC-001",
+    agreement: {
+      id: "agreement-1",
+      student_accepted_at: "2026-11-05T09:00:00Z",
+      approver_accepted_at: "2026-11-04T09:00:00Z",
+      student_accepted_by_user_id: "user-student",
+      approver_accepted_by_user_id: "user-teacher",
+      student_accepted_thesis_version: 1,
+      approver_accepted_thesis_version: 1,
+      version: 2,
+    },
+    enrolment: {
+      attempt_id: "attempt-1",
+      status: "UNDER_REVIEW",
+      source: "ORDINARY",
+      enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+      call_code: "HV-ORD",
+      call_name: "Ordinary call",
+    },
+    attempts: [
+      {
+        id: "attempt-1",
+        term_enrolment_id: "term-enrolment-1",
+        call_id: "call-1",
+        call_code: "HV-ORD",
+        call_name: "Ordinary call",
+        call_kind: "ORDINARY",
+        status: "UNDER_REVIEW",
+        enrolment_source: "ORDINARY",
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        additional_call_eligible_at: null,
+        cancellation_reason: null,
+        appointments: [],
+      },
+    ],
+  });
+  await installApi(page, sessionFor("STUDENT"), {
+    "/api/v1/topic-requests": list([acceptedRequest]),
+    [`/api/v1/theses/${submissionThesis.id}`]: submissionThesis,
+    "/api/v1/me/term-calendar": {
+      thesis_id: submissionThesis.id,
+      academic_year_id: "year-1",
+      academic_year_code: "HV-2026-2027",
+      term_id: "term-1",
+      term_code: "HV-T1",
+      term_name: "Current term",
+      inscription_deadline: "2026-11-26T22:59:00Z",
+      timezone: "Europe/Madrid",
+      current_call_id: "call-1",
+      next_action: "ENROLLED",
+      calls: [
+        {
+          call_id: "call-1",
+          code: "HV-ORD",
+          name: "Ordinary call",
+          kind: "ORDINARY",
+          enrolment_opens_at: "2026-11-07T00:00:00Z",
+          enrolment_closes_at: "2026-11-28T22:59:00Z",
+          submission_deadline: "2099-12-06T22:59:00Z",
+          defence_starts_on: "2026-12-21",
+          defence_ends_on: "2027-01-04",
+          is_current: true,
+        },
+      ],
+    },
+    "/api/v1/attempts/attempt-1/submission": {
+      id: "submission-1",
+      attempt_id: "attempt-1",
+      status: "OPEN",
+      locked_at: null,
+      version: 2,
+      active_version: p35Version,
+      version_count: 2,
+      created_at: "2026-12-01T10:00:00Z",
+      updated_at: "2026-12-01T10:00:00Z",
+    },
+    "/api/v1/submissions/submission-1/versions": list([
+      p35Version,
+      {
+        ...p35Version,
+        id: "version-0",
+        version_number: 1,
+        status: "SUPERSEDED",
+        superseded_at: "2026-12-01T10:00:00Z",
+        files: [
+          {
+            ...p35Version.files[0],
+            id: "file-0",
+            original_filename: "thesis-v1.pdf",
+          },
+        ],
+      },
+    ]),
+  });
+  await page.goto(`/theses/${submissionThesis.id}/workspace`);
+  await expect(
+    page.getByRole("heading", { name: "Submission and versions" }),
+  ).toBeVisible();
+  await expect(page.getByText("Active version v2")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Upload replacement version" }),
+  ).toBeVisible();
+  await expect(page.getByText(/thesis-v2\.pdf/)).toBeVisible();
+  await capture(page, testInfo, "student-submission");
+});
+
+test("approver queue and review surface", async ({ page }, testInfo) => {
+  const plagCheck = {
+    id: "check-1",
+    submission_version_id: "version-1",
+    check_type: "PLAGIARISM",
+    outcome: "NO_ISSUE",
+    notes: "Checked against repository",
+    recorded_by_user_id: "user-teacher",
+    recorded_at: "2026-12-02T10:00:00Z",
+    recording_mode: "NORMAL",
+    exceptional_approval_id: null,
+    version: 1,
+    created_at: "2026-12-02T10:00:00Z",
+    updated_at: "2026-12-02T10:00:00Z",
+  };
+  const draftEvaluation = {
+    id: "evaluation-1",
+    submission_version_id: "version-1",
+    evaluation_scheme_id: "scheme-active",
+    scheme_level: "UNDERGRADUATE",
+    scheme_version_number: 1,
+    rubric_id: "rubric-1",
+    status: "DRAFT",
+    dimensions: [
+      {
+        dimension_id: "dimension-1",
+        position: 1,
+        title: "Analysis",
+        description: "Analyse the problem",
+        weight_percent: 60,
+        score: "8.00",
+      },
+      {
+        dimension_id: "dimension-2",
+        position: 2,
+        title: "Writing",
+        description: "Write clearly",
+        weight_percent: 40,
+        score: null,
+      },
+    ],
+    score: null,
+    created_by_user_id: "user-teacher",
+    updated_by_user_id: "user-teacher",
+    completed_by_user_id: null,
+    frozen_by_user_id: null,
+    exceptional_approval_id: null,
+    version: 1,
+    completed_at: null,
+    frozen_at: null,
+    created_at: "2026-12-02T10:00:00Z",
+    updated_at: "2026-12-02T10:00:00Z",
+  };
+  const noticeDraft = {
+    id: "notice-1",
+    submission_version_id: "version-1",
+    content: "Committee context draft",
+    created_by_user_id: "user-teacher",
+    updated_by_user_id: "user-teacher",
+    recording_mode: "NORMAL",
+    exceptional_approval_id: null,
+    frozen_at: null,
+    frozen_by_user_id: null,
+    version: 1,
+    created_at: "2026-12-02T10:00:00Z",
+    updated_at: "2026-12-02T10:00:00Z",
+  };
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/me/committees": list(),
+    "/api/v1/approver/submissions": list([
+      {
+        attempt_id: "attempt-1",
+        submission_id: "submission-1",
+        submission_version_id: "version-1",
+        version_number: 2,
+        thesis_id: "thesis-1",
+        thesis_title: "Reliable systems",
+        student_id: "student-1",
+        student_display_name: "Ada Student",
+        degree_code: "GINF",
+        degree_level: "UNDERGRADUATE",
+        call_id: "call-1",
+        call_code: "HV-ORD",
+        call_kind: "ORDINARY",
+        submission_deadline: "2099-12-06T22:59:00Z",
+        checks_complete: false,
+        evaluation_status: "DRAFT",
+        private_notice_present: true,
+      },
+    ]),
+    "/api/v1/submission-versions/version-1/review": {
+      attempt_id: "attempt-1",
+      submission_id: "submission-1",
+      attempt_status: "UNDER_REVIEW",
+      submission_status: "OPEN",
+      submission_deadline: "2099-12-06T22:59:00Z",
+      version: p35Version,
+      checks: [plagCheck],
+      evaluation: draftEvaluation,
+      private_notice: noticeDraft,
+      can_edit: true,
+      can_approve: false,
+    },
+    "/api/v1/attempts/attempt-1": {
+      id: "attempt-1",
+      thesis_id: "thesis-1",
+      status: "UNDER_REVIEW",
+      version: 3,
+    },
+    "/api/v1/theses/thesis-1": thesis,
+  });
+  await page.goto("/approver/submissions");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Submissions to review" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await capture(page, testInfo, "approver-queue");
+
+  await page
+    .getByRole("link", { name: "Review submission by Ada Student" })
+    .click();
+  await expect(page.getByText("Plagiarism declaration")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Advisor rubric evaluation" }),
+  ).toBeVisible();
+  await capture(page, testInfo, "approver-review");
+});
+
+test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
+  const existingCheck = {
+    id: "check-1",
+    submission_version_id: "version-1",
+    check_type: "PLAGIARISM",
+    outcome: "NO_ISSUE",
+    notes: "Existing check",
+    recorded_by_user_id: "user-teacher",
+    recorded_at: "2026-12-02T10:00:00Z",
+    recording_mode: "NORMAL",
+    exceptional_approval_id: null,
+    version: 1,
+    created_at: "2026-12-02T10:00:00Z",
+    updated_at: "2026-12-02T10:00:00Z",
+  };
+  const schemeData = {
+    id: "scheme-active",
+    level: "UNDERGRADUATE",
+    version_number: 1,
+    status: "ACTIVE",
+    advisor_rubric_title: "Advisor rubric",
+    advisor_dimension_count: 2,
+    version: 2,
+    created_at: "2026-11-01T10:00:00Z",
+    updated_at: "2026-11-01T10:00:00Z",
+    activated_at: "2026-11-01T10:00:00Z",
+    retired_at: null,
+    created_by_user_id: "user-clerkadmin",
+    activated_by_user_id: "user-clerkadmin",
+    retired_by_user_id: null,
+    advisor_weight_percent: null,
+    committee_weight_percent: null,
+    honors_threshold: null,
+    rounding_rule: null,
+    advisor_rubric: {
+      id: "rubric-1",
+      kind: "ADVISOR",
+      title: "Advisor rubric",
+      version: 1,
+      dimensions: [
+        {
+          id: "dimension-1",
+          position: 1,
+          title: "Analysis",
+          description: "Analyse the problem",
+          weight_percent: 60,
+        },
+        {
+          id: "dimension-2",
+          position: 2,
+          title: "Writing",
+          description: "Write clearly",
+          weight_percent: 40,
+        },
+      ],
+    },
+    committee_rubric: null,
+  };
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/submission-versions/version-1/exceptional-review": {
+      attempt_id: "attempt-1",
+      attempt_status: "EXPIRED",
+      attempt_version: 3,
+      submission_id: "submission-1",
+      version: p35Version,
+      submission_deadline: "2026-12-01T10:00:00Z",
+      deadline_override: true,
+      checks: [existingCheck],
+      missing_check_types: ["FORMAT"],
+      evaluation: null,
+      evaluation_reusable: false,
+      private_notice: null,
+      private_notice_reusable: false,
+      original_approver_teacher_id: "teacher-1",
+      can_approve: true,
+    },
+    "/api/v1/attempts/attempt-1": {
+      id: "attempt-1",
+      thesis_id: "thesis-1",
+      status: "EXPIRED",
+      version: 3,
+    },
+    "/api/v1/theses/thesis-1": thesis,
+    "/api/v1/evaluation-schemes": list([schemeData]),
+    "/api/v1/evaluation-schemes/scheme-active": schemeData,
+  });
+  await page.goto("/submission-versions/version-1/exceptional-approval");
+  await expect(page.getByText("Format declaration")).toBeVisible();
+  await expect(
+    page.getByText(
+      "The submission deadline has passed. This exceptional approval records a deadline override.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve exceptionally" })).toBeVisible();
+  await capture(page, testInfo, "exceptional-approval");
+});
+
+test("committee dossier surface", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/me/committees": list(),
+    "/api/v1/attempts/attempt-1/dossier": {
+      attempt_id: "attempt-1",
+      thesis_id: "thesis-1",
+      thesis_title: "Reliable systems",
+      student_id: "student-1",
+      student_display_name: "Ada Student",
+      primary_degree_code: "GINF",
+      degree_level: "UNDERGRADUATE",
+      call_id: "call-1",
+      call_code: "HV-ORD",
+      call_name: "Ordinary call",
+      call_kind: "ORDINARY",
+      submission_deadline: "2026-12-01T10:00:00Z",
+      term_id: "term-1",
+      term_code: "HV-T1",
+      term_name: "Current term",
+      submission_id: "submission-1",
+      version: {
+        ...p35Version,
+        approved_at: "2026-12-02T10:10:00Z",
+        status: "ACTIVE",
+      },
+      private_notice: {
+        content: "Committee-private context for the defence panel.",
+        frozen_at: "2026-12-02T10:10:00Z",
+      },
+      committee: {
+        id: "committee-1",
+        members: [
+          {
+            teacher_id: "teacher-1",
+            display_name: "Terry Teacher",
+            role: "PRESIDENT",
+          },
+          {
+            teacher_id: "teacher-2",
+            display_name: "Marta Puig",
+            role: "FIRST_VOCAL",
+          },
+          {
+            teacher_id: "teacher-3",
+            display_name: "Jordi Serra",
+            role: "SECOND_VOCAL",
+          },
+        ],
+      },
+      appointment: {
+        id: "appt-1",
+        state: "CONFIRMED",
+        slot_id: "slot-1",
+        slot_date: "2026-12-21",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_id: "room-1",
+        room_code: "R1",
+        room_name: "Room 1",
+        confirmed_at: "2026-12-15T10:00:00Z",
+      },
+    },
+  });
+  await page.goto("/my-defence/dossier/attempt-1");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Defence dossier" }),
+  ).toBeVisible();
+  await expect(page.getByText("Committee-private context for the defence panel.")).toBeVisible();
+  await capture(page, testInfo, "committee-dossier");
+});
+
+test("operational submission access log surface", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("CLERK_ADMIN"), {
+    "/api/v1/submission-versions/version-1/access-log": {
+      items: [
+        {
+          id: "log-1",
+          occurred_at: "2026-12-02T10:00:00Z",
+          actor_user_id: "user-teacher",
+          actor_display_name: "Terry Teacher",
+          access_kind: "FILE_DOWNLOAD",
+          role_scope: "current_approver",
+          version_status: "ACTIVE",
+          file_object_id: "file-1",
+          file_kind: "MANUSCRIPT",
+          original_filename: "thesis-v2.pdf",
+          access_grant_id: "grant-1",
+          request_id: "req-1",
+          ip_address: "127.0.0.1",
+        },
+      ],
+      total: 1,
+      limit: 25,
+      offset: 0,
+    },
+  });
+  await page.goto("/submission-versions/version-1/access-log");
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Submission access log" }),
+  ).toBeVisible();
+  await expect(page.getByText("Terry Teacher")).toBeVisible();
+  await capture(page, testInfo, "submission-access-log");
+});

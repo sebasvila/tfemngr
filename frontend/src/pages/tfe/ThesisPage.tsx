@@ -16,6 +16,7 @@ import {
   listCommitteeReplacements,
   requestCommitteeReplacement,
 } from "../../features/committees/api";
+import { getAttemptSubmission } from "../../features/submissions/api";
 import {
   acceptThesisAgreement,
   rejectThesis,
@@ -24,7 +25,8 @@ import { tfeKeys } from "../../features/tfe/queryKeys";
 import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n";
-import { VISIBLE_STATE_KEYS } from "../../i18n/labels";
+import { statusKey, VISIBLE_STATE_KEYS } from "../../i18n/labels";
+import { formatSchoolDateTime } from "../../i18n/format";
 import { RegistrarActionsPanel } from "./RegistrarActionsPanel";
 import {
   ThesisFactsPanel,
@@ -52,7 +54,7 @@ export function ThesisPage() {
   const { thesisId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const { session } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -69,6 +71,22 @@ export function ThesisPage() {
   const isStaff = Boolean(
     session?.user.roles.some((role) =>
       ["SUPERUSER", "CLERK_ADMIN", "CLERK_PLAIN"].includes(role),
+    ),
+  );
+  const isVice = Boolean(session?.user.roles.includes("VICEDEAN"));
+  const isOperationalSubmissionReader = Boolean(
+    session?.user.roles.some((role) =>
+      [
+        "SUPERUSER",
+        "CLERK_ADMIN",
+        "CLERK_PLAIN",
+        "VICEDEAN",
+      ].includes(role),
+    ),
+  );
+  const canReadAccessLog = Boolean(
+    session?.user.roles.some((role) =>
+      ["SUPERUSER", "CLERK_ADMIN", "VICEDEAN"].includes(role),
     ),
   );
   const cameFromAssigned = searchParams.get("from") === "assigned";
@@ -116,6 +134,25 @@ export function ThesisPage() {
       (!thesis.defence ||
         ["PROVISIONAL", "CONFIRMED"].includes(thesis.defence.state)),
   );
+  const latestAttempt = thesis?.attempts?.at(-1);
+  const submissionStatusQuery = useQuery({
+    queryKey: ["submissions", "attempt", latestAttempt?.id],
+    queryFn: () => getAttemptSubmission(latestAttempt!.id),
+    enabled: Boolean(
+      thesis &&
+        latestAttempt &&
+        (isOperationalSubmissionReader || isVice),
+    ),
+  });
+  const currentSubmission = submissionStatusQuery.data ?? null;
+  const exceptionalVersionId =
+    isVice &&
+    latestAttempt &&
+    (latestAttempt.status === "UNDER_REVIEW" || latestAttempt.status === "EXPIRED") &&
+    currentSubmission?.status === "OPEN"
+      ? currentSubmission.active_version?.id
+      : undefined;
+
   const pendingReplacementQuery = useQuery({
     queryKey: ["committee-replacements", "committee", committeeId, "pending"],
     queryFn: () =>
@@ -396,6 +433,16 @@ export function ThesisPage() {
             ) : null}
           </div>
         ) : null}
+        {exceptionalVersionId ? (
+          <div className="link-row">
+            <Link
+              className="button button-secondary"
+              to={`/submission-versions/${exceptionalVersionId}/exceptional-approval`}
+            >
+              {t("p35.exceptional.action")}
+            </Link>
+          </div>
+        ) : null}
         {confirmingReject ? (
           <ConfirmDialog
             title={t("tfe.thesis.confirmRejectTitle")}
@@ -409,6 +456,72 @@ export function ThesisPage() {
           />
         ) : null}
       </section>
+
+      {(isOperationalSubmissionReader || isVice) && latestAttempt ? (
+        <section className="panel oversight-submission-panel" aria-labelledby="oversight-submission-title">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.oversight.submissionKicker")}</p>
+              <h2 id="oversight-submission-title">{t("p35.oversight.submissionTitle")}</h2>
+              <p className="panel-note-copy">{t("p35.oversight.submissionDescription")}</p>
+            </div>
+          </div>
+          {submissionStatusQuery.isError ? (
+            <ProblemAlert
+              error={submissionStatusQuery.error as Error}
+              message={t("p35.oversight.loadFailed")}
+            />
+          ) : submissionStatusQuery.isPending ? (
+            <p className="loading-line" role="status">{t("common.loading")}</p>
+          ) : currentSubmission ? (
+            <dl className="facts-tight">
+              <div>
+                <dt>{t("p35.oversight.latestAttempt")}</dt>
+                <dd>
+                  {latestAttempt.call_code} · {t(statusKey(latestAttempt.status))}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("p35.common.status")}</dt>
+                <dd>
+                  {currentSubmission.status === "LOCKED"
+                    ? t("p35.submission.status.LOCKED")
+                    : t("p35.submission.status.OPEN")}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("p35.oversight.activeVersion")}</dt>
+                <dd>
+                  {currentSubmission.active_version
+                    ? `v${currentSubmission.active_version.version_number}`
+                    : t("p35.oversight.noVersion")}
+                </dd>
+              </div>
+              {currentSubmission.locked_at ? (
+                <div>
+                  <dt>{t("p35.oversight.locked")}</dt>
+                  <dd>{formatSchoolDateTime(currentSubmission.locked_at, locale)}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : (
+            <p className="panel-note-copy">{t("p35.oversight.noSubmission")}</p>
+          )}
+          {currentSubmission?.active_version && canReadAccessLog ? (
+            <div className="link-row">
+              <Link
+                className="button button-secondary button-small"
+                to={`/submission-versions/${currentSubmission.active_version.id}/access-log?thesisId=${thesis.id}`}
+                aria-label={t("p35.oversight.accessLogFor", {
+                  version: currentSubmission.active_version.version_number,
+                })}
+              >
+                {t("p35.oversight.openAccessLog")}
+              </Link>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {isStaff ? (
         <RegistrarActionsPanel thesisId={thesis.id} enabled={isStaff} />

@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Home page composition policy proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-strong: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-bg: #e1efe7;
+        --pending: #84621d;
+        --pending-bg: #f8eed8;
+        --error: #8b2f3d;
+        --error-bg: #f8e3e6;
+        --serif: "Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        --mono: "SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+        --weight-body: 400;
+        --weight-label: 600;
+        --weight-strong: 700;
+        --type-table-primary: 14px;
+        --type-table-body: 13px;
+        --type-table-meta: 12px;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 960px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 64px); line-height: .99; }
+      h2 { margin-bottom: 10px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 5px; font-size: 20px; line-height: 1.15; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .88em; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 20px;
+        padding: 24px 0 19px; border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small {
+        display: block; margin-top: 1px; color: var(--muted); font-size: 10px;
+        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      }
+      .proposal-pill {
+        display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
+        background: rgb(255 253 248 / 58%); color: var(--ink-3);
+        font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+      }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 54px 0 90px; }
+
+      .hero {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, .52fr);
+        gap: 44px; align-items: end; padding-bottom: 40px;
+      }
+      .eyebrow {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 15px;
+        color: var(--accent); font-size: 11px; font-weight: 800;
+        letter-spacing: .16em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 790px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong {
+        display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px;
+        letter-spacing: .12em; text-transform: uppercase;
+      }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+        gap: 14px 30px; margin-bottom: 22px;
+      }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 660px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+
+      .layer-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+      .layer-card { padding: 18px 19px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .layer-card h3 { margin-bottom: 5px; font-size: 19px; }
+      .layer-card p { margin-bottom: 10px; font-size: 12px; line-height: 1.6; }
+      .layer-card ul { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; }
+      .layer-card li { position: relative; padding-left: 15px; }
+      .layer-card li + li { margin-top: 5px; }
+      .layer-card li::before {
+        content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px;
+        border-radius: 50%; background: var(--line-strong);
+      }
+      .layer-tag {
+        display: inline-flex; margin-bottom: 10px; padding: 3px 7px;
+        border-radius: 3px; background: var(--accent-soft); color: var(--accent-strong);
+        font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase;
+      }
+
+      /* Mockup shell */
+      .mockup-wrap { overflow-x: auto; padding: 4px 2px 10px; }
+      .app-frame {
+        display: grid; grid-template-columns: 204px minmax(0, 1fr); min-width: 1080px;
+        overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 8px;
+        background: var(--paper); box-shadow: 0 18px 44px rgb(19 37 44 / 8%);
+      }
+      .mini-rail {
+        display: flex; flex-direction: column; padding: 18px 12px 14px;
+        background: var(--ink); color: var(--surface);
+      }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 22px; font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 27px; height: 27px; object-fit: contain; }
+      .mini-brand small {
+        display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px;
+        font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      }
+      .mini-group { margin: 12px 6px 5px; color: #91a8ae; font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav .nav-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        min-height: 30px; padding: 7px 8px; border-radius: 4px;
+        color: #c7d3d2; font-size: 10px; font-weight: 600;
+      }
+      .mini-nav .nav-row.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .nav-count {
+        display: inline-grid; place-items: center; min-width: 17px; height: 17px;
+        padding: 0 4px; border-radius: 999px; background: #e3d8c4; color: var(--ink);
+        font-size: 9px; font-weight: 800; line-height: 1;
+      }
+      .mini-nav .nav-count { background: #78c5eb; color: var(--ink); }
+      .mini-bottom { margin-top: auto; padding: 12px 6px 0; border-top: 1px solid rgb(255 253 248 / 12%); color: #9fb3b8; font-size: 9px; line-height: 1.45; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        min-height: 49px; padding: 0 24px; border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%);
+        color: var(--muted); font-size: 10px;
+      }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-home { max-width: 860px; padding: 22px 26px 30px; }
+      .home-intro { margin-bottom: 20px; }
+      .home-greeting { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 30px; font-weight: 600; letter-spacing: -.04em; line-height: 1.05; }
+      .home-intro-line { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+      .home-section + .home-section, .home-state-card + .home-section, .home-section + .home-state-card, .home-state-card + .home-state-card, .home-summary-grid + .home-section { margin-top: 20px; }
+      .home-section-line { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+      .home-section-line h2 { margin: 0; font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+      .home-quiet-link { margin-left: auto; color: var(--accent); font-size: 11px; text-decoration: underline; text-underline-offset: .18em; }
+      .count-chip {
+        display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+        border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
+        color: var(--ink-3); font-size: 10px; font-weight: 800; line-height: 1;
+      }
+      .home-action-section .home-section-line::before {
+        content: ""; width: 3px; height: 12px; border-radius: 2px; background: var(--clay);
+      }
+      .home-task-list { display: grid; gap: 9px; }
+      .home-task-card {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start;
+        padding: 13px 14px; border: 1px solid var(--line-strong); border-left: 4px solid var(--accent);
+        border-radius: 5px; background: var(--surface); box-shadow: 0 6px 18px rgb(19 37 44 / 6%);
+      }
+      .home-task-card-primary { border-left-color: var(--clay); }
+      .home-task-kicker { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+      .home-scope-chip { padding: 2px 5px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 10px; letter-spacing: .06em; }
+      .home-task-card h3 { margin: 5px 0 3px; font-size: 21px; }
+      .home-task-card p { max-width: 540px; margin: 0; font-size: 11px; line-height: 1.5; }
+      .home-task-side { display: grid; justify-items: end; gap: 7px; min-width: 142px; }
+      .status-badge {
+        display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px;
+        border: 1px solid #dcc78e; border-radius: 4px; background: var(--pending-bg);
+        color: var(--pending); font-size: 10px; font-weight: 600; white-space: nowrap;
+      }
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 32px;
+        padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 4px;
+        background: transparent; color: var(--ink); font-size: 11px; font-weight: 600;
+        text-decoration: none; white-space: nowrap;
+      }
+      .btn-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .home-overflow { margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+      .home-overflow a { color: var(--accent); font-weight: 600; }
+      .home-state-card {
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start;
+        padding: 13px 15px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
+        border-radius: 5px; background: var(--surface-2); box-shadow: none;
+      }
+      .home-state-card-ok { border-left-color: var(--ok); }
+      .home-state-card-pending { border-left-color: var(--pending); }
+      .home-state-card-neutral { border-left-color: var(--line-strong); }
+      .home-state-icon {
+        display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+        border: 1px solid var(--line-strong); background: transparent; color: var(--muted);
+        font-size: 12px; font-weight: 800;
+      }
+      .home-state-card-ok .home-state-icon { border-color: #b9d8c3; color: var(--ok); background: var(--ok-bg); }
+      .home-state-card-pending .home-state-icon { border-color: #dcc78e; color: var(--pending); background: var(--pending-bg); }
+      .home-state-copy h2 { margin: 0 0 3px; font-size: 18px; }
+      .home-state-copy p { max-width: 520px; margin: 0; font-size: 11px; line-height: 1.55; }
+      .home-state-card > .btn { align-self: center; border-color: var(--line-strong); background: transparent; box-shadow: none; }
+      .home-state-card > .btn.btn-primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+      .home-summary-grid {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px;
+        overflow: hidden; border: 1px solid var(--line); border-radius: 5px; background: var(--line);
+      }
+      .home-summary-grid > div { padding: 10px 12px; background: var(--surface); }
+      .home-summary-grid span { display: block; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+      .home-summary-grid strong { display: block; margin-top: 3px; color: var(--ink); font-size: 12px; font-weight: 700; }
+
+      .surface-compare {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+        margin-top: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 6px;
+        background: rgb(255 253 248 / 55%);
+      }
+      .surface-compare h4 { margin: 0 0 4px; font-family: var(--sans); font-size: 10px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+      .surface-compare p { margin: 8px 0 0; font-size: 11px; line-height: 1.55; }
+      .mini-action-card {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start;
+        padding: 11px 12px; border: 1px solid var(--line-strong); border-left: 4px solid var(--clay);
+        border-radius: 5px; background: var(--surface); box-shadow: 0 6px 18px rgb(19 37 44 / 6%);
+      }
+      .mini-action-card strong { display: block; color: var(--ink); font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: -.03em; }
+      .mini-action-card span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+      .mini-state-card {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start;
+        padding: 11px 12px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
+        border-radius: 5px; background: var(--surface-2);
+      }
+      .mini-state-card strong { display: block; color: var(--ink); font-family: var(--serif); font-size: 16px; font-weight: 600; letter-spacing: -.03em; }
+      .mini-state-card span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.45; }
+      .mini-state-icon { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: 50%; color: var(--muted); font-size: 10px; }
+
+      .rail-zoom {
+        display: grid; grid-template-columns: minmax(0, .55fr) minmax(0, 1fr); gap: 18px; align-items: center;
+        margin-top: 16px; padding: 18px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface);
+      }
+      .rail-demo { width: 220px; padding: 12px; border-radius: 5px; background: var(--ink); color: var(--surface); }
+      .rail-demo .mini-group { margin: 0 6px 6px; }
+      .rail-demo .mini-nav .nav-row { font-size: 11px; }
+      .rail-zoom h3 { margin-bottom: 5px; font-size: 19px; }
+      .rail-zoom p { margin-bottom: 8px; font-size: 12px; line-height: 1.6; }
+      .rail-zoom ul { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; }
+      .rail-zoom li { position: relative; padding-left: 15px; }
+      .rail-zoom li + li { margin-top: 4px; }
+      .rail-zoom li::before { content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }
+
+      .two-states { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; align-items: start; }
+      .state-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .state-panel-head { padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+      .state-panel-head h3 { margin-bottom: 3px; font-size: 18px; }
+      .state-panel-head p { margin: 0; font-size: 11px; line-height: 1.5; }
+      .state-panel-body { padding: 16px; }
+      .state-panel-body .home-greeting { font-size: 25px; }
+      .state-panel-body .home-intro { margin-bottom: 16px; }
+      .state-panel-body .home-task-card h3 { font-size: 18px; }
+      .omitted-card {
+        margin-top: 12px; padding: 12px 13px; border: 1px dashed var(--line-strong);
+        border-radius: 5px; color: var(--muted); font-size: 11px; line-height: 1.55;
+      }
+      .omitted-card strong { color: var(--ink); }
+
+      .narrow-mockup { display: flex; justify-content: center; margin-top: 18px; }
+      .phone-frame {
+        width: 390px; max-width: 100%; overflow: hidden; border: 1px solid rgb(19 37 44 / 20%);
+        border-radius: 24px; background: var(--paper); box-shadow: 0 18px 44px rgb(19 37 44 / 10%);
+      }
+      .phone-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        min-height: 46px; padding: 0 16px; border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 10px;
+      }
+      .phone-top strong { color: var(--ink); }
+      .phone-body { padding: 16px; }
+      .phone-body .home-greeting { font-size: 25px; }
+      .phone-body .home-task-card { grid-template-columns: 1fr; gap: 10px; }
+      .phone-body .home-task-side { justify-items: stretch; min-width: 0; }
+      .phone-body .home-task-side .status-badge { justify-self: start; }
+      .phone-body .home-state-card { grid-template-columns: auto minmax(0, 1fr); }
+      .phone-body .home-state-card > .btn { grid-column: 1 / -1; width: 100%; min-height: 38px; }
+
+      .decision-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--surface); }
+      .decision-table th, .decision-table td { padding: 11px 13px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .decision-table thead th { border-top: 0; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+      .decision-table tbody th { color: var(--ink); font-weight: 700; }
+      .decision-table td { color: var(--ink-3); line-height: 1.55; }
+      .status { display: inline-flex; align-items: center; padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .status.ok { border-color: #b9d8c3; background: var(--ok-bg); color: var(--ok); }
+      .status.pending { border-color: #dcc78e; background: var(--pending-bg); color: var(--pending); }
+
+      .footer { padding: 20px 0 34px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+      .footer strong { color: var(--ink); }
+
+      @media (max-width: 980px) {
+        .hero, .two-states, .rail-zoom { grid-template-columns: 1fr; }
+        .layer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 620px) {
+        .layer-grid { grid-template-columns: 1fr; }
+        .shell { width: min(100% - 24px, 1240px); }
+        .proposal-header { flex-direction: column; align-items: flex-start; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>
+          OficinaTFE
+          <small>UPC Manresa · Design proposal</small>
+        </span>
+      </div>
+      <span class="proposal-pill"><i></i>Home composition policy · item 5</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Design artifact · recommended home policy</div>
+          <h1>Every role gets the same home, with only relevant work.</h1>
+          <p class="lede">
+            Recommended composition policy for <code>/</code>: one role-aware
+            action landing page. Pending tasks come first, participation and
+            context cards appear only when they describe real state, and
+            irrelevant cards are omitted instead of shown as empty shells.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>Core rules</strong>
+          <p>Show real pending actions first, up to three cards, combining roles and labelling scope when needed.</p>
+          <p>Show participation only for active committee memberships. Add pending submission reviews to both the rail counter and the home action list.</p>
+        </aside>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>The composition stack</h2>
+          </div>
+          <p>Every authenticated home follows the same top-to-bottom order. Role differences change the content of each layer, not the structure.</p>
+        </div>
+        <div class="layer-grid">
+          <article class="layer-card">
+            <span class="layer-tag">1 · Context line</span>
+            <h3>Greeting + summary</h3>
+            <p>The greeting is small context. The action summary states the pending count across all active roles.</p>
+            <ul>
+              <li>“You have two pending actions.”</li>
+              <li>“You have no pending actions.”</li>
+              <li>No hero, no KPI wall.</li>
+            </ul>
+          </article>
+          <article class="layer-card">
+            <span class="layer-tag">2 · Actions first</span>
+            <h3>Awaiting your action</h3>
+            <p>Only work requiring the signed-in user’s decision or confirmation becomes a task card.</p>
+            <ul>
+              <li>Maximum three visible cards.</li>
+              <li>Scope chip for multi-role users.</li>
+              <li>Overflow count links to the full queue.</li>
+            </ul>
+          </article>
+          <article class="layer-card">
+            <span class="layer-tag">3 · Role context</span>
+            <h3>State &amp; summaries</h3>
+            <p>Context cards describe waiting states or current scope after the action layer.</p>
+            <ul>
+              <li>Section title is always <strong>Your context</strong>.</li>
+              <li>Student thesis / pending states.</li>
+              <li>Teacher topics or onboarding.</li>
+              <li>Committee participation only if active.</li>
+            </ul>
+          </article>
+          <article class="layer-card">
+            <span class="layer-tag">4 · Fallback</span>
+            <h3>Empty &amp; system</h3>
+            <p>Role-specific “All caught up” cards appear only when nothing more specific applies; superuser status stays secondary.</p>
+            <ul>
+              <li>No generic empty card for a role with context.</li>
+              <li>No participation card as an empty placeholder.</li>
+              <li>Superuser system link at the end.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="surface-compare" aria-label="Visual distinction between action cards and state panels">
+          <div>
+            <h4>Awaiting your action · primary surface</h4>
+            <div class="mini-action-card">
+              <div>
+                <strong>Reliable systems</strong>
+                <span>Ada Student · GINF · v2 · Deadline 6 Dec 2026</span>
+              </div>
+              <span class="btn btn-primary">Review submission</span>
+            </div>
+            <p>White raised surface, strong 4 px accent edge, pending status badge, and a prominent direct-action button. Only actionable work uses this treatment.</p>
+          </div>
+          <div>
+            <h4>State / context · quiet surface</h4>
+            <div class="mini-state-card">
+              <span class="mini-state-icon" aria-hidden="true">◷</span>
+              <div>
+                <strong>Committee participation</strong>
+                <span>1 active committee · no action required now</span>
+              </div>
+            </div>
+            <p>Recessed <code>surface-2</code> background, hairline edge, muted icon, smaller heading, and a quiet secondary link. It informs the user without competing with pending work.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>Teacher · pending reviews, active committee participation</h2>
+          </div>
+          <p>The “Submissions to review” rail item carries the pending count. Pending submission reviews appear in the home task list alongside other teacher actions, while the participation card is shown because the teacher has an active committee membership.</p>
+        </div>
+        <div class="mockup-wrap">
+          <div class="app-frame">
+            <aside class="mini-rail" aria-hidden="true">
+              <div class="mini-brand">
+                <img src="assets/upc-logo.svg" alt="" />
+                <span>OficinaTFE<small>UPC Manresa</small></span>
+              </div>
+              <div class="mini-group">Workspace</div>
+              <div class="mini-nav"><div class="nav-row active"><span>Home</span></div></div>
+              <div class="mini-group">My TFE</div>
+              <div class="mini-nav">
+                <div class="nav-row"><span>My topics</span></div>
+                <div class="nav-row"><span>Request inbox</span><span class="nav-count">2</span></div>
+                <div class="nav-row"><span>My theses</span></div>
+                <div class="nav-row"><span>Committee participation</span><span class="nav-count">1</span></div>
+                <div class="nav-row"><span>Submissions to review</span><span class="nav-count">2</span></div>
+              </div>
+              <div class="mini-bottom">TEACHER<br />J. Serra</div>
+            </aside>
+            <div class="mini-main">
+              <div class="mini-topbar">
+                <strong>Home</strong>
+                <span>2026–27 · Term 1</span>
+              </div>
+              <div class="mini-home">
+                <header class="home-intro">
+                  <p class="home-greeting">Hello, Jordi</p>
+                  <p class="home-intro-line">You have 3 pending actions.</p>
+                </header>
+
+                <section class="home-section home-action-section" aria-labelledby="teacher-pending-title">
+                  <div class="home-section-line">
+                    <h2 id="teacher-pending-title">Awaiting your action</h2>
+                    <span class="count-chip">3</span>
+                  </div>
+                  <div class="home-task-list">
+                    <article class="home-task-card home-task-card-primary">
+                      <div>
+                        <div class="home-task-kicker"><span>Submission review</span></div>
+                        <h3>Reliable systems</h3>
+                        <p>Ada Student · GINF · HV-ORD · v2 · Deadline 6 Dec 2026, 22:59</p>
+                      </div>
+                      <div class="home-task-side">
+                        <span class="status-badge">Awaiting review</span>
+                        <a class="btn btn-primary" href="#review">Review submission</a>
+                      </div>
+                    </article>
+                    <article class="home-task-card">
+                      <div>
+                        <div class="home-task-kicker"><span>Submission review</span></div>
+                        <h3>Distributed tracing for academic workflows</h3>
+                        <p>Laia Ferrer · MINF · HV-ORD · v1 · Deadline 6 Dec 2026, 22:59</p>
+                      </div>
+                      <div class="home-task-side">
+                        <span class="status-badge">Awaiting review</span>
+                        <a class="btn" href="#review">Review submission</a>
+                      </div>
+                    </article>
+                    <article class="home-task-card">
+                      <div>
+                        <div class="home-task-kicker"><span>Topic request</span></div>
+                        <h3>Sistemes tolerants a fallades</h3>
+                        <p>Pau Vidal · GINF</p>
+                      </div>
+                      <div class="home-task-side">
+                        <span class="status-badge">Awaiting a decision</span>
+                        <a class="btn" href="#request">Review request</a>
+                      </div>
+                    </article>
+                  </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="teacher-context-title">
+                  <div class="home-section-line">
+                    <h2 id="teacher-context-title">Your context</h2>
+                  </div>
+                  <section class="home-state-card" aria-labelledby="participation-title">
+                    <div class="home-state-icon" aria-hidden="true">◷</div>
+                    <div class="home-state-copy">
+                      <h2 id="participation-title">Committee participation</h2>
+                      <p>Review your active committee participation, report an issue, and check your approved availability exclusions.</p>
+                    </div>
+                    <a class="btn" href="#participation">Open committee participation</a>
+                  </section>
+                </section>
+
+                <section class="home-section" aria-labelledby="topics-title">
+                  <div class="home-section-line">
+                    <h2 id="topics-title">Your topics</h2>
+                    <a class="home-quiet-link" href="#topics">Manage my topics</a>
+                  </div>
+                  <div class="home-summary-grid">
+                    <div><span>Published</span><strong>3</strong></div>
+                    <div><span>Drafts</span><strong>1</strong></div>
+                    <div><span>Assigned</span><strong>2</strong></div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="rail-zoom">
+          <div class="rail-demo" aria-label="Rail counter detail">
+            <div class="mini-group">My TFE</div>
+            <div class="mini-nav">
+              <div class="nav-row active"><span>Home</span></div>
+              <div class="nav-row"><span>Request inbox</span><span class="nav-count">2</span></div>
+              <div class="nav-row"><span>Submissions to review</span><span class="nav-count">2</span></div>
+            </div>
+          </div>
+          <div>
+            <h3>Rail counter rule</h3>
+            <p>The teacher “Submissions to review” link uses the same <code>nav-count</code> treatment as other counted rail destinations.</p>
+            <ul>
+              <li>Count comes from the approver-queue total, bounded with a small list request.</li>
+              <li>Show the badge only when the pending total is greater than zero.</li>
+              <li>Zero pending submissions shows the plain label without a badge.</li>
+              <li>Approval or upload invalidation refreshes both the rail count and home tasks.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Teacher · no active committee participation</h2>
+          </div>
+          <p>When the teacher has no active committee membership, the participation card disappears completely. The rest of the home page keeps the same hierarchy and still shows the topic context or caught-up state.</p>
+        </div>
+        <div class="two-states">
+          <article class="state-panel">
+            <div class="state-panel-head">
+              <h3>No participation · with topics</h3>
+              <p>Active memberships = 0; topics exist; no pending actions.</p>
+            </div>
+            <div class="state-panel-body">
+              <header class="home-intro">
+                <p class="home-greeting">Hello, Marta</p>
+                <p class="home-intro-line">You have no pending actions.</p>
+              </header>
+              <section class="home-section" aria-labelledby="teacher-context-title-b">
+                <div class="home-section-line">
+                  <h2 id="teacher-context-title-b">Your context</h2>
+                </div>
+                <section class="home-state-card home-state-card-ok">
+                  <div class="home-state-icon" aria-hidden="true">✓</div>
+                  <div class="home-state-copy">
+                    <h2>All caught up</h2>
+                    <p>There are no pending requests or agreements.</p>
+                  </div>
+                  <a class="btn" href="#topics">Manage my topics</a>
+                </section>
+              </section>
+              <section class="home-section" aria-labelledby="topics-title-b">
+                <div class="home-section-line">
+                  <h2 id="topics-title-b">Your topics</h2>
+                </div>
+                <div class="home-summary-grid">
+                  <div><span>Published</span><strong>2</strong></div>
+                  <div><span>Drafts</span><strong>1</strong></div>
+                  <div><span>Assigned</span><strong>0</strong></div>
+                </div>
+              </section>
+              <div class="omitted-card">
+                <strong>Omitted:</strong> Committee participation card and badge.
+                The user has no active committee membership and an empty participation
+                card would imply work that does not exist.
+              </div>
+            </div>
+          </article>
+
+          <article class="state-panel">
+            <div class="state-panel-head">
+              <h3>No participation · no topics yet</h3>
+              <p>Active memberships = 0; onboarding state; no pending actions.</p>
+            </div>
+            <div class="state-panel-body">
+              <header class="home-intro">
+                <p class="home-greeting">Hello, Nou</p>
+                <p class="home-intro-line">You have no pending actions.</p>
+              </header>
+              <section class="home-section" aria-labelledby="teacher-context-title-c">
+                <div class="home-section-line">
+                  <h2 id="teacher-context-title-c">Your context</h2>
+                </div>
+                <section class="home-state-card">
+                  <div class="home-state-icon" aria-hidden="true">⌕</div>
+                  <div class="home-state-copy">
+                    <h2>No topics yet</h2>
+                    <p>Create your first topic to start receiving requests.</p>
+                  </div>
+                  <a class="btn btn-primary" href="#topics">Create topic</a>
+                </section>
+              </section>
+              <div class="omitted-card">
+                <strong>Omitted:</strong> Committee participation card, topic
+                summary grid, and generic “All caught up” because onboarding is
+                the more specific state.
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Narrow width · the same order survives</h2>
+          </div>
+          <p>On mobile the task card stacks vertically, the action remains full width, and the participation card appears in the same position after the pending tasks.</p>
+        </div>
+        <div class="narrow-mockup">
+          <div class="phone-frame" aria-label="Narrow home mockup">
+            <div class="phone-top">
+              <strong>Home</strong>
+              <span>Teacher</span>
+            </div>
+            <div class="phone-body">
+              <header class="home-intro">
+                <p class="home-greeting">Hello, Jordi</p>
+                <p class="home-intro-line">You have 2 pending actions.</p>
+              </header>
+              <section class="home-section home-action-section">
+                <div class="home-section-line">
+                  <h2>Awaiting your action</h2>
+                  <span class="count-chip">2</span>
+                </div>
+                <div class="home-task-list">
+                  <article class="home-task-card home-task-card-primary">
+                    <div>
+                      <div class="home-task-kicker"><span>Submission review</span></div>
+                      <h3>Reliable systems</h3>
+                      <p>Ada Student · GINF · HV-ORD · v2 · Deadline 6 Dec 2026, 22:59</p>
+                    </div>
+                    <div class="home-task-side">
+                      <span class="status-badge">Awaiting review</span>
+                      <a class="btn btn-primary" href="#review">Review submission</a>
+                    </div>
+                  </article>
+                </div>
+              </section>
+              <section class="home-section" aria-labelledby="phone-context-title">
+                <div class="home-section-line">
+                  <h2 id="phone-context-title">Your context</h2>
+                </div>
+                <section class="home-state-card home-state-card-neutral">
+                  <div class="home-state-icon" aria-hidden="true">◷</div>
+                  <div class="home-state-copy">
+                    <h2>Committee participation</h2>
+                    <p>Review your active committee participation, report an issue, and check your approved availability exclusions.</p>
+                  </div>
+                  <a class="btn" href="#participation">Open committee participation</a>
+                </section>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>Role and state matrix</h2>
+          </div>
+          <p>Every role answers the same questions: what needs action, what context is true now, what is intentionally hidden, and what appears when nothing is pending.</p>
+        </div>
+        <table class="decision-table">
+          <thead>
+            <tr>
+              <th scope="col">Role / state</th>
+              <th scope="col">Pending actions</th>
+              <th scope="col">Context shown</th>
+              <th scope="col">Hidden / omitted</th>
+              <th scope="col">Nothing pending</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Student</th>
+              <td>Agreement acceptance, pending request follow-up as applicable.</td>
+              <td>Current thesis summary or waiting/registration state.</td>
+              <td>Participation card; admin/system cards.</td>
+              <td>Inscribed/clear card, or “Find your topic”.</td>
+            </tr>
+            <tr>
+              <th scope="row">Teacher</th>
+              <td>Pending submission reviews, topic requests, agreement actions when required; max three cards.</td>
+              <td>Topics counts or onboarding; committee participation only if active memberships &gt; 0.</td>
+              <td>Drafts with no deadline as tasks; empty participation card; waiting states as tasks.</td>
+              <td>“All caught up” with manage-topics link, or “No topics yet” onboarding card.</td>
+            </tr>
+            <tr>
+              <th scope="row">Teacher + VICEDEAN / coordinator</th>
+              <td>Combined tasks across roles with scope chips; same cap and ordering.</td>
+              <td>Relevant role context; participation only from actual active memberships.</td>
+              <td>One role never hides another role’s pending work; no empty participation card.</td>
+              <td>Role-specific clear state; confidentiality clear for VICEDEAN.</td>
+            </tr>
+            <tr>
+              <th scope="row">Vice-dean</th>
+              <td>Pending confidentiality decisions.</td>
+              <td>Confidentiality review context when applicable.</td>
+              <td>Participation card unless also an active committee member; routine admin cards.</td>
+              <td>“There are no confidentiality decisions pending.”</td>
+            </tr>
+            <tr>
+              <th scope="row">Registrar / clerk</th>
+              <td>Pending inscription/registrar tasks requiring outcome.</td>
+              <td>Task context and queue link.</td>
+              <td>Participation card; academic task cards from other roles.</td>
+              <td>“There are no inscription tasks pending.”</td>
+            </tr>
+            <tr>
+              <th scope="row">Superuser</th>
+              <td>Only real operational approvals/actions; otherwise none.</td>
+              <td>Secondary system link to readiness/version information at the end.</td>
+              <td>Routine operational status as a hero/KPI; empty participation card.</td>
+              <td>“All caught up” plus “View status” link.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">06</span>
+            <h2>Ordering, overflow and visibility rules</h2>
+          </div>
+          <p>Use one task model across roles. The visible slice is capped at three; the rest is represented by a count and a queue link, not by a second inbox.</p>
+        </div>
+        <table class="decision-table">
+          <thead>
+            <tr>
+              <th scope="col">Rule</th>
+              <th scope="col">Recommended behaviour</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Task priority</th>
+              <td>Student agreement (10) → Approver submission review (15) → Teacher topic request (20) → Teacher thesis agreement (25) → Vice-dean confidentiality (40) → Registrar inscription (50). Tie-break by newest first.</td>
+            </tr>
+            <tr>
+              <th scope="row">Visible cap</th>
+              <td>Show up to three task cards. Task count in the section heading and greeting summary uses the full pending count, not the visible slice.</td>
+            </tr>
+            <tr>
+              <th scope="row">Overflow</th>
+              <td>Show “+N more actions” and links to the relevant full queues, e.g. <strong>Submissions to review</strong>, <strong>Requests</strong>, <strong>Confidentiality</strong>, <strong>Registrar's Office</strong>.</td>
+            </tr>
+            <tr>
+              <th scope="row">Waiting states</th>
+              <td>Not tasks. Show them only as role state cards or context lines, never in the pending-action count.</td>
+            </tr>
+            <tr>
+              <th scope="row">Participation card</th>
+              <td>Visible only when <code>activeCommitteeMemberships(list).length &gt; 0</code> and the role can access <code>/my-defence</code>. Hide on zero; avoid flashing before the query loads.</td>
+            </tr>
+            <tr>
+              <th scope="row">Loading / errors</th>
+              <td>One loading line while queries settle; one localized <code>ProblemAlert</code> on error. Do not render role cards from stale partial state.</td>
+            </tr>
+            <tr>
+              <th scope="row">Task granularity</th>
+              <td>One task card per pending submission version with link to <code>/approver/submissions/{version_id}</code>; total queue count shown in rail badge and task summary.</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">07</span>
+            <h2>Open choices for sign-off</h2>
+          </div>
+          <p>The artifact recommends the following; the implementation will follow the confirmed choices.</p>
+        </div>
+        <table class="decision-table">
+          <thead>
+            <tr>
+              <th scope="col">Decision</th>
+              <th scope="col">Recommended presentation</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Approver task placement</th>
+              <td>Pending submission reviews are tasks in “Awaiting your action”, one per version, with direct review links.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Approver task priority</th>
+              <td>After student agreement and before teacher topic requests.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Rail counter</th>
+              <td>“Submissions to review” gets a <code>nav-count</code> badge from the approver-queue total when greater than zero.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Participation card visibility</th>
+              <td>Only for active committee memberships; omit completely when none. No empty participation placeholder.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Policy documentation</th>
+              <td>Record the role/state matrix and visibility rules in the frontend style guide.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <strong>Status:</strong> Design proposal for item 5 — no production code has been changed for this item yet.
+      Uses existing OficinaTFE tokens, typography, and home-page primitives.
+    </footer>
+  </body>
+</html>

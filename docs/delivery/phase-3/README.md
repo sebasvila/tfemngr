@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 14 | 2026-12-20 | Recorded owner acceptance of Phase 3, updated phase status and acceptance/handoff record statuses, and closed the release/tag next step. | — |
 | 13 | 2026-12-20 | Closed out P3.5 and P3.6: recorded verification evidence and complete statuses, linked the acceptance and handoff records, and updated the next step. | — |
 | 12 | 2026-12-20 | Filed bugs-001 for the nginx request-body limit inconsistency with the configured submission file limits and indexed it in the delivery records. | — |
 | 11 | 2026-12-20 | Kicked off P3.6: froze spec-005, recorded P3.6 kickoff/status/slices, resolved Q-111–Q-113, and linked the spec in plan. | — |
@@ -22,7 +23,7 @@
 
 # Phase 3 — Submission, approver review, and term-enrolment lifecycle
 
-**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, P3.3, and P3.4 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4. P3.5 and P3.6 <mark class="revision">complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4; the Phase 3 [acceptance record](acceptance.md) has technical evidence complete and owner acceptance pending, and the [handoff](handoff.md) is written.</mark> Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
+**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, P3.3, and P3.4 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4. <mark class="revision">P3.5 and P3.6 complete and accepted 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4; the Phase 3 [acceptance record](acceptance.md) records owner acceptance, and the accepted [handoff](handoff.md) is written with the `v0.4.0` release record.</mark> Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
 **Baseline:** Phase 2 accepted 2026-12-17 (tag `v0.3.0`) at schema head `0039_topic_request_access`<br />
 **Outcome:** A confirmed term enrolment and attempt can flow through immutable manuscript submission, approver checks and advisor evaluation, normal or exceptional approval for defence, committee dossier access, deadline expiry/additional-call handoff, reminders, and privileged lifecycle corrections.<br />
 **Release target:** `v0.4.0` — Submission accepted (reserved; see [releases.md](../releases.md))<br />
@@ -34,7 +35,7 @@ Phase 2 is accepted at `v0.3.0` (`0039_topic_request_access`), with the accepted
 
 D1–D5, the D4 exceptional Academic Administration approval addendum, and D7 are accepted and frozen as the Phase 3 phase contract. D6 records that the evaluation-time/training proposal remains `Proposed` and outside all current phases; Phase 3 uses existing injectable clocks and fixture snapshot/interim time-control probes. Detail handling follows [detail-control.md](detail-control.md), and spec-level/routed items are tracked in [detail-register.md](detail-register.md).
 
-The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 and the P3.1 portion of Q-104), P3.2 (spec-002; Q-105–Q-106), P3.3 (spec-003; Q-107–Q-108), and P3.4 (spec-004; Q-104 P3.4 portion, Q-109–Q-110) are complete and verified 2026-12-20; their acceptance evidence and close-out bullets are recorded in [plan.md](plan.md) §4, and the documentation guides reflect the implemented Phase 3 surfaces. <mark class="revision">P3.5 and P3.6 are complete and verified 2026-12-20 with close-out evidence in [plan.md](plan.md) §4; P3.5 used the [plan](plan.md) plus [frontend style guide](../../guides/frontend-style-guide.md), and P3.6 used frozen spec-005 with Q-111–Q-113 resolved. The Phase 3 [acceptance record](acceptance.md) and [handoff](handoff.md) are written; technical evidence is complete and owner acceptance remains pending.</mark>
+The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 and the P3.1 portion of Q-104), P3.2 (spec-002; Q-105–Q-106), P3.3 (spec-003; Q-107–Q-108), and P3.4 (spec-004; Q-104 P3.4 portion, Q-109–Q-110) are complete and verified 2026-12-20; their acceptance evidence and close-out bullets are recorded in [plan.md](plan.md) §4, and the documentation guides reflect the implemented Phase 3 surfaces. <mark class="revision">P3.5 and P3.6 are complete, verified, and accepted 2026-12-20 with close-out evidence in [plan.md](plan.md) §4; P3.5 used the [plan](plan.md) plus [frontend style guide](../../guides/frontend-style-guide.md), and P3.6 used frozen spec-005 with Q-111–Q-113 resolved. The Phase 3 [acceptance record](acceptance.md) records owner acceptance and the accepted [handoff](handoff.md) records the Phase 4 boundary and `v0.4.0` release.</mark>
 
 ## 2. Planning records
 
@@ -44,8 +45,8 @@ The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 an
 | [detail-control.md](detail-control.md) | Detail-control working agreement | Accepted — through Phase 3 acceptance |
 | [detail-register.md](detail-register.md) | Cross-package, routed, and deferred detail inbox | Active — seeded at plan approval |
 | [plan.md](plan.md) | Package map, package contracts, interfaces, and sequencing | Approved — 2026-12-19 |
-| `acceptance.md` | Phase 3 acceptance evidence | <mark class="revision">Written 2026-12-20 — technical evidence complete; owner acceptance pending</mark> |
-| `handoff.md` | Phase 3 handoff to Phase 4 | <mark class="revision">Written 2026-12-20 — technical handoff ready</mark> |
+| `acceptance.md` | Phase 3 acceptance evidence | <mark class="revision">Accepted 2026-12-20</mark> |
+| `handoff.md` | Phase 3 handoff to Phase 4 | <mark class="revision">Accepted 2026-12-20</mark> |
 
 The plan is the implementation contract; the planning brief is the accepted policy record; this README is the phase contract summary.
 
@@ -103,7 +104,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. <mark class="revision">Project owner reviews [acceptance.md](acceptance.md) and records acceptance status/date; then follow [handoff.md](handoff.md) and the [release-versioning guide](../../guides/release-versioning.md) to tag `v0.4.0` from `main` and update [releases.md](../releases.md). Until then `v0.4.0` remains reserved and does not exist.</mark>
-2. <mark class="revision">P3.5 and P3.6 evidence is complete in [plan.md](plan.md) §4; keep the Phase 3 handoff, stable contracts, and fixtures/volume baseline current for Phase 4.</mark>
+1. <mark class="revision">Phase 3, including P3.5 and P3.6, is accepted in [acceptance.md](acceptance.md); the `v0.4.0` release is recorded in [releases.md](../releases.md).</mark>
+2. <mark class="revision">Start Phase 4 from the accepted [handoff](handoff.md) without reopening accepted Phase 3 contracts; post-acceptance fixes use patch tags.</mark>
 3. Preserve all accepted decisions and Phase 2 contracts; use a plan amendment for any scope/interface change after plan approval.
 4. Keep `make check`, `make visual`, `make schema-check`, and `make api-check` green; do not merge or deploy with a red `main`.

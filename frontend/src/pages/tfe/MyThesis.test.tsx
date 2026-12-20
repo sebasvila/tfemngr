@@ -48,7 +48,7 @@ const calendar = {
 function makeScheduledThesis(
   attemptStatus: "ENROLLED" | "UNDER_REVIEW" | "APPROVED_FOR_DEFENCE",
 ) {
-  return makeThesis({
+  const scheduled = makeThesis({
     status: "INSCRIBED",
     registrar_confirmed_at: "2026-11-12T10:00:00Z",
     registrar_reference: "HV-INSC-001",
@@ -108,6 +108,15 @@ function makeScheduledThesis(
       confirmed_at: "2026-11-21T10:00:00Z",
     },
   });
+  const attempt = scheduled.attempts?.[0];
+  if (attemptStatus === "ENROLLED" || !attempt) return scheduled;
+  return {
+    ...scheduled,
+    attempts: [
+      { ...attempt, submitted_at: "2026-12-01T10:00:00Z" },
+      ...(scheduled.attempts ?? []).slice(1),
+    ],
+  };
 }
 
 function activeRequest(thesisId: string | null, id: string) {
@@ -438,6 +447,7 @@ describe("student My thesis workspace", () => {
     expect(
       await screen.findByText("The thesis has been submitted."),
     ).toBeInTheDocument();
+    expect(screen.getByText("1 Dec 2026, 11:00")).toBeInTheDocument();
     expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();
   });
 

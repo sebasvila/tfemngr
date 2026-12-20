@@ -159,6 +159,162 @@ describe("thesis agreement screen", () => {
     expect(screen.getAllByText("Not reached").length).toBeGreaterThanOrEqual(4);
   });
 
+  it("shows the submission timestamp on the submission stamp", async () => {
+    const submittedThesis = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [
+        {
+          id: "attempt-1",
+          term_enrolment_id: "term-enrolment-1",
+          call_id: "call-1",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          status: "UNDER_REVIEW" as const,
+          enrolment_source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          additional_call_eligible_at: null,
+          cancellation_reason: null,
+          submitted_at: "2026-12-01T10:00:00Z",
+          appointments: [],
+        },
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(submittedThesis),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText("The thesis has been submitted.");
+    const stamp = stampNote.closest("li");
+    expect(stamp).not.toBeNull();
+    expect(
+      within(stamp as HTMLElement).getByText("1 Dec 2026, 11:00"),
+    ).toBeInTheDocument();
+    expect(
+      within(stamp as HTMLElement).queryByText("Recorded"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("keeps the recorded fallback when a legacy submission has no timestamp", async () => {
+    const legacySubmitted = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [
+        {
+          id: "attempt-1",
+          term_enrolment_id: "term-enrolment-1",
+          call_id: "call-1",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          status: "UNDER_REVIEW" as const,
+          enrolment_source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          additional_call_eligible_at: null,
+          cancellation_reason: null,
+          submitted_at: null,
+          appointments: [],
+        },
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(legacySubmitted),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText("The thesis has been submitted.");
+    const stamp = stampNote.closest("li");
+    expect(stamp).not.toBeNull();
+    expect(
+      within(stamp as HTMLElement).getByText("Recorded"),
+    ).toBeInTheDocument();
+    expect(
+      within(stamp as HTMLElement).queryByText("Not reached"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("uses the current attempt's submission timestamp", async () => {
+    const additionalSubmitted = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-additional",
+        status: "UNDER_REVIEW" as const,
+        source: "ADDITIONAL" as const,
+        enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+        call_code: "HV-ADD",
+        call_name: "Human fixture additional call",
+      },
+      attempts: [
+        {
+          id: "attempt-ordinary",
+          term_enrolment_id: "term-enrolment-1",
+          call_id: "call-1",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          status: "EXPIRED" as const,
+          enrolment_source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          additional_call_eligible_at: "2026-12-06T22:59:00Z",
+          cancellation_reason: null,
+          submitted_at: "2026-11-30T10:00:00Z",
+          appointments: [],
+        },
+        {
+          id: "attempt-additional",
+          term_enrolment_id: "term-enrolment-2",
+          call_id: "call-add",
+          call_code: "HV-ADD",
+          call_name: "Human fixture additional call",
+          call_kind: "ADDITIONAL" as const,
+          status: "UNDER_REVIEW" as const,
+          enrolment_source: "ADDITIONAL" as const,
+          enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+          additional_call_eligible_at: null,
+          cancellation_reason: null,
+          submitted_at: "2026-12-10T10:00:00Z",
+          appointments: [],
+        },
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(additionalSubmitted),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText("The thesis has been submitted.");
+    const stamp = stampNote.closest("li");
+    expect(stamp).not.toBeNull();
+    expect(
+      within(stamp as HTMLElement).getByText("10 Dec 2026, 11:00"),
+    ).toBeInTheDocument();
+    expect(
+      within(stamp as HTMLElement).queryByText("30 Nov 2026, 11:00"),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows the full cancellation reason to staff", async () => {
     const withHistory = {
       ...thesis,

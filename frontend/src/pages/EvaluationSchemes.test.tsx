@@ -269,6 +269,52 @@ describe("evaluation scheme administration", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders a read-only rubric with stacked component descriptions", async () => {
+    const active = scheme({
+      id: "scheme-active",
+      version_number: 1,
+      status: "ACTIVE",
+      version: 2,
+      activated_at: "2026-12-19T10:00:00Z",
+    });
+    installFetchMock(
+      appRoutes(superuserSession, [
+        route("GET", "/api/v1/evaluation-schemes", () =>
+          jsonResponse({ items: [active], total: 1, limit: 100, offset: 0 }),
+        ),
+        route("GET", `/api/v1/evaluation-schemes/${active.id}`, () =>
+          jsonResponse(active),
+        ),
+      ]),
+    );
+    renderRoute("/admin/evaluation-schemes");
+
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: "Open scheme version Undergraduate v1",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 3,
+        name: "Undergraduate advisor rubric",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Active and retired schemes are read-only."),
+    ).toBeInTheDocument();
+    const dimension = screen
+      .getByText("1. Analysis")
+      .closest(".scheme-rubric-dimension");
+    expect(dimension).not.toBeNull();
+    const scope = within(dimension as HTMLElement);
+    expect(scope.getByText("50%")).toBeInTheDocument();
+    expect(scope.getByText("Analyse the problem")).toBeInTheDocument();
+    expect(dimension?.querySelector(".scheme-rubric-dimension-head")).not.toBeNull();
+    expect(document.querySelector("dl.facts")).toBeNull();
+  });
+
   it.each([
     "CLERK_ADMIN",
     "CLERK_PLAIN",

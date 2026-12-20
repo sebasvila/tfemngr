@@ -434,11 +434,25 @@
 .rubric-row > span { display: grid; gap: 2px; }
 .rubric-row small { color: var(--muted); font-size: var(--type-table-meta); }
 .rubric-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; }
+.scheme-rubric { display: grid; gap: 16px; }
+.scheme-rubric-head { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.scheme-rubric-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .1em; text-transform: uppercase; }
+.scheme-rubric-title { margin: 0; font-size: 1.25rem; line-height: 1.15; }
+.scheme-rubric-dimensions { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.scheme-rubric-dimension { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line); }
+.scheme-rubric-dimension:first-child { padding-top: 0; border-top: 0; }
+.scheme-rubric-dimension-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.scheme-rubric-dimension-title { color: var(--ink); font-size: var(--type-table-primary); font-weight: var(--weight-strong); line-height: 1.35; }
+.scheme-rubric-dimension-weight { color: var(--ink-3); font-size: var(--type-table-body); font-weight: var(--weight-label); line-height: 1.35; white-space: nowrap; }
+.scheme-rubric-dimension-description { margin: 0; color: var(--muted); font-size: var(--type-table-body); font-weight: var(--weight-body); line-height: 1.6; }
+.scheme-draft-dimension { display: grid; gap: 10px; }
+.scheme-draft-dimension-head { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: end; }
 .dossier-page .panel-body-text { margin: 0 0 6px; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.65; white-space: pre-wrap; }
 .oversight-submission-panel .link-row { margin-top: 10px; }
 @media (max-width: 760px) {
   .review-check-grid { grid-template-columns: 1fr; }
   .rubric-row { grid-template-columns: 1fr; }
+  .scheme-draft-dimension-head { grid-template-columns: 1fr; }
   .submission-file-list li { align-items: flex-start; flex-direction: column; }
   .submission-file-list .file-download-control .button,
   .submission-upload-form .button { min-height: 44px; }

@@ -2531,6 +2531,99 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
   await capture(page, testInfo, "exceptional-approval");
 });
 
+test("evaluation scheme detail surface", async ({ page }, testInfo) => {
+  const schemeData = {
+    id: "scheme-active",
+    level: "UNDERGRADUATE",
+    version_number: 1,
+    status: "ACTIVE",
+    advisor_rubric_title: "Undergraduate advisor rubric",
+    advisor_dimension_count: 4,
+    version: 2,
+    created_at: "2026-11-01T10:00:00Z",
+    updated_at: "2026-11-01T10:00:00Z",
+    activated_at: "2026-11-01T10:00:00Z",
+    retired_at: null,
+    created_by_user_id: "user-superuser",
+    activated_by_user_id: "user-superuser",
+    retired_by_user_id: null,
+    advisor_weight_percent: null,
+    committee_weight_percent: null,
+    honors_threshold: null,
+    rounding_rule: null,
+    advisor_rubric: {
+      id: "rubric-1",
+      kind: "ADVISOR",
+      title: "Undergraduate advisor rubric",
+      version: 1,
+      dimensions: [
+        {
+          id: "dimension-1",
+          position: 1,
+          title: "Problem definition and objectives",
+          description:
+            "Defines the problem, scope, and objectives clearly and relates them to the project context.",
+          weight_percent: 20,
+        },
+        {
+          id: "dimension-2",
+          position: 2,
+          title: "Methodology and technical work",
+          description:
+            "Applies an appropriate methodology and demonstrates sound technical execution.",
+          weight_percent: 30,
+        },
+        {
+          id: "dimension-3",
+          position: 3,
+          title: "Results and analysis",
+          description:
+            "Presents verifiable results and analyses them critically against the objectives.",
+          weight_percent: 25,
+        },
+        {
+          id: "dimension-4",
+          position: 4,
+          title: "Conclusions and contribution",
+          description:
+            "Draws justified conclusions and explains the contribution and limitations of the work.",
+          weight_percent: 25,
+        },
+      ],
+    },
+    committee_rubric: null,
+  };
+  await installApi(page, sessionFor("SUPERUSER"), {
+    "/api/v1/committee-issues": list(),
+    "/api/v1/committee-replacements": list(),
+    "/api/v1/evaluation-schemes": list([schemeData]),
+    [`/api/v1/evaluation-schemes/${schemeData.id}`]: schemeData,
+  });
+  await page.goto("/admin/evaluation-schemes");
+  await page
+    .getByRole("button", { name: "Open scheme version Undergraduate v1" })
+    .click();
+  await expect(
+    page.getByRole("heading", {
+      level: 3,
+      name: "Undergraduate advisor rubric",
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Defines the problem, scope, and objectives clearly and relates them to the project context.",
+    ),
+  ).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    await expect(
+      page.getByRole("navigation", { name: "Primary" }).getByRole("link", {
+        name: "Evaluation schemes",
+      }),
+    ).toHaveAttribute("aria-current", "page");
+  }
+  await capture(page, testInfo, "evaluation-scheme-detail");
+});
+
 test("committee dossier surface", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/me/committees": list(),

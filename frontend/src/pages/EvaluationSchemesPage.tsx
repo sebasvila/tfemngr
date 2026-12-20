@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import { isStaleVersionError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -189,37 +189,42 @@ function SchemeDraftEditor({
         <h3>{t("p33.schemes.dimensionsTitle")}</h3>
         <div className="page-stack">
           {dimensions.map((item, index) => (
-            <div className="panel panel-note" key={`dimension-${index}`}>
-              <label>
-                <span>{t("p33.schemes.dimensionTitle", { number: index + 1 })}</span>
-                <input
-                  value={item.title}
-                  maxLength={200}
-                  onChange={(event) =>
-                    updateDimension(index, { title: event.target.value })
-                  }
-                />
-              </label>
+            <div
+              className="panel panel-note scheme-draft-dimension"
+              key={`dimension-${index}`}
+            >
+              <div className="scheme-draft-dimension-head">
+                <label>
+                  <span>{t("p33.schemes.dimensionTitle", { number: index + 1 })}</span>
+                  <input
+                    value={item.title}
+                    maxLength={200}
+                    onChange={(event) =>
+                      updateDimension(index, { title: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  <span>{t("p33.schemes.dimensionWeight")}</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={item.weightPercent}
+                    onChange={(event) =>
+                      updateDimension(index, {
+                        weightPercent: event.target.value,
+                      })
+                    }
+                  />
+                </label>
+              </div>
               <label>
                 <span>{t("p33.schemes.dimensionDescription")}</span>
                 <textarea
                   value={item.description}
                   onChange={(event) =>
                     updateDimension(index, { description: event.target.value })
-                  }
-                />
-              </label>
-              <label>
-                <span>{t("p33.schemes.dimensionWeight")}</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={100}
-                  value={item.weightPercent}
-                  onChange={(event) =>
-                    updateDimension(index, {
-                      weightPercent: event.target.value,
-                    })
                   }
                 />
               </label>
@@ -311,6 +316,7 @@ function SchemeDetail({
   onChanged: () => Promise<void>;
 }) {
   const { t, locale } = useI18n();
+  const rubricTitleId = useId();
   const [notice, setNotice] = useState<string | null>(null);
   const detailQuery = useQuery({
     queryKey: ["evaluation-schemes", "detail", schemeId],
@@ -370,20 +376,33 @@ function SchemeDetail({
       ) : (
         <div className="page-stack">
           <p className="panel-note-copy">{t("p33.schemes.readOnly")}</p>
-          <dl className="facts">
-            <div>
-              <dt>{t("p33.schemes.rubricTitle")}</dt>
-              <dd>{scheme.advisor_rubric.title}</dd>
-            </div>
-            {(scheme.advisor_rubric.dimensions ?? []).map((dimension) => (
-              <div key={dimension.id}>
-                <dt>
-                  {dimension.position}. {dimension.title} ({dimension.weight_percent}%)
-                </dt>
-                <dd>{dimension.description}</dd>
-              </div>
-            ))}
-          </dl>
+          <section className="scheme-rubric" aria-labelledby={rubricTitleId}>
+            <header className="scheme-rubric-head">
+              <p className="scheme-rubric-label">
+                {t("p33.schemes.rubricTitle")}
+              </p>
+              <h3 className="scheme-rubric-title" id={rubricTitleId}>
+                {scheme.advisor_rubric.title}
+              </h3>
+            </header>
+            <ol className="scheme-rubric-dimensions">
+              {(scheme.advisor_rubric.dimensions ?? []).map((dimension) => (
+                <li className="scheme-rubric-dimension" key={dimension.id}>
+                  <div className="scheme-rubric-dimension-head">
+                    <span className="scheme-rubric-dimension-title">
+                      {dimension.position}. {dimension.title}
+                    </span>
+                    <span className="scheme-rubric-dimension-weight">
+                      {dimension.weight_percent}%
+                    </span>
+                  </div>
+                  <p className="scheme-rubric-dimension-description">
+                    {dimension.description}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
         </div>
       )}
     </section>

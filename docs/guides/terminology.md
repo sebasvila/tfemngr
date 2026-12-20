@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 9 | 2026-12-20 | Adopted **Memòria** for **Manuscript** and **Material complementari** for **Auxiliary file** in Catalan UI and documentation. |
 | 8 | 2026-12-19 | Unified the call deadline term on **Submission deadline** and recorded that formal submission for defence requires upload and approver approval before that deadline. |
 | 7 | 2026-12-18 | Distinguished an execution from its result: **Tongada de tribunals** and **Tongada de planificació** now name the result sets produced by one execution, while committee and scheduling runs are **Execució**; updated the run-state meanings and the Catalan UI. |
 | 6 | 2026-12-16 | Reduced the student academic state to the clerk-controlled topic-request access gate: introduced **Allowed** and **Blocked** and removed the six academic-lifecycle states. |
@@ -97,7 +98,7 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Defence period | Defence period | Període de defensa | The date range in which defences of a call may take place. | `defence_starts_on`; `defence_ends_on` | UI, docs | Accepted. |
 | Inscription deadline | Inscription deadline | Data límit d'inscripció | The last date for the Registrar's Office inscription step. | `inscription_deadline` | UI, docs | Accepted. |
 | Enrolment window | Enrolment window | Període de matrícula | The period in which a student can enrol in a defence call. | `enrolment_opens_at`; `enrolment_closes_at` | UI, docs | Accepted. |
-| Submission deadline | Submission deadline | Data límit de lliurament | <mark class="revision">The single call deadline by which the thesis manuscript must be uploaded and the approver must approve it for defence; the thesis is formally submitted for defence only after both.</mark> | `submission_deadline` | UI, docs | <mark class="revision">Accepted. There is no separate approval deadline.</mark> |
+| Submission deadline | Submission deadline | Data límit de lliurament | The single call deadline by which the thesis manuscript must be uploaded and the approver must approve it for defence; the thesis is formally submitted for defence only after both. | `submission_deadline` | UI, docs | Accepted. There is no separate approval deadline. |
 
 ## 4. Topics, theses, and supervision
 
@@ -123,6 +124,8 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Inscription | Inscription | Inscripció | The Registrar's Office confirmation that the thesis is recorded on the academic record. | `Inscription` | UI, docs | Accepted. Distinct from enrolment. |
 | Enrolment | Enrolment | Matrícula | The student's registration in a defence call. | `Enrolment` | UI, docs | Accepted. Distinct from inscription. |
 | Submission | Submission | Lliurament | The delivery of the thesis manuscript for review. | `Submission` | UI, docs | Accepted. |
+| <mark class="revision">Manuscript</mark> | <mark class="revision">Manuscript</mark> | <mark class="revision">Memòria</mark> | <mark class="revision">The thesis document uploaded in a submission version for review.</mark> | <mark class="revision">`MANUSCRIPT`; `manuscript`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Use **Memòria** in Catalan; do not use **Manuscrit**. Internal identifiers remain unchanged.</mark> |
+| <mark class="revision">Auxiliary file</mark> | <mark class="revision">Auxiliary file</mark> | <mark class="revision">Material complementari</mark> | <mark class="revision">The optional supplementary file uploaded with a submission version.</mark> | <mark class="revision">`AUXILIARY`; `auxiliary`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Use **Material complementari** in Catalan; do not use **Fitxer auxiliar** or **arxiu auxiliar**. Internal identifiers remain unchanged.</mark> |
 | Defence | Defence | Defensa | The academic act in which the committee evaluates the thesis. | `Defence` | UI, docs | Accepted. |
 
 ### 4.1 Topic states
@@ -145,7 +148,7 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Enrolment pending | Enrolment pending | Pendent de matrícula | The thesis is inscribed and the student must enrol in the call. | `ENROLMENT_PENDING` | UI, docs | Accepted. |
 | Submission pending | Submission pending | Pendent de lliurament | Enrolment is confirmed and the manuscript is still due. | `SUBMISSION_PENDING` | UI, docs | Accepted. |
 | Under review | Under review | En revisió | The manuscript has been submitted and is being reviewed. | `UNDER_REVIEW` | UI, docs | Accepted. |
-| Approved for defence | Approved for defence | Autoritzat per a defensa | <mark class="revision">The uploaded manuscript is approved for defence before the call's submission deadline; the thesis is formally submitted for defence and may proceed to defence.</mark> | `APPROVED_FOR_DEFENCE` | UI, docs | Accepted. |
+| Approved for defence | Approved for defence | Autoritzat per a defensa | The uploaded manuscript is approved for defence before the call's submission deadline; the thesis is formally submitted for defence and may proceed to defence. | `APPROVED_FOR_DEFENCE` | UI, docs | Accepted. |
 | Defended | Defended | Defensat | The defence act has taken place. | `DEFENDED` | UI, docs | Accepted. |
 | Closed | Closed | Tancat | The thesis has completed its workflow. | `CLOSED` | UI, docs | Accepted. |
 
@@ -234,7 +237,7 @@ the two-call process diagram. They do not replace the full concepts in §5.
 | Ordinary defence appointment | Ordinary defence appointment | Cita de defensa ordinària | The defence-appointment stamp for the ordinary call. | Ordinary-call appointment | Thesis detail stamps | Accepted. Show **Cancelled** when the ordinary appointment was cancelled. |
 | Additional defence appointment | Additional defence appointment | Cita de defensa addicional | The defence-appointment stamp for the additional call. | Additional-call appointment | Thesis detail stamps | Accepted. |
 | Call | Call | Convocatòria | The call of the current or latest attempt in the overview and My theses lists. | `call_kind`; `term_code`; `academic_year_code` | `/overview`, `/theses-in-progress` | Accepted. Full values are **Ordinary/Additional** or **Ordinària/Addicional**. The overview call cell uses **Ord./Add. (term)** and shows the academic year in the tooltip; `-` when there is no attempt. |
-| Not approved for defence | Not approved for defence | No autoritzat per a defensa | <mark class="revision">The ordinary manuscript was not uploaded and approved for defence before the ordinary submission deadline.</mark> | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
+| Not approved for defence | Not approved for defence | No autoritzat per a defensa | The ordinary manuscript was not uploaded and approved for defence before the ordinary submission deadline. | `additional_call_eligible_at`; ordinary attempt status | Student process diagram | Accepted. This is the trigger for the additional-call branch. |
 
 ## 6. Evaluation and results
 

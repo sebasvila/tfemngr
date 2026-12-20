@@ -12,3 +12,7 @@ paths = [
   '''frontend/.*\.test\.tsx''',
   '''\.env\.example''',
 ]
+regexes = [
+  '''HV-submission-[a-z0-9-]+-v\d+''',
+  '''fixture-submission-[a-z0-9-]+-v\d+''',
+]

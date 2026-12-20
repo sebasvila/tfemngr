@@ -6,6 +6,8 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 19 | 2026-12-20 | Extended the UPCommons TFE manuscript-size study index entry to include the auxiliary-file size distribution. |
+| 18 | 2026-12-20 | Linked the UPCommons TFE manuscript-size study from the product references. |
 | 17 | 2026-12-20 | Linked Phase 3 phase index, plan, kickoff specs, and refreshed the documentation index date. |
 | 16 | 2026-12-17 | Linked the Phase 2 plan, acceptance record, and Phase 3 handoff; refreshed the documentation index date. |
 | 15 | 2026-11-29 | Implemented the committee and defence overview for bugs-008 observation 3, including degree-scoped coordinator access; artifact status updated. |
@@ -27,7 +29,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-<mark class="revision">**Last organized:** 2026-12-20</mark>
+**Last organized:** 2026-12-20
 
 ## 1. Start here
 
@@ -68,16 +70,17 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 2 plan](delivery/phase-2/plan.md)
 - [Phase 2 acceptance record](delivery/phase-2/acceptance.md)
 - [Phase 2 handoff](delivery/phase-2/handoff.md)
-- <mark class="revision">[Phase 3 phase index](delivery/phase-3/README.md)</mark>
-- <mark class="revision">[Phase 3 planning brief](delivery/phase-3/planning-brief.md)</mark>
-- <mark class="revision">[Phase 3 plan](delivery/phase-3/plan.md)</mark>
-- <mark class="revision">[Phase 3 specs](delivery/phase-3/README.md#21-delivery-records)</mark>
+- [Phase 3 phase index](delivery/phase-3/README.md)
+- [Phase 3 planning brief](delivery/phase-3/planning-brief.md)
+- [Phase 3 plan](delivery/phase-3/plan.md)
+- [Phase 3 specs](delivery/phase-3/README.md#21-delivery-records)
 - [Release record](delivery/releases.md)
 - [Pending delivery proposals](delivery/pending/README.md)
 - [Delivery record templates](delivery/templates/README.md)
 
 ## 3. Product sources and history
 
+- [UPCommons TFE manuscript-size study (December 2026)](product/manuscript-size-study-2026-12.md) — <mark class="revision">open-access EPSEM thesis manuscript and auxiliary file size distribution, and the recommended limits.</mark>
 - [Application requirements source snapshot](product/source/application.orig.md)
 - [User model source snapshot](product/source/user-model.orig.md)
 - [Earlier person-centric user-management model](product/history/user-management-model.md)

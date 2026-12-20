@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-12-20 | Filed item 4: `/submission-versions/{id}/exceptional-approval` UI/input review — spacing, explicit check ticks, required/optional marking, note/text-field policy, rubric 0–10 validation, and committee notice small-text treatment. | — |
 | 3 | 2026-12-20 | Filed item 3: reconsider how VICEDEAN should find exceptional approval of an uploaded thesis. | — |
 | 2 | 2026-12-20 | Filed item 2: Catalan submission terminology — English "Manuscript" should translate as "Memòria", and "Fitxer auxiliar" should be renamed "Material complementari". | — |
 | 1 | 2026-12-20 | New document. Filed the nginx request-body limit inconsistency with the configured submission file limits. | — |
@@ -17,7 +18,7 @@
 - **Status:** Open
 - **Opened:** 2026-12-20
 - **Reported by:** Project owner
-- **Related:** [spec-002 §5.3](spec-002-submission-storage-files.md#53-limits-budgets-and-configuration); [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §8; `deploy/nginx.conf`; `backend/config.py`; `.env.example`; `deploy/compose.yaml` ; `frontend/src/i18n/messages/ca/p35.ts`; `frontend/src/i18n/messages/ca/tfe.ts`; [terminology guide](../../guides/terminology.md) <mark class="revision">; `frontend/src/pages/tfe/ThesisPage.tsx`; `frontend/src/pages/approver/ExceptionalApprovalPage.tsx`; `frontend/src/app/routeMeta.ts`; [human-verification fixtures](../../operations/human-verification-fixtures.md)</mark>
+- **Related:** [spec-002 §5.3](spec-002-submission-storage-files.md#53-limits-budgets-and-configuration); [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §8; `deploy/nginx.conf`; `backend/config.py`; `.env.example`; `deploy/compose.yaml` ; `frontend/src/i18n/messages/ca/p35.ts`; `frontend/src/i18n/messages/ca/tfe.ts`; [terminology guide](../../guides/terminology.md) ; `frontend/src/pages/tfe/ThesisPage.tsx`; `frontend/src/pages/approver/ExceptionalApprovalPage.tsx`; `frontend/src/app/routeMeta.ts`; [human-verification fixtures](../../operations/human-verification-fixtures.md) <mark class="revision">; `frontend/src/styles/features.css`; `frontend/src/styles/components.css`; `frontend/src/features/reviews/api.ts`</mark>
 - **Applied:** —
 - **Verification:** —
 
@@ -31,10 +32,19 @@
    - Expected: the English UI label **Manuscript** is translated as **Memòria** in Catalan (not "Manuscrit"), and **Fitxer auxiliar** is renamed **Material complementari** across the Catalan submission, file-kind, field, help, and error copy.
    - Actual: `frontend/src/i18n/messages/ca/p35.ts` uses `Manuscrit` for `p35.common.kind.MANUSCRIPT`, `p35.submission.manuscript`, `field.manuscript`, and `field.expected_active_version_id.manuscript`, and uses `Fitxer auxiliar` (also `fitxer auxiliar` and `arxiu auxiliar`) for `p35.common.kind.AUXILIARY`, `p35.submission.auxiliary`, `field.auxiliary`, `field.expected_active_version_id.auxiliary`, submission descriptions, and validation copy. `frontend/src/i18n/messages/ca/tfe.ts` also uses `manuscrit` in `tfe.myThesis.forkNotApproved`.
    - Context: the English catalogue uses **Manuscript** and **Auxiliary file**; the requested Catalan labels are **Memòria** and **Material complementari**. Internal code/API/database identifiers (`MANUSCRIPT`, `AUXILIARY`, `manuscript`, `auxiliary`) remain unchanged.
-3. <mark class="revision">**VICEDEAN exceptional-approval discoverability** — reconsider how the VICEDEAN should find and open exceptional approval for an uploaded thesis.</mark>
-   - <mark class="revision">Expected: the VICEDEAN should have a clear, discoverable path to exceptional approval for eligible uploaded theses, rather than needing to know that the action is hidden on a particular thesis detail page.</mark>
-   - <mark class="revision">Actual: the only entry point is the **"Aprovació excepcional" / "Exceptional approval"** link on the thesis detail page (`frontend/src/pages/tfe/ThesisPage.tsx`), shown only when the latest attempt is `UNDER_REVIEW` or `EXPIRED` and the submission is `OPEN`; the destination route `/submission-versions/:versionId/exceptional-approval` is VICEDEAN-only (`frontend/src/app/routeMeta.ts`). There is no VICEDEAN queue, navigation entry, or Overview/Committee-defence row action for eligible submissions. `/approver/submissions` is scoped to the current approver (`teacher1` for the `submission-review` fixture), so VICEDEAN sees an empty queue and no exceptional-approval action. For `submission-review`, the API data does meet the thesis-page conditions (attempt `UNDER_REVIEW`, submission `OPEN`, active v2), but the fixture catalogue does not direct the tester to Overview → Theses → thesis detail, making the surface effectively hidden.</mark>
-   - <mark class="revision">Context: reconsider whether VICEDEAN should have a dedicated queue/navigation entry listing eligible submissions, explicit row actions in Overview/Committee-defence, or whether the thesis-page link remains the intended surface with clearer navigation and fixture-catalogue guidance. The chosen entry point should be covered by frontend tests for the `submission-review` fixture.</mark>
+3. **VICEDEAN exceptional-approval discoverability** — reconsider how the VICEDEAN should find and open exceptional approval for an uploaded thesis.
+   - Expected: the VICEDEAN should have a clear, discoverable path to exceptional approval for eligible uploaded theses, rather than needing to know that the action is hidden on a particular thesis detail page.
+   - Actual: the only entry point is the **"Aprovació excepcional" / "Exceptional approval"** link on the thesis detail page (`frontend/src/pages/tfe/ThesisPage.tsx`), shown only when the latest attempt is `UNDER_REVIEW` or `EXPIRED` and the submission is `OPEN`; the destination route `/submission-versions/:versionId/exceptional-approval` is VICEDEAN-only (`frontend/src/app/routeMeta.ts`). There is no VICEDEAN queue, navigation entry, or Overview/Committee-defence row action for eligible submissions. `/approver/submissions` is scoped to the current approver (`teacher1` for the `submission-review` fixture), so VICEDEAN sees an empty queue and no exceptional-approval action. For `submission-review`, the API data does meet the thesis-page conditions (attempt `UNDER_REVIEW`, submission `OPEN`, active v2), but the fixture catalogue does not direct the tester to Overview → Theses → thesis detail, making the surface effectively hidden.
+   - Context: reconsider whether VICEDEAN should have a dedicated queue/navigation entry listing eligible submissions, explicit row actions in Overview/Committee-defence, or whether the thesis-page link remains the intended surface with clearer navigation and fixture-catalogue guidance. The chosen entry point should be covered by frontend tests for the `submission-review` fixture.
+4. <mark class="revision">**Exceptional-approval page UI and input review** — `/submission-versions/{id}/exceptional-approval`; VICEDEAN exceptional-approval page layout, form semantics, validation, and copy.</mark>
+   - <mark class="revision">Affected surface: `frontend/src/pages/approver/ExceptionalApprovalPage.tsx`, with copy in `frontend/src/i18n/messages/{ca,en}/p35.ts` and shared form/layout styles.</mark>
+   - <mark class="revision">Reported issues:</mark>
+     1. <mark class="revision">**Element spacing** does not follow the general UI spacing rules used elsewhere in the application.</mark>
+     2. <mark class="revision">**Plagiarism and format checks require an explicit tick** — missing declarations must be explicitly acknowledged/confirmed rather than relying only on a displayed outcome and notes field.</mark>
+     3. <mark class="revision">**Optional and mandatory fields are not marked in a standard way** — settle a global standard for required/optional field marking and apply it consistently across the application, including this page.</mark>
+     4. <mark class="revision">**Small note fields do not need long text** — review text fields across the application and settle a general policy for short text, multiline/textarea, and long-form content, lengths, and hints.</mark>
+     5. <mark class="revision">**Rubric marks must be checked in the 0–10 value range** — enforce and validate the numeric range and precision consistently in the form and submission handling.</mark>
+     6. <mark class="revision">**Committee notice should be treated as a small text (not a string)** — apply the agreed small-text field/content treatment to the private notice for the committee rather than treating it as a plain string.</mark>
 
 ## Assessment
 
@@ -42,7 +52,8 @@
 |---|---|---|---|
 | 1 | Confirmed | S | `client_max_body_size 100m` applies to the whole multipart body, while the API defaults permit 250 MB manuscript plus 1 GB auxiliary in one request |
 | 2 | Confirmed | S | Catalan catalogue uses `Manuscrit` for English `Manuscript` and `Fitxer auxiliar`/`arxiu auxiliar` for auxiliary material across submission, file-kind, field, help, and error copy; no fix applied |
-| <mark class="revision">3</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">M pending decision</mark> | <mark class="revision">VICEDEAN exceptional approval is reachable only from the thesis detail page; no VICEDEAN queue/nav entry or Overview/Committee-defence row action exists; the `submission-review` fixture meets the data conditions but has no catalogue guidance; UX/workflow decision needed</mark> |
+| 3 | Confirmed | M pending decision | VICEDEAN exceptional approval is reachable only from the thesis detail page; no VICEDEAN queue/nav entry or Overview/Committee-defence row action exists; the `submission-review` fixture meets the data conditions but has no catalogue guidance; UX/workflow decision needed |
+| <mark class="revision">4</mark> | <mark class="revision">Confirmed — review required</mark> | <mark class="revision">M</mark> | <mark class="revision">Exceptional-approval page has six reported UI/input issues: element spacing, explicit check acknowledgement ticks, required/optional marking standard, note/text-field policy, rubric 0–10 validation, and committee notice small-text treatment; no fix applied</mark> |
 
 ### 1. nginx rejects uploads allowed by the configured submission limits
 
@@ -56,11 +67,17 @@
 
 **Fix.** Replace Catalan user-facing `Manuscrit`/`manuscrit` with `Memòria`/`memòria` wherever it translates English `Manuscript`, and replace `Fitxer auxiliar`/`fitxer auxiliar`/`arxiu auxiliar` with `Material complementari`/`material complementari` for the auxiliary submission material. Keep internal identifiers (`MANUSCRIPT`, `AUXILIARY`, `manuscript`, `auxiliary`) stable. Update affected frontend copy tests and record the accepted labels in the terminology register.
 
-### <mark class="revision">3. Reconsider how VICEDEAN should find exceptional approval of an uploaded thesis</mark>
+### 3. Reconsider how VICEDEAN should find exceptional approval of an uploaded thesis
 
-<mark class="revision">**Confirmed.** `ExceptionalApprovalPage` (`frontend/src/pages/approver/ExceptionalApprovalPage.tsx`) and the VICEDEAN-only route `/submission-versions/:versionId/exceptional-approval` exist, and the thesis detail page renders the link when `isVice` is true, the latest attempt is `UNDER_REVIEW` or `EXPIRED`, and the current submission is `OPEN` with an active version. However, the approver queue is current-approver-scoped and returns nothing for VICEDEAN in the `submission-review` fixture; the scenario has no committee, and the fixture catalogue does not mention the VICEDEAN path. A tester using the `vice` account must go to Overview → Theses → `[HV submission-review] Single-degree thesis` to find the link, which is not an obvious administrative workflow.</mark>
+**Confirmed.** `ExceptionalApprovalPage` (`frontend/src/pages/approver/ExceptionalApprovalPage.tsx`) and the VICEDEAN-only route `/submission-versions/:versionId/exceptional-approval` exist, and the thesis detail page renders the link when `isVice` is true, the latest attempt is `UNDER_REVIEW` or `EXPIRED`, and the current submission is `OPEN` with an active version. However, the approver queue is current-approver-scoped and returns nothing for VICEDEAN in the `submission-review` fixture; the scenario has no committee, and the fixture catalogue does not mention the VICEDEAN path. A tester using the `vice` account must go to Overview → Theses → `[HV submission-review] Single-degree thesis` to find the link, which is not an obvious administrative workflow.
 
-<mark class="revision">**Reconsideration.** Decide the intended VICEDEAN workflow: add a dedicated eligible-submissions queue or navigation entry, add an explicit action in Overview/Committee-defence rows, or retain the thesis-detail entry and make the navigation and fixture catalogue explicit. Implement the chosen option with frontend/backend tests covering the `submission-review` fixture, and update the catalogue and `routeMeta`/navigation documentation.</mark>
+**Reconsideration.** Decide the intended VICEDEAN workflow: add a dedicated eligible-submissions queue or navigation entry, add an explicit action in Overview/Committee-defence rows, or retain the thesis-detail entry and make the navigation and fixture catalogue explicit. Implement the chosen option with frontend/backend tests covering the `submission-review` fixture, and update the catalogue and `routeMeta`/navigation documentation.
+
+### <mark class="revision">4. Exceptional-approval page UI, inputs, and validation review</mark>
+
+<mark class="revision">**Confirmed — review required.** The exceptional-approval route uses `ExceptionalApprovalPage` with several nested panels and ad-hoc field layouts rather than one consistent form layout. Missing check declarations render cards with the outcome as static text plus an optional notes textarea, with no explicit acknowledgement control. The reason field is marked `required` in HTML, the private notice label says "optional", and other fields have no uniform required/optional marker. Textfields use differing textarea limits (`maxLength` 2000 for check notes/reason, 1000 for notice) and some values are rendered as plain strings. Rubric inputs advertise `min=0`, `max=10`, `step=0.01` and submit parsing checks 0–10/two decimals, but the form does not provide a consistent field-level validation standard. The reusable committee notice is displayed as plain paragraph text while the new notice uses a textarea.</mark>
+
+<mark class="revision">**Fix / decisions.** (1) Align spacing and structure with the frontend style guide and shared form/panel primitives; add visual coverage. (2) Replace implicit missing-check outcomes with explicit affirmative acknowledgement ticks/confirmation controls and validation. (3) Settle and document a global required/optional field-marking standard and apply it across the application, including this page. (4) Review all application text fields and define a general policy for short text, multiline text, limits, hints, and validation; apply it to these note fields. (5) Enforce and test rubric scores in 0–10 with the agreed decimal precision and localized field errors. (6) Apply the agreed small-text field/content treatment to the committee/private notice consistently for new and reusable notices, rather than treating it as a plain string.</mark>
 
 ## Implementation order
 
@@ -69,8 +86,11 @@
 3. Add verification for the proxy/API limit relationship and update the affected deployment documentation.
 4. Replace Catalan `Manuscrit`/`manuscrit` with `Memòria`/`memòria` wherever it translates English `Manuscript`.
 5. Rename Catalan `Fitxer auxiliar`/`fitxer auxiliar`/`arxiu auxiliar` to `Material complementari`/`material complementari`, update the affected frontend tests, and record the labels in the terminology register.
-6. <mark class="revision">Decide the discoverable VICEDEAN exceptional-approval workflow (queue/nav entry, row action, or explicit thesis-page navigation) and document the decision.</mark>
-7. <mark class="revision">Implement the chosen entry point with tests for the `submission-review` fixture and update the fixture catalogue and navigation guidance.</mark>
+6. Decide the discoverable VICEDEAN exceptional-approval workflow (queue/nav entry, row action, or explicit thesis-page navigation) and document the decision.
+7. Implement the chosen entry point with tests for the `submission-review` fixture and update the fixture catalogue and navigation guidance.
+8. <mark class="revision">Align the exceptional-approval page spacing/layout and form structure with the shared style guide and visual checks.</mark>
+9. <mark class="revision">Add explicit plagiarism/format acknowledgement ticks, settle and apply the global required/optional field-marking standard, and define the application text-field/note policy.</mark>
+10. <mark class="revision">Enforce and test rubric 0–10 validation and apply the agreed committee-notice small-text treatment.</mark>
 
 ## Resolution
 
@@ -78,7 +98,8 @@
 |---|---|---|
 | 1 | — | Open — no fix applied |
 | 2 | — | Open — no fix applied |
-| <mark class="revision">3</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 3 | — | Open — no fix applied |
+| <mark class="revision">4</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
 
 **Verification:** —
 
@@ -86,4 +107,5 @@
 
 - Related decision: [UPCommons TFE manuscript-size study](../../product/manuscript-size-study-2026-12.md) §7–§8; any adopted limit change must update nginx and API configuration together.
 - Item 2 terminology: update `frontend/src/i18n/messages/ca/p35.ts`, `frontend/src/i18n/messages/ca/tfe.ts`, affected frontend tests, and [the terminology guide](../../guides/terminology.md) together; keep internal file-kind identifiers unchanged.
-- <mark class="revision">Item 3 discoverability: cover the chosen VICEDEAN entry point in frontend tests using the `submission-review` fixture and document it in [human-verification-fixtures.md](../../operations/human-verification-fixtures.md) §4.12; do not expose an exceptional-approval entry to non-`VICEDEAN` roles.</mark>
+- Item 3 discoverability: cover the chosen VICEDEAN entry point in frontend tests using the `submission-review` fixture and document it in [human-verification-fixtures.md](../../operations/human-verification-fixtures.md) §4.12; do not expose an exceptional-approval entry to non-`VICEDEAN` roles.
+- <mark class="revision">Item 4 exceptional-approval UI/input policy: update `ExceptionalApprovalPage.tsx`, shared form styles, translation catalogues, and frontend/visual tests; coordinate the global required/optional marking and text-field policy in the frontend style guide.</mark>

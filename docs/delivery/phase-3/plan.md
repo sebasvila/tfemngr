@@ -6,6 +6,11 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-20 | Kicked off P3.4: froze spec-004, recorded P3.4 kickoff/status/slices, resolved Q-104 (P3.4 portion) and Q-109–Q-110, and linked the spec in the plan. | — |
+| 5 | 2026-12-20 | Recorded P3.3 implementation slices delivered with package close-out evidence pending. | — |
+| 4 | 2026-12-20 | Kicked off P3.3: froze spec-003, recorded P3.3 kickoff/status/slices, resolved Q-107–Q-108, linked the spec in the plan, and refreshed P3.1/P3.2 status to implementation delivered with close-out pending. | — |
+| 3 | 2026-12-19 | Kicked off P3.2: froze spec-002, recorded P3.2 kickoff/status/slices, resolved Q-105–Q-106, and linked the spec in the plan. | — |
+| 2 | 2026-12-19 | Kicked off P3.1: froze spec-001, recorded P3.1 kickoff/status/slices, and linked the spec in the plan. P3.2 remains ready for kickoff. | — |
 | 1 | 2026-12-19 | New document. Filled the Phase 3 package map, plan-level decisions, package contracts, interfaces, data/API map, specs, verification, risks, and approval checklist; approved 2026-12-19. | — |
 
 # Phase 3 plan — Submission, approver review, and term-enrolment lifecycle
@@ -98,10 +103,10 @@ These decisions were delegated by the planning brief to this plan. They are sett
 | Package | Contract focus | Depends on | Spec kickoff | Plan status |
 |---|---|---|---|---|
 | P3.0 Policy record | Decisions, working agreement, register, plan, phase contract | — | — | Complete — 2026-12-19 |
-| P3.1 Term-enrolment and attempt lifecycle | `TermEnrolment` aggregate, call-level attempts, global one-active rule, corrections, Q-012 worker, expiry/exceptional transition guard, reads/Registrar reassessment | P3.0 | Term-enrolment and attempt lifecycle spec | Not started — ready for kickoff |
-| P3.2 Submission storage and versioning | Submission/version/file models, content-addressed storage port, upload/download API, validation, durable writes, retry/idempotency, budgets, mandatory upload concurrency tests | P3.0 | Submission storage and file validation spec | Not started — ready for kickoff |
-| P3.3 Checks and approver review | Check declarations, versioned advisor schemes/rubrics/evaluations, private notice, approver queue/review, exceptional approval action, admin API/UI | P3.1, P3.2 | Checks, advisor evaluation, and exceptional approval spec | Not started |
-| P3.4 Approval, dossier, access, and reminders | Freeze/approval snapshot, dossier projection, access grants, access log, notifications/reminders, deadline appointment reconciliation, exceptional-approval effects | P3.1, P3.2, P3.3 | Dossier, access, deadline reconciliation, and reminder spec | Not started |
+| P3.1 Term-enrolment and attempt lifecycle | `TermEnrolment` aggregate, call-level attempts, global one-active rule, corrections, Q-012 worker, expiry/exceptional transition guard, reads/Registrar reassessment | P3.0 | [spec-001](spec-001-term-enrolment-attempt-lifecycle.md) — frozen 2026-12-19 | In progress — kicked off 2026-12-19 |
+| P3.2 Submission storage and versioning | Submission/version/file models, content-addressed storage port, upload/download API, validation, durable writes, retry/idempotency, budgets, mandatory upload concurrency tests | P3.0 | [spec-002](spec-002-submission-storage-files.md) — frozen 2026-12-19 | In progress — kicked off 2026-12-19 |
+| P3.3 Checks and approver review | Check declarations, versioned advisor schemes/rubrics/evaluations, private notice, approver queue/review, exceptional approval action, admin API/UI | P3.1, P3.2 | [spec-003](spec-003-checks-advisor-evaluation-approval.md) — frozen 2026-12-20 | In progress — implementation delivered 2026-12-20 |
+| P3.4 Approval, dossier, access, and reminders | Freeze/approval snapshot, dossier projection, access grants, access log, notifications/reminders, deadline appointment reconciliation, exceptional-approval effects | P3.1, P3.2, P3.3 | <mark class="revision">[spec-004](spec-004-dossier-access-deadlines-reminders.md) — frozen 2026-12-20</mark> | <mark class="revision">In progress — kicked off 2026-12-20</mark> |
 | P3.5 UI and role surfaces | Student, approver, scheme admin, committee dossier, oversight/status/reminder screens, bilingual copy, authorization guards, visual checks | P3.2–P3.4 | Package-local | Not started |
 | P3.6 Quality, fixtures, and acceptance | Migration/authorization/invariant/E2E/query-count/upload-concurrency tests, fixture/volume extension, backup/restore, OpenAPI/client, docs, acceptance, handoff | P3.1–P3.5 | Fixtures, volume, and performance acceptance spec | Not started |
 
@@ -128,9 +133,10 @@ Every contract below is the package-level interface. A package-local detail that
 - **Acceptance tests:** fresh and populated migration/backfill from `0039_topic_request_access`; global one-active-term-enrolment concurrency and previous-term blocking; call-level attempts spanning ordinary/additional calls; terminal slot release and final-attempt/opportunity closure; removal/replacement permission/reason/version/pre-committee/pre-appointment/no-cascade/replacement-link/history/eligibility-preserved/audit; `ThesisTermOutcome` linkage/no reparenting; Phase 4 hooks; Q-012 calendar/My Thesis/process visibility; deadline boundary equality and exceptional exception; worker expiry/queries/backfill/dry-run/audit/notification-suppression; CANCELLED no new flag preserving existing visibility; appointment/committee reconciliation hooks and scheduling-run exclusion; exceptional transition/later-attempt guard; serialization/concurrency/stale-version/audit tests.
 - **Out of scope:** submission file storage/versioning (P3.2); checks/rubrics/evaluation/private notice/exceptional approval endpoint (P3.3); dossier/access grants/notification templates/reminders (P3.4); Phase 4 defence act/results.
 - **Detail budget:** migration/backfill details, exact field/status/API names, score/outcome mapping, and local read schemas close in the P3.1 spec and tests.
-- **Spec:** `spec-001-term-enrolment-attempt-lifecycle.md` at P3.1 kickoff.
-- **Kickoff:** pending; owner: Project owner; slices to be recorded when the package starts.
-- **Status:** Not started.
+- **Spec:** [spec-001-term-enrolment-attempt-lifecycle.md](spec-001-term-enrolment-attempt-lifecycle.md) — frozen at P3.1 kickoff (2026-12-19).
+- **Kickoff:** 2026-12-19; owner: Project owner; contract frozen. P3.1 and P3.2 may run in parallel; P3.1 owns migration `0040_term_enrolment_lifecycle` first in the merged linear chain, and P3.2 adds its own revision after P3.1 in merge order.
+- **Slices:** (1) `TermEnrolment` model, migration/backfill, global one-active constraint, attempt reassessment, correction endpoints/commands, audit and read APIs; (2) attempt transition lifecycle service, deadline worker/Q-012 calendar fix, appointment/scheduling exclusion, Phase 4 hooks, and exceptional transition/later-attempt guard; (3) explicit owner-approved bounded backfill CLI, notification hook boundary, authorization matrix, OpenAPI/client, and migration/contract tests; (4) package verification and close-out evidence.
+- **Status:** In progress — kicked off 2026-12-19; implementation slices delivered; close-out evidence pending.
 
 ### P3.2 — Submission storage and versioning
 
@@ -139,9 +145,10 @@ Every contract below is the package-level interface. A package-local detail that
 - **Acceptance tests:** mandatory PDF/optional auxiliary validation; malformed/wrong type/extension/size/structure failures create no active version and leave previous active unchanged; checksum/SHA-256, temp/fsync/atomic rename/metadata durability ordering; failed file/metadata writes and orphan cleanup; retry/idempotency and concurrent active-version/replacement races; concurrent idempotent retry/content-addressed dedupe; upload vs approval/deadline-expiry serialization; download authorization and logged access for student/current approver and denial for others; budgets/warnings; integrity rehash; file-storage backup/restore verification; SQLite/PostgreSQL portability coverage where practical.
 - **Out of scope:** submission review/check declarations/evaluations/dossier grants/notifications; archive inspection/AV scanning implementation; object storage cutover; public downloads (Phase 5).
 - **Detail budget:** auxiliary media types/extensions, per-file limits/config, capacity thresholds/cleanup, upload mechanics/error details, validation-port configuration, and exact endpoint/schema names close in P3.2 spec/tests.
-- **Spec:** `spec-002-submission-storage-files.md` at P3.2 kickoff.
-- **Kickoff:** pending; owner: Project owner; slices to be recorded when the package starts.
-- **Status:** Not started.
+- **Spec:** [spec-002-submission-storage-files.md](spec-002-submission-storage-files.md) — frozen at P3.2 kickoff (2026-12-19).
+- **Kickoff:** 2026-12-19; owner: Project owner; contract frozen. P3.2 runs in parallel with P3.1; its migration `0041_submission_storage_versioning` revises P3.1's `0040_term_enrolment_lifecycle` and follows it in the merged linear chain.
+- **Slices:** (1) `Submission`/`SubmissionVersion`/`FileObject` models, shared enums, migration `0041_submission_storage_versioning`, storage port/local content-addressed volume, validation port, limits/budget configuration, and cleanup/integrity helpers; (2) streamed multipart upload with durability ordering, idempotency/dedupe, attempt/deadline/lock serialization, P3.1 transition integration, read/download endpoints, authorization/access-log boundary, and P3.3/P3.4 lock/read interfaces; (3) worker/CLI cleanup, integrity verification, budget metrics, backup/restore integration, mandatory upload-concurrency and failure-injection suites, authorization/OpenAPI/client/docs updates; (4) package verification and close-out evidence.
+- **Status:** In progress — kicked off 2026-12-19; implementation slices delivered; close-out evidence pending.
 
 ### P3.3 — Checks and approver review
 
@@ -150,9 +157,10 @@ Every contract below is the package-level interface. A package-local detail that
 - **Acceptance tests:** mandatory both affirmative passed/no-issue declarations with optional notes; approver-only check recording and clerk denial; advisor rubric dimension/weight/score/arithmetic/snapshot validation; draft editable until approval then frozen; fresh checks/evaluation for a new version before approval; no request-changes action/state/reason/notification/endpoint; normal approval before deadline; post-deadline normal rejection; external-advisor and non-approver denial; `VICEDEAN`-only exceptional approval, reason/audit, reuse of valid current-approver records and recording only missing records, active-version requirement, no submission/CANCELLED denial, pre/post deadline and `EXPIRED` rules under later-attempt limit, same freeze/lock/no-reversal/dossier effects; exceptional record/audit/deadline override; administrative schemes/rubrics versioning, permissions, validation, audit, and historical immutability; private notice optional/frozen/committee-only/student-invisible; upload lock after approval.
 - **Out of scope:** committee rubrics/global weights/final calculation/honors/results (Phase 4); submission file storage internals (P3.2); dossier projection/access grants/notification delivery (P3.4); allowed check/approval UI beyond role surfaces (P3.5).
 - **Detail budget:** check outcome/API fields, exceptional reason/evidence policy, private-notice shape/length, initial scheme/rubric seeds, admin workflow/role split, and audit fields close in P3.3 spec/tests.
-- **Spec:** `spec-003-checks-advisor-evaluation-approval.md` at P3.3 kickoff.
-- **Kickoff:** pending after P3.1/P3.2 contracts; owner: Project owner; slices to be recorded when the package starts.
-- **Status:** Not started.
+- **Spec:** [spec-003-checks-advisor-evaluation-approval.md](spec-003-checks-advisor-evaluation-approval.md) — frozen at P3.3 kickoff (2026-12-20).
+- **Kickoff:** 2026-12-20; owner: Project owner; contract frozen. P3.3 follows the P3.1/P3.2 contracts; its migration `0042_checks_advisor_evaluation` revises P3.2's `0041_submission_storage_versioning` and follows it in the merged linear chain.
+- **Slices:** (1) `CheckResult`/`EvaluationScheme`/`Rubric`/`RubricDimension`/advisor `Evaluation`/`PrivateApproverNotice`/`ExceptionalApproval` models, shared enums, migration `0042_checks_advisor_evaluation` with the seeded undergraduate/master active advisor schemes, evaluation policy/snapshot validation, and P3.3 permissions; (2) versioned evaluation-scheme administration API and functional `/admin/evaluation-schemes` UI with draft/copy/edit/validation/activation/retirement, reads, audits, and historical immutability; (3) approver queue/review context, check declarations, advisor evaluation draft/save/submit/freeze/snapshot, private notice draft/clear/freeze, normal approval before deadline with P3.1/P3.2 lock integration and P3.4 approval hook; (4) `VICEDEAN` exceptional review/approval path with reason/category/audit, later-attempt/eligibility rules, reuse and record-missing checks/evaluation/notice, tests, authorization, OpenAPI/client, and package verification/close-out evidence.
+- **Status:** In progress — kicked off 2026-12-20; implementation slices delivered; close-out evidence pending.
 
 ### P3.4 — Approval, dossier, access, and reminders
 
@@ -161,9 +169,10 @@ Every contract below is the package-level interface. A package-local detail that
 - **Acceptance tests:** dossier composition (approved manuscript, optional auxiliary, private notice, available defence details; never advisor evaluation/checks); committee access from approval without firm appointment; appointment details when available; committee replacement revoke/new grant preserving history; student/committee/approver/sensitive access denials; access-log authorization/logging; student approval and committee dossier notifications in transaction/actor-silent/consolidated/localized; no email outside transaction/worker; reminder idempotency across restarts/replays/late worker; expiry cancellation notification consolidated; provisional/firm ordinary appointment cancellation, blocked ordinary scheduling, active scheduling-run exclusion, committee history/reuse; exceptional approval notifications/audit; post-deadline exceptional approval suppresses/clears unexercised `additional_call_eligible_at` visibility and reconciles cancelled appointments; later-attempt targeting.
 - **Out of scope:** submission upload/storage internals (P3.2); check/rubric/approval action implementation (P3.3); Phase 4 committee evaluations/results; direct object storage/email provider changes.
 - **Detail budget:** access-log/audit fields/retention, notification templates/recipients, reminder lead times/escalation, exact reconciliation fields, and exact permission/API/UI/test names close in P3.4 spec/tests with P3.1 coordination.
-- **Spec:** `spec-004-dossier-access-deadlines-reminders.md` at P3.4 kickoff.
-- **Kickoff:** pending after P3.3; owner: Project owner; slices to be recorded when the package starts.
-- **Status:** Not started.
+- **Spec:** <mark class="revision">[spec-004-dossier-access-deadlines-reminders.md](spec-004-dossier-access-deadlines-reminders.md) — frozen at P3.4 kickoff (2026-12-20).</mark>
+- <mark class="revision">**Kickoff:** 2026-12-20; owner: Project owner; contract frozen. P3.4 follows the P3.1–P3.3 contracts; its migration `0043_dossier_access_deadlines_reminders` revises P3.3's `0042_checks_advisor_evaluation` and follows it in the merged linear chain.</mark>
+- <mark class="revision">**Slices:** (1) `SubmissionAccessGrant`/`SubmissionAccessLog` models, shared enums, migration `0043_dossier_access_deadlines_reminders` with active-grant backfill and append-only access-log guards, P3.4 permissions, and grant sync on approval/committee creation/replacement; (2) dossier projection and attempt/appointment dossier read/download endpoints with active-grant/current-committee authorization, frozen private notice inclusion, storage streaming/access logging, and the authorized access-log reader with append-only retention; (3) P3.1/P3.2/P3.3 hook wiring for upload notifications, approval notifications/grants/dossier, expiry consolidated notifications, exceptional-approval eligibility/appointment reconciliation, notification templates/recipients/dedupe/consolidation, and the bounded idempotent reminder worker with lead-time policy; (4) authorization/query-count/concurrency/migration/notification/reminder tests, OpenAPI/client/docs updates, and package verification/close-out evidence.</mark>
+- **Status:** <mark class="revision">In progress — kicked off 2026-12-20; no implementation slices completed yet.</mark>
 
 ### P3.5 — UI and role surfaces
 
@@ -279,10 +288,10 @@ Focused specs are just-in-time:
 
 | Spec | Package | Kickoff trigger | Stop condition |
 |---|---|---|---|
-| `spec-001-term-enrolment-attempt-lifecycle.md` | P3.1 | P3.1 kickoff | Term-enrolment/attempt/deadline/backfill contract tests pass |
-| `spec-002-submission-storage-files.md` | P3.2 | P3.2 kickoff | Submission storage/upload/download/validation/concurrency contract tests pass |
-| `spec-003-checks-advisor-evaluation-approval.md` | P3.3 | P3.3 kickoff | Check, rubric/evaluation, private notice, approver review, exceptional approval, and scheme admin contract tests pass |
-| `spec-004-dossier-access-deadlines-reminders.md` | P3.4 | P3.4 kickoff | Dossier/access-log/notifications/reminders/appointment+eligibility reconciliation contract tests pass |
+| [spec-001-term-enrolment-attempt-lifecycle.md](spec-001-term-enrolment-attempt-lifecycle.md) | P3.1 | P3.1 kickoff — frozen 2026-12-19 | Term-enrolment/attempt/deadline/backfill contract tests pass |
+| [spec-002-submission-storage-files.md](spec-002-submission-storage-files.md) | P3.2 | P3.2 kickoff — frozen 2026-12-19 | Submission storage/upload/download/validation/concurrency contract tests pass |
+| [spec-003-checks-advisor-evaluation-approval.md](spec-003-checks-advisor-evaluation-approval.md) | P3.3 | P3.3 kickoff — frozen 2026-12-20 | Check, rubric/evaluation, private notice, approver review, exceptional approval, and scheme admin contract tests pass |
+| <mark class="revision">[spec-004-dossier-access-deadlines-reminders.md](spec-004-dossier-access-deadlines-reminders.md)</mark> | P3.4 | <mark class="revision">P3.4 kickoff — frozen 2026-12-20</mark> | Dossier/access-log/notifications/reminders/appointment+eligibility reconciliation contract tests pass |
 | `spec-005-fixtures-volume-acceptance.md` | P3.6 | P3.6 kickoff | Fixture/volume/performance/concurrency/evidence contract tests pass |
 
 P3.5 has no scheduled spec; its UI contract is this plan plus the frontend style guide, unless a local cross-cutting UI contract needs one at kickoff.

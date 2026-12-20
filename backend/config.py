@@ -78,6 +78,16 @@ class Settings(BaseSettings):
     outbox_claim_lease_seconds: int = Field(default=120, ge=10, le=3_600)
     deadline_batch_size: int = Field(default=100, ge=1, le=1000)
 
+    submission_manuscript_max_bytes: int = Field(default=250_000_000, ge=1)
+    submission_auxiliary_max_bytes: int = Field(default=1_000_000_000, ge=1)
+    submission_manuscript_budget_bytes: int = Field(default=40_000_000_000, ge=1)
+    submission_auxiliary_budget_bytes: int = Field(default=60_000_000_000, ge=1)
+    submission_capacity_warning_percent: int = Field(default=80, ge=1, le=100)
+    submission_temp_ttl_minutes: int = Field(default=1440, ge=1, le=10_080)
+    submission_orphan_grace_minutes: int = Field(default=1440, ge=1, le=10_080)
+    submission_cleanup_batch_size: int = Field(default=100, ge=1, le=1000)
+    submission_inspection_provider: Literal["none"] = "none"
+
     @model_validator(mode="after")
     def _validate_security_settings(self) -> "Settings":
         if self.environment in {"staging", "production"}:
@@ -95,6 +105,10 @@ class Settings(BaseSettings):
             raise ValueError("Password minimum length cannot exceed the maximum length.")
         if self.outbox_retry_base_seconds > self.outbox_retry_max_seconds:
             raise ValueError("Outbox retry base delay cannot exceed the maximum delay.")
+        if self.submission_manuscript_max_bytes > self.submission_manuscript_budget_bytes:
+            raise ValueError("The manuscript per-file limit cannot exceed the manuscript budget.")
+        if self.submission_auxiliary_max_bytes > self.submission_auxiliary_budget_bytes:
+            raise ValueError("The auxiliary per-file limit cannot exceed the auxiliary budget.")
         if self.environment in {"staging", "production"} and self.email_transport == "mailpit":
             raise ValueError(
                 "TFEM_EMAIL_TRANSPORT=mailpit is only allowed in development and tests."

@@ -14,12 +14,18 @@ from sqlalchemy.engine import make_url
 from backend import __version__
 from backend.api.deps import get_app_settings, get_database
 from backend.modules.notifications.models import OutboxEvent, OutboxStatus
+from backend.modules.submissions.cleanup import (
+    budget_for_kind,
+    capacity_warnings,
+    storage_usage,
+)
 from backend.platform.metrics import MetricsRegistry
 from backend.platform.schema import inspect_schema
 from backend.platform.worker_metrics import (
     WORKER_TASK_METRICS_FILENAME,
     read_worker_task_metrics,
 )
+from backend.shared.domain import SubmissionFileKind
 from backend.shared.time import utc_now
 
 router = APIRouter(tags=["observability"])
@@ -111,6 +117,7 @@ def metrics(request: Request) -> PlainTextResponse:
     schema_current = 0
     outbox_counts: dict[str, int] = {status.value: 0 for status in OutboxStatus}
     oldest_pending_age = -1.0
+    usage: dict[str, int] = {kind.value: 0 for kind in SubmissionFileKind}
     try:
         database.ping()
         schema = inspect_schema(database)
@@ -128,6 +135,7 @@ def metrics(request: Request) -> PlainTextResponse:
             )
             if oldest is not None:
                 oldest_pending_age = max(0.0, (utc_now() - oldest).total_seconds())
+            usage = storage_usage(session)
     except Exception:
         database_up = 0
 
@@ -156,6 +164,31 @@ def metrics(request: Request) -> PlainTextResponse:
             f"tfemngr_outbox_oldest_pending_age_seconds {oldest_pending_age:.3f}",
         ]
     )
+    warnings = capacity_warnings(settings, usage)
+    lines.extend(
+        [
+            "# HELP tfemngr_submission_storage_bytes Retained logical submission bytes by kind.",
+            "# TYPE tfemngr_submission_storage_bytes gauge",
+            "# HELP tfemngr_submission_storage_budget_bytes "
+            "Advisory submission storage budget by kind.",
+            "# TYPE tfemngr_submission_storage_budget_bytes gauge",
+            "# HELP tfemngr_submission_storage_warning Whether a kind is at the warning threshold.",
+            "# TYPE tfemngr_submission_storage_warning gauge",
+        ]
+    )
+    for kind in SubmissionFileKind:
+        lines.append(
+            f'tfemngr_submission_storage_bytes{{kind="{_label(kind.value)}"}} '
+            f"{usage.get(kind.value, 0)}"
+        )
+        lines.append(
+            f'tfemngr_submission_storage_budget_bytes{{kind="{_label(kind.value)}"}} '
+            f"{budget_for_kind(settings, kind)}"
+        )
+        lines.append(
+            f'tfemngr_submission_storage_warning{{kind="{_label(kind.value)}"}} '
+            f"{1 if warnings.get(kind.value) else 0}"
+        )
     lines.extend(_disk_lines(settings.database_url))
     lines.extend(_heartbeat_lines("worker", settings.runtime_dir))
     lines.extend(_heartbeat_lines("backup", settings.runtime_dir))

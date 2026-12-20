@@ -22,7 +22,9 @@ from backend.modules.people.service import PeopleService
 from backend.modules.reference.service import ReferenceDataService
 from backend.modules.registrar.import_service import RegistrarImportService
 from backend.modules.registrar.service import RegistrarService
+from backend.modules.reviews.service import ReviewService
 from backend.modules.scheduling.service import SchedulingService
+from backend.modules.submissions.service import SubmissionService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
@@ -105,6 +107,16 @@ def get_registrar_service(request: Request) -> RegistrarService:
 
 def get_enrolment_service(request: Request) -> EnrolmentService:
     service: EnrolmentService = request.app.state.enrolment_service
+    return service
+
+
+def get_submission_service(request: Request) -> SubmissionService:
+    service: SubmissionService = request.app.state.submission_service
+    return service
+
+
+def get_review_service(request: Request) -> ReviewService:
+    service: ReviewService = request.app.state.review_service
     return service
 
 

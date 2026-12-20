@@ -107,7 +107,12 @@ def test_worker_runs_maintenance_on_its_own_cadence(
     ]
 
     metrics = read_worker_task_metrics(tmp_path / WORKER_TASK_METRICS_FILENAME)
-    assert set(metrics) == {"expire_accounts", "expire_topics", "prune_auth"}
+    assert set(metrics) == {
+        "expire_accounts",
+        "expire_topics",
+        "prune_auth",
+        "prune_submission_storage",
+    }
     assert all(metric.failures == 0 for metric in metrics.values())
     assert all(metric.duration_seconds >= 0 for metric in metrics.values())
 

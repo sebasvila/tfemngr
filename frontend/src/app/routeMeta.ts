@@ -293,6 +293,16 @@ export const ROUTE_META: Record<string, RouteMeta> = {
       roles: ["SUPERUSER", "CLERK_ADMIN"],
     },
   },
+  "/admin/evaluation-schemes": {
+    path: "/admin/evaluation-schemes",
+    labelKey: "p33.schemes.title",
+    access: ["SUPERUSER", "CLERK_ADMIN"],
+    nav: {
+      group: "admin",
+      labelKey: "nav.evaluationSchemes",
+      roles: ["SUPERUSER", "CLERK_ADMIN"],
+    },
+  },
 };
 
 export function canAccess(

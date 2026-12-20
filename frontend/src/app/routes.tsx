@@ -16,6 +16,7 @@ import {
   AccountPasswordPage,
   ConfidentialityPage,
   DirectoryPage,
+  EvaluationSchemesPage,
   ForgotPasswordPage,
   MfaSetupPage,
   MfaVerifyPage,
@@ -155,6 +156,13 @@ export const routes: RouteObject[] = [
       {
         path: "admin/outbox",
         element: protectedPage("/admin/outbox", <OutboxPage />),
+      },
+      {
+        path: "admin/evaluation-schemes",
+        element: protectedPage(
+          "/admin/evaluation-schemes",
+          <EvaluationSchemesPage />,
+        ),
       },
       {
         path: "my-defence",

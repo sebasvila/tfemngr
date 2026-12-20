@@ -9,6 +9,11 @@ export const AccountPasswordPage = lazy(() =>
 export const DirectoryPage = lazy(() =>
   import("../pages/DirectoryPage").then((module) => ({ default: module.DirectoryPage })),
 );
+export const EvaluationSchemesPage = lazy(() =>
+  import("../pages/EvaluationSchemesPage").then((module) => ({
+    default: module.EvaluationSchemesPage,
+  })),
+);
 export const ForgotPasswordPage = lazy(() =>
   import("../pages/ForgotPasswordPage").then((module) => ({ default: module.ForgotPasswordPage })),
 );

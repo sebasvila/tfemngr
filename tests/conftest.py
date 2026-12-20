@@ -93,6 +93,7 @@ def app_settings(migrated_database_url: str, tmp_path: Path) -> Settings:
         log_level="WARNING",
         database_url=migrated_database_url,
         runtime_dir=str(tmp_path / "runtime"),
+        files_root=str(tmp_path / "files"),
         secret_key=SecretStr("test-only-secret"),
         web_origins="http://localhost:5173",
     )

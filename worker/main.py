@@ -24,6 +24,7 @@ from backend.modules.notifications.dispatcher import DispatchSummary, OutboxDisp
 from backend.modules.scheduling.execution import SchedulingExecutor
 from backend.modules.scheduling.planner import require_solver_available
 from backend.modules.scheduling.worker import SchedulingWorker
+from backend.modules.submissions.cleanup import prune_submission_storage
 from backend.modules.topics.inactivity import expire_inactive_topics
 from backend.platform.db import Database
 from backend.platform.logging import configure_logging
@@ -147,7 +148,7 @@ class Worker:
         return True
 
     def run_maintenance(self) -> None:
-        """Run account and topic maintenance as independent best-effort tasks."""
+        """Run account, topic, and storage maintenance as independent best-effort tasks."""
 
         self._run_maintenance_task(
             "expire_accounts",
@@ -169,6 +170,16 @@ class Worker:
                 ).total
             ),
             "expired authentication records pruned",
+        )
+        self._run_maintenance_task(
+            "prune_submission_storage",
+            lambda: (
+                prune_submission_storage(
+                    self._database,
+                    self._settings,
+                ).total
+            ),
+            "expired submission storage files pruned",
         )
 
     def _process_deadlines(self) -> None:

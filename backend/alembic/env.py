@@ -18,7 +18,9 @@ from backend.modules.notifications import models as notification_models  # noqa:
 from backend.modules.people import models as people_models  # noqa: F401
 from backend.modules.reference import models as reference_models  # noqa: F401
 from backend.modules.registrar import models as registrar_models  # noqa: F401
+from backend.modules.reviews import models as review_models  # noqa: F401
 from backend.modules.scheduling import models as scheduling_models  # noqa: F401
+from backend.modules.submissions import models as submissions_models  # noqa: F401
 from backend.modules.theses import models as theses_models  # noqa: F401
 from backend.modules.topics import models as topics_models  # noqa: F401
 from backend.platform.db import Base, ensure_sqlite_directory

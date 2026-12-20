@@ -33,7 +33,9 @@ from backend.modules.registrar.import_service import RegistrarImportService
 from backend.modules.registrar.inscription_apply import register_inscription_handler
 from backend.modules.registrar.onboarding_apply import register_onboarding_handlers
 from backend.modules.registrar.service import RegistrarService
+from backend.modules.reviews.service import ReviewService
 from backend.modules.scheduling.service import SchedulingService
+from backend.modules.submissions.service import SubmissionService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
@@ -119,6 +121,8 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         timezone=active_settings.timezone,
     )
     application.state.enrolment_service = EnrolmentService(database, active_settings)
+    application.state.submission_service = SubmissionService(database, active_settings)
+    application.state.review_service = ReviewService(database)
     application.state.registrar_service = RegistrarService(database)
     application.state.registrar_import_service = RegistrarImportService(
         database,

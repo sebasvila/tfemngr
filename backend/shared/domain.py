@@ -271,6 +271,87 @@ class ThesisTermOutcomeStatus(StrEnum):
     ADMINISTRATIVE_EXCEPTION = "ADMINISTRATIVE_EXCEPTION"
 
 
+class SubmissionStatus(StrEnum):
+    """Lifecycle of a thesis attempt submission."""
+
+    OPEN = "OPEN"
+    LOCKED = "LOCKED"
+
+
+class SubmissionVersionStatus(StrEnum):
+    """Lifecycle of one immutable submission version."""
+
+    ACTIVE = "ACTIVE"
+    SUPERSEDED = "SUPERSEDED"
+
+
+class SubmissionFileKind(StrEnum):
+    """Files allowed in one submission version."""
+
+    MANUSCRIPT = "MANUSCRIPT"
+    AUXILIARY = "AUXILIARY"
+
+
+class SubmissionCheckType(StrEnum):
+    """Mandatory affirmative check declarations."""
+
+    PLAGIARISM = "PLAGIARISM"
+    FORMAT = "FORMAT"
+
+
+class CheckOutcome(StrEnum):
+    """Affirmative outcomes available to check declarations."""
+
+    PASSED = "PASSED"
+    NO_ISSUE = "NO_ISSUE"
+
+
+class ReviewRecordingMode(StrEnum):
+    """Whether a review value was recorded normally or by exception."""
+
+    NORMAL = "NORMAL"
+    EXCEPTIONAL = "EXCEPTIONAL"
+
+
+class EvaluationSchemeStatus(StrEnum):
+    """Version lifecycle for an evaluation scheme."""
+
+    DRAFT = "DRAFT"
+    ACTIVE = "ACTIVE"
+    RETIRED = "RETIRED"
+
+
+class RubricKind(StrEnum):
+    """Rubric kinds reserved by the evaluation scheme model."""
+
+    ADVISOR = "ADVISOR"
+    COMMITTEE_MEMBER = "COMMITTEE_MEMBER"
+
+
+class EvaluationStatus(StrEnum):
+    """Advisor evaluation lifecycle."""
+
+    DRAFT = "DRAFT"
+    COMPLETED = "COMPLETED"
+    FROZEN = "FROZEN"
+
+
+class ApprovalKind(StrEnum):
+    """Normal approver approval or exceptional Academic Administration approval."""
+
+    NORMAL = "NORMAL"
+    EXCEPTIONAL = "EXCEPTIONAL"
+
+
+class ExceptionalApprovalReasonCategory(StrEnum):
+    """Closed categories for an exceptional approval reason."""
+
+    APPROVER_UNAVAILABLE = "APPROVER_UNAVAILABLE"
+    CONFLICT_OF_INTEREST = "CONFLICT_OF_INTEREST"
+    ADMINISTRATIVE_CONTINGENCY = "ADMINISTRATIVE_CONTINGENCY"
+    OTHER = "OTHER"
+
+
 class CommitteeRunScope(StrEnum):
     """Batch scope of a committee run."""
 

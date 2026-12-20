@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 24 | 2026-12-20 | Documented the role-aware home-page composition policy, context section and action/state surface distinction, committee participation visibility, and teacher pending-review rail counter. | — |
 | 23 | 2026-12-19 | Unified the thesis process deadline wording on **submission deadline**. | — |
 | 22 | 2026-12-16 | Documented compact multi-field form rows and warning status regions. | — |
 | 21 | 2026-11-29 | Documented the read-only committee and defence overview, its filters, history drawer, mobile cards, and degree-scoped coordinator access. | — |
@@ -172,6 +173,21 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Primary actions belong near the object they affect; on mobile they follow the data rather than preceding it.
 - Avoid repeating the same title in a header and a card.
 
+<div class="revision">
+
+### Home page composition
+
+The home page is the same role-aware action landing for every role: the content changes by role and state, not the structure. Compose it in this order:
+
+1. **Greeting and summary.** Show the greeting and one action summary with the full pending count across all active roles.
+2. **Awaiting your action.** Show only work that requires the signed-in user's decision or confirmation. Cap the visible cards at three, ordered by priority then newest first: student agreement (10), approver submission review (15), teacher topic request (20), teacher thesis agreement (25), vice-dean confidentiality (40), registrar inscription (50). Multi-role users get scope chips; waiting states and private drafts with no deadline are context, not tasks. Show an overflow count and links to the relevant full queues; the task count in the section heading uses the full pending count, not the visible slice.
+3. **Your context.** Show applicable state/context cards under the shared **Your context / El vostre context** section title. Action cards use a white raised surface, strong accent edge, status badge, and prominent action button; context cards use a quiet `surface-2` panel, hairline edge, muted icon, and quiet secondary action. Do not mix the two surface treatments. Show the **Committee participation / Participació en tribunals** card only when the user has at least one active committee membership and can access `/my-defence`; omit it when participation is zero instead of showing an empty placeholder. Role onboarding, topic context, and caught-up cards follow the same section-title and relevance rules.
+4. **Role summaries and fallbacks.** Student thesis summary and teacher **Your topics** summary appear after context when applicable; role-specific caught-up or no-topics cards appear only for that role/state; superuser system status remains a secondary link at the end.
+
+Show at most one loading line while home queries settle and one localized `ProblemAlert` on failure; do not flash context cards from partial state. Teacher **Submissions to review** in the rail carries a `nav-count` from the pending approver-queue total when greater than zero, matching the other counted rail destinations. The full policy mockup is in [the home composition policy proposal](../design/home-page-composition-policy-proposal.html).
+
+</div>
+
 ### Buttons and links
 
 - Primary: accessible blue fill, white text.
@@ -211,7 +227,7 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Mobile: replace the table with labelled record cards. Every card shows the primary identifier, status, and the two or three fields needed to decide the next action.
 - Dense TFE task lists switch to record cards at 980 px; other tables keep the 760 px breakpoint. The card leads with the identifier, hides an empty action row, and does not use a spanning label that leaves dead space. The TFE overview is the exception: it keeps a compact table at every width, removes the modality column below 1200 px and the remaining lower-priority columns below 980 px, and keeps its filters available.
 - A management table expected to hold hundreds of rows uses compact row padding, text statuses instead of chips, truncated titles with the full title in a tooltip, and no pagination controls. It is continuous; filters narrow the visible set in place.
-- The thesis process is one continuous diagram, not a set of labeled lanes. A common request/agreement/inscription stem continues into the ordinary call stages. The additional branch appears at automatic eligibility, before additional enrolment, when a dashed fork drops to a second row for its stages; the ordinary path stays on the main line. Show the call only through the panel-level **Additional call** chip at the top right, never with labels inside the diagram. Add an explicit **Approved for defence** stage; a missed <mark class="revision">submission deadline</mark> reads **Not approved for defence**, and a cancelled appointment reads **Cancelled**. Failed stages use a symbol and accessible text, not colour alone; failed text is slightly larger than the other stage text. On phones, the common stages run down a single spine and the fork opens two columns: ordinary continues on the left and additional branches to the right, with explicit connectors. Diagram dates use dd/mm/yyyy. Keep every stage visible without horizontal scrolling.
+- The thesis process is one continuous diagram, not a set of labeled lanes. A common request/agreement/inscription stem continues into the ordinary call stages. The additional branch appears at automatic eligibility, before additional enrolment, when a dashed fork drops to a second row for its stages; the ordinary path stays on the main line. Show the call only through the panel-level **Additional call** chip at the top right, never with labels inside the diagram. Add an explicit **Approved for defence** stage; a missed submission deadline reads **Not approved for defence**, and a cancelled appointment reads **Cancelled**. Failed stages use a symbol and accessible text, not colour alone; failed text is slightly larger than the other stage text. On phones, the common stages run down a single spine and the fork opens two columns: ordinary continues on the left and additional branches to the right, with explicit connectors. Diagram dates use dd/mm/yyyy. Keep every stage visible without horizontal scrolling.
 - Never hide the only path to an action inside a hover-only element.
 
 ### Forms
@@ -348,6 +364,7 @@ Open the visual reference:
 - [Directory layout proposal](../design/directory-layout-proposal.html)
 - [Directory edit proposal](../design/directory-edit-proposal.html)
 - [Home action landing proposal](../design/home-action-landing-proposal.html)
+- <mark class="revision">[Home composition policy proposal](../design/home-page-composition-policy-proposal.html)</mark>
 - [Request table IA proposal](../design/request-table-ia-proposal.html)
 - [Oversight and contact privacy proposal](../design/oversight-privacy-proposal.html)
 - [Thesis detail proposal](../design/thesis-detail-proposal.html)

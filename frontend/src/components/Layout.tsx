@@ -14,6 +14,7 @@ import {
   listCommitteeReplacements,
   listMyCommittees,
 } from "../features/committees/api";
+import { useApproverQueueSummary } from "../features/reviews/queries";
 import { useConfidentialityRequests, useTopicRequests } from "../features/tfe/queries";
 import type { TranslationKey } from "../i18n/resources";
 import { ROUTE_META, canSeeNav, routeLabelKey } from "../app/routeMeta";
@@ -166,6 +167,10 @@ export function Layout() {
   const activeCommitteeCount = activeCommitteeMemberships(
     activeCommitteesQuery.data?.items ?? [],
   ).length;
+  const approverQueueQuery = useApproverQueueSummary({
+    enabled: Boolean(fullSession && approverQueueReader),
+  });
+  const pendingApproverCount = approverQueueQuery.data?.total ?? 0;
   const unresolvedIssuesQuery = useQuery({
     queryKey: ["committee-review", "issues", "unresolved", "count"],
     queryFn: () => listCommitteeIssues({ unresolved: true, limit: 1 }),
@@ -225,6 +230,7 @@ export function Layout() {
     studentWorkspace,
     teacherWorkspace,
     approverQueueReader,
+    pendingApproverCount,
     activeCommitteeCount,
     pendingDecisionCount,
     unresolvedIssueCount,

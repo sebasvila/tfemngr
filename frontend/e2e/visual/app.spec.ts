@@ -652,6 +652,8 @@ async function installApi(
         "/api/v1/degrees",
         "/api/v1/knowledge-areas",
         "/api/v1/tfe-overview/theses",
+        "/api/v1/approver/submissions",
+        "/api/v1/me/committees",
       ].includes(pathname)
     ) {
       await route.fulfill({ json: list() });
@@ -731,7 +733,92 @@ test("home", async ({ page }, testInfo) => {
   });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Home" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Committee participation" }),
+  ).toHaveCount(0);
   await capture(page, testInfo, "home");
+});
+
+test("home teacher pending reviews and committee participation", async ({
+  page,
+}, testInfo) => {
+  const pendingSubmission = (index: number) => ({
+    attempt_id: `attempt-${index}`,
+    submission_id: `submission-${index}`,
+    submission_version_id: `version-${index}`,
+    version_number: 2,
+    thesis_id: `thesis-${index}`,
+    thesis_title: index === 1 ? "Reliable systems" : "Distributed tracing",
+    student_id: `student-${index}`,
+    student_display_name: index === 1 ? "Ada Student" : "Laia Ferrer",
+    degree_code: index === 1 ? "GINF" : "MINF",
+    degree_level: "UNDERGRADUATE",
+    call_id: "call-1",
+    call_code: "HV-ORD",
+    call_kind: "ORDINARY",
+    submission_deadline: "2099-12-06T21:59:00Z",
+    checks_complete: false,
+    evaluation_status: "DRAFT",
+    private_notice_present: false,
+  });
+  const committee = {
+    committee_id: "committee-1",
+    call_id: "call-1",
+    term_id: "term-1",
+    attempt_id: "attempt-other",
+    thesis_id: "thesis-other",
+    thesis_title: "Secure telemetry",
+    modality: "A",
+    student_id: "student-other",
+    student_name: "P. Vidal",
+    student_full_name: "Pau Vidal",
+    call_name: "Ordinary call",
+    role: "PRESIDENT",
+    member_id: "member-1",
+    committee_status: "ACTIVE",
+    member_count: 3,
+    is_past: false,
+    appointment: null,
+    issue: null,
+    replacement: null,
+    issue_cutoff_weeks: 2,
+    issue_cutoff_date: "2099-11-17",
+    issue_window_open: true,
+    version: 1,
+    created_at: "2026-10-01T09:00:00Z",
+    updated_at: "2026-10-01T09:00:00Z",
+  };
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/topic-requests": list(),
+    "/api/v1/topics": list([topic]),
+    "/api/v1/tfe-overview/theses": list(),
+    "/api/v1/approver/submissions": {
+      items: [pendingSubmission(1), pendingSubmission(2)],
+      total: 2,
+      limit: 3,
+      offset: 0,
+    },
+    "/api/v1/me/committees": list([committee]),
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Awaiting your action" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Review submission" }).first(),
+  ).toHaveAttribute("href", "/approver/submissions/version-1");
+  await expect(
+    page.getByRole("heading", { name: "Your context" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Committee participation" }),
+  ).toBeVisible();
+  if (testInfo.project.name === "desktop") {
+    const nav = page.getByRole("navigation", { name: "Primary" });
+    const queueLink = nav.getByRole("link", { name: /Submissions to review/ });
+    await expect(queueLink.locator(".nav-count")).toHaveText("2");
+  }
+  await capture(page, testInfo, "home-teacher-work");
 });
 
 test("slots administration form", async ({ page }, testInfo) => {

@@ -40,13 +40,15 @@ export function TaskCard({
 }) {
   const { t } = useI18n();
   const kindKey: TranslationKey =
-    task.actionKey === "home.action.reviewRequest"
-      ? "home.kind.request"
-      : task.actionKey === "home.action.reviewConfidentiality"
-        ? "home.kind.confidentiality"
-        : task.actionKey === "home.action.recordOutcome"
-          ? "home.kind.registrar"
-          : "home.kind.agreement";
+    task.actionKey === "home.action.reviewSubmission"
+      ? "home.kind.submissionReview"
+      : task.actionKey === "home.action.reviewRequest"
+        ? "home.kind.request"
+        : task.actionKey === "home.action.reviewConfidentiality"
+          ? "home.kind.confidentiality"
+          : task.actionKey === "home.action.recordOutcome"
+            ? "home.kind.registrar"
+            : "home.kind.agreement";
   return (
     <article
       className={`home-task-card${primary ? " home-task-card-primary" : ""}`}

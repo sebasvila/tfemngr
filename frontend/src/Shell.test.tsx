@@ -88,6 +88,8 @@ function installShellFetch(
     route("GET", "/api/v1/registrar/tasks", emptyList),
     listRoute("/api/v1/committee-issues"),
     listRoute("/api/v1/committee-replacements"),
+    listRoute("/api/v1/approver/submissions"),
+    listRoute("/api/v1/me/committees"),
     ...extraRoutes,
   ]);
 }
@@ -342,6 +344,40 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     expect(issueCount.parentElement).toBe(issues);
     expect(replacementCount.parentElement).toBe(replacements);
     expect(confidentialityCount.parentElement).toBe(confidentiality);
+  });
+
+  it("shows the pending approver queue counter for teachers", async () => {
+    let requestedLimit = "";
+    installShellFetch(sessionFor("TEACHER"), [
+      route("GET", "/api/v1/approver/submissions", (request) => {
+        requestedLimit = new URL(request.url).searchParams.get("limit") ?? "";
+        return jsonResponse({ items: [], total: 2, limit: 3, offset: 0 });
+      }),
+    ]);
+    const view = renderRoute("/");
+
+    const nav = await screen.findByRole("navigation", { name: "Primary" });
+    const link = within(nav).getByRole("link", {
+      name: /Submissions to review/,
+    });
+    expect(await within(link).findByText("2")).toHaveClass("nav-count");
+    expect(requestedLimit).toBe("3");
+    view.unmount();
+
+    installShellFetch(sessionFor("TEACHER"), [
+      route("GET", "/api/v1/approver/submissions", () =>
+        jsonResponse({ items: [], total: 0, limit: 3, offset: 0 }),
+      ),
+    ]);
+    const zeroView = renderRoute("/");
+    const zeroNav = await screen.findByRole("navigation", { name: "Primary" });
+    const zeroLink = within(zeroNav).getByRole("link", {
+      name: "Submissions to review",
+    });
+    await waitFor(() =>
+      expect(zeroLink.querySelector(".nav-count")).not.toBeInTheDocument(),
+    );
+    zeroView.unmount();
   });
 
   it("shows the confidentiality pending counter only for authorized roles", async () => {

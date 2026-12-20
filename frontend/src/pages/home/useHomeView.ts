@@ -1,5 +1,13 @@
+import { useQuery } from "@tanstack/react-query";
+
 import type { components } from "../../api/schema";
 import { isSuperuser, useAuth } from "../../auth/session";
+import {
+  activeCommitteeMemberships,
+  myCommitteesQueryKey,
+} from "../../features/committees/active";
+import { listMyCommittees } from "../../features/committees/api";
+import { useApproverQueueSummary } from "../../features/reviews/queries";
 import {
   useConfidentialityRequests,
   useRegistrarTasks,
@@ -16,7 +24,7 @@ type TopicRequest = components["schemas"]["TopicRequestRead"];
 
 export function useHomeView() {
   const { session } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const user = session?.user;
   const roles = user?.roles ?? [];
   const hasStudent = roles.includes("STUDENT");
@@ -25,6 +33,11 @@ export function useHomeView() {
   const hasClerk =
     roles.includes("CLERK_ADMIN") || roles.includes("CLERK_PLAIN");
   const hasSuperuser = user ? isSuperuser(user) : false;
+  const hasStaffDefence =
+    hasTeacher ||
+    hasViceDean ||
+    roles.includes("DEGREE_COORDINATOR") ||
+    hasSuperuser;
 
   const studentRequestsQuery = useTopicRequests("STUDENT", {
     enabled: Boolean(user && hasStudent),
@@ -58,6 +71,17 @@ export function useHomeView() {
   const teacherThesesQuery = useTheses("MINE", {
     enabled: Boolean(user && hasTeacher),
   });
+  const approverQueueQuery = useApproverQueueSummary({
+    enabled: Boolean(user && hasTeacher),
+  });
+  const committeeMembershipsQuery = useQuery({
+    queryKey: myCommitteesQueryKey(user?.id),
+    queryFn: () => listMyCommittees(),
+    enabled: Boolean(user && hasStaffDefence),
+  });
+  const activeCommitteeCount = activeCommitteeMemberships(
+    committeeMembershipsQuery.data?.items ?? [],
+  ).length;
   const teacherPendingRequests =
     teacherRequestsQuery.data?.items.filter(
       (request) =>
@@ -96,11 +120,18 @@ export function useHomeView() {
         teacherPendingRequests,
         teacherPendingRequestCount,
         teacherTheses: teacherThesesQuery.data?.items ?? [],
+        approverSubmissions: approverQueueQuery.data?.items ?? [],
+        approverSubmissionCount:
+          approverQueueQuery.data?.total ??
+          approverQueueQuery.data?.items?.length ??
+          0,
+        activeCommitteeCount,
         confidentialityRequests: confidentialityQuery.data?.items ?? [],
         registrarTasks: registrarPendingQuery.data?.items ?? [],
         teacherTopics: teacherTopicsQuery.data?.items ?? [],
         teacherTopicTotal,
         teacherTopicCounts,
+        locale,
         t,
       })
     : null;
@@ -111,6 +142,8 @@ export function useHomeView() {
     teacherRequestsQuery.error,
     teacherTopicsQuery.error,
     teacherThesesQuery.error,
+    approverQueueQuery.error,
+    committeeMembershipsQuery.error,
     confidentialityQuery.error,
     registrarPendingQuery.error,
   ].filter(Boolean);
@@ -121,6 +154,8 @@ export function useHomeView() {
     teacherRequestsQuery.isLoading ||
     teacherTopicsQuery.isLoading ||
     teacherThesesQuery.isLoading ||
+    approverQueueQuery.isLoading ||
+    committeeMembershipsQuery.isLoading ||
     confidentialityQuery.isLoading ||
     registrarPendingQuery.isLoading;
 

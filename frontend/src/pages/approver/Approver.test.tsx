@@ -142,10 +142,11 @@ describe("approver review queue and review workspace", () => {
     });
     expect(reviewLink).toHaveAttribute("href", "/approver/submissions/version-1");
     const nav = screen.getByRole("navigation", { name: "Primary" });
-    expect(within(nav).getByRole("link", { name: "Submissions to review" })).toHaveAttribute(
-      "href",
-      "/approver/submissions",
-    );
+    const queueLink = within(nav).getByRole("link", {
+      name: /Submissions to review/,
+    });
+    expect(queueLink).toHaveAttribute("href", "/approver/submissions");
+    expect(within(queueLink).getByText("1")).toHaveClass("nav-count");
   });
 
   it("saves checks, rubric evaluation, private notice and approves with confirmation", async () => {

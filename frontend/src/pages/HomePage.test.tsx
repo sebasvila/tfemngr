@@ -37,6 +37,8 @@ function installHome(session: unknown, extraRoutes: MockRoute[] = []) {
       listRoute("/api/v1/confidentiality-requests"),
       listRoute("/api/v1/registrar/tasks"),
       listRoute("/api/v1/tfe-overview/theses"),
+      listRoute("/api/v1/approver/submissions"),
+      listRoute("/api/v1/me/committees"),
     ]),
   );
 }
@@ -115,6 +117,54 @@ const pendingRequest = {
   thesis_id: null,
 };
 
+const myCommittee = {
+  committee_id: "committee-1",
+  call_id: "call-1",
+  term_id: "term-1",
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  modality: "A",
+  student_id: "student-1",
+  student_name: "A. Student",
+  student_full_name: "Ada Student",
+  call_name: "Ordinary call",
+  role: "PRESIDENT",
+  member_id: "member-1",
+  committee_status: "ACTIVE",
+  member_count: 3,
+  is_past: false,
+  appointment: null,
+  issue: null,
+  replacement: null,
+  issue_cutoff_weeks: 2,
+  issue_cutoff_date: "2026-11-17",
+  issue_window_open: true,
+  version: 1,
+  created_at: "2026-10-01T09:00:00Z",
+  updated_at: "2026-10-01T09:00:00Z",
+};
+
+const pendingSubmission = {
+  attempt_id: "attempt-1",
+  submission_id: "submission-1",
+  submission_version_id: "version-1",
+  version_number: 2,
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  student_id: "student-1",
+  student_display_name: "Ada Student",
+  degree_code: "GINF",
+  degree_level: "UNDERGRADUATE",
+  call_id: "call-1",
+  call_code: "HV-ORD",
+  call_kind: "ORDINARY",
+  submission_deadline: "2026-12-06T21:59:00Z",
+  checks_complete: false,
+  evaluation_status: "DRAFT",
+  private_notice_present: false,
+};
+
 describe("action-first home", () => {
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
@@ -177,17 +227,104 @@ describe("action-first home", () => {
     );
   });
 
-  it("keeps the my-defence page for teachers", async () => {
+  it("hides committee participation when the teacher has no active committees", async () => {
     installHome(sessionFor(["TEACHER"]));
 
     renderRoute("/");
 
+    expect(await screen.findByText("Hello, Marc")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Your context" }),
+    ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "No topics yet" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Committee participation" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Open committee participation" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows committee participation when the teacher has an active committee", async () => {
+    installHome(sessionFor(["TEACHER"], "Jordi", "person-jordi"), [
+      route("GET", "/api/v1/me/committees", () =>
+        jsonResponse({
+          items: [myCommittee],
+          total: 1,
+          limit: 100,
+          offset: 0,
+        }),
+      ),
+    ]);
+
+    renderRoute("/");
+
+    expect(
+      await screen.findByRole("heading", { name: "Your context" }),
+    ).toBeInTheDocument();
     expect(
       await screen.findByRole("heading", { name: "Committee participation" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open committee participation" }),
     ).toHaveAttribute("href", "/my-defence");
+  });
+
+  it("shows pending submission reviews in the home action list", async () => {
+    installHome(sessionFor(["TEACHER"], "Jordi", "person-jordi"), [
+      route("GET", "/api/v1/approver/submissions", (request) => {
+        expect(new URL(request.url).searchParams.get("limit")).toBe("3");
+        return jsonResponse({
+          items: [pendingSubmission],
+          total: 1,
+          limit: 3,
+          offset: 0,
+        });
+      }),
+    ]);
+
+    renderRoute("/");
+
+    expect(
+      await screen.findByRole("heading", { name: "Awaiting your action" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("You have one pending action.")).toBeInTheDocument();
+    expect(screen.getByText("Submission review")).toBeInTheDocument();
+    expect(screen.getByText("Awaiting review")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ada Student · GINF · HV-ORD · v2 · Deadline/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Review submission" }),
+    ).toHaveAttribute("href", "/approver/submissions/version-1");
+  });
+
+  it("caps visible submission reviews and links to the full queue", async () => {
+    const submissions = Array.from({ length: 3 }, (_, index) => ({
+      ...pendingSubmission,
+      submission_version_id: `version-${index + 1}`,
+      thesis_title: `Pending thesis ${index + 1}`,
+    }));
+    installHome(sessionFor(["TEACHER"], "Jordi", "person-jordi"), [
+      route("GET", "/api/v1/approver/submissions", () =>
+        jsonResponse({
+          items: submissions,
+          total: 5,
+          limit: 3,
+          offset: 0,
+        }),
+      ),
+    ]);
+
+    renderRoute("/");
+
+    expect(await screen.findAllByRole("link", { name: "Review submission" })).toHaveLength(3);
+    expect(await screen.findByText("+2 more actions")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Submissions to review" }),
+    ).toHaveAttribute("href", "/approver/submissions");
   });
 
   it("shows a pending inscription as context rather than an action", async () => {

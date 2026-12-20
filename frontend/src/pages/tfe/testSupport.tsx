@@ -106,6 +106,8 @@ export function installTfe(
       listRoute("/api/v1/confidentiality-requests"),
       listRoute("/api/v1/registrar/tasks"),
       listRoute("/api/v1/academic-years"),
+      listRoute("/api/v1/approver/submissions"),
+      listRoute("/api/v1/me/committees"),
       route("GET", "/api/v1/topics/form-options", () =>
         jsonResponse(topicFormOptions),
       ),

@@ -1,11 +1,12 @@
 import type { components } from "../../api/schema";
+import { formatSchoolDateTime } from "../../i18n/format";
 import type { I18nContextValue } from "../../i18n/I18nContext";
 import {
   CONFIDENTIALITY_REASON_KEYS,
   MODALITY_KEYS,
   type HomeScope,
 } from "../../i18n/labels";
-import type { TranslationKey } from "../../i18n/resources";
+import type { Locale, TranslationKey } from "../../i18n/resources";
 
 type Thesis = components["schemas"]["ThesisRead"];
 type ThesisOverview = components["schemas"]["ThesisOverviewRead"];
@@ -13,6 +14,7 @@ type Topic = components["schemas"]["TopicRead"];
 type TopicRequest = components["schemas"]["TopicRequestRead"];
 type Confidentiality = components["schemas"]["ConfidentialityRead"];
 type RegistrarTask = components["schemas"]["RegistrarTaskRead"];
+type ApproverSubmission = components["schemas"]["ApproverSubmissionRead"];
 
 export type HomeTask = {
   id: string;
@@ -50,17 +52,23 @@ type HomeViewInput = {
   teacherPendingRequests: readonly TopicRequest[];
   teacherPendingRequestCount?: number;
   teacherTheses: readonly ThesisOverview[];
+  approverSubmissions?: readonly ApproverSubmission[];
+  approverSubmissionCount?: number;
+  activeCommitteeCount?: number;
   confidentialityRequests: readonly Confidentiality[];
   registrarTasks: readonly RegistrarTask[];
   teacherTopics: readonly Topic[];
   teacherTopicTotal?: number;
   teacherTopicCounts?: { open: number; draft: number; assigned: number };
+  locale?: Locale;
   t: I18nContextValue["t"];
 };
 
 export type HomeView = {
   tasks: HomeTask[];
   visibleTasks: HomeTask[];
+  taskCount: number;
+  overflowCount: number;
   showScope: boolean;
   overflowTasks: HomeTask[];
   overflowQueues: Array<[string, string]>;
@@ -72,6 +80,7 @@ export type HomeView = {
   teacherContextVisible: boolean;
   teacherNeedsOnboarding: boolean;
   teacherClear: boolean;
+  activeCommitteeCount: number;
   hasStudent: boolean;
   hasTeacher: boolean;
   hasViceDean: boolean;
@@ -94,11 +103,15 @@ export function buildHomeView({
   teacherPendingRequests,
   teacherPendingRequestCount = teacherPendingRequests.length,
   teacherTheses,
+  approverSubmissions = [],
+  approverSubmissionCount = approverSubmissions.length,
+  activeCommitteeCount = 0,
   confidentialityRequests,
   registrarTasks,
   teacherTopics,
   teacherTopicTotal = teacherTopics.length,
   teacherTopicCounts,
+  locale = "en",
   t,
 }: HomeViewInput): HomeView {
   const tasks: HomeTask[] = [];
@@ -127,6 +140,30 @@ export function buildHomeView({
         createdAt: studentThesis.updated_at,
       });
     }
+  }
+
+  for (const submission of approverSubmissions) {
+    tasks.push({
+      id: `approver-submission-${submission.submission_version_id}`,
+      scope: "TEACHER",
+      title: submission.thesis_title,
+      meta: [
+        submission.student_display_name,
+        submission.degree_code,
+        submission.call_code,
+        `v${submission.version_number}`,
+        t("home.meta.deadline", {
+          date: formatSchoolDateTime(submission.submission_deadline, locale),
+        }),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      statusKey: "home.status.approverSubmission",
+      actionKey: "home.action.reviewSubmission",
+      href: `/approver/submissions/${submission.submission_version_id}`,
+      priority: 15,
+      createdAt: submission.submission_deadline,
+    });
   }
 
   for (const request of teacherPendingRequests) {
@@ -206,14 +243,28 @@ export function buildHomeView({
     0,
     teacherPendingRequestCount - teacherPendingRequests.length,
   );
-  const taskCount = tasks.length + unloadedTeacherRequests;
+  const unloadedApproverSubmissions = Math.max(
+    0,
+    approverSubmissionCount - approverSubmissions.length,
+  );
+  const taskCount =
+    tasks.length + unloadedTeacherRequests + unloadedApproverSubmissions;
   const visibleTasks = tasks.slice(0, MAX_TASKS);
+  const overflowCount = Math.max(0, taskCount - visibleTasks.length);
   const taskScopes = new Set(tasks.map((task) => task.scope));
-  if (unloadedTeacherRequests > 0) taskScopes.add("TEACHER");
+  if (unloadedTeacherRequests > 0 || unloadedApproverSubmissions > 0) {
+    taskScopes.add("TEACHER");
+  }
   const showScope = taskScopes.size > 1;
   const overflowTasks = tasks.slice(MAX_TASKS);
   const overflowQueueMap = new Map(
     overflowTasks.map((task) => {
+      if (task.actionKey === "home.action.reviewSubmission") {
+        return [
+          "/approver/submissions",
+          t("home.queue.approverSubmissions"),
+        ];
+      }
       if (task.scope === "VICEDEAN") {
         return ["/confidentiality", t("home.queue.confidentiality")];
       }
@@ -225,6 +276,12 @@ export function buildHomeView({
   );
   if (unloadedTeacherRequests > 0) {
     overflowQueueMap.set("/requests", t("home.queue.requests"));
+  }
+  if (unloadedApproverSubmissions > 0) {
+    overflowQueueMap.set(
+      "/approver/submissions",
+      t("home.queue.approverSubmissions"),
+    );
   }
   const overflowQueues = Array.from(overflowQueueMap.entries());
 
@@ -356,6 +413,8 @@ export function buildHomeView({
   return {
     tasks,
     visibleTasks,
+    taskCount,
+    overflowCount,
     showScope,
     overflowTasks,
     overflowQueues,
@@ -367,6 +426,7 @@ export function buildHomeView({
     teacherContextVisible,
     teacherNeedsOnboarding,
     teacherClear,
+    activeCommitteeCount,
     hasStudent,
     hasTeacher,
     hasViceDean,

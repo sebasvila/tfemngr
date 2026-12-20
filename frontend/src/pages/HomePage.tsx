@@ -6,6 +6,7 @@ import { useI18n } from "../i18n";
 import { MODALITY_KEYS } from "../i18n/labels";
 import { greetingKey } from "./homeGreeting";
 import { StateCard, TaskCard } from "./home/HomeCards";
+import type { HomeStateCard } from "./home/homeView";
 import { useHomeView } from "./home/useHomeView";
 
 export function HomePage() {
@@ -17,9 +18,8 @@ export function HomePage() {
         role,
       ),
     ) ?? false;
-  const defenceHref = hasStaffDefence
-    ? "/my-defence"
-    : user?.roles.includes("STUDENT") && studentThesis
+  const studentDefenceHref =
+    user?.roles.includes("STUDENT") && studentThesis
       ? `/theses/${studentThesis.id}/workspace`
       : null;
 
@@ -42,6 +42,81 @@ export function HomePage() {
 
   if (!view) return null;
   const greetingName = user.first_name || user.display_name;
+  const contextCards: HomeStateCard[] = [];
+  if (view.studentStateCard) contextCards.push(view.studentStateCard);
+  if (hasStaffDefence && view.activeCommitteeCount > 0) {
+    contextCards.push({
+      tone: "neutral",
+      titleKey: "p27.home.staffTitle",
+      bodyKey: "p27.home.staffBody",
+      actionKey: "p27.home.staffAction",
+      actionHref: "/my-defence",
+      actionSecondary: true,
+      icon: "clock",
+    });
+  } else if (studentDefenceHref) {
+    contextCards.push({
+      tone: "neutral",
+      titleKey: "p27.home.title",
+      bodyKey: "p27.home.studentBody",
+      actionKey: "p27.home.studentAction",
+      actionHref: studentDefenceHref,
+      actionSecondary: true,
+      icon: "clock",
+    });
+  }
+  if (view.teacherNeedsOnboarding) {
+    contextCards.push({
+      tone: "neutral",
+      titleKey: "home.teacher.noneTitle",
+      bodyKey: "home.teacher.noneBody",
+      actionKey: "home.teacher.createTopic",
+      actionHref: "/topics",
+      icon: "search",
+    });
+  }
+  if (view.teacherClear) {
+    contextCards.push({
+      tone: "ok",
+      titleKey: "home.teacher.clearTitle",
+      bodyKey: "home.teacher.clearBody",
+      actionKey: "home.teacher.manageTopics",
+      actionHref: "/topics",
+      actionSecondary: true,
+      icon: "check",
+    });
+  }
+  if (
+    !view.hasStudent &&
+    !view.hasTeacher &&
+    view.tasks.length === 0 &&
+    view.overflowCount === 0
+  ) {
+    if (view.genericEmpty) {
+      contextCards.push(view.genericEmpty);
+    } else if (view.hasViceDean) {
+      contextCards.push({
+        tone: "ok",
+        titleKey: "home.vice.clearTitle",
+        bodyKey: "home.vice.clearBody",
+        icon: "check",
+      });
+    } else if (view.hasClerk) {
+      contextCards.push({
+        tone: "ok",
+        titleKey: "home.registrar.clearTitle",
+        bodyKey: "home.registrar.clearBody",
+        icon: "check",
+      });
+    } else if (view.hasSuperuser) {
+      contextCards.push({
+        tone: "ok",
+        titleKey: "home.admin.clearTitle",
+        bodyKey: "home.admin.clearBody",
+        icon: "check",
+      });
+    }
+  }
 
   return (
     <div className="page-stack home-page">
@@ -61,10 +136,13 @@ export function HomePage() {
       ) : null}
 
       {!isLoading && view.tasks.length > 0 ? (
-        <section className="home-section" aria-labelledby="home-pending-title">
+        <section
+          className="home-section home-action-section"
+          aria-labelledby="home-pending-title"
+        >
           <div className="home-section-line">
             <h2 id="home-pending-title">{t("home.pendingTitle")}</h2>
-            <CountChip count={view.tasks.length} />
+            <CountChip count={view.taskCount} />
           </div>
           <div className="home-task-list">
             {view.visibleTasks.map((task, index) => (
@@ -76,12 +154,12 @@ export function HomePage() {
               />
             ))}
           </div>
-          {view.overflowQueues.length > 0 ? (
+          {view.overflowCount > 0 && view.overflowQueues.length > 0 ? (
             <p className="home-overflow">
-              {view.overflowTasks.length === 1
+              {view.overflowCount === 1
                 ? t("home.moreActions.one")
                 : t("home.moreActions.many", {
-                    count: view.overflowTasks.length,
+                    count: view.overflowCount,
                   })}{" "}
               {view.overflowQueues.map(([href, label], index) => (
                 <span key={href}>
@@ -94,27 +172,20 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!isLoading && !homeError && view.studentStateCard ? (
-        <StateCard card={view.studentStateCard} />
-      ) : null}
-
-      {defenceHref ? (
-        <StateCard
-          card={{
-            tone: "neutral",
-            titleKey: hasStaffDefence
-              ? "p27.home.staffTitle"
-              : "p27.home.title",
-            bodyKey: hasStaffDefence
-              ? "p27.home.staffBody"
-              : "p27.home.studentBody",
-            actionKey: hasStaffDefence
-              ? "p27.home.staffAction"
-              : "p27.home.studentAction",
-            actionHref: defenceHref,
-            icon: "clock",
-          }}
-        />
+      {!isLoading && !homeError && contextCards.length > 0 ? (
+        <section
+          className="home-section home-context-section"
+          aria-labelledby="home-context-title"
+        >
+          <div className="home-section-line">
+            <h2 id="home-context-title">{t("home.context.title")}</h2>
+          </div>
+          <div className="home-context-list">
+            {contextCards.map((card, index) => (
+              <StateCard key={`${card.titleKey}-${index}`} card={card} />
+            ))}
+          </div>
+        </section>
       ) : null}
 
       {!isLoading &&
@@ -157,33 +228,6 @@ export function HomePage() {
         </section>
       ) : null}
 
-      {!isLoading && !homeError && view.teacherNeedsOnboarding ? (
-        <StateCard
-          card={{
-            tone: "neutral",
-            titleKey: "home.teacher.noneTitle",
-            bodyKey: "home.teacher.noneBody",
-            actionKey: "home.teacher.createTopic",
-            actionHref: "/topics",
-            icon: "search",
-          }}
-        />
-      ) : null}
-
-      {!isLoading && !homeError && view.teacherClear ? (
-        <StateCard
-          card={{
-            tone: "ok",
-            titleKey: "home.teacher.clearTitle",
-            bodyKey: "home.teacher.clearBody",
-            actionKey: "home.teacher.manageTopics",
-            actionHref: "/topics",
-            actionSecondary: true,
-            icon: "check",
-          }}
-        />
-      ) : null}
-
       {!isLoading &&
       !homeError &&
       view.teacherContextVisible &&
@@ -217,43 +261,6 @@ export function HomePage() {
             </div>
           </div>
         </section>
-      ) : null}
-
-      {!isLoading &&
-      !homeError &&
-      !view.hasStudent &&
-      !view.hasTeacher &&
-      !view.tasks.length ? (
-        view.genericEmpty ? (
-          <StateCard card={view.genericEmpty} />
-        ) : view.hasViceDean ? (
-          <StateCard
-            card={{
-              tone: "ok",
-              titleKey: "home.vice.clearTitle",
-              bodyKey: "home.vice.clearBody",
-              icon: "check",
-            }}
-          />
-        ) : view.hasClerk ? (
-          <StateCard
-            card={{
-              tone: "ok",
-              titleKey: "home.registrar.clearTitle",
-              bodyKey: "home.registrar.clearBody",
-              icon: "check",
-            }}
-          />
-        ) : view.hasSuperuser ? (
-          <StateCard
-            card={{
-              tone: "ok",
-              titleKey: "home.admin.clearTitle",
-              bodyKey: "home.admin.clearBody",
-              icon: "check",
-            }}
-          />
-        ) : null
       ) : null}
 
       {view.hasSuperuser ? (

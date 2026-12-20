@@ -21,6 +21,7 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     studentWorkspace,
     teacherWorkspace,
     approverQueueReader,
+    pendingApproverCount,
     activeCommitteeCount,
     pendingDecisionCount,
     unresolvedIssueCount,
@@ -132,6 +133,9 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             >
               {compact ? <CompactNavIcon name="topics" /> : null}
               <span>{t("nav.approverQueue")}</span>
+              {pendingApproverCount > 0 ? (
+                <span className="nav-count">{pendingApproverCount}</span>
+              ) : null}
             </NavLink>
           ) : null}
         </>

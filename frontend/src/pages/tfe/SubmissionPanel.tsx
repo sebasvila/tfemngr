@@ -68,10 +68,12 @@ export function SubmissionPanel({
   attempt,
   deadline,
   enabled = true,
+  readOnly = false,
 }: {
   attempt: SubmissionAttemptContext;
   deadline?: string | null;
   enabled?: boolean;
+  readOnly?: boolean;
 }) {
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
@@ -142,7 +144,7 @@ export function SubmissionPanel({
   const locked = submission?.status === "LOCKED";
   const submissionReady = !submissionQuery.isPending && !submissionQuery.isError;
   const canUpload =
-    submissionReady && attemptActive && beforeDeadline && !locked;
+    !readOnly && submissionReady && attemptActive && beforeDeadline && !locked;
   const uploadBlockedReason = locked
     ? t("p35.submission.lockedReason")
     : !beforeDeadline
@@ -177,7 +179,14 @@ export function SubmissionPanel({
         <div>
           <p className="panel-kicker">{t("p35.submission.kicker")}</p>
           <h2 id="submission-panel-title">{t("p35.submission.title")}</h2>
-          <p className="panel-note-copy">{t("p35.submission.description")}</p>
+          <p className="panel-note-copy">
+            {readOnly
+              ? t("p35.submission.readOnlyDescription")
+              : t("p35.submission.description")}
+          </p>
+          {readOnly ? (
+            <p className="panel-note-copy">{t("p35.submission.readOnlyNote")}</p>
+          ) : null}
         </div>
       </div>
 
@@ -224,14 +233,16 @@ export function SubmissionPanel({
             </span>
           </dd>
         </div>
-        <div>
-          <dt>{t("p35.submission.deadline")}</dt>
-          <dd>
-            {deadline
-              ? formatSchoolDateTime(deadline, locale)
-              : t("p35.submission.noDeadline")}
-          </dd>
-        </div>
+        {!readOnly || deadline ? (
+          <div>
+            <dt>{t("p35.submission.deadline")}</dt>
+            <dd>
+              {deadline
+                ? formatSchoolDateTime(deadline, locale)
+                : t("p35.submission.noDeadline")}
+            </dd>
+          </div>
+        ) : null}
         {attempt.call_code ? (
           <div>
             <dt>{t("p35.submission.attemptLabel", { call: attempt.call_code })}</dt>
@@ -250,7 +261,7 @@ export function SubmissionPanel({
         <p className="panel-note-copy">{t("p35.submission.noActiveVersion")}</p>
       )}
 
-      {canUpload ? (
+      {readOnly ? null : canUpload ? (
         <form
           className="form-stack submission-upload-form"
           key={formKey}

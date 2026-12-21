@@ -138,10 +138,13 @@ class SubmissionAccessLog(Base):
             name="ck_submission_access_log_file_linkage",
         ),
         CheckConstraint(
+            "((access_kind IN ('DOSSIER_VIEW', 'DOSSIER_FILE_DOWNLOAD') "
+            "AND role_scope = 'current_committee' AND access_grant_id IS NOT NULL) OR "
             "(access_kind IN ('DOSSIER_VIEW', 'DOSSIER_FILE_DOWNLOAD') "
-            "AND access_grant_id IS NOT NULL) OR "
+            "AND role_scope IN ('vicdean_oversight', 'degree_coordinator_oversight') "
+            "AND access_grant_id IS NULL) OR "
             "(access_kind IN ('FILE_DOWNLOAD', 'REVIEW_VIEW', 'EXCEPTIONAL_REVIEW_VIEW') "
-            "AND access_grant_id IS NULL)",
+            "AND access_grant_id IS NULL))",
             name="ck_submission_access_log_grant_linkage",
         ),
         Index(

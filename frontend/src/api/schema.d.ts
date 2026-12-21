@@ -7534,10 +7534,10 @@ export interface components {
         };
         /**
          * SubmissionAccessRoleScope
-         * @description Object relationship used to authorize a sensitive access.
+         * @description Object relationship or oversight role used to authorize a sensitive access.
          * @enum {string}
          */
-        SubmissionAccessRoleScope: "student_owner" | "current_approver" | "current_committee" | "vicdean_exceptional";
+        SubmissionAccessRoleScope: "student_owner" | "current_approver" | "co_advisor" | "current_committee" | "vicdean_exceptional" | "vicdean_oversight" | "degree_coordinator_oversight";
         /**
          * SubmissionCheckType
          * @description Mandatory affirmative check declarations.

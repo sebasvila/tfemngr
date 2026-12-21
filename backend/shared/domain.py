@@ -363,12 +363,15 @@ class SubmissionAccessKind(StrEnum):
 
 
 class SubmissionAccessRoleScope(StrEnum):
-    """Object relationship used to authorize a sensitive access."""
+    """Object relationship or oversight role used to authorize a sensitive access."""
 
     STUDENT_OWNER = "student_owner"
     CURRENT_APPROVER = "current_approver"
+    CO_ADVISOR = "co_advisor"
     CURRENT_COMMITTEE = "current_committee"
     VICEDEAN_EXCEPTIONAL = "vicdean_exceptional"
+    VICEDEAN_OVERSIGHT = "vicdean_oversight"
+    DEGREE_COORDINATOR_OVERSIGHT = "degree_coordinator_oversight"
 
 
 class AccessGrantRevocationReason(StrEnum):

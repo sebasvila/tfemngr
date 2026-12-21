@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 16 | 2026-12-21 | Recorded the item 9 access policy: read-only co-advisor submission files via `SUBMISSION_CO_ADVISOR_READ`, and read-only approved-dossier oversight for `VICEDEAN` (all degrees) and degree-scoped `DEGREE_COORDINATOR`, with explicit access-log scopes and Phase 4 deferral of full defence-act results. | — |
 | 15 | 2026-12-20 | Restricted evaluation-scheme administration writes to `SUPERUSER` only, removing `EVALUATION_SCHEME_WRITE` from `CLERK_ADMIN`. | — |
 | 14 | 2026-12-20 | Corrected Phase 3/P3.5/P3.6 status: complete and verified, owner acceptance remains pending; `v0.4.0` remains reserved. | — |
 | 13 | 2026-12-20 | Recorded owner acceptance of Phase 3, closed P3.5 and P3.6, and linked the accepted acceptance/handoff and release record. | — |
@@ -257,12 +258,13 @@ These are the authoritative Phase 3 permission families. Every endpoint also enf
 | `SUBMISSION_UPLOAD` | Student uploads first/replacement version on own permitted attempt before approval/deadline |
 | `SUBMISSION_DOWNLOAD_SELF` | Student downloads own active and superseded files |
 | `SUBMISSION_APPROVER_READ` | Current approver reads submission/version history for assigned thesis |
+| <mark class="revision">`SUBMISSION_CO_ADVISOR_READ`</mark> | <mark class="revision">Internal teacher co-advisor reads submission metadata and active/prior files read-only for the thesis</mark> |
 | `SUBMISSION_REVIEW` | Current approver saves/submits advisor rubric evaluation and private notice |
 | `CHECK_RECORD` | Current approver records/updates check declarations |
 | `SUBMISSION_APPROVE` | Current approver approves active version for defence before deadline |
 | `SUBMISSION_EXCEPTIONAL_APPROVAL` | `VICEDEAN`-only exceptional Academic Administration path: missing checks/rubric, exceptional approval, exception/deadline-override record |
-| `SUBMISSION_DOSSIER_READ` | Current committee member reads approved dossier projection |
-| `SUBMISSION_DOSSIER_DOWNLOAD` | Current committee member downloads approved dossier files |
+| `SUBMISSION_DOSSIER_READ` | <mark class="revision">Current committee member or authorized oversight reader reads approved dossier projection</mark> |
+| `SUBMISSION_DOSSIER_DOWNLOAD` | <mark class="revision">Current committee member or authorized oversight reader downloads approved dossier files</mark> |
 | `SUBMISSION_OPERATIONAL_READ` | Clerk/vice-dean/superuser operational metadata/status read without private evaluation, notice content, or file content |
 | `SUBMISSION_ACCESS_LOG_READ` | Authorized oversight/audit read of sensitive download/access log |
 | `TERM_ENROLMENT_READ` | Own/relationship/operational/oversight read of term enrolments and attempts |
@@ -274,11 +276,12 @@ These are the authoritative Phase 3 permission families. Every endpoint also enf
 |---|---|
 | `STUDENT` | `SUBMISSION_READ_SELF`, `SUBMISSION_UPLOAD`, `SUBMISSION_DOWNLOAD_SELF`, `TERM_ENROLMENT_READ` (own); own status/deadlines/notifications; never sees checks, private notice, advisor evaluation, dossier, or other student data |
 | `TEACHER` (current approver) | `SUBMISSION_APPROVER_READ`, `SUBMISSION_REVIEW`, `CHECK_RECORD`, `SUBMISSION_APPROVE`, `TERM_ENROLMENT_READ` (assigned), `EVALUATION_SCHEME_READ`; object-scoped to current approver relation |
+| <mark class="revision">`TEACHER` (internal co-advisor)</mark> | <mark class="revision">`SUBMISSION_CO_ADVISOR_READ`, `EVALUATION_SCHEME_READ`; object-scoped to the thesis co-advisor link; read-only metadata and active/prior file download in non-approved and approved states; no review/check/evaluation/private-notice/approval/dossier/access-log rights; external co-advisors have no account</mark> |
 | `TEACHER` (current committee member) | `SUBMISSION_DOSSIER_READ`, `SUBMISSION_DOSSIER_DOWNLOAD`, `EVALUATION_SCHEME_READ`; object-scoped to current committee/access grant after approval; never sees advisor evaluation, checks, or superseded versions |
-| `VICEDEAN` | `SUBMISSION_EXCEPTIONAL_APPROVAL`, `SUBMISSION_OPERATIONAL_READ`, `SUBMISSION_ACCESS_LOG_READ`, `TERM_ENROLMENT_READ`, `EVALUATION_SCHEME_READ`; exceptional path only for approval/evaluation/checks; no normal approver powers or general substitution/delegation |
+| `VICEDEAN` | `SUBMISSION_EXCEPTIONAL_APPROVAL`, `SUBMISSION_OPERATIONAL_READ`, `SUBMISSION_ACCESS_LOG_READ`, <mark class="revision">`SUBMISSION_DOSSIER_READ`, `SUBMISSION_DOSSIER_DOWNLOAD`,</mark> `TERM_ENROLMENT_READ`, `EVALUATION_SCHEME_READ`; exceptional path only for approval/evaluation/checks; <mark class="revision">read-only approved-dossier oversight for all degrees without a grant;</mark> no normal approver powers or general substitution/delegation |
 | `CLERK_PLAIN` | `SUBMISSION_OPERATIONAL_READ`, `TERM_ENROLMENT_READ`, `EVALUATION_SCHEME_READ`; no check recording, review intervention, dossier/evaluation/private-notice content, or correction authority |
-| `CLERK_ADMIN` | <mark class="revision">`SUBMISSION_OPERATIONAL_READ`, `SUBMISSION_ACCESS_LOG_READ`, `TERM_ENROLMENT_READ`, `TERM_ENROLMENT_CORRECTION`, `EVALUATION_SCHEME_READ`; no check recording or stale-review intervention; no academic approval/evaluation authority</mark> |
-| `DEGREE_COORDINATOR` | Existing degree-scoped oversight reads only; no new Phase 3 operative permission |
+| `CLERK_ADMIN` | `SUBMISSION_OPERATIONAL_READ`, `SUBMISSION_ACCESS_LOG_READ`, `TERM_ENROLMENT_READ`, `TERM_ENROLMENT_CORRECTION`, `EVALUATION_SCHEME_READ`; no check recording or stale-review intervention; no academic approval/evaluation authority |
+| `DEGREE_COORDINATOR` | <mark class="revision">`SUBMISSION_DOSSIER_READ`, `SUBMISSION_DOSSIER_DOWNLOAD` plus existing degree-scoped oversight reads; read-only approved-dossier oversight restricted to active degree scopes without a grant; full Phase 4 defence-act results deferred</mark> |
 | `SUPERUSER` | Audited privileged technical override within invariants (including `SUBMISSION_OPERATIONAL_READ`, `SUBMISSION_ACCESS_LOG_READ`, `TERM_ENROLMENT_READ`, `TERM_ENROLMENT_CORRECTION`, `EVALUATION_SCHEME_READ/WRITE`); `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN`; normal approver/committee object checks still require the relationship |
 | External advisor | No account, permission, review/approval, or submission access; configured non-application notifications only |
 

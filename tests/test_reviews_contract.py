@@ -481,6 +481,11 @@ def test_permission_grants_include_p3_3_roles() -> None:
     assert Permission.SUBMISSION_REVIEW in permissions_for_roles({Role.TEACHER})
     assert Permission.CHECK_RECORD in permissions_for_roles({Role.TEACHER})
     assert Permission.SUBMISSION_APPROVE in permissions_for_roles({Role.TEACHER})
+    assert Permission.SUBMISSION_CO_ADVISOR_READ in permissions_for_roles({Role.TEACHER})
+    assert Permission.SUBMISSION_DOSSIER_READ in permissions_for_roles({Role.VICEDEAN})
+    assert Permission.SUBMISSION_DOSSIER_DOWNLOAD in permissions_for_roles(
+        {Role.DEGREE_COORDINATOR}
+    )
     assert Permission.EVALUATION_SCHEME_READ in permissions_for_roles({Role.TEACHER})
     assert Permission.EVALUATION_SCHEME_READ in permissions_for_roles({Role.CLERK_PLAIN})
     assert Permission.EVALUATION_SCHEME_READ in permissions_for_roles({Role.VICEDEAN})

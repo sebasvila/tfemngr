@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-21 | Added read-only submission-file access for internal teacher co-advisors (`SUBMISSION_CO_ADVISOR_READ`, `co_advisor` access-log scope) without review/approval rights or dossier access; kept operational roles denied raw file content. | — |
 | 2 | 2026-12-20 | Recorded the owner decision to set the default manuscript per-file limit to 200 MB and keep the 1 GB auxiliary limit, aligned with the proxy request-body allowance. | — |
 | 1 | 2026-12-19 | New document. Frozen at P3.2 kickoff: submission/version/file models, content-addressed storage and validation ports, upload/download/read contract, durability, retry/idempotency, budgets, cleanup, and concurrency boundaries. | — |
 
@@ -13,7 +14,7 @@
 
 - **Phase:** 3
 - **Type:** Spec
-- **Status:** <mark class="revision">Active — frozen at P3.2 kickoff; default manuscript limit revised 2026-12-20</mark>
+- **Status:** Active — frozen at P3.2 kickoff; default manuscript limit revised 2026-12-20
 - **Opened:** 2026-12-19
 - **Package:** P3.2
 - **Authoritative inputs:** [planning brief](planning-brief.md) D3 and D4 visibility/download rules; [plan](plan.md) §§2.1, 2.2, 2.6, 7; [spec-001](spec-001-term-enrolment-attempt-lifecycle.md) attempt transitions and migration order.
@@ -173,7 +174,7 @@ All configuration is environment settings under the `TFEM_` prefix, validated at
 
 | Setting | Default | Validation |
 |---|---|---|
-| `submission_manuscript_max_bytes` (`TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES`) | <mark class="revision">`200_000_000`</mark> | `>= 1` and `<= submission_manuscript_budget_bytes` |
+| `submission_manuscript_max_bytes` (`TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES`) | `200_000_000` | `>= 1` and `<= submission_manuscript_budget_bytes` |
 | `submission_auxiliary_max_bytes` (`TFEM_SUBMISSION_AUXILIARY_MAX_BYTES`) | `1_000_000_000` | `>= 1` and `<= submission_auxiliary_budget_bytes` |
 | `submission_manuscript_budget_bytes` (`TFEM_SUBMISSION_MANUSCRIPT_BUDGET_BYTES`) | `40_000_000_000` | `>= submission_manuscript_max_bytes` |
 | `submission_auxiliary_budget_bytes` (`TFEM_SUBMISSION_AUXILIARY_BUDGET_BYTES`) | `60_000_000_000` | `>= submission_auxiliary_max_bytes` |
@@ -183,7 +184,7 @@ All configuration is environment settings under the `TFEM_` prefix, validated at
 | `submission_cleanup_batch_size` (`TFEM_SUBMISSION_CLEANUP_BATCH_SIZE`) | `100` | `1..1000` |
 | `submission_inspection_provider` (`TFEM_SUBMISSION_INSPECTION_PROVIDER`) | `"none"` | `none` only in Phase 3 |
 
-<mark class="revision">The Compose web proxy sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes), above the combined 200 MB manuscript plus 1 GB auxiliary payload (1,200,000,000 bytes) plus multipart framing overhead, so the API per-file limits remain reachable through nginx.</mark>
+The Compose web proxy sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes), above the combined 200 MB manuscript plus 1 GB auxiliary payload (1,200,000,000 bytes) plus multipart framing overhead, so the API per-file limits remain reachable through nginx.
 
 Per-file limits are enforced while streaming and again in the write transaction; a file at or below the limit is accepted, one byte over is rejected with `SUBMISSION_FILE_TOO_LARGE` (413). Aggregate budgets are advisory: usage for each kind is the sum of `FileObject.size_bytes` for that kind (logical retained-version bytes; content dedupe may use less disk). Uploads are never rejected solely for exceeding an aggregate budget and versions are never auto-deleted. When post-upload usage is at or above `submission_capacity_warning_percent`, the service logs a structured capacity warning and exposes the metrics in §8. No hard version-count cap exists.
 
@@ -255,18 +256,18 @@ P3.5 maps stable codes/field errors to localized `ProblemAlert` copy; raw `detai
 
 ### 7.1 Endpoints and permissions
 
-New Phase 3 permissions added by P3.2: `SUBMISSION_READ_SELF`, `SUBMISSION_UPLOAD`, `SUBMISSION_DOWNLOAD_SELF`, `SUBMISSION_APPROVER_READ`, `SUBMISSION_OPERATIONAL_READ`. Role grants follow the Phase 3 matrix: `STUDENT` gets the three self permissions; `TEACHER` gets `SUBMISSION_APPROVER_READ` (object-scoped); `CLERK_PLAIN`, `CLERK_ADMIN`, `VICEDEAN`, and `SUPERUSER` get `SUBMISSION_OPERATIONAL_READ`. `DEGREE_COORDINATOR` gets no new P3.2 permission.
+<div class="revision">New Phase 3 permissions added by P3.2: `SUBMISSION_READ_SELF`, `SUBMISSION_UPLOAD`, `SUBMISSION_DOWNLOAD_SELF`, `SUBMISSION_APPROVER_READ`, `SUBMISSION_OPERATIONAL_READ`; item 9 adds `SUBMISSION_CO_ADVISOR_READ` for internal teacher co-advisors. Role grants follow the Phase 3 matrix: `STUDENT` gets the three self permissions; `TEACHER` gets `SUBMISSION_APPROVER_READ` and `SUBMISSION_CO_ADVISOR_READ` (both object-scoped); `CLERK_PLAIN`, `CLERK_ADMIN`, `VICEDEAN`, and `SUPERUSER` get `SUBMISSION_OPERATIONAL_READ`. `DEGREE_COORDINATOR` gets no new P3.2 permission.
 
 | Endpoint | Permission and object scope |
 |---|---|
-| `GET /api/v1/attempts/{attempt_id}/submission` | Student owner (`SUBMISSION_READ_SELF`), current approver (`SUBMISSION_APPROVER_READ`), or operational reader (`SUBMISSION_OPERATIONAL_READ`, metadata only); `404` if the attempt has no submission yet |
+| `GET /api/v1/attempts/{attempt_id}/submission` | Student owner (`SUBMISSION_READ_SELF`), current approver (`SUBMISSION_APPROVER_READ`), co-advisor (`SUBMISSION_CO_ADVISOR_READ`), or operational reader (`SUBMISSION_OPERATIONAL_READ`, metadata only); `404` if the attempt has no submission yet |
 | `GET /api/v1/submissions/{submission_id}` | Same scopes through submission → attempt |
 | `GET /api/v1/submissions/{submission_id}/versions` | Same scopes; paginated (`limit` 1–100 default 25, `offset >= 0`), newest first (`version_number DESC, id DESC`) |
 | `GET /api/v1/submission-versions/{version_id}` | Same scopes, including file metadata only |
-| `GET /api/v1/submission-versions/{version_id}/files/{file_kind}` | Student owner (`SUBMISSION_DOWNLOAD_SELF`) for own active/superseded versions, or current approver (`SUBMISSION_APPROVER_READ`) for active/prior versions read-only; operational roles are denied file content |
+| `GET /api/v1/submission-versions/{version_id}/files/{file_kind}` | Student owner (`SUBMISSION_DOWNLOAD_SELF`) for own active/superseded versions, current approver (`SUBMISSION_APPROVER_READ`) or internal teacher co-advisor (`SUBMISSION_CO_ADVISOR_READ`) for active/prior versions read-only; operational roles are denied raw file content |
 | `POST /api/v1/attempts/{attempt_id}/submissions` | Student owner (`SUBMISSION_UPLOAD`) as in §6 |
 
-Object-level rules: "student owner" means the attempt's student belongs to the authenticated actor; "current approver" is the internal teacher advisor (modality A) or teacher tutor (modality B) on the thesis; external advisors never authenticate or gain access. Superuser operational metadata access does not bypass the approver/self file-download relationship. Committee members are denied direct P3.2 file downloads; P3.4 adds the approved-dossier route and grant checks. Every read is bounded and batches file metadata by version; no per-row query fan-out. Schemas never expose `storage_key`, filesystem paths, or binary content.
+Object-level rules: "student owner" means the attempt's student belongs to the authenticated actor; "current approver" is the internal teacher advisor (modality A) or teacher tutor (modality B) on the thesis; "co-advisor" is an internal teacher with a `CO_ADVISOR` supervisor link on the thesis (external co-advisors remain accountless); neither changes approver identity or approval rights. Co-advisors read metadata and download active/prior manuscript and optional auxiliary files read-only in both non-approved and approved states; they never receive review, check, evaluation, private-notice, approval, dossier, or access-log rights. Superuser operational metadata access does not bypass the approver/co-advisor/self file-download relationship. Committee members are denied direct P3.2 file downloads unless they also hold an approver or co-advisor relationship; P3.4 adds the approved-dossier route and grant checks, including read-only oversight dossier access for `VICEDEAN` and degree-scoped `DEGREE_COORDINATOR` (Phase 4 full defence-act results/evaluation views remain deferred). Every read is bounded and batches file metadata by version; no per-row query fan-out. Schemas never expose `storage_key`, filesystem paths, or binary content.</div>
 
 Read schemas: `SubmissionRead` (`id`, `attempt_id`, `status`, `locked_at`, `version`, `active_version`, `version_count`, `created_at`, `updated_at`), `SubmissionVersionRead` (`id`, `submission_id`, `version_number`, `status`, `uploaded_by_user_id`, `created_at`, `superseded_at`, `approved_at`, `files`), `SubmissionFileRead` (`id`, `file_kind`, `original_filename`, `media_type`, `size_bytes`, `sha256`, `created_at`), `SubmissionVersionList` (`items`, `total`, `limit`, `offset`), and `SubmissionUploadResultRead` (`version`, `replayed`).
 
@@ -274,7 +275,7 @@ Read schemas: `SubmissionRead` (`id`, `attempt_id`, `status`, `locked_at`, `vers
 
 Download resolves the `FileObject`, verifies its stored object exists and has the recorded size, records a sensitive-access audit event, then streams in 1 MiB chunks. Response headers: stored `Content-Type`, `Content-Length`, `Content-Disposition: attachment; filename=...; filename*=UTF-8''...`, `Cache-Control: private, no-store`, and `X-Content-Type-Options: nosniff`. Requests for a missing kind (e.g. no auxiliary) return `404 NOT_FOUND`; missing/size-mismatched storage returns `500 SUBMISSION_FILE_INTEGRITY_ERROR`, and other storage I/O errors return `503 SUBMISSION_STORAGE_UNAVAILABLE`. No transaction is held while streaming.
 
-Every successful download writes `submission.file.downloaded` in a short write transaction before opening the stream, with actor, request ID, IP, `file_object` entity id, and after-JSON `{attempt_id, submission_id, version_id, version_status, file_kind, role_scope}`; it never includes the private key or file bytes. Denied/invalid requests return `403 NOT_AUTHORIZED` or `404` as applicable without exposing file metadata or storage keys. P3.4 extends the same sensitive-access record/linkage into the committee dossier route and access-log reader.
+Every successful download writes `submission.file.downloaded` in a short write transaction before opening the stream, with actor, request ID, IP, `file_object` entity id, and after-JSON `{attempt_id, submission_id, version_id, version_status, file_kind, role_scope}`; it never includes the private key or file bytes. <mark class="revision">`role_scope` is `student_owner`, `current_approver`, or `co_advisor`, matching the access-log row recorded for the download.</mark> Denied/invalid requests return `403 NOT_AUTHORIZED` or `404` as applicable without exposing file metadata or storage keys. P3.4 extends the same sensitive-access record/linkage into the committee dossier route and access-log reader.
 
 ### 7.3 Interfaces consumed by P3.3/P3.4
 
@@ -301,7 +302,7 @@ Every successful download writes `submission.file.downloaded` in a short write t
 - Upload contract tests: first upload `ENROLLED -> UNDER_REVIEW` through P3.1 helper; replacement keeps `UNDER_REVIEW`, supersedes previous, preserves immutable history; strict deadline boundary `now < deadline` (exact equality rejected); locked/approved, expired, cancelled, closed, defended, non-owned/other-student, and wrong-role uploads rejected; CSRF/permission/object checks; multipart missing/duplicate/extra parts; PDF/ZIP/gzip extension/media-type/magic/structure/empty/size failures; prior active version remains unchanged and no version/file/object is created on failure; filename/path sanitization; `storage_key` absent from all responses/errors/logs/audit.
 - Durability and failure injection: port ordering asserts `fsync` + atomic rename + directory `fsync` before metadata commit; response only after commit; simulated rename/fsync/DB-commit/storage-open failures leave no active version and preserve previous active; orphan file/temp cleanup; validation-port rejection/failure cleans temp files.
 - Idempotency and concurrency (mandatory fast suite, SQLite and PostgreSQL portability where practical): same key replay returns existing version without duplicates; same key different fingerprint/attempt conflict; duplicate content with new key dedupes; concurrent first uploads, concurrent replacements with same expected active version, concurrent same-key retries, and concurrent upload vs approval/deadline expiry yield exactly one winner, loser stale/conflict/replay behavior, exactly one active version/file-row set, one content-addressed object per checksum, and no duplicate audit/hook/outbox/version rows. Include injectable lock/barrier tests and storage failure race coverage.
-- Download/read tests: student own active/superseded download; current approver active/prior download; other students/teachers/committee/operational roles denied file content; operational metadata read allowed without private content; missing auxiliary 404; headers/streaming; every successful download writes the access audit event with expected fields; denied access logs no key/content; bounded query-count/read batching tests.
+- Download/read tests: student own active/superseded download; current approver active/prior download; <mark class="revision">internal teacher co-advisor metadata and active/prior manuscript/auxiliary download in non-approved and approved states with `co_advisor` access scope, and denial of review/check/evaluation/private-notice/approval/dossier/access-log actions</mark>; other students/teachers/committee/operational roles denied file content; operational metadata read allowed without private content; missing auxiliary 404; headers/streaming; every successful download writes the access audit event with expected fields; denied access logs no key/content; bounded query-count/read batching tests.
 - Limits/budget/cleanup/integrity/backup tests: streaming limit boundary (at limit accepted, +1 rejected); config validation; warning threshold/metrics/log; no automatic deletion or hard version cap; worker and CLI cleanup respect references/grace/bounds/dry-run; verify rehash detects corruption/missing/orphans; backup manifest includes files and restore checksums/downloads succeed.
 - Integration: OpenAPI and generated client synchronized (`make openapi`, `make api-check`); `make check`, `make schema-check`, and targeted PostgreSQL smoke pass. P3.2 records package verification close-out in `plan.md`; defects go to `bugs-NNN`, scope changes to an amendment, not this spec.
 

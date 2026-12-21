@@ -202,3 +202,55 @@ def test_populated_p33_database_backfills_grants_and_downgrade_preserves_data(
         connection.execute(text("DELETE FROM submission_access_log WHERE id = 'log-1'"))
     with verify_db.read_session() as session:
         assert session.get(SubmissionAccessLog, "log-1") is not None
+
+    # Oversight dossier rows carry no grant; committee dossier rows still require one.
+    with verify_db.write_engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO submission_access_log "
+                "(id, occurred_at, actor_user_id, attempt_id, submission_id, "
+                "submission_version_id, file_object_id, access_grant_id, access_kind, "
+                "role_scope, version_status, request_id, ip_address) "
+                "SELECT 'log-2', CURRENT_TIMESTAMP, NULL, s.attempt_id, s.id, "
+                "v.id, NULL, NULL, 'DOSSIER_VIEW', 'vicdean_oversight', 'ACTIVE', NULL, NULL "
+                "FROM submission_version v JOIN submission s ON s.id = v.submission_id "
+                "WHERE v.id = :version_id"
+            ),
+            {"version_id": version_id},
+        )
+    with verify_db.read_session() as session:
+        grant_id = session.scalar(
+            select(SubmissionAccessGrant.id).where(
+                SubmissionAccessGrant.submission_version_id == version_id
+            )
+        )
+        assert grant_id is not None
+    with pytest.raises(DatabaseError), verify_db.write_engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO submission_access_log "
+                "(id, occurred_at, actor_user_id, attempt_id, submission_id, "
+                "submission_version_id, file_object_id, access_grant_id, access_kind, "
+                "role_scope, version_status, request_id, ip_address) "
+                "SELECT 'log-3', CURRENT_TIMESTAMP, NULL, s.attempt_id, s.id, "
+                "v.id, NULL, NULL, 'DOSSIER_VIEW', 'current_committee', 'ACTIVE', NULL, NULL "
+                "FROM submission_version v JOIN submission s ON s.id = v.submission_id "
+                "WHERE v.id = :version_id"
+            ),
+            {"version_id": version_id},
+        )
+    with pytest.raises(DatabaseError), verify_db.write_engine.begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO submission_access_log "
+                "(id, occurred_at, actor_user_id, attempt_id, submission_id, "
+                "submission_version_id, file_object_id, access_grant_id, access_kind, "
+                "role_scope, version_status, request_id, ip_address) "
+                "SELECT 'log-4', CURRENT_TIMESTAMP, NULL, s.attempt_id, s.id, "
+                "v.id, NULL, :grant_id, 'DOSSIER_VIEW', 'vicdean_oversight', "
+                "'ACTIVE', NULL, NULL "
+                "FROM submission_version v JOIN submission s ON s.id = v.submission_id "
+                "WHERE v.id = :version_id"
+            ),
+            {"version_id": version_id, "grant_id": grant_id},
+        )

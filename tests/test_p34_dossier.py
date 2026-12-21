@@ -414,7 +414,6 @@ def test_approval_creates_grants_dossier_and_access_log(
         (world.teacher_email, world.teacher_password),
         ("p33.clerkadmin@example.com", PASSWORD),
         ("p33.clerk@example.com", PASSWORD),
-        ("p33.vice@example.com", PASSWORD),
         ("p34a.other@example.com", PASSWORD),
         ("p34a.degreecoord@example.com", PASSWORD),
     ):

@@ -16,6 +16,7 @@ PHASE3_REVISIONS = (
     "0041_submission_storage_versioning",
     "0042_checks_advisor_evaluation",
     "0043_dossier_access_deadlines_reminders",
+    "0044_co_advisor_and_oversight_access",
 )
 
 

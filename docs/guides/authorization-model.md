@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-12-21 | Added `SUBMISSION_CO_ADVISOR_READ` for internal teacher co-advisors and read-only approved-dossier access for `VICEDEAN` (all degrees) and degree-scoped `DEGREE_COORDINATOR`, with explicit oversight access-log scopes and Phase 4 deferral of full defence-act results. | — |
 | 6 | 2026-12-20 | Restricted `EVALUATION_SCHEME_WRITE` to `SUPERUSER`, removing `CLERK_ADMIN` evaluation-scheme write access. | — |
 | 5 | 2026-12-20 | Documented implemented Phase 3 surfaces: term-enrolment/attempt reads and corrections, submission/upload/download, review/evaluation/approval and exceptional approval, evaluation-scheme administration, dossier/access-log permissions, and object-level rules. | — |
 | 4 | 2026-12-17 | Updated the scope through Phase 2; completed the exhaustive permission matrix; added the combined committee and scheduling console endpoints; documented Phase 2 registrar, eligibility/enrolment, committee, and scheduling surfaces and current limitations. | — |
@@ -16,7 +17,7 @@
 # Authorization model
 
 **Status:** Current
-**Date:** 2026-12-20
+**Date:** <mark class="revision">2026-12-21</mark>
 **Scope:** The implemented Phase 0 foundation plus Phase 1 topics/theses, Phase 2 eligibility/enrolment, registrar actions and CSV imports, availability, rooms/slots/blackouts, committees, replacements, scheduling, notifications, and oversight surfaces, and Phase 3 term-enrolment lifecycle, submissions/files, checks and evaluation schemes, approval and exceptional approval, dossier access, and access-log surfaces.
 **Source of truth:** `backend/modules/identity/roles.py` defines the permission matrix and grant ceilings. `backend/modules/identity/repository.py` resolves effective roles and scopes. API and service code enforce the checks.
 
@@ -160,15 +161,16 @@ The matrix below is exhaustive for the current `Permission` enum.
 | `SUBMISSION_UPLOAD` | yes | no | no | no | no | no | yes |
 | `SUBMISSION_DOWNLOAD_SELF` | yes | no | no | no | no | no | yes |
 | `SUBMISSION_APPROVER_READ` | yes | no | no | no | yes | no | no |
+| `SUBMISSION_CO_ADVISOR_READ` | <mark class="revision">yes</mark> | no | no | no | <mark class="revision">yes</mark> | no | no |
 | `SUBMISSION_OPERATIONAL_READ` | yes | yes | yes | yes | no | no | no |
 | `SUBMISSION_REVIEW` | yes | no | no | no | yes | no | no |
 | `CHECK_RECORD` | yes | no | no | no | yes | no | no |
 | `SUBMISSION_APPROVE` | yes | no | no | no | yes | no | no |
 | `SUBMISSION_EXCEPTIONAL_APPROVAL` | yes* | no | no | yes | no | no | no |
 | `EVALUATION_SCHEME_READ` | yes | yes | yes | yes | yes | no | no |
-| `EVALUATION_SCHEME_WRITE` | yes | <mark class="revision">no</mark> | no | no | no | no | no |
-| `SUBMISSION_DOSSIER_READ` | yes* | no | no | no | yes | no | no |
-| `SUBMISSION_DOSSIER_DOWNLOAD` | yes* | no | no | no | yes | no | no |
+| `EVALUATION_SCHEME_WRITE` | yes | no | no | no | no | no | no |
+| `SUBMISSION_DOSSIER_READ` | yes* | no | no | <mark class="revision">yes*</mark> | yes | <mark class="revision">yes*</mark> | no |
+| `SUBMISSION_DOSSIER_DOWNLOAD` | yes* | no | no | <mark class="revision">yes*</mark> | yes | <mark class="revision">yes*</mark> | no |
 | `SUBMISSION_ACCESS_LOG_READ` | yes | yes | no | yes | no | no | no |
 | `COMMITTEE_READ` | yes | yes | yes | yes | yes | yes | yes |
 | `COMMITTEE_MANAGE_READ` | yes | yes | yes | no | no | no | no |
@@ -188,7 +190,7 @@ The matrix below is exhaustive for the current `Permission` enum.
 
 `SUPERUSER` receives every permission because its role permission set is all permissions. `CLERK_ADMIN` does not receive `FOUNDATION_SETTINGS_WRITE` or `MFA_POLICY_MANAGE`; `CLERK_PLAIN` receives registrar completion and routine eligibility/enrolment/scheduling work but no settings or correction permissions. `COMMITTEE_ISSUE` and `TOPIC_REQUEST` come from the Teacher baseline, so effective Vice-dean and Coordinator accounts also hold them; the table lists the role contribution, not the combined baseline.
 
-The Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1, Phase 2, and Phase 3 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred. `SUPERUSER` receives every permission, but `*` marks Phase 3 actions where the role matrix alone is not sufficient: `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN` explicitly, and dossier read/download require an active committee access grant and current committee membership even for a superuser.
+The Vice-dean, Teacher, Coordinator, and Student roles contribute the Phase 1, Phase 2, and Phase 3 permissions shown above. A person holding `DEGREE_COORDINATOR` also has the Teacher baseline because the role requires an active Teacher profile; the coordinator assignment adds the degree-scoped TFE overview read model, while honors remains deferred. `SUPERUSER` receives every permission, but `*` marks Phase 3 actions where the role matrix alone is not sufficient: `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN` explicitly, and dossier read/download require either an active committee access grant and current committee membership, or the read-only oversight path (<mark class="revision">`VICEDEAN` for all degrees; `DEGREE_COORDINATOR` within active degree scopes</mark>); a superuser does not bypass these object checks. <mark class="revision">`SUBMISSION_CO_ADVISOR_READ` is object-scoped to the internal teacher co-advisor relationship on the thesis.</mark>
 
 ### 3.1 Committee and replacement surfaces
 
@@ -339,11 +341,13 @@ Phase 3 adds authenticated term-enrolment, submission, review, dossier, and acce
 | Term enrolments and attempts | `TERM_ENROLMENT_READ`: students read own, teachers/approvers read assigned relationships, clerks/vice-dean/superuser operational read, coordinators have no new override. `GET /me/term-calendar` uses Q-012 `additional_call_eligible_at`; `GET /theses/{thesis_id}/term-enrolments`, `GET /term-enrolments/{id}` return history. `POST /term-enrolments/{id}/remove` and `POST /term-enrolments/{id}/replace`: `TERM_ENROLMENT_CORRECTION`, `CLERK_ADMIN`/`SUPERUSER` only, mandatory reason/expected version, blocked once any committee or appointment exists, no cascade. |
 | Student submission reads/uploads/downloads | `SUBMISSION_READ_SELF`, `SUBMISSION_UPLOAD`, `SUBMISSION_DOWNLOAD_SELF`: student owner only; upload first/replacement only while unapproved and strictly before deadline; download own active/superseded versions; `Idempotency-Key` and active-version rules apply; never sees checks, evaluation, private notice, dossier, or other students' data. |
 | Approver submission/review/download | `SUBMISSION_APPROVER_READ`, `SUBMISSION_REVIEW`, `CHECK_RECORD`, `SUBMISSION_APPROVE`: current internal teacher approver only (advisor modality A or tutor modality B); external advisors never authenticate or review. Active version plus prior history read-only/download; checks/evaluation/notice only on active version under review before deadline; approval freezes/locks; no request-changes action, reversal, reopen, clerk intervention, or stale-review override. |
+| <mark class="revision">Co-advisor submission files</mark> | <mark class="revision">`SUBMISSION_CO_ADVISOR_READ`: internal teacher with a `CO_ADVISOR` supervisor link on the thesis; metadata and active/prior manuscript/auxiliary read/download read-only in both non-approved and approved states, recording `co_advisor` file-download scope.</mark> <mark class="revision">No review, check, evaluation, private-notice, approval, dossier, or access-log rights; external co-advisors remain accountless and do not change approver identity.</mark> |
 | Exceptional Academic Administration approval | `SUBMISSION_EXCEPTIONAL_APPROVAL` is reserved to `VICEDEAN` explicitly (superuser does not gain it); mandatory reason/category/audit; eligible unapproved attempt with active version, pre/post deadline or `EXPIRED` while no later attempt exists; reuses valid current-approver records and records missing ones; same freeze/lock/dossier/no-reversal path. |
-| Evaluation-scheme administration | `EVALUATION_SCHEME_READ` for teachers, vice-deans, both clerk roles, superuser; <mark class="revision">`EVALUATION_SCHEME_WRITE` for `SUPERUSER` only, with the `/admin/evaluation-schemes` editor route and rail entry restricted to superusers</mark>; active/retired schemes immutable, draft-only edits/activation, one active scheme per degree level. |
-| Operational submission metadata | `SUBMISSION_OPERATIONAL_READ`: `CLERK_PLAIN`, `CLERK_ADMIN`, `VICEDEAN`, `SUPERUSER` metadata/status reads only; no file content, private notice, checks, advisor evaluation, dossier, or private exceptional records. |
-| Committee dossier and file downloads | `SUBMISSION_DOSSIER_READ`/`SUBMISSION_DOSSIER_DOWNLOAD`: current `TEACHER` committee member with both a current active `ACTIVE` committee membership and an unrevoked active `SubmissionAccessGrant` for the approved version. Access begins on approval without waiting for an appointment; committee replacement revokes removed members and grants new members while preserving history; never sees checks, advisor evaluation, exceptional reason, or superseded versions; private notice is committee-only after approval and never student-visible. |
-| Sensitive access log | `SUBMISSION_ACCESS_LOG_READ`: `VICEDEAN`, `CLERK_ADMIN`, `SUPERUSER` only; paginated/filtered reads over append-only `submission_access_log`; no file content/private notices/evaluations; read itself audited. |
+| Evaluation-scheme administration | `EVALUATION_SCHEME_READ` for teachers, vice-deans, both clerk roles, superuser; `EVALUATION_SCHEME_WRITE` for `SUPERUSER` only, with the `/admin/evaluation-schemes` editor route and rail entry restricted to superusers; active/retired schemes immutable, draft-only edits/activation, one active scheme per degree level. |
+| Operational submission metadata | `SUBMISSION_OPERATIONAL_READ`: `CLERK_PLAIN`, `CLERK_ADMIN`, `VICEDEAN`, `SUPERUSER` metadata/status reads only; no file content, private notice, checks, advisor evaluation, dossier, or private exceptional records. `VICEDEAN` dossier access comes only from the separate oversight dossier path. |
+| Committee dossier and file downloads | `SUBMISSION_DOSSIER_READ`/`SUBMISSION_DOSSIER_DOWNLOAD`: current `TEACHER` committee member with both a current active `ACTIVE` committee membership and an unrevoked active `SubmissionAccessGrant` for the approved version. Access begins on approval without waiting for an appointment; committee replacement revokes removed members and grants new members while preserving history; never sees checks, advisor evaluation, exceptional reason, or superseded versions; private notice is visible through the approved dossier to the current committee and authorized academic oversight, never student-visible. |
+| <mark class="revision">Oversight dossier access</mark> | <mark class="revision">`SUBMISSION_DOSSIER_READ`/`SUBMISSION_DOSSIER_DOWNLOAD`: `VICEDEAN` for all degrees and `DEGREE_COORDINATOR` within existing active degree scopes (double-degree theses use their own degree scope) may read/download the approved dossier projection and files once approved, without a `SubmissionAccessGrant`, logging `vicdean_oversight` or `degree_coordinator_oversight` scope with no grant id. The projection requires an active committee and exposes no checks, advisor evaluation, exceptional reason, superseded versions, or storage keys. Full defence-act results and evaluations remain deferred to Phase 4.</mark> |
+| Sensitive access log | `SUBMISSION_ACCESS_LOG_READ`: `VICEDEAN`, `CLERK_ADMIN`, `SUPERUSER` only; paginated/filtered reads over append-only `submission_access_log` (<mark class="revision">including `co_advisor` and oversight role-scope filters</mark>); no file content/private notices/evaluations; read itself audited. |
 
 ## 5. Account-management safeguards
 
@@ -414,7 +418,7 @@ If a profile change leaves no active Staff or Teacher role, the account becomes 
 The following are current implementation boundaries, not future policy:
 
 - **No row-level data scoping.** `PEOPLE_READ` and `REFERENCE_READ` expose the full corresponding dataset. There is no filtering by degree, department, organisational unit, owned thesis, or teaching assignment.
-- **Degree scopes are enforced for the TFE overview and degree-scoped coordinator views.** Foundation reference and people data remain global; honors actions remain deferred. Phase 1–3 object-level access otherwise follows topic ownership, co-advisorship, thesis supervision, student ownership, current-approver relation, committee membership/active access grant, and appointment relationships.
+- **Degree scopes are enforced for the TFE overview and degree-scoped coordinator views.** <mark class="revision">They also scope coordinator approved-dossier oversight.</mark> Foundation reference and people data remain global; honors actions remain deferred. Phase 1–3 object-level access otherwise follows topic ownership, co-advisorship, thesis supervision, student ownership, current-approver relation, committee membership/active access grant, appointment relationships, and the read-only oversight dossier path.
 - **Student and Teacher workspaces do not use foundation administration routes.** They authenticate and use the Phase 1/2 domain and self-service surfaces; foundation/admin routes still reject them with `403` unless another role grants access.
 - **Settings writes are superuser-only.** `CLERK_ADMIN` may read the topic-inactivity policy; `CLERK_PLAIN` may not. `AUDIT_READ` still has no public route.
 - **No row-level authorization framework.** Permission checks, target-account checks, and Phase 1/2 object relationships are explicit in route dependencies and service commands. There is no generic policy engine or database row-security layer.
@@ -432,7 +436,7 @@ The authorization model is exercised by:
 - `tests/test_topic_policy.py` — degree-disable cascade, inactivity setting, and worker expiry;
 - `tests/test_registrar.py` — registrar clerk access, idempotent rejection, thesis removal, request/topic restoration, all-actor notification, and authorization;
 - `tests/test_enrolment_flow.py`, `tests/test_eligibility_flow.py`, `tests/test_committees.py`, `tests/test_scheduling.py`, and `tests/test_phase2_e2e.py` — eligibility/enrolment, committee issue/replacement, scheduling object/role rules, and single-degree/DDST end-to-end paths.
-- `tests/test_term_enrolment_lifecycle.py`, `tests/test_attempt_lifecycle.py`, `tests/test_deadline_worker.py`, `tests/test_submissions_flow.py`, `tests/test_submission_operations.py`, `tests/test_reviews_contract.py`, `tests/test_reviews_flow.py`, `tests/test_reviews_exceptional.py`, `tests/test_reviews_schemes.py`, `tests/test_p34_dossier.py`, `tests/test_p34_notifications.py`, and `tests/test_p34_reminders.py` — Phase 3 term-enrolment/attempt permissions and object scopes, upload/download authorization, current-approver review and exceptional authority, dossier/access-grant/access-log rules, actor-silent notifications, and reminder idempotency.
+- `tests/test_term_enrolment_lifecycle.py`, `tests/test_attempt_lifecycle.py`, `tests/test_deadline_worker.py`, `tests/test_submissions_flow.py`, `tests/test_submission_operations.py`, `tests/test_reviews_contract.py`, `tests/test_reviews_flow.py`, `tests/test_reviews_exceptional.py`, `tests/test_reviews_schemes.py`, `tests/test_p34_dossier.py`, `tests/test_p34_notifications.py`, `tests/test_p34_reminders.py`, and <mark class="revision">`tests/test_visibility_access.py`</mark> — Phase 3 term-enrolment/attempt permissions and object scopes, upload/download authorization, <mark class="revision">co-advisor read-only file access and denial of review/approval/dossier actions, oversight dossier access and degree scoping,</mark> current-approver review and exceptional authority, dossier/access-grant/access-log rules, actor-silent notifications, and reminder idempotency.
 
 When changing authorization:
 

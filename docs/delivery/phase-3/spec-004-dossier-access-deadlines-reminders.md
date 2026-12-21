@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-21 | Added read-only approved-dossier access for `VICEDEAN` (all degrees) and degree-scoped `DEGREE_COORDINATOR` without an access grant, with explicit oversight access-log scopes, `co_advisor` file-download scope, migration `0044_co_advisor_and_oversight_access`, and Phase 4 deferral of full defence-act results/evaluations. | — |
 | 1 | 2026-12-20 | New document. Frozen at P3.4 kickoff: access grants, dossier projection/downloads, sensitive access log, approval/upload/expiry/replacement hooks, notifications, reminders, and post-deadline reconciliation. | — |
 
 # Spec 004 — Dossier, access, deadlines, and reminders
@@ -44,8 +45,8 @@ Not in P3.4:
 
 Shared enums live in `backend.shared.domain`:
 
-- `SubmissionAccessKind`: `FILE_DOWNLOAD` (student/approver submission file download), `REVIEW_VIEW` (current-approver review-context read), `EXCEPTIONAL_REVIEW_VIEW` (`VICEDEAN` exceptional-review read), `DOSSIER_VIEW` (committee dossier projection read), `DOSSIER_FILE_DOWNLOAD` (committee dossier file download).
-- `SubmissionAccessRoleScope`: `STUDENT_OWNER` (`student_owner`), `CURRENT_APPROVER` (`current_approver`), `CURRENT_COMMITTEE` (`current_committee`), `VICEDEAN_EXCEPTIONAL` (`vicdean_exceptional`).
+- <mark class="revision">`SubmissionAccessKind`: `FILE_DOWNLOAD` (student/approver/co-advisor submission file download), `REVIEW_VIEW` (current-approver review-context read), `EXCEPTIONAL_REVIEW_VIEW` (`VICEDEAN` exceptional-review read), `DOSSIER_VIEW` (approved dossier projection read), `DOSSIER_FILE_DOWNLOAD` (approved dossier file download).</mark>
+- <mark class="revision">`SubmissionAccessRoleScope`: `STUDENT_OWNER` (`student_owner`), `CURRENT_APPROVER` (`current_approver`), `CO_ADVISOR` (`co_advisor`), `CURRENT_COMMITTEE` (`current_committee`), `VICEDEAN_EXCEPTIONAL` (`vicdean_exceptional`), `VICEDEAN_OVERSIGHT` (`vicdean_oversight`), `DEGREE_COORDINATOR_OVERSIGHT` (`degree_coordinator_oversight`).</mark>
 - `AccessGrantRevocationReason`: `COMMITTEE_REPLACEMENT` (`COMMITTEE_REPLACEMENT`). Revocation is one-way and grants are never deleted.
 - Access grants are active while `revoked_at IS NULL`; revoked grants remain historical and cannot authorize access.
 
@@ -53,7 +54,7 @@ A dossier is a derived projection; no mutable dossier table is stored. Its conte
 
 ## 3. Data model and migration (`0043_dossier_access_deadlines_reminders`)
 
-Table names: `submission_access_grant` and `submission_access_log`. IDs are UUIDv7 text, timestamps UTC, enums text with `CHECK` constraints, SQLite/PostgreSQL portable. Migration `0043_dossier_access_deadlines_reminders` revises `0042_checks_advisor_evaluation` and is the next linear revision.
+Table names: `submission_access_grant` and `submission_access_log`. IDs are UUIDv7 text, timestamps UTC, enums text with `CHECK` constraints, SQLite/PostgreSQL portable. Migration `0043_dossier_access_deadlines_reminders` revises `0042_checks_advisor_evaluation` and is the next linear revision. <mark class="revision">Migration `0044_co_advisor_and_oversight_access` revises `0043_dossier_access_deadlines_reminders`, extends the access-log role-scope check with `co_advisor`, `vicdean_oversight`, and `degree_coordinator_oversight`, relaxes grant linkage for oversight dossier rows while retaining the required grant for `current_committee` dossier rows, and preserves the append-only SQLite/PostgreSQL triggers.</mark>
 
 ### 3.1 `SubmissionAccessGrant` (`submission_access_grant`)
 
@@ -67,11 +68,11 @@ Constraints/indexes:
 
 ### 3.2 `SubmissionAccessLog` (`submission_access_log`)
 
-Columns: `id`, `occurred_at` UTC, `actor_user_id` nullable FK `auth_user.id` set-null, `attempt_id` FK `thesis_attempt.id` restrict, `submission_id` FK `submission.id` restrict, `submission_version_id` FK `submission_version.id` restrict, `file_object_id` nullable FK `file_object.id` restrict, `access_grant_id` nullable FK `submission_access_grant.id` restrict, `access_kind` (`FILE_DOWNLOAD`/`REVIEW_VIEW`/`EXCEPTIONAL_REVIEW_VIEW`/`DOSSIER_VIEW`/`DOSSIER_FILE_DOWNLOAD`), `role_scope` (`student_owner`/`current_approver`/`current_committee`/`vicdean_exceptional`), `version_status` (`ACTIVE`/`SUPERSEDED`) snapshot at access time, `request_id` nullable string(128), `ip_address` nullable string(64).
+Columns: `id`, `occurred_at` UTC, `actor_user_id` nullable FK `auth_user.id` set-null, `attempt_id` FK `thesis_attempt.id` restrict, `submission_id` FK `submission.id` restrict, `submission_version_id` FK `submission_version.id` restrict, `file_object_id` nullable FK `file_object.id` restrict, `access_grant_id` nullable FK `submission_access_grant.id` restrict, `access_kind` (`FILE_DOWNLOAD`/`REVIEW_VIEW`/`EXCEPTIONAL_REVIEW_VIEW`/`DOSSIER_VIEW`/`DOSSIER_FILE_DOWNLOAD`), <mark class="revision">`role_scope` (`student_owner`/`current_approver`/`co_advisor`/`current_committee`/`vicdean_exceptional`/`vicdean_oversight`/`degree_coordinator_oversight`)</mark>, `version_status` (`ACTIVE`/`SUPERSEDED`) snapshot at access time, `request_id` nullable string(128), `ip_address` nullable string(64).
 
 Constraints/indexes:
 
-- check `access_kind`, `role_scope`, `version_status` values; `file_object_id` required for `FILE_DOWNLOAD`/`DOSSIER_FILE_DOWNLOAD` and null for view kinds; `access_grant_id` required for `DOSSIER_VIEW`/`DOSSIER_FILE_DOWNLOAD` and null otherwise;
+- check `access_kind`, `role_scope`, `version_status` values; `file_object_id` required for `FILE_DOWNLOAD`/`DOSSIER_FILE_DOWNLOAD` and null for view kinds; <mark class="revision">`access_grant_id` required for `current_committee` `DOSSIER_VIEW`/`DOSSIER_FILE_DOWNLOAD`, required null for `vicdean_oversight`/`degree_coordinator_oversight` dossier rows and for all non-dossier kinds</mark>;
 - indexes `(submission_version_id, occurred_at, id)` for the reader, `(attempt_id, occurred_at)`, `(actor_user_id, occurred_at)`, `(access_grant_id, occurred_at)`, `(file_object_id, occurred_at)`;
 - append-only database triggers reject `UPDATE` and `DELETE` on `submission_access_log` (SQLite and PostgreSQL, same pattern as `audit_event`).
 
@@ -117,18 +118,18 @@ P3.4 integrates grant synchronization into the existing committee lifecycle writ
 - `committee`: `{id, members: [{teacher_id, display_name, role}]}` for the current active committee (members sorted by committee role order);
 - `appointment`: `DossierAppointmentRead | null` with `id`, `state` (`PROVISIONAL`/`CONFIRMED`), `slot_id`, `slot_date`, `start_time`, `end_time`, `room_id`, `room_code`, `room_name`, `confirmed_at`, when a current active appointment exists; null before scheduling or after cancellation/supersession.
 
-It never contains check declarations, advisor evaluation, exceptional reason/category/deadline-override details, private-notice drafts, superseded submission versions, storage keys, or raw file bytes. Private notice is visible to the current committee only through the dossier and never to the student, operational roles, or unrelated teachers; P3.5 renders it from this endpoint. The projection is read-only and reflects current committee/appointment data without duplicating mutable state.
+It never contains check declarations, advisor evaluation, exceptional reason/category/deadline-override details, private-notice drafts, superseded submission versions, storage keys, or raw file bytes. <mark class="revision">Private notice is visible only through the approved dossier to the current committee and authorized academic oversight (`VICEDEAN` for all degrees and `DEGREE_COORDINATOR` within active degree scopes), and never to the student, operational clerks, co-advisors, or unrelated teachers; P3.5 renders it from this endpoint. Full defence-act results, committee evaluations, and final results are deliberately outside this item and remain deferred to Phase 4.</mark> The projection is read-only and reflects current committee/appointment data without duplicating mutable state.
 
 ### 4.4 Dossier endpoints and downloads
 
-P3.4 adds `SUBMISSION_DOSSIER_READ` and `SUBMISSION_DOSSIER_DOWNLOAD` permissions (TEACHER object-scoped). Endpoints:
+<div class="revision">P3.4 adds `SUBMISSION_DOSSIER_READ` and `SUBMISSION_DOSSIER_DOWNLOAD` permissions. TEACHER access is object-scoped to the current active committee member with an active grant; `VICEDEAN` and `DEGREE_COORDINATOR` also hold the permissions for read-only approved-dossier oversight without a grant (all degrees for `VICEDEAN`, active degree scopes for `DEGREE_COORDINATOR`). Endpoints:
 
-- `GET /api/v1/attempts/{attempt_id}/dossier` — current committee member with an active grant and current active committee membership; `404 SUBMISSION_DOSSIER_NOT_AVAILABLE` when the attempt has no approved version; `403 NOT_AUTHORIZED` for missing/revoked grant, non-member, student, approver without grant, clerk, vice-dean without committee relation, coordinator, or superuser without committee relation.
+- `GET /api/v1/attempts/{attempt_id}/dossier` — either a current committee member with an active grant and current active committee membership, or an oversight actor (`VICEDEAN` all degrees; `DEGREE_COORDINATOR` when the thesis primary degree is in scope) for an approved version with an active committee projection; `404 SUBMISSION_DOSSIER_NOT_AVAILABLE` when the attempt has no approved version; `403 NOT_AUTHORIZED` for missing/revoked grant without oversight, non-member without oversight, out-of-scope coordinator, student, approver/co-advisor without grant, clerk, or superuser without committee relation.
 - `GET /api/v1/attempts/{attempt_id}/dossier/files/{file_kind}` — same authorization; streams the approved version's `MANUSCRIPT` or optional `AUXILIARY` file through the P3.2 storage port with the same headers/streaming/integrity errors; `404 NOT_FOUND` if that file kind does not exist; never serves a superseded version or private-notice bytes as a file.
-- `GET /api/v1/defence-appointments/{appointment_id}/dossier` and `GET /api/v1/defence-appointments/{appointment_id}/dossier/files/{file_kind}` — appointment-keyed aliases that resolve the appointment's attempt and return the same projection/download with the same active-grant/current-committee authorization; unknown appointment is `404 NOT_FOUND`. The appointment path does not require a firm appointment and does not grant access on its own.
+- `GET /api/v1/defence-appointments/{appointment_id}/dossier` and `GET /api/v1/defence-appointments/{appointment_id}/dossier/files/{file_kind}` — appointment-keyed aliases that resolve the appointment's attempt and return the same projection/download with the same current-committee/oversight authorization; unknown appointment is `404 NOT_FOUND`. The appointment path does not require a firm appointment and does not grant access on its own.
 - Dossier reads work immediately after approval before scheduling: `appointment` is null until an active appointment exists, and later scheduling/confirmation is reflected by subsequent dossier reads without creating a new dossier record or grant. Current grant/committee validation and projection queries are bounded/batched; no per-member/per-version fan-out.
 
-Each successful dossier read writes `submission_access_log` kind `DOSSIER_VIEW` (grant id, version, role scope `current_committee`) and audit `submission.dossier.viewed`; each successful dossier file download writes `submission_access_log` kind `DOSSIER_FILE_DOWNLOAD` with file object/grant and audit `submission.dossier.file.downloaded`, before streaming. The access-log write transaction revalidates the active grant and current committee membership; storage streaming stays outside the transaction. Denied/unavailable requests log no access.
+Each successful dossier read writes `submission_access_log` kind `DOSSIER_VIEW` (grant id for current committee, null for oversight, version, role scope `current_committee`, `vicdean_oversight`, or `degree_coordinator_oversight`) and audit `submission.dossier.viewed`; each successful dossier file download writes `submission_access_log` kind `DOSSIER_FILE_DOWNLOAD` with file object, grant linkage, and role scope plus audit `submission.dossier.file.downloaded`, before streaming. The access-log write transaction revalidates the grant/committee or oversight authorization; storage streaming stays outside the transaction. Denied/unavailable requests log no access.</div>
 
 ## 5. Access logging, reader, and retention (Q-109)
 
@@ -138,11 +139,11 @@ All sensitive submission/dossier reads append a `submission_access_log` row (and
 
 | Path | `access_kind` | `role_scope` | Linkage |
 |---|---|---|---|
-| P3.2 student/approver file download | `FILE_DOWNLOAD` | `student_owner` or `current_approver` | `file_object_id`, `access_grant_id = null` |
+| P3.2 student/approver/<mark class="revision">co-advisor</mark> file download | `FILE_DOWNLOAD` | `student_owner`, `current_approver`, or <mark class="revision">`co_advisor`</mark> | `file_object_id`, `access_grant_id = null` |
 | P3.3 current-approver review context (`GET /submission-versions/{id}/review`) | `REVIEW_VIEW` | `current_approver` | version, no file/grant |
 | P3.3 exceptional review context | `EXCEPTIONAL_REVIEW_VIEW` | `vicdean_exceptional` | version, no file/grant |
-| P3.4 dossier projection read | `DOSSIER_VIEW` | `current_committee` | `access_grant_id` used, no file |
-| P3.4 dossier file download | `DOSSIER_FILE_DOWNLOAD` | `current_committee` | `file_object_id` and `access_grant_id` used |
+| P3.4 dossier projection read | `DOSSIER_VIEW` | <mark class="revision">`current_committee`, `vicdean_oversight`, or `degree_coordinator_oversight`</mark> | <mark class="revision">`access_grant_id` for `current_committee`; null for oversight; no file</mark> |
+| P3.4 dossier file download | `DOSSIER_FILE_DOWNLOAD` | <mark class="revision">`current_committee`, `vicdean_oversight`, or `degree_coordinator_oversight`</mark> | `file_object_id`; <mark class="revision">`access_grant_id` for `current_committee`, null for oversight</mark> |
 
 Each row records actor user, attempt/submission/version, access kind, role scope, version status snapshot, request ID, IP, optional file/grant IDs. It never stores file bytes, private notice/evaluation/check content, or `storage_key`. Denied/missing requests create no access-log row. Access-log recording is centralized in `backend.modules.dossier.access.record_submission_access` and is wired into the P3.2/P3.3 services by P3.4 without changing their endpoint contracts.
 
@@ -256,14 +257,15 @@ P3.4 installs its `ReconciliationHook` in `ReviewService` and passes it to P3.1 
 
 ### 9.1 Permissions and roles
 
-P3.4 adds to `backend.modules.identity.roles`: `SUBMISSION_DOSSIER_READ`, `SUBMISSION_DOSSIER_DOWNLOAD`, `SUBMISSION_ACCESS_LOG_READ`. Grants:
+<div class="revision">P3.4 adds to `backend.modules.identity.roles`: `SUBMISSION_DOSSIER_READ`, `SUBMISSION_DOSSIER_DOWNLOAD`, `SUBMISSION_ACCESS_LOG_READ`. Grants:
 
 - `TEACHER`: `SUBMISSION_DOSSIER_READ`, `SUBMISSION_DOSSIER_DOWNLOAD` — object-scoped to a current active committee member with an active grant for the approved version.
-- `VICEDEAN`: `SUBMISSION_ACCESS_LOG_READ`.
+- `VICEDEAN`: `SUBMISSION_ACCESS_LOG_READ`, plus `SUBMISSION_DOSSIER_READ` and `SUBMISSION_DOSSIER_DOWNLOAD` — read-only oversight of approved dossiers for all degrees, without an access grant.
+- `DEGREE_COORDINATOR`: `SUBMISSION_DOSSIER_READ` and `SUBMISSION_DOSSIER_DOWNLOAD` — read-only oversight of approved dossiers restricted to the thesis primary degree being in the coordinator's active degree scopes; double-degree theses use their own degree scope; no access grant or access-log read.
 - `CLERK_ADMIN`: `SUBMISSION_ACCESS_LOG_READ`.
-- `SUPERUSER`: all permissions through the role matrix, but dossier object checks still require current committee/active grant; `VICEDEAN` exceptional approval remains reserved as in P3.3.
-- `STUDENT`, `CLERK_PLAIN`, `DEGREE_COORDINATOR`: no new P3.4 permission; `CLERK_PLAIN` gets no access-log read.
-- Existing permission/object rules remain; P3.4 adds no write/mutation endpoint and no CSRF mutation surface.
+- `SUPERUSER`: all permissions through the role matrix, but dossier object checks still require current committee/active grant or an oversight role; `VICEDEAN` exceptional approval remains reserved as in P3.3.
+- `STUDENT`, `CLERK_PLAIN`: no new P3.4 permission; `CLERK_PLAIN` gets no access-log read.
+- Existing permission/object rules remain; P3.4 adds no write/mutation endpoint and no CSRF mutation surface.</div>
 
 ### 9.2 Schemas and endpoints
 
@@ -286,8 +288,8 @@ P3.4 provides and installs:
 
 - Migration tests on fresh `0042_checks_advisor_evaluation` and populated P3.3 data (including approved versions/committees): tables/constraints/triggers/indexes, grant backfill, linear chain, downgrade/upgrade preserves prior rows, metadata parity/`make schema-check`.
 - Grant tests: normal/exceptional approval creates active grants for current active committee before appointment; no committee at approval then later committee creation grants/notifies; retained member keeps grant, removed member revoked immediately, new member granted; full/single replacement; failed/rejected replacement no change; grant history/revoked grant unusable; no duplicate active grants under concurrency; audit/backfill.
-- Dossier/authorization tests: projection contains approved manuscript/auxiliary metadata, frozen private notice when present, current committee, appointment details before/after scheduling/confirmation, null appointment; never checks/advisor evaluation/exceptional reason/superseded versions/storage keys/private-notice drafts; authorized current committee can read/download immediately after approval without firm appointment; replaced member/student/approver/clerk/vice-dean/coordinator/superuser without committee relation denied; appointment and attempt endpoint aliases; missing auxiliary/dossier/unknown appointment errors; bounded query counts; downloads log access with grant linkage/headers/streaming.
-- Access-log tests: every sensitive path records expected kind/role/fields/version snapshot/grant/file links; denied requests no row; reader permission matrix and filters/pagination/order/bounded queries; no content/storage key in response; read audit; append-only triggers reject update/delete; rows survive grant revocation/replacement; no automatic pruning.
+- Dossier/authorization tests: projection contains approved manuscript/auxiliary metadata, frozen private notice when present, current committee, appointment details before/after scheduling/confirmation, null appointment; never checks/advisor evaluation/exceptional reason/superseded versions/storage keys/private-notice drafts; authorized current committee can read/download immediately after approval without firm appointment; <mark class="revision">`VICEDEAN` reads/downloads approved dossiers for all degrees with `vicdean_oversight` scope, in-scope `DEGREE_COORDINATOR` reads/downloads within degree scope with `degree_coordinator_oversight` scope, and an out-of-scope coordinator or any non-oversight actor without committee membership/active grant is denied; oversight dossier rows carry null grant ids and current-committee rows retain grant ids</mark>; replaced member/student/approver/clerk/superuser without committee relation denied; appointment and attempt endpoint aliases; missing auxiliary/dossier/unknown appointment errors; bounded query counts; downloads log access with grant linkage/headers/streaming.
+- Access-log tests: every sensitive path records expected kind/role/fields/version snapshot/grant/file links; <mark class="revision">co-advisor file downloads record `co_advisor` scope and oversight dossier reads/downloads record explicit oversight scopes without grant ids, while committee dossier rows keep grant linkage under migration `0044`</mark>; denied requests no row; reader permission matrix and filters/pagination/order/bounded queries; no content/storage key in response; read audit; append-only triggers reject update/delete; rows survive grant revocation/replacement; no automatic pruning.
 - Notification tests: exact CA/EN template rendering/variables; upload hook once per committed version/replay not duplicate; approval normal/exceptional queues student + current committee dossier notices in same transaction; dossier notice when committee assigned after approval; actor-silent by canonical person including vice-dean/committee overlap; no self-confirmation; no not-approved/request-changes email; expiry consolidated per person with appointment note and no separate cancellation email; backfill suppression; outbox dedupe keys/idempotency/retry; no email I/O inside transactions.
 - Reminder tests: student 7d/2d thresholds and tightest-only late-worker behavior; approver wait 5d/deadline 2d threshold, one per version/deadline, new version resets; exclusions for approved/expired/cancelled/closed/defended/at-or-after deadline/absent recipients; bounded batch/deterministic order; repeat/restart/replay idempotency via outbox dedupe; settings validation; worker integration/best-effort failure isolation; CA/EN templates; no escalation.
 - Expiry/reconciliation tests: provisional and confirmed appointment cancellation on expiry with history/audit, committee preservation/reuse and scheduling exclusion/active-run diagnostics; consolidated expiry notification; exceptional approval from `EXPIRED` clears/suppresses `additional_call_eligible_at` visibility on calendar/My Thesis/process, retains cancelled appointment history, creates no restoration, allows new scheduling with existing committee, later-attempt guard targets later attempt, reconciliation audit/idempotency, same dossier/grant/notification path and no duplicate outbox; no notifications/emails inside transaction.

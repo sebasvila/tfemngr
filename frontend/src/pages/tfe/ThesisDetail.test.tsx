@@ -159,6 +159,110 @@ describe("thesis agreement screen", () => {
     expect(screen.getAllByText("Not reached").length).toBeGreaterThanOrEqual(4);
   });
 
+  it("shows read-only submission files to co-advisors without upload controls", async () => {
+    const coAdvisorThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      your_role: { role: "CO_ADVISOR" as const, can_act: false },
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [
+        {
+          id: "attempt-1",
+          term_enrolment_id: "term-enrolment-1",
+          call_id: "call-1",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          status: "UNDER_REVIEW" as const,
+          enrolment_source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          additional_call_eligible_at: null,
+          cancellation_reason: null,
+          submitted_at: "2026-12-01T10:00:00Z",
+          appointments: [],
+        },
+      ],
+    };
+    const version = {
+      id: "version-1",
+      submission_id: "submission-1",
+      version_number: 1,
+      status: "ACTIVE",
+      uploaded_by_user_id: "user-student",
+      created_at: "2026-12-01T10:00:00Z",
+      superseded_at: null,
+      approved_at: null,
+      files: [
+        {
+          id: "file-1",
+          file_kind: "MANUSCRIPT",
+          original_filename: "thesis.pdf",
+          media_type: "application/pdf",
+          size_bytes: 1200,
+          sha256: "a".repeat(64),
+          created_at: "2026-12-01T10:00:00Z",
+        },
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(coAdvisorThesis),
+      ),
+      route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+        jsonResponse({
+          id: "submission-1",
+          attempt_id: "attempt-1",
+          status: "OPEN",
+          locked_at: null,
+          version: 1,
+          active_version: version,
+          version_count: 1,
+          created_at: "2026-12-01T10:00:00Z",
+          updated_at: "2026-12-01T10:00:00Z",
+          checks: [{ check_type: "PLAGIARISM", outcome: "NO_ISSUE" }],
+          evaluation: { score: "9.00" },
+          private_notice: "Hidden notice",
+        }),
+      ),
+      route("GET", "/api/v1/submissions/submission-1/versions", () =>
+        jsonResponse({ items: [version], total: 1, limit: 100, offset: 0 }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    expect(
+      await screen.findByRole("heading", { name: "Submission and versions" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Read-only access to the submission versions and files for this attempt.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Co-advisor access is read-only. Review and approval actions are not available.",
+      ),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/thesis\.pdf/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Download thesis.pdf" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Upload/ }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Manuscript \(PDF\)/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Hidden notice")).not.toBeInTheDocument();
+    expect(screen.queryByText("9.00")).not.toBeInTheDocument();
+  });
+
   it("shows the submission timestamp on the submission stamp", async () => {
     const submittedThesis = {
       ...thesis,

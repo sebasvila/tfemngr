@@ -247,7 +247,7 @@ export const ROUTE_META: Record<string, RouteMeta> = {
   "/my-defence/dossier/:attemptId": {
     path: "/my-defence/dossier/:attemptId",
     labelKey: "p35.dossier.title",
-    access: ["TEACHER", "SUPERUSER"],
+    access: ["TEACHER", "VICEDEAN", "DEGREE_COORDINATOR", "SUPERUSER"],
   },
   "/approver/submissions": {
     path: "/approver/submissions",

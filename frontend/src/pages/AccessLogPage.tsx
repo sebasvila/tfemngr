@@ -23,8 +23,11 @@ const ACCESS_KINDS: readonly SubmissionAccessKind[] = [
 const ROLE_SCOPES: readonly SubmissionAccessRoleScope[] = [
   "student_owner",
   "current_approver",
+  "co_advisor",
   "current_committee",
   "vicdean_exceptional",
+  "vicdean_oversight",
+  "degree_coordinator_oversight",
 ];
 
 export function AccessLogPage() {

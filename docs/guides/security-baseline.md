@@ -6,15 +6,16 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-12-21 | Recorded read-only co-advisor submission-file controls and grantless, scope-checked approved-dossier oversight for `VICEDEAN` and `DEGREE_COORDINATOR`, with explicit access-log scopes and Phase 4 result-view deferral. | — |
 | 3 | 2026-12-20 | Extended scope and controls summary for implemented Phase 2/3 academic workflows: term lifecycle, file upload/storage and authorized downloads, review/approval and exceptional approval, dossier access grants, append-only access log, notifications, and reminders. | — |
 | 2 | 2026-11-04 | Extended baseline through Phase 1 with authorization-model link, MFA/break-glass controls, and security control results. | f778ee0 |
 | 1 | 2026-10-31 | New document. Introduced the WP8 security and quality baseline. | 5676dd5 |
 
 # Security and quality baseline
 
-**Date:** <mark class="revision">2026-12-20</mark>
-**Scope:** <mark class="revision">Phase 0 foundation plus Phase 1 topics/theses, Phase 2 academic/enrolment/committee/scheduling workflows, and Phase 3 term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, normal/exceptional approval, evaluation-scheme administration, dossier access grants, access logging, notifications/reminders, and operational surfaces.</mark>
-**Status:** <mark class="revision">Baseline accepted through Phase 1 and extended for the implemented Phase 2/3 surfaces; revisit at each phase handover and whenever a dependency or base image changes.</mark>
+**Date:** <mark class="revision">2026-12-21</mark>
+**Scope:** Phase 0 foundation plus Phase 1 topics/theses, Phase 2 academic/enrolment/committee/scheduling workflows, and Phase 3 term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, normal/exceptional approval, evaluation-scheme administration, dossier access grants, access logging, notifications/reminders, and operational surfaces.
+**Status:** Baseline accepted through Phase 1 and extended for the implemented Phase 2/3 surfaces; revisit at each phase handover and whenever a dependency or base image changes.
 
 ## 1. Assets and trust boundaries
 
@@ -22,7 +23,7 @@ Protected assets:
 
 - Account credentials, MFA secrets, session tokens, CSRF tokens, and first-login/reset tokens.
 - Audit history and academic reference/people records.
-- <mark class="revision">Submitted manuscript/auxiliary files, file metadata, advisor evaluations, private approver notices, check declarations, exceptional approval records, dossier access grants, and the append-only sensitive access log.</mark>
+- Submitted manuscript/auxiliary files, file metadata, advisor evaluations, private approver notices, check declarations, exceptional approval records, dossier access grants, and the append-only sensitive access log.
 - Outbox payloads, delivery attempts, and backups.
 - The SQLite database, reserved file volume, backups, and TLS private key.
 - Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, superuser-only in-app MFA reset, per-account MFA requirement changes, host-only break-glass MFA recovery, temporary-password fallback, and reference/people mutation, and outbox resend.
@@ -57,10 +58,10 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 | Admin endpoint abuse | Read/manage permissions plus target-role checks; mutations require CSRF | `test_role_permissions_and_last_superuser_guard`, matrix |
 | Unauthorized foundation reads/writes | Explicit `REFERENCE_*` and `PEOPLE_*` permissions on every route and service | `test_authorization_matrix`, `test_reference_and_people_permissions` |
 | Unauthorized outbox/account access | `OUTBOX_*`, `USERS_*`, and `ROLES_*` permissions; outbox/account UI hidden for non-admin roles | Matrix, `test_worker_loop_dispatches_test_email_and_permissions` |
-| <mark class="revision">Malicious or invalid manuscript upload</mark> | <mark class="revision">Streamed size/type/extension/magic validation, mandatory single PDF plus optional allowed auxiliary, no active version on failure, fsync/atomic content-addressed storage, SHA-256 verification, deferred AV/archive validation port, no binary content in DB or public file keys in responses</mark> | <mark class="revision">`test_submissions_flow.py`, `test_submission_operations.py`</mark> |
-| <mark class="revision">Unauthorized manuscript, evaluation, notice, or dossier access</mark> | <mark class="revision">Code-defined Phase 3 permissions plus object checks: student ownership, current internal approver, current active committee membership with unrevoked `SubmissionAccessGrant`; private evaluation/checks/exceptional reason excluded from dossier; superseded versions hidden from committee; append-only access log; revoked grants deny access immediately</mark> | <mark class="revision">`test_reviews_contract.py`, `test_p34_dossier.py`, `test_authorization_matrix.py`</mark> |
-| <mark class="revision">Unauthorized exceptional approval or review intervention</mark> | <mark class="revision">`SUBMISSION_EXCEPTIONAL_APPROVAL` reserved to `VICEDEAN` explicitly, mandatory reason/category/audit, later-attempt guard, active-version eligibility, same freeze/lock/no-reversal; clerks and stale-review overrides denied</mark> | <mark class="revision">`test_reviews_exceptional.py`, `test_reviews_flow.py`</mark> |
-| <mark class="revision">Duplicate or self-notifying workflow email / reminder replay</mark> | <mark class="revision">Transactional outbox with unique dedupe keys, canonical-person actor-silent recipient resolution, one consolidated expiry/approval message, bounded state-derived reminder worker with outbox idempotency and no email I/O in transactions</mark> | <mark class="revision">`test_p34_notifications.py`, `test_p34_reminders.py`</mark> |
+| Malicious or invalid manuscript upload | Streamed size/type/extension/magic validation, mandatory single PDF plus optional allowed auxiliary, no active version on failure, fsync/atomic content-addressed storage, SHA-256 verification, deferred AV/archive validation port, no binary content in DB or public file keys in responses | `test_submissions_flow.py`, `test_submission_operations.py` |
+| <mark class="revision">Unauthorized manuscript, evaluation, notice, or dossier access</mark> | <mark class="revision">Code-defined Phase 3 permissions plus object checks: student ownership, current internal approver, internal teacher co-advisor read-only access, current active committee membership with unrevoked `SubmissionAccessGrant`, or approved-dossier oversight for `VICEDEAN` (all degrees) and degree-scoped `DEGREE_COORDINATOR` without a grant; co-advisors have no review/check/evaluation/notice/approval/dossier/access-log rights; private evaluation/checks/exceptional reason excluded from dossier; superseded versions hidden from committee; append-only access log with explicit role scopes and grant linkage; revoked grants deny access immediately</mark> | <mark class="revision">`test_reviews_contract.py`, `test_p34_dossier.py`, `test_visibility_access.py`, `test_authorization_matrix.py`</mark> |
+| Unauthorized exceptional approval or review intervention | `SUBMISSION_EXCEPTIONAL_APPROVAL` reserved to `VICEDEAN` explicitly, mandatory reason/category/audit, later-attempt guard, active-version eligibility, same freeze/lock/no-reversal; clerks and stale-review overrides denied | `test_reviews_exceptional.py`, `test_reviews_flow.py` |
+| Duplicate or self-notifying workflow email / reminder replay | Transactional outbox with unique dedupe keys, canonical-person actor-silent recipient resolution, one consolidated expiry/approval message, bounded state-derived reminder worker with outbox idempotency and no email I/O in transactions | `test_p34_notifications.py`, `test_p34_reminders.py` |
 | SQL injection / unsafe raw SQL | SQLAlchemy parameter binding; raw SQL limited to migration/test infrastructure | Code review; persistence tests |
 | Stored secret leakage in logs | Logs contain IDs, routes, status, and actor references, never passwords, TOTP secrets, or CSRF/session tokens | Logging review and correlation tests |
 | Error detail leakage | RFC 9457 problem details with safe messages; unexpected errors log stack traces server-side only | `test_unexpected_error_does_not_leak_details` |
@@ -134,8 +135,8 @@ It also verifies the superuser path after MFA completion, rather than relying on
 | OpenAPI | `tools/openapi/build.py --check` and the generated-client check run in CI. |
 | Audit | State changes write actor/request/entity before/after records in the same transaction; audit rows are database-immutable. |
 | Outbox | Dedupe, retry, dead-letter, and correlation handling are covered by WP5/WP7 tests. |
-| <mark class="revision">File storage</mark> | <mark class="revision">Content-addressed under `files_root`, SHA-256 on write and integrity rehash, backup/restore includes/verifies files, access logged, no client-controlled paths or public storage keys.</mark> |
-| <mark class="revision">Phase 3 lifecycle/review/access</mark> | <mark class="revision">Term-enrolment global one-active constraint and correction gates; approval prerequisites and freeze; commit-time hooks and outbox; dossier grant revocation history; access-log append-only triggers.</mark> |
+| File storage | Content-addressed under `files_root`, SHA-256 on write and integrity rehash, backup/restore includes/verifies files, access logged, no client-controlled paths or public storage keys. |
+| Phase 3 lifecycle/review/access | Term-enrolment global one-active constraint and correction gates; approval prerequisites and freeze; commit-time hooks and outbox; dossier grant revocation history; access-log append-only triggers. <mark class="revision">Migration `0044_co_advisor_and_oversight_access` adds `co_advisor`, `vicdean_oversight`, and `degree_coordinator_oversight` scopes and preserves grant linkage for current-committee dossier rows.</mark> |
 
 ## 5. SQLite concurrency baseline
 
@@ -207,6 +208,6 @@ CI runs two lanes: fast backend/frontend checks on every code push, and the cont
 - The host-only break-glass MFA recovery command is available to designated operators when the last active superuser loses an authenticator. It does not create a new boundary because container/database access is already privileged, but it lowers the friction of an MFA bypass; the controls and residual risks are documented in the MFA recovery runbook.
 - No WebAuthn, recovery codes, device/session management, or email delivery of activation/reset tokens in Phase 0.
 - Backups are local-volume artifacts until the operator copies them off-host; encryption and retention policy must be applied operationally.
-- <mark class="revision">Archive inspection and antivirus/malware scanning remain deferred behind the validation port; Phase 3 stores validated PDF/archive payloads without deep content inspection. Access-log retention/pruning follows the later Phase 5 retention policy.</mark>
+- Archive inspection and antivirus/malware scanning remain deferred behind the validation port; Phase 3 stores validated PDF/archive payloads without deep content inspection. Access-log retention/pruning follows the later Phase 5 retention policy.
 - API docs are protected by superuser authentication; deployment policy may still disable the routes entirely.
 - The remote GitHub Actions workflow passed all jobs on run `40410652469`; local checks, Compose verification, scans, and SBOM generation also passed.

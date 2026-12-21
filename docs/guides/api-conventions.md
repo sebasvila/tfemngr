@@ -7,6 +7,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-12-21 | Documented co-advisor read-only submission file access and oversight dossier access for `VICEDEAN` and degree-scoped `DEGREE_COORDINATOR`. | — |
 | 9 | 2026-12-20 | Documented implemented Phase 3 endpoint families: term-enrolment lifecycle, submissions/files, review/evaluation/approval and exceptional approval, evaluation schemes, dossier/access log, and stable error codes. | — |
 | 8 | 2026-12-17 | Documented implemented Phase 2 endpoint families and behaviour: room/slot/blackout and availability administration, registrar singular actions and CSV imports, standing eligibility and enrolment, committees/issues/replacements, scheduling and appointments, and current status. | — |
 | 7 | 2026-11-14 | Optional role assignments are discarded when a profile is disabled; the retained-role response and confirmation fields are removed. | — |
@@ -19,7 +20,7 @@
 
 # API conventions
 
-<mark class="revision">**Status:** Active for Phase 0 from WP1 and extended through Phase 3. Identity, reference data, outbox, locale, delivery/observability, topics/theses, registrar exchange and actions, eligibility/enrolment, committees and replacements, availability/rooms/slots, scheduling, topic-policy, term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, approval/exceptional approval, evaluation-scheme administration, dossier/access-log, and Phase 3 reminder conventions are implemented.</mark>
+**Status:** Active for Phase 0 from WP1 and extended through Phase 3. Identity, reference data, outbox, locale, delivery/observability, topics/theses, registrar exchange and actions, eligibility/enrolment, committees and replacements, availability/rooms/slots, scheduling, topic-policy, term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, approval/exceptional approval, evaluation-scheme administration, dossier/access-log, and Phase 3 reminder conventions are implemented.
 **Source of truth:** the generated OpenAPI document at [`docs/openapi.json`](../openapi.json), produced from the FastAPI application.
 
 ## Versioning and routes
@@ -43,19 +44,15 @@ Phase 2 adds these authenticated families:
 - **Scheduling and appointments:** `POST/GET /defence-calls/{call_id}/scheduling-runs`, `GET /scheduling-runs/{run_id}`, `POST /scheduling-runs/{run_id}/confirm`, `GET /scheduling-console`, `GET /defence-calls/{call_id}/appointments`, `GET /me/defence-appointments`, and `POST /defence-appointments/{appointment_id}/confirm`, `/move`, `/reschedule`, `/cancel`, plus `GET /defence-appointments/{appointment_id}/target-slots`.
 - **Oversight:** `GET /tfe-overview/topics`, `/theses`, and `/committee-defence` with per-thesis history. Lists are paginated; overlays such as `committee-console` and `scheduling-console` provide the initial call/room panels without a request waterfall.
 
-<div class="revision">
-
 Phase 3 adds these authenticated families:
 
 - **Term enrolment and attempts:** `GET /me/term-calendar` now uses `additional_call_eligible_at` only (Q-012); `GET /theses/{thesis_id}/term-enrolments`, `GET /term-enrolments/{term_enrolment_id}`, `POST /term-enrolments/{term_enrolment_id}/remove`, and `POST /term-enrolments/{term_enrolment_id}/replace` expose lifecycle history and privileged `CLERK_ADMIN`/`SUPERUSER` corrections with mandatory reason and expected version. Existing attempt reads/cancel remain compatible and include transition timestamps/reasons and `term_enrolment_id`.
-- **Submissions and files:** `POST /attempts/{attempt_id}/submissions` accepts streamed multipart `manuscript` (mandatory PDF), optional `auxiliary` (`.zip`/`.tar.gz`/`.tgz`), optional `expected_active_version_id`, and required `Idempotency-Key`; new versions return `201`, replay/content-dedupe returns `200` with `replayed=true`. Reads: `GET /attempts/{attempt_id}/submission`, `GET /submissions/{submission_id}`, `GET /submissions/{submission_id}/versions`, `GET /submission-versions/{version_id}`, and streamed authorized download `GET /submission-versions/{version_id}/files/{file_kind}` (`MANUSCRIPT`/`AUXILIARY`). Validation failures create no active version and leave the previous active version unchanged; `storage_key` is never exposed.
+- **Submissions and files:** `POST /attempts/{attempt_id}/submissions` accepts streamed multipart `manuscript` (mandatory PDF), optional `auxiliary` (`.zip`/`.tar.gz`/`.tgz`), optional `expected_active_version_id`, and required `Idempotency-Key`; new versions return `201`, replay/content-dedupe returns `200` with `replayed=true`. Reads: `GET /attempts/{attempt_id}/submission`, `GET /submissions/{submission_id}`, `GET /submissions/{submission_id}/versions`, `GET /submission-versions/{version_id}`, and streamed authorized download `GET /submission-versions/{version_id}/files/{file_kind}` (`MANUSCRIPT`/`AUXILIARY`). Validation failures create no active version and leave the previous active version unchanged; `storage_key` is never exposed. <mark class="revision">Internal teacher co-advisors (`SUBMISSION_CO_ADVISOR_READ`) also read metadata and download active/prior versions read-only without review, approval, or dossier rights; operational roles remain denied raw file content.</mark>
 - **Checks, advisor evaluation, and review:** `POST /submission-versions/{version_id}/checks`; `PUT /submission-versions/{version_id}/evaluation`; `POST /submission-versions/{version_id}/evaluation/submit`; `PUT /submission-versions/{version_id}/private-notice`; `GET /approver/submissions`; `GET /submission-versions/{version_id}/review`; and `POST /submission-versions/{version_id}/approve` (current internal approver, strictly before deadline). Checks are affirmative declarations only, with no evidence file/report/external-reference field or endpoint; advisor evaluation and optional notice freeze at approval; there is no request-changes action, not-approved decision, reversal, or reopen.
 - **Exceptional Academic Administration approval:** `GET /submission-versions/{version_id}/exceptional-review` and `POST /submission-versions/{version_id}/exceptional-approval` are `VICEDEAN`-only, with mandatory reason/category, reuse of valid current-approver records, later-attempt guard, `UNDER_REVIEW`/`EXPIRED` eligibility, deadline override/audit, and the same freeze/lock/no-reversal path.
 - **Evaluation schemes:** `GET /evaluation-schemes`, `GET /evaluation-schemes/{scheme_id}`, `POST /admin/evaluation-schemes`, `PATCH /admin/evaluation-schemes/{scheme_id}`, and `POST /admin/evaluation-schemes/{scheme_id}/activate`; draft-only edits/activation, one active scheme per level, immutable active/retired versions, and the bilingual `/admin/evaluation-schemes` admin UI.
-- **Dossier, access grants, and access log:** `GET /attempts/{attempt_id}/dossier`, `GET /attempts/{attempt_id}/dossier/files/{file_kind}`, `GET /defence-appointments/{appointment_id}/dossier`, `GET /defence-appointments/{appointment_id}/dossier/files/{file_kind}`, and `GET /submission-versions/{version_id}/access-log` (paginated/filterable, `VICEDEAN`/`CLERK_ADMIN`/`SUPERUSER` only). Dossier reads require current committee membership and an active `SubmissionAccessGrant`; they expose approved version/file metadata, frozen private-notice content, current committee, and available appointment details, never checks, advisor evaluation, exceptional reason, superseded versions, or storage keys.
+- **Dossier, access grants, and access log:** `GET /attempts/{attempt_id}/dossier`, `GET /attempts/{attempt_id}/dossier/files/{file_kind}`, `GET /defence-appointments/{appointment_id}/dossier`, `GET /defence-appointments/{appointment_id}/dossier/files/{file_kind}`, and `GET /submission-versions/{version_id}/access-log` (paginated/filterable, `VICEDEAN`/`CLERK_ADMIN`/`SUPERUSER` only). Dossier reads require current committee membership and an active `SubmissionAccessGrant` <mark class="revision">or, for approved versions, the read-only oversight path (`VICEDEAN` for all degrees with `vicdean_oversight` scope; `DEGREE_COORDINATOR` within active degree scopes with `degree_coordinator_oversight` scope; no grant required)</mark>; they expose approved version/file metadata, frozen private-notice content, current committee, and available appointment details, never checks, advisor evaluation, exceptional reason, superseded versions, <mark class="revision">full Phase 4 defence-act results/evaluations,</mark> or storage keys.
 - **Reminders and notifications:** submission upload/approval/dossier/expiry notifications and deadline/review reminders are queued through the existing transactional outbox with dedupe keys; they are not HTTP mutation endpoints. Mutations retain CSRF/full-session, audit, transactional outbox, and RFC 9457 conventions.
-
-</div>
 
 ## Request IDs
 
@@ -128,8 +125,6 @@ Error-copy boundary: the API owns stable `code`, `status`, `trace_id`, and preci
 | `NOT_READY` | 503 | Database or schema is not ready. |
 | `INTERNAL_ERROR` | 500 | Unexpected failure; details stay in logs. |
 
-<div class="revision">
-
 ### Error codes in Phase 3
 
 | Code | Typical status | Use |
@@ -159,8 +154,6 @@ Error-copy boundary: the API owns stable `code`, `status`, `trace_id`, and preci
 | `SUBMISSION_VERSION_NOT_ACTIVE` | 409 | Review action targets a superseded version. |
 | `REVIEW_RECORD_ALREADY_EXISTS` | 409 | Exceptional path attempted to replace a reusable record. |
 | `SUBMISSION_DOSSIER_NOT_AVAILABLE` | 404 | Attempt has no approved dossier/version. |
-
-</div>
 
 Unhandled exceptions never return stack traces or implementation details. The generic handler logs the exception and returns `INTERNAL_ERROR` with a trace ID.
 
@@ -232,7 +225,7 @@ Do not edit `docs/openapi.json` or `frontend/src/api/schema.d.ts` by hand. Both 
 
 ## Headers and future conventions
 
-- <mark class="revision">JSON is the default transport; registrar CSV uploads and submission uploads use multipart (`Idempotency-Key` is required for submission upload), and downloads stream through authorized endpoints.</mark>
+- JSON is the default transport; registrar CSV uploads and submission uploads use multipart (`Idempotency-Key` is required for submission upload), and downloads stream through authorized endpoints.
 - `X-Request-ID` is accepted and echoed as described above.
 - Mutating endpoints introduced in later phases will use `Idempotency-Key` where retries are safe, require `If-Match` or an expected version for versioned aggregates, and return `409 STALE_VERSION` with the current representation.
 - The CORS allow-list is configured through `TFEM_WEB_ORIGINS`; do not use wildcard origins with credentials.

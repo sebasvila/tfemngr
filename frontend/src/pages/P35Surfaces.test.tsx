@@ -288,7 +288,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "The dossier becomes available to the current committee after the submission is approved for defence.",
+        "The dossier becomes available to the current committee and academic oversight after the submission is approved for defence.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -374,6 +374,20 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       "href",
       "/theses/thesis-1?from=overview",
     );
+    const scopeSelect = screen.getByLabelText("Role scope");
+    expect(
+      within(scopeSelect).getByRole("option", { name: "Co-advisor" }),
+    ).toHaveValue("co_advisor");
+    expect(
+      within(scopeSelect).getByRole("option", {
+        name: "Vice-dean oversight",
+      }),
+    ).toHaveValue("vicdean_oversight");
+    expect(
+      within(scopeSelect).getByRole("option", {
+        name: "Degree coordinator oversight",
+      }),
+    ).toHaveValue("degree_coordinator_oversight");
 
     fireEvent.change(screen.getByLabelText("Event type"), {
       target: { value: "FILE_DOWNLOAD" },
@@ -390,6 +404,63 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
         ),
       ).toBe(true);
     });
+  });
+
+  it("shows the oversight dossier link after approval and returns to the thesis", async () => {
+    const coordinatorSession = makeSession(
+      makeUserForRole("DEGREE_COORDINATOR", {
+        roles: ["TEACHER", "DEGREE_COORDINATOR"],
+      }),
+    );
+    const approvedThesis = makeThesis({
+      id: "thesis-1",
+      title: "Reliable systems",
+      status: "INSCRIBED",
+      visible_state: "APPROVED_FOR_DEFENCE",
+      registrar_confirmed_at: "2026-11-12T10:00:00Z",
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "APPROVED_FOR_DEFENCE",
+        source: "ORDINARY",
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Ordinary call",
+      },
+      attempts: [{ ...attempt, status: "APPROVED_FOR_DEFENCE" }],
+    });
+    installFetchMock(
+      appRoutes(coordinatorSession, [
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(approvedThesis),
+        ),
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse(dossier),
+        ),
+        listRoute("/api/v1/confidentiality-requests"),
+        listRoute("/api/v1/committee-issues"),
+        listRoute("/api/v1/me/committees"),
+        listRoute("/api/v1/topic-requests"),
+      ]),
+    );
+
+    renderRoute("/theses/thesis-1");
+
+    const dossierLink = await screen.findByRole("link", {
+      name: "Dossier for Reliable systems",
+    });
+    expect(dossierLink).toHaveAttribute(
+      "href",
+      "/my-defence/dossier/attempt-1?thesisId=thesis-1",
+    );
+    fireEvent.click(dossierLink);
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Defence dossier" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to thesis" }),
+    ).toHaveAttribute("href", "/theses/thesis-1");
+    expect(screen.getByText("Committee-private context")).toBeInTheDocument();
   });
 
   it("keeps the access log route restricted to its readers", async () => {
@@ -471,6 +542,9 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       "href",
       "/submission-versions/version-2/exceptional-approval",
     );
+    expect(
+      screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
+    ).not.toBeInTheDocument();
     expect(
       within(panel).getByRole("link", {
         name: "View access log for version v2",

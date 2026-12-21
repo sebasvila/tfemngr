@@ -177,6 +177,13 @@ describe("route access metadata", () => {
           ROUTE_META["/approver/submissions/:versionId"].access,
         ),
       ).toBe(true);
+    }
+    for (const role of [
+      "TEACHER",
+      "VICEDEAN",
+      "DEGREE_COORDINATOR",
+      "SUPERUSER",
+    ] as const) {
       expect(
         canAccess(
           sessionFor([role]),
@@ -200,6 +207,8 @@ describe("route access metadata", () => {
           ROUTE_META["/approver/submissions/:versionId"].access,
         ),
       ).toBe(false);
+    }
+    for (const role of ["CLERK_ADMIN", "CLERK_PLAIN", "STUDENT"] as const) {
       expect(
         canAccess(
           sessionFor([role]),

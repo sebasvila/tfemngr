@@ -105,6 +105,7 @@ class Permission(StrEnum):
     SUBMISSION_UPLOAD = "SUBMISSION_UPLOAD"
     SUBMISSION_DOWNLOAD_SELF = "SUBMISSION_DOWNLOAD_SELF"
     SUBMISSION_APPROVER_READ = "SUBMISSION_APPROVER_READ"
+    SUBMISSION_CO_ADVISOR_READ = "SUBMISSION_CO_ADVISOR_READ"
     SUBMISSION_OPERATIONAL_READ = "SUBMISSION_OPERATIONAL_READ"
     SUBMISSION_REVIEW = "SUBMISSION_REVIEW"
     CHECK_RECORD = "CHECK_RECORD"
@@ -255,6 +256,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.SUBMISSION_OPERATIONAL_READ,
             Permission.SUBMISSION_EXCEPTIONAL_APPROVAL,
             Permission.EVALUATION_SCHEME_READ,
+            Permission.SUBMISSION_DOSSIER_READ,
+            Permission.SUBMISSION_DOSSIER_DOWNLOAD,
             Permission.SUBMISSION_ACCESS_LOG_READ,
             Permission.COMMITTEE_READ,
             Permission.COMMITTEE_ISSUE_DECIDE,
@@ -274,6 +277,7 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
             Permission.ENROLMENT_READ,
             Permission.TERM_ENROLMENT_READ,
             Permission.SUBMISSION_APPROVER_READ,
+            Permission.SUBMISSION_CO_ADVISOR_READ,
             Permission.SUBMISSION_REVIEW,
             Permission.CHECK_RECORD,
             Permission.SUBMISSION_APPROVE,
@@ -287,6 +291,8 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     ),
     Role.DEGREE_COORDINATOR: frozenset(
         {
+            Permission.SUBMISSION_DOSSIER_READ,
+            Permission.SUBMISSION_DOSSIER_DOWNLOAD,
             Permission.COMMITTEE_READ,
         }
     ),

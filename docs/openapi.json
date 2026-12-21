@@ -13300,12 +13300,15 @@
         "type": "object"
       },
       "SubmissionAccessRoleScope": {
-        "description": "Object relationship used to authorize a sensitive access.",
+        "description": "Object relationship or oversight role used to authorize a sensitive access.",
         "enum": [
           "student_owner",
           "current_approver",
+          "co_advisor",
           "current_committee",
-          "vicdean_exceptional"
+          "vicdean_exceptional",
+          "vicdean_oversight",
+          "degree_coordinator_oversight"
         ],
         "title": "SubmissionAccessRoleScope",
         "type": "string"

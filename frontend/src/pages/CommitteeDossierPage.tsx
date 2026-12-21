@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { FileDownloadButton } from "../components/FileDownloadButton";
 import { ProblemAlert } from "../components/ProblemAlert";
@@ -21,6 +21,8 @@ function formatBytes(bytes: number): string {
 
 export function CommitteeDossierPage() {
   const { attemptId = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const thesisId = searchParams.get("thesisId");
   const { t, locale } = useI18n();
   const query = useQuery({
     queryKey: ["dossier", attemptId],
@@ -36,8 +38,13 @@ export function CommitteeDossierPage() {
   return (
     <div className="page-stack dossier-page">
       <div className="link-row">
-        <Link className="button button-small button-secondary" to="/my-defence">
-          {t("p35.dossier.backToCommittees")}
+        <Link
+          className="button button-small button-secondary"
+          to={thesisId ? `/theses/${thesisId}` : "/my-defence"}
+        >
+          {thesisId
+            ? t("p35.dossier.backToThesis")
+            : t("p35.dossier.backToCommittees")}
         </Link>
       </div>
 

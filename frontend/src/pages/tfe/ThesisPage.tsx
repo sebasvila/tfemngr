@@ -28,6 +28,7 @@ import type { TranslationKey } from "../../i18n";
 import { statusKey, VISIBLE_STATE_KEYS } from "../../i18n/labels";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { RegistrarActionsPanel } from "./RegistrarActionsPanel";
+import { SubmissionPanel } from "./SubmissionPanel";
 import {
   ThesisFactsPanel,
   ThesisStampsPanel,
@@ -74,6 +75,9 @@ export function ThesisPage() {
     ),
   );
   const isVice = Boolean(session?.user.roles.includes("VICEDEAN"));
+  const isCoordinator = Boolean(
+    session?.user.roles.includes("DEGREE_COORDINATOR"),
+  );
   const isOperationalSubmissionReader = Boolean(
     session?.user.roles.some((role) =>
       [
@@ -135,6 +139,14 @@ export function ThesisPage() {
         ["PROVISIONAL", "CONFIRMED"].includes(thesis.defence.state)),
   );
   const latestAttempt = thesis?.attempts?.at(-1);
+  const isCoAdvisor = thesis?.your_role?.role === "CO_ADVISOR";
+  const oversightDossierAttempt =
+    (isVice || isCoordinator) &&
+    latestAttempt &&
+    (thesis?.visible_state === "APPROVED_FOR_DEFENCE" ||
+      thesis?.visible_state === "DEFENDED")
+      ? latestAttempt
+      : undefined;
   const submissionStatusQuery = useQuery({
     queryKey: ["submissions", "attempt", latestAttempt?.id],
     queryFn: () => getAttemptSubmission(latestAttempt!.id),
@@ -443,6 +455,19 @@ export function ThesisPage() {
             </Link>
           </div>
         ) : null}
+        {oversightDossierAttempt ? (
+          <div className="link-row">
+            <Link
+              className="button button-secondary"
+              to={`/my-defence/dossier/${oversightDossierAttempt.id}?thesisId=${thesis.id}`}
+              aria-label={t("p35.dossier.actionFor", {
+                title: thesis.title,
+              })}
+            >
+              {t("p35.dossier.action")}
+            </Link>
+          </div>
+        ) : null}
         {confirmingReject ? (
           <ConfirmDialog
             title={t("tfe.thesis.confirmRejectTitle")}
@@ -456,6 +481,19 @@ export function ThesisPage() {
           />
         ) : null}
       </section>
+
+      {isCoAdvisor && latestAttempt ? (
+        <SubmissionPanel
+          readOnly
+          enabled={Boolean(latestAttempt)}
+          attempt={{
+            id: latestAttempt.id,
+            status: latestAttempt.status,
+            call_code: latestAttempt.call_code,
+            call_name: latestAttempt.call_name,
+          }}
+        />
+      ) : null}
 
       {(isOperationalSubmissionReader || isVice) && latestAttempt ? (
         <section className="panel oversight-submission-panel" aria-labelledby="oversight-submission-title">

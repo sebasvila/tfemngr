@@ -31,7 +31,7 @@ from backend.modules.dossier.schemas import (
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import User
-from backend.modules.identity.roles import Permission
+from backend.modules.identity.roles import Permission, Role
 from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.reference.models import DefenceCall, DefenceSlot, Room, Term
 from backend.modules.reviews import lifecycle as review_lifecycle
@@ -81,7 +81,14 @@ class DossierDownload:
     sha256: str
     role_scope: str
     file_object_id: str
-    access_grant_id: str
+    access_grant_id: str | None
+
+
+@dataclass(frozen=True)
+class _DossierAuthorization:
+    committee: Committee
+    role_scope: SubmissionAccessRoleScope
+    grant: SubmissionAccessGrant | None
 
 
 def _problem(
@@ -188,11 +195,21 @@ class DossierService:
         return submission, version
 
     @staticmethod
-    def _teacher_for_actor(session: Session, actor: Actor) -> Teacher:
-        teacher = session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
-        if teacher is None:
-            raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
-        return teacher
+    def _oversight_scope(
+        session: Session,
+        actor: Actor,
+        attempt: ThesisAttempt,
+    ) -> SubmissionAccessRoleScope | None:
+        if Role.VICEDEAN in actor.roles:
+            return SubmissionAccessRoleScope.VICEDEAN_OVERSIGHT
+        if Role.DEGREE_COORDINATOR in actor.roles:
+            thesis = session.get(Thesis, attempt.thesis_id)
+            if thesis is None:
+                raise _problem(404, ErrorCode.NOT_FOUND, "The thesis does not exist.")
+            if not actor.has_scoped_role(Role.DEGREE_COORDINATOR, thesis.degree_id):
+                raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
+            return SubmissionAccessRoleScope.DEGREE_COORDINATOR_OVERSIGHT
+        return None
 
     def _authorize(
         self,
@@ -200,32 +217,43 @@ class DossierService:
         actor: Actor,
         attempt: ThesisAttempt,
         version: SubmissionVersion,
-    ) -> tuple[Teacher, SubmissionAccessGrant, Committee]:
-        teacher = self._teacher_for_actor(session, actor)
+    ) -> _DossierAuthorization:
         committee = active_committee_for_attempt(session, attempt.id)
         if committee is None:
             raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
-        member = session.scalar(
-            select(CommitteeMember.id)
-            .where(
-                CommitteeMember.committee_id == committee.id,
-                CommitteeMember.teacher_id == teacher.id,
+        teacher = session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
+        if teacher is not None:
+            member = session.scalar(
+                select(CommitteeMember.id)
+                .where(
+                    CommitteeMember.committee_id == committee.id,
+                    CommitteeMember.teacher_id == teacher.id,
+                )
+                .limit(1)
             )
-            .limit(1)
-        )
-        if member is None:
-            raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
-        grant = session.scalar(
-            select(SubmissionAccessGrant).where(
-                SubmissionAccessGrant.attempt_id == attempt.id,
-                SubmissionAccessGrant.submission_version_id == version.id,
-                SubmissionAccessGrant.teacher_id == teacher.id,
-                SubmissionAccessGrant.revoked_at.is_(None),
+            if member is not None:
+                grant = session.scalar(
+                    select(SubmissionAccessGrant).where(
+                        SubmissionAccessGrant.attempt_id == attempt.id,
+                        SubmissionAccessGrant.submission_version_id == version.id,
+                        SubmissionAccessGrant.teacher_id == teacher.id,
+                        SubmissionAccessGrant.revoked_at.is_(None),
+                    )
+                )
+                if grant is not None:
+                    return _DossierAuthorization(
+                        committee=committee,
+                        role_scope=SubmissionAccessRoleScope.CURRENT_COMMITTEE,
+                        grant=grant,
+                    )
+        oversight_scope = self._oversight_scope(session, actor, attempt)
+        if oversight_scope is not None:
+            return _DossierAuthorization(
+                committee=committee,
+                role_scope=oversight_scope,
+                grant=None,
             )
-        )
-        if grant is None:
-            raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
-        return teacher, grant, committee
+        raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
 
     def _projection(
         self,
@@ -349,8 +377,15 @@ class DossierService:
         with self.database.write_session() as session:
             attempt = self._load_attempt(session, attempt_id)
             submission, version = self._load_submission_version(session, attempt)
-            _teacher, grant, committee = self._authorize(session, actor, attempt, version)
-            read = self._projection(session, attempt, submission, version, committee)
+            authorization = self._authorize(session, actor, attempt, version)
+            read = self._projection(
+                session,
+                attempt,
+                submission,
+                version,
+                authorization.committee,
+            )
+            grant_id = authorization.grant.id if authorization.grant is not None else None
             record_submission_access(
                 session,
                 actor_user_id=actor.user_id,
@@ -358,11 +393,11 @@ class DossierService:
                 submission_id=submission.id,
                 submission_version_id=version.id,
                 access_kind=SubmissionAccessKind.DOSSIER_VIEW,
-                role_scope=SubmissionAccessRoleScope.CURRENT_COMMITTEE,
+                role_scope=authorization.role_scope,
                 version_status=version.status,
                 request_id=context.request_id,
                 ip_address=context.ip_address,
-                access_grant_id=grant.id,
+                access_grant_id=grant_id,
             )
             record_audit(
                 session,
@@ -376,9 +411,9 @@ class DossierService:
                     "attempt_id": attempt.id,
                     "submission_id": submission.id,
                     "version_id": version.id,
-                    "access_grant_id": grant.id,
-                    "committee_id": committee.id,
-                    "role_scope": SubmissionAccessRoleScope.CURRENT_COMMITTEE.value,
+                    "access_grant_id": grant_id,
+                    "committee_id": authorization.committee.id,
+                    "role_scope": authorization.role_scope.value,
                 },
             )
             return read
@@ -442,7 +477,7 @@ class DossierService:
         with self.database.read_session() as session:
             attempt = self._load_attempt(session, attempt_id)
             _submission, version = self._load_submission_version(session, attempt)
-            _teacher, grant, _committee = self._authorize(session, actor, attempt, version)
+            authorization = self._authorize(session, actor, attempt, version)
             file_object = self._load_download_file(session, version, file_kind)
             storage_key = file_object.storage_key
             file_object_id = file_object.id
@@ -451,14 +486,21 @@ class DossierService:
             size_bytes = file_object.size_bytes
             sha256 = file_object.sha256
             version_id = version.id
-            grant_id = grant.id
+            grant_id = authorization.grant.id if authorization.grant is not None else None
+            role_scope = authorization.role_scope
         self._check_storage(storage_key, size_bytes)
         with self.database.write_session() as session:
             attempt = self._load_attempt(session, attempt_id)
             submission, version = self._load_submission_version(session, attempt)
-            _teacher, grant, _committee = self._authorize(session, actor, attempt, version)
+            authorization = self._authorize(session, actor, attempt, version)
             file_object = self._load_download_file(session, version, file_kind)
-            if file_object.id != file_object_id or version.id != version_id or grant.id != grant_id:
+            current_grant_id = authorization.grant.id if authorization.grant is not None else None
+            if (
+                file_object.id != file_object_id
+                or version.id != version_id
+                or current_grant_id != grant_id
+                or authorization.role_scope != role_scope
+            ):
                 raise _problem(
                     409,
                     ErrorCode.STALE_VERSION,
@@ -472,11 +514,11 @@ class DossierService:
                 submission_version_id=version.id,
                 file_object_id=file_object.id,
                 access_kind=SubmissionAccessKind.DOSSIER_FILE_DOWNLOAD,
-                role_scope=SubmissionAccessRoleScope.CURRENT_COMMITTEE,
+                role_scope=authorization.role_scope,
                 version_status=version.status,
                 request_id=context.request_id,
                 ip_address=context.ip_address,
-                access_grant_id=grant.id,
+                access_grant_id=current_grant_id,
             )
             record_audit(
                 session,
@@ -493,8 +535,8 @@ class DossierService:
                     "version_status": version.status,
                     "file_kind": file_kind.value,
                     "file_object_id": file_object.id,
-                    "access_grant_id": grant.id,
-                    "role_scope": SubmissionAccessRoleScope.CURRENT_COMMITTEE.value,
+                    "access_grant_id": current_grant_id,
+                    "role_scope": authorization.role_scope.value,
                 },
             )
         try:
@@ -517,7 +559,7 @@ class DossierService:
             media_type=media_type,
             size_bytes=size_bytes,
             sha256=sha256,
-            role_scope=SubmissionAccessRoleScope.CURRENT_COMMITTEE.value,
+            role_scope=role_scope.value,
             file_object_id=file_object_id,
             access_grant_id=grant_id,
         )

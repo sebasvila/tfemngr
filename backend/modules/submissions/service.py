@@ -85,6 +85,7 @@ _METADATA_PERMISSIONS = frozenset(
     {
         Permission.SUBMISSION_READ_SELF,
         Permission.SUBMISSION_APPROVER_READ,
+        Permission.SUBMISSION_CO_ADVISOR_READ,
         Permission.SUBMISSION_OPERATIONAL_READ,
     }
 )
@@ -92,6 +93,7 @@ _DOWNLOAD_PERMISSIONS = frozenset(
     {
         Permission.SUBMISSION_DOWNLOAD_SELF,
         Permission.SUBMISSION_APPROVER_READ,
+        Permission.SUBMISSION_CO_ADVISOR_READ,
     }
 )
 
@@ -324,6 +326,20 @@ class SubmissionService:
         ).all()
         return teacher.id in set(links)
 
+    @staticmethod
+    def _co_advisor(session: Session, actor: Actor, attempt: ThesisAttempt) -> bool:
+        teacher = session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
+        if teacher is None:
+            return False
+        links = session.scalars(
+            select(ThesisSupervisor.teacher_id).where(
+                ThesisSupervisor.thesis_id == attempt.thesis_id,
+                ThesisSupervisor.role == ThesisSupervisorRole.CO_ADVISOR.value,
+                ThesisSupervisor.teacher_id.is_not(None),
+            )
+        ).all()
+        return teacher.id in set(links)
+
     def _metadata_scopes(
         self,
         session: Session,
@@ -339,6 +355,10 @@ class SubmissionService:
             session, actor, attempt
         ):
             scopes.append("current_approver")
+        if Permission.SUBMISSION_CO_ADVISOR_READ in actor.permissions and self._co_advisor(
+            session, actor, attempt
+        ):
+            scopes.append("co_advisor")
         if Permission.SUBMISSION_OPERATIONAL_READ in actor.permissions:
             scopes.append("operational")
         if not scopes:
@@ -369,6 +389,10 @@ class SubmissionService:
             session, actor, attempt
         ):
             return "current_approver"
+        if Permission.SUBMISSION_CO_ADVISOR_READ in actor.permissions and self._co_advisor(
+            session, actor, attempt
+        ):
+            return "co_advisor"
         raise _problem(
             403,
             ErrorCode.NOT_AUTHORIZED,

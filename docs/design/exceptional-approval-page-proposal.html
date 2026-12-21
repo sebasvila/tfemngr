@@ -931,8 +931,8 @@ Second line preserved for the committee.</p>
             </tr>
             <tr>
               <th scope="row">Note and reason limits</th>
-              <td>Decided: private notice max 2,500; check notes max 300; exceptional reason max 300 characters. Requires a Phase 3 contract update and migration plan for existing rows.</td>
-              <td><span class="status pending">Contract plan</span></td>
+              <td>Decided: private notice max 2,500; check notes max 300; exceptional reason max 300 characters. Migration <code>0045_review_text_limits</code> applies strict database constraints and truncates any pre-existing over-limit notes or reason to 300 characters before adding them (owner-approved; no live environments).</td>
+              <td><span class="status ok">Accepted</span></td>
             </tr>
             <tr>
               <th scope="row">Rubric validation</th>

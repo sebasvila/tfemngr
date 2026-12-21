@@ -88,7 +88,6 @@ export const p35 = {
   "p35.approver.openReview": "Revisa el lliurament",
   "p35.approver.openReviewFor": "Revisa el lliurament de {{student}}",
   "p35.approver.backToQueue": "Torna a la cua de revisió",
-  "p35.approver.reviewKicker": "Revisió del lliurament",
   "p35.approver.reviewTitle": "Revisió del lliurament",
   "p35.approver.reviewLoadFailed": "No s'ha pogut carregar aquesta revisió. Recarregueu la pàgina i torneu-ho a provar.",
   "p35.approver.readOnly": "Aquest lliurament és de només lectura en l'estat actual.",

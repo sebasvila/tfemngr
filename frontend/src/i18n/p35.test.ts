@@ -140,6 +140,15 @@ describe("P3.5 bilingual catalogues", () => {
     expect(catalan["p35.approver.noticeHelp"]).toContain("2.500");
   });
 
+  it("keeps the page title separate from panel headings", () => {
+    expect(englishP35["p35.approver.reviewTitle"]).toBe("Review submission");
+    expect(catalanP35["p35.approver.reviewTitle"]).toBe(
+      "Revisió del lliurament",
+    );
+    expect("p35.approver.reviewKicker" in englishP35).toBe(false);
+    expect("p35.approver.reviewKicker" in catalanP35).toBe(false);
+  });
+
   it("publishes localized shared check acknowledgement copy", () => {
     expect(english["p35.common.ack.PLAGIARISM"]).toBe(
       "I confirm the plagiarism check found no issue.",

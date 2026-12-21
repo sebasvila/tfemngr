@@ -88,7 +88,6 @@ export const p35 = {
   "p35.approver.openReview": "Review submission",
   "p35.approver.openReviewFor": "Review submission by {{student}}",
   "p35.approver.backToQueue": "Back to review queue",
-  "p35.approver.reviewKicker": "Submission review",
   "p35.approver.reviewTitle": "Review submission",
   "p35.approver.reviewLoadFailed": "We could not load this submission review. Refresh the page and try again.",
   "p35.approver.readOnly": "This submission is read-only in its current state.",

@@ -370,8 +370,23 @@ describe("approver review queue and review workspace", () => {
     ).not.toBeInTheDocument();
     expect(within(formatCard).queryByText("Passed")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "Review submission", level: 2 }),
+      await screen.findByRole("heading", { name: "Reliable systems", level: 2 }),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Review submission", level: 2 }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Submission review")).not.toBeInTheDocument();
+    const facts = screen
+      .getByText("Submission deadline")
+      .closest("dl") as HTMLElement;
+    expect(within(facts).getByText(/Under review/)).toBeInTheDocument();
+    expect(
+      within(facts).getByText("Submission version"),
+    ).toBeInTheDocument();
+    expect(within(facts).getByText(/v2 · Active/)).toBeInTheDocument();
+    expect(
+      within(facts).queryByText("Computed score"),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
     ).toBeInTheDocument();
@@ -587,6 +602,10 @@ describe("approver review queue and review workspace", () => {
     });
     expect(submitBodies[0]).toEqual({ expected_version: 2 });
     expect(await screen.findByText("Evaluation submitted.")).toBeInTheDocument();
+    const updatedFacts = screen
+      .getByText("Computed score")
+      .closest("dl") as HTMLElement;
+    expect(within(updatedFacts).getByText("8.00")).toBeInTheDocument();
 
     fireEvent.change(screen.getByRole("textbox", { name: "Notice text" }), {
       target: { value: "Committee context" },
@@ -703,6 +722,16 @@ describe("approver review queue and review workspace", () => {
     expect(
       await screen.findByText(/The submission is locked after approval/),
     ).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Approved thesis", level: 2 }),
+    ).toBeInTheDocument();
+    const facts = screen
+      .getByText("Submission deadline")
+      .closest("dl") as HTMLElement;
+    expect(within(facts).getByText(/Approved for defence/)).toBeInTheDocument();
+    expect(within(facts).getByText(/v2 · Active/)).toBeInTheDocument();
+    expect(within(facts).getByText("Computed score")).toBeInTheDocument();
+    expect(within(facts).getByText("8.00")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Save check/ }),
     ).not.toBeInTheDocument();

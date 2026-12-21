@@ -473,13 +473,9 @@ export function ApproverReviewPage() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <p className="panel-kicker">{t("p35.approver.reviewKicker")}</p>
-            <h2>{t("p35.approver.reviewTitle")}</h2>
-            <p className="panel-note-copy">
-              {thesisQuery.data?.title ?? t("p35.approver.reviewKicker")} ·{" "}
-              {t(statusKey(review.attempt_status))} · v
-              {review.version.version_number}
-            </p>
+            <h2>
+              {thesisQuery.data?.title ?? t("p35.approver.thesis")}
+            </h2>
           </div>
         </div>
         {notice ? <p className="form-success" role="status">{notice}</p> : null}
@@ -502,7 +498,11 @@ export function ApproverReviewPage() {
         <dl className="facts-tight">
           <div>
             <dt>{t("p35.approver.deadline")}</dt>
-            <dd>{formatSchoolDateTime(review.submission_deadline, locale)}</dd>
+            <dd>
+              {formatSchoolDateTime(review.submission_deadline, locale)}
+              {" · "}
+              {t(statusKey(review.attempt_status))}
+            </dd>
           </div>
           <div>
             <dt>{t("p35.approver.versionDetails")}</dt>

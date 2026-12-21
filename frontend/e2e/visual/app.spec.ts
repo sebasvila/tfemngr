@@ -2607,6 +2607,23 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
     .click();
   await expect(page.getByText("Plagiarism declaration")).toBeVisible();
   await expect(
+    page.getByRole("heading", { level: 2, name: "Reliable systems" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Review submission" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Submission review")).toHaveCount(0);
+  const reviewFacts = page.locator(".approver-review-page .facts-tight").first();
+  await expect(reviewFacts.getByText("Submission deadline")).toBeVisible();
+  await expect(reviewFacts.getByText(/Under review/)).toBeVisible();
+  await expect(reviewFacts.getByText(/v2 · Active/)).toBeVisible();
+  await expect(reviewFacts.getByText("Computed score")).toHaveCount(0);
+  await expect(reviewFacts.locator("div").first()).toHaveCSS("display", "flex");
+  await expect(reviewFacts.locator("dt").first()).toHaveCSS(
+    "text-transform",
+    "uppercase",
+  );
+  await expect(
     page.getByRole("heading", { level: 2, name: "Advisor rubric evaluation" }),
   ).toBeVisible();
   await expect(page.getByText("Both required")).toBeVisible();
@@ -2824,6 +2841,14 @@ test("approver frozen review surface", async ({ page }, testInfo) => {
   await expect(
     page.getByText(/The submission is locked after approval/),
   ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Approved thesis" }),
+  ).toBeVisible();
+  const frozenFacts = page.locator(".approver-review-page .facts-tight").first();
+  await expect(frozenFacts.getByText(/Approved for defence/)).toBeVisible();
+  await expect(frozenFacts.getByText(/v2 · Active/)).toBeVisible();
+  await expect(frozenFacts.getByText("Computed score")).toBeVisible();
+  await expect(frozenFacts.getByText("8.00")).toBeVisible();
   await expect(page.getByRole("button", { name: /Save check/ })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Submit evaluation" }),

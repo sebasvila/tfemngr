@@ -47,6 +47,11 @@ from backend.modules.submissions.storage import (
     StorageIntegrityError,
     StoragePort,
 )
+from backend.modules.submissions.titles import (
+    FileTitleContext,
+    build_display_filename,
+    load_file_title_context,
+)
 from backend.modules.theses.models import Thesis, ThesisDegree
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException
@@ -99,7 +104,12 @@ def _problem(
     return ProblemException(status_code=status_code, code=code, detail=detail)
 
 
-def _version_read(session: Session, version: SubmissionVersion) -> SubmissionVersionRead:
+def _version_read(
+    session: Session,
+    version: SubmissionVersion,
+    *,
+    title_context: FileTitleContext | None = None,
+) -> SubmissionVersionRead:
     files = list(
         session.scalars(
             select(FileObject).where(FileObject.submission_version_id == version.id)
@@ -109,6 +119,7 @@ def _version_read(session: Session, version: SubmissionVersion) -> SubmissionVer
         files,
         key=lambda item: (_FILE_KIND_ORDER.get(SubmissionFileKind(item.file_kind), 99), item.id),
     )
+    resolved_context = title_context or load_file_title_context(session, version.id)
     return SubmissionVersionRead(
         id=version.id,
         submission_id=version.submission_id,
@@ -123,6 +134,12 @@ def _version_read(session: Session, version: SubmissionVersion) -> SubmissionVer
                 id=item.id,
                 file_kind=SubmissionFileKind(item.file_kind),
                 original_filename=item.original_filename,
+                display_filename=build_display_filename(
+                    resolved_context,
+                    version_number=version.version_number,
+                    file_kind=SubmissionFileKind(item.file_kind),
+                    original_filename=item.original_filename,
+                ),
                 media_type=item.media_type,
                 size_bytes=item.size_bytes,
                 sha256=item.sha256,
@@ -354,7 +371,15 @@ class DossierService:
             term_code=term.code,
             term_name=term.name,
             submission_id=submission.id,
-            version=_version_read(session, version),
+            version=_version_read(
+                session,
+                version,
+                title_context=FileTitleContext(
+                    student_name=student_display_name,
+                    thesis_title=thesis.title,
+                    call_code=call.code,
+                ),
+            ),
             private_notice=(
                 DossierPrivateNoticeRead(
                     content=notice.content,
@@ -479,9 +504,15 @@ class DossierService:
             _submission, version = self._load_submission_version(session, attempt)
             authorization = self._authorize(session, actor, attempt, version)
             file_object = self._load_download_file(session, version, file_kind)
+            title_context = load_file_title_context(session, version.id)
             storage_key = file_object.storage_key
             file_object_id = file_object.id
-            filename = file_object.original_filename
+            filename = build_display_filename(
+                title_context,
+                version_number=version.version_number,
+                file_kind=file_kind,
+                original_filename=file_object.original_filename,
+            )
             media_type = file_object.media_type
             size_bytes = file_object.size_bytes
             sha256 = file_object.sha256
@@ -628,6 +659,7 @@ class DossierService:
                 if file_ids
                 else {}
             )
+            title_context = load_file_title_context(session, version_id) if files else None
             actor_ids = {row.actor_user_id for row in rows if row.actor_user_id is not None}
             actor_names: dict[str, str] = {}
             if actor_ids:
@@ -660,6 +692,16 @@ class DossierService:
                         ),
                         original_filename=(
                             file_row.original_filename if file_row is not None else None
+                        ),
+                        display_filename=(
+                            build_display_filename(
+                                title_context,
+                                version_number=version.version_number,
+                                file_kind=SubmissionFileKind(file_row.file_kind),
+                                original_filename=file_row.original_filename,
+                            )
+                            if file_row is not None and title_context is not None
+                            else None
                         ),
                         access_grant_id=row.access_grant_id,
                         request_id=row.request_id,

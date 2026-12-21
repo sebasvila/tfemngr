@@ -21,6 +21,7 @@ const version = {
       id: "file-1",
       file_kind: "MANUSCRIPT",
       original_filename: "thesis.pdf",
+      display_filename: "ada-student_reliable-systems_hv-ord_v2.pdf",
       media_type: "application/pdf",
       size_bytes: 1200,
       sha256: "a".repeat(64),
@@ -209,6 +210,10 @@ describe("exceptional Academic Administration approval", () => {
     renderRoute("/submission-versions/version-1/exceptional-approval");
 
     expect(await screen.findByText("Plagiarism declaration")).toBeInTheDocument();
+    expect(
+      screen.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thesis\.pdf/)).not.toBeInTheDocument();
     expect(screen.getByText("Format declaration")).toBeInTheDocument();
     expect(
       screen.getByText(

@@ -122,25 +122,28 @@ export function CommitteeDossierPage() {
           <section className="panel">
             <h2>{t("p35.dossier.files")}</h2>
             <ul className="submission-file-list">
-              {(query.data.version.files ?? []).map((file) => (
-                <li key={file.id}>
-                  <span className="submission-file-meta">
-                    <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
-                    {file.original_filename} · {formatBytes(file.size_bytes)}
-                    <span className="cell-subtitle">
-                      {t("p35.common.sha256")}: {file.sha256}
+              {(query.data.version.files ?? []).map((file) => {
+                const filename = file.display_filename || file.original_filename;
+                return (
+                  <li key={file.id}>
+                    <span className="submission-file-meta">
+                      <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
+                      {filename} · {formatBytes(file.size_bytes)}
+                      <span className="cell-subtitle">
+                        {t("p35.common.sha256")}: {file.sha256}
+                      </span>
                     </span>
-                  </span>
-                  <FileDownloadButton
-                    ariaLabel={t("p35.dossier.downloadFile", {
-                      filename: file.original_filename,
-                    })}
-                    onDownload={() =>
-                      downloadDossierFile(attemptId, file.file_kind, file.original_filename)
-                    }
-                  />
-                </li>
-              ))}
+                    <FileDownloadButton
+                      ariaLabel={t("p35.dossier.downloadFile", {
+                        filename,
+                      })}
+                      onDownload={() =>
+                        downloadDossierFile(attemptId, file.file_kind, filename)
+                      }
+                    />
+                  </li>
+                );
+              })}
             </ul>
           </section>
 

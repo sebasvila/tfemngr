@@ -95,11 +95,13 @@ function fileObject(
   id: string,
   kind: "MANUSCRIPT" | "AUXILIARY",
   filename: string,
+  displayFilename = filename,
 ) {
   return {
     id,
     file_kind: kind,
     original_filename: filename,
+    display_filename: displayFilename,
     media_type: kind === "MANUSCRIPT" ? "application/pdf" : "application/zip",
     size_bytes: kind === "MANUSCRIPT" ? 1200 : 800,
     sha256: "a".repeat(64),
@@ -173,10 +175,20 @@ describe("student submission surface", () => {
   it("uploads a first version, replaces it with expected active version and downloads own files", async () => {
     const user = userEvent.setup();
     const v1 = versionRow("version-1", 1, "ACTIVE", [
-      fileObject("file-1", "MANUSCRIPT", "thesis-v1.pdf"),
+      fileObject(
+        "file-1",
+        "MANUSCRIPT",
+        "thesis-v1.pdf",
+        "ada-student_reliable-systems_hv-ord_v1.pdf",
+      ),
     ]);
     const v2 = versionRow("version-2", 2, "ACTIVE", [
-      fileObject("file-2", "MANUSCRIPT", "thesis-v2.pdf"),
+      fileObject(
+        "file-2",
+        "MANUSCRIPT",
+        "thesis-v2.pdf",
+        "ada-student_reliable-systems_hv-ord_v2.pdf",
+      ),
     ]);
     const v1Superseded = { ...v1, status: "SUPERSEDED" as const };
     let submission: Record<string, unknown> | null = null;
@@ -249,7 +261,8 @@ describe("student submission surface", () => {
               status: 200,
               headers: {
                 "Content-Type": "application/pdf",
-                "Content-Disposition": 'attachment; filename="thesis-v2.pdf"',
+                "Content-Disposition":
+                  'attachment; filename="ada-student_reliable-systems_hv-ord_v2.pdf"',
               },
             });
           },
@@ -280,9 +293,14 @@ describe("student submission surface", () => {
     expect(uploadBodies[0]).not.toContain('name="expected_active_version_id"');
     expect(await screen.findByText("Submission uploaded.")).toBeInTheDocument();
     expect(await screen.findByText("Active version v1")).toBeInTheDocument();
-    expect(screen.getByText(/thesis-v1\.pdf/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Download thesis-v1.pdf" }),
+      screen.getByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thesis-v1\.pdf/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Download ada-student_reliable-systems_hv-ord_v1.pdf",
+      }),
     ).toBeInTheDocument();
 
     const replacement = new File(["%PDF-1.4 v2"], "thesis-v2.pdf", {
@@ -312,7 +330,9 @@ describe("student submission surface", () => {
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
     await user.click(
-      screen.getByRole("button", { name: "Download thesis-v2.pdf" }),
+      screen.getByRole("button", {
+        name: "Download ada-student_reliable-systems_hv-ord_v2.pdf",
+      }),
     );
     await waitFor(() => expect(downloadRequests).toEqual(["version-2"]));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
@@ -327,7 +347,12 @@ describe("student submission surface", () => {
 
   it("keeps locked submissions read-only while preserving history and downloads", async () => {
     const v1 = versionRow("version-1", 1, "ACTIVE", [
-      fileObject("file-1", "MANUSCRIPT", "approved.pdf"),
+      fileObject(
+        "file-1",
+        "MANUSCRIPT",
+        "approved.pdf",
+        "ada-student_reliable-systems_hv-ord_v1.pdf",
+      ),
     ]);
     installFetchMock(
       appRoutes(session, [
@@ -373,15 +398,25 @@ describe("student submission surface", () => {
     expect(
       screen.queryByRole("button", { name: "Upload replacement version" }),
     ).not.toBeInTheDocument();
-    expect(await screen.findByText(/approved\.pdf/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Download approved.pdf" }),
+      await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/approved\.pdf/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Download ada-student_reliable-systems_hv-ord_v1.pdf",
+      }),
     ).toBeInTheDocument();
   });
 
   it("shows deadline and attempt availability states without an upload form", async () => {
     const v1 = versionRow("version-1", 1, "ACTIVE", [
-      fileObject("file-1", "MANUSCRIPT", "late.pdf"),
+      fileObject(
+        "file-1",
+        "MANUSCRIPT",
+        "late.pdf",
+        "ada-student_reliable-systems_hv-ord_v1.pdf",
+      ),
     ]);
     installFetchMock(
       appRoutes(session, [
@@ -425,7 +460,10 @@ describe("student submission surface", () => {
     expect(
       screen.queryByRole("button", { name: "Upload replacement version" }),
     ).not.toBeInTheDocument();
-    expect(await screen.findByText(/late\.pdf/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/late\.pdf/)).not.toBeInTheDocument();
   });
 
   it("uses action-specific localized copy instead of raw server detail", async () => {

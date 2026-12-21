@@ -96,6 +96,10 @@ from backend.modules.submissions.schemas import (
     SubmissionFileRead,
     SubmissionVersionRead,
 )
+from backend.modules.submissions.titles import (
+    build_display_filename,
+    load_file_title_context,
+)
 from backend.modules.theses.models import Thesis, ThesisSupervisor
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException, ProblemFieldError
@@ -228,6 +232,7 @@ def _version_read(session: Session, version: SubmissionVersion) -> SubmissionVer
         files,
         key=lambda item: (_KIND_ORDER.get(SubmissionFileKind(item.file_kind), 99), item.id),
     )
+    title_context = load_file_title_context(session, version.id)
     return SubmissionVersionRead(
         id=version.id,
         submission_id=version.submission_id,
@@ -242,6 +247,12 @@ def _version_read(session: Session, version: SubmissionVersion) -> SubmissionVer
                 id=item.id,
                 file_kind=SubmissionFileKind(item.file_kind),
                 original_filename=item.original_filename,
+                display_filename=build_display_filename(
+                    title_context,
+                    version_number=version.version_number,
+                    file_kind=SubmissionFileKind(item.file_kind),
+                    original_filename=item.original_filename,
+                ),
                 media_type=item.media_type,
                 size_bytes=item.size_bytes,
                 sha256=item.sha256,

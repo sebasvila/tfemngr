@@ -297,8 +297,13 @@ def test_approval_creates_grants_dossier_and_access_log(
         assert dossier["version"]["status"] == "ACTIVE"
         assert dossier["version"]["approved_at"] is not None
         assert len(dossier["version"]["files"]) == 1
-        assert dossier["version"]["files"][0]["file_kind"] == "MANUSCRIPT"
-        assert dossier["version"]["files"][0]["sha256"]
+        dossier_file = dossier["version"]["files"][0]
+        assert dossier_file["file_kind"] == "MANUSCRIPT"
+        assert dossier_file["original_filename"] == "manuscript.pdf"
+        assert dossier_file["display_filename"] == (
+            "p34a-student0-user_p34a-thesis-s1_p34a-ord_v1.pdf"
+        )
+        assert dossier_file["sha256"]
         assert dossier["private_notice"]["content"] == "Private committee note"
         assert dossier["private_notice"]["frozen_at"] is not None
         assert [member["role"] for member in dossier["committee"]["members"]] == [
@@ -318,7 +323,11 @@ def test_approval_creates_grants_dossier_and_access_log(
         download = client.get(f"/api/v1/attempts/{world.attempt_id}/dossier/files/MANUSCRIPT")
         assert download.status_code == 200, download.text
         assert download.content == PDF_BYTES
-        assert "attachment" in download.headers["content-disposition"]
+        assert (
+            'attachment; filename="p34a-student0-user_p34a-thesis-s1_p34a-ord_v1.pdf"'
+            in download.headers["content-disposition"]
+        )
+        assert "manuscript.pdf" not in download.headers["content-disposition"]
         assert download.headers["x-content-type-options"] == "nosniff"
         assert "no-store" in download.headers["cache-control"]
 
@@ -498,7 +507,10 @@ def test_access_log_reader_permissions_filters_and_immutability(
             "REVIEW_VIEW",
         ]
         assert body["items"][0]["file_kind"] == "MANUSCRIPT"
-        assert body["items"][0]["original_filename"]
+        assert body["items"][0]["original_filename"] == "manuscript.pdf"
+        assert body["items"][0]["display_filename"] == (
+            "p34b-student0-user_p34b-thesis-s1_p34b-ord_v1.pdf"
+        )
         assert body["items"][0]["actor_display_name"]
         assert body["items"][1]["file_object_id"] is None
         assert body["items"][2]["role_scope"] == "current_approver"

@@ -162,7 +162,7 @@ export function AccessLogPage() {
                   {item.file_kind
                     ? `${t(`p35.common.kind.${item.file_kind}`)} · `
                     : ""}
-                  {item.original_filename ?? "—"}
+                  {item.display_filename ?? item.original_filename ?? "—"}
                 </td>
                 <td data-label={t("p35.accessLog.grant")}>{item.access_grant_id ?? "—"}</td>
                 <td data-label={t("p35.accessLog.request")}>{item.request_id ?? "—"}</td>

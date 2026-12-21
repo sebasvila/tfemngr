@@ -82,6 +82,7 @@ class SubmissionAccessLogRead(BaseModel):
     file_object_id: str | None
     file_kind: SubmissionFileKind | None
     original_filename: str | None
+    display_filename: str | None
     access_grant_id: str | None
     request_id: str | None
     ip_address: str | None

@@ -43,23 +43,26 @@ function VersionFiles({
   const { t } = useI18n();
   return (
     <ul className="submission-file-list">
-      {(version.files ?? []).map((file: SubmissionFileRead) => (
-        <li key={file.id}>
-          <span className="submission-file-meta">
-            <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
-            {file.original_filename} · {formatBytes(file.size_bytes)}
-          </span>
-          <FileDownloadButton
-            label={t("p35.common.download")}
-            ariaLabel={t("p35.submission.downloadFile", {
-              filename: file.original_filename,
-            })}
-            onDownload={() =>
-              downloadSubmissionFile(version.id, file.file_kind, file.original_filename)
-            }
-          />
-        </li>
-      ))}
+      {(version.files ?? []).map((file: SubmissionFileRead) => {
+        const filename = file.display_filename || file.original_filename;
+        return (
+          <li key={file.id}>
+            <span className="submission-file-meta">
+              <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
+              {filename} · {formatBytes(file.size_bytes)}
+            </span>
+            <FileDownloadButton
+              label={t("p35.common.download")}
+              ariaLabel={t("p35.submission.downloadFile", {
+                filename,
+              })}
+              onDownload={() =>
+                downloadSubmissionFile(version.id, file.file_kind, filename)
+              }
+            />
+          </li>
+        );
+      })}
     </ul>
   );
 }

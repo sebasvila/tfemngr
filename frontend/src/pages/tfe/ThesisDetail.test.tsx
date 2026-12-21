@@ -205,6 +205,7 @@ describe("thesis agreement screen", () => {
           id: "file-1",
           file_kind: "MANUSCRIPT",
           original_filename: "thesis.pdf",
+          display_filename: "ada-student_reliable-systems_hv-ord_v1.pdf",
           media_type: "application/pdf",
           size_bytes: 1200,
           sha256: "a".repeat(64),
@@ -251,10 +252,15 @@ describe("thesis agreement screen", () => {
         "Co-advisor access is read-only. Review and approval actions are not available.",
       ),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/thesis\.pdf/)).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Download thesis.pdf" }),
+      await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", {
+        name: "Download ada-student_reliable-systems_hv-ord_v1.pdf",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thesis\.pdf/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Upload/ }),
     ).not.toBeInTheDocument();

@@ -4,6 +4,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-21 | Documented automatic human-readable display filenames on Phase 3 submission file surfaces while retaining stored volume `original_filename` metadata and verification unchanged. | — |
 | 4 | 2026-12-20 | Extended the realistic-volume profile for Phase 3 submissions, reviews, approvals, dossiers, and expiry with deterministic synthetic files, 92 verification checks, scale-aware slot granularity, and P3.6 baseline probes/thresholds. | — |
 | 3 | 2026-12-17 | Made the human role walk informal and optional rather than a formal step or Phase 2 acceptance prerequisite. | — |
 | 2 | 2026-12-17 | Completed the human role-walk design: preconditions, pass structure, role matrix, observation checklist, severity model, completion criteria, and walk-record template. | — |
@@ -11,7 +12,7 @@
 
 # Realistic-volume fixture
 
-- **Status:** <mark class="revision">Implemented — Phase 3 submission/review/dossier/expiry dataset, deterministic synthetic files, extended verification, and P3.6 diagnostic baseline thresholds available; the human role walk remains optional and informal.</mark>
+- **Status:** Implemented — Phase 3 submission/review/dossier/expiry dataset, deterministic synthetic files, extended verification, and P3.6 diagnostic baseline thresholds available; the human role walk remains optional and informal.
 - **Audience:** Developers, reviewers, and human testers using the disposable `tfemngr-volume` stack
 - **Source of truth:** `backend.cli.volume` and `make volume-verify`
 - **Related:** [plan-amend-007](../delivery/phase-2/plan-amend-007-volume-fixture.md); [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [human-verification fixtures](human-verification-fixtures.md); [volume baseline record](volume-baseline.md); [volume walk record](volume-walk-record.md)
@@ -114,7 +115,6 @@ supervisor exclusion, degree/area rules, and no scheduling conflicts. Active
 appointments use unique feasible slots, active rooms, no blackouts, and valid
 committee links.
 
-<div class="revision">
 
 ### 4.1 Phase 3 submission, review, dossier, and expiry extension
 
@@ -136,7 +136,7 @@ Files are synthetic and small: deterministic valid PDF/ZIP bytes derived from
 the stable row key, with metadata (`sha256`, `size_bytes`, `media_type`,
 `original_filename`, `storage_key`) matching the stored object. Verification
 re-hashes every object and checks no temporary staging files or unreferenced
-objects remain.
+objects remain. <mark class="revision">Submission file reads and downloads derive the automatic human-readable display filename from the student, truncated thesis title, call, version, and extension; stored `original_filename` fixture metadata and verification remain unchanged.</mark>
 
 The manifest summary adds `submissions=42*scale`, `submission_versions=52*scale`,
 `active_versions=42*scale`, `superseded_versions=10*scale`, `file_objects=62*scale`,
@@ -158,7 +158,6 @@ patterns retain the scale-1 date windows and use scale-aware slot granularity
 re-run at the same anchor, seed, and scale is a verified no-op returning the same
 manifest; a mismatched manifest requires `make volume-up` to reset.
 
-</div>
 
 ## 5. Service-first exception and verification
 
@@ -171,7 +170,7 @@ The volume profile follows the accepted narrow exception in
   scheduling run and a confirmed appointment.
 - High-volume profile rows use direct ORM bulk inserts without per-row user
   audit/outbox noise.
-- <mark class="revision">`make volume-verify` checks 92 read-only invariants: the
+- `make volume-verify` checks 92 read-only invariants: the
   original 85 checks extended (not replaced) with Phase 3 submission totals and
   state mix, stored file objects/checksums/temporary-file cleanup, review
   records/frozen snapshots, dossier grants and walk-slice membership, expired
@@ -180,11 +179,10 @@ The volume profile follows the accepted narrow exception in
   topic/request/confidentiality counts, attempts, outcomes, eligibility,
   committee composition and rules, reused additional committees, appointment
   mix/scheduling constraints, issues/replacements, manifest summary, and the
-  representative service path remain covered.</mark>
+  representative service path remain covered.
 
 ## 6. Diagnostic baseline
 
-<div class="revision">
 
 `make volume-baseline` records:
 
@@ -210,7 +208,6 @@ The measured Phase 3 baseline is recorded in
 [volume-baseline.md](volume-baseline.md); the P2 diagnostic timings remain
 historical.
 
-</div>
 
 ## 7. Human role-walk design and script
 
@@ -228,7 +225,7 @@ the relevant observation or issue; no walk record is required for acceptance.
 ### 7.1 Preconditions
 
 1. Run `make volume-up` for a clean reset, fixture apply, and verification.
-2. Confirm `make volume-verify` is green (<mark class="revision">92/92</mark> at default scale).
+2. Confirm `make volume-verify` is green (92/92 at default scale).
 3. Run `make volume-accounts` and keep the persona list and MFA secrets handy.
 4. Record in the walk record:
    - commit and schema head;
@@ -270,14 +267,12 @@ against the manifest before starting.
 | `volstud3` | `/topics` | Page through the open catalogue (baseline 25 of 73), search, filter by degree, open an abstract. |
 | `voladmin` | Login/MFA and `/admin/*` smoke | Confirm MFA login and at least one large administrative list; optional unless a security or administration question is part of the walk. |
 
-<div class="revision">
 
 Phase 3 surfaces are covered by the automated baseline as well:
 `volteacher` approver queue/review, `volteacher2` committee dossier, and
 `volvice` submission access log. The manual role walk remains optional and
 informal.
 
-</div>
 
 ### 7.4 Observation checklist
 
@@ -341,9 +336,9 @@ remains reusable.
 
 - Do not run the volume profile against `tfemngr-hv` or production data.
 - Keep the normal `make test-load` planner/solver benchmark path unchanged.
-- <mark class="revision">The human role walk is optional and informal; no
+- The human role walk is optional and informal; no
   completion record is required for Phase 2 or Phase 3 acceptance. The Phase
   3.6 automated baseline thresholds and measured values are recorded in
-  [volume-baseline.md](volume-baseline.md).</mark>
+  [volume-baseline.md](volume-baseline.md).
 - Baseline findings and candidate follow-ups, including measured read-model
   fan-out, are recorded in [volume-baseline.md](volume-baseline.md).

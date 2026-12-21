@@ -21,6 +21,7 @@ const version = {
       id: "file-1",
       file_kind: "MANUSCRIPT",
       original_filename: "thesis.pdf",
+      display_filename: "ada-student_reliable-systems_hv-ord_v2.pdf",
       media_type: "application/pdf",
       size_bytes: 1200,
       sha256: "a".repeat(64),
@@ -353,6 +354,10 @@ describe("approver review queue and review workspace", () => {
     expect(
       screen.getByRole("heading", { name: "Review submission", level: 2 }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thesis\.pdf/)).not.toBeInTheDocument();
     expect(screen.getByText("Format declaration")).toBeInTheDocument();
     expect(await screen.findByText("1. Analysis")).toBeInTheDocument();
     expect(screen.getByText("2. Writing")).toBeInTheDocument();

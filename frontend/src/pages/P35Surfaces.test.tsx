@@ -59,6 +59,7 @@ const file = {
   id: "file-1",
   file_kind: "MANUSCRIPT",
   original_filename: "thesis.pdf",
+  display_filename: "ada-student_reliable-systems_hv-ord_v1.pdf",
   media_type: "application/pdf",
   size_bytes: 1200,
   sha256: "a".repeat(64),
@@ -208,7 +209,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
               status: 200,
               headers: {
                 "Content-Type": "application/pdf",
-                "Content-Disposition": 'attachment; filename="thesis.pdf"',
+                "Content-Disposition": 'attachment; filename="ada-student_reliable-systems_hv-ord_v1.pdf"',
               },
             });
           },
@@ -233,7 +234,10 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     expect(screen.getByText("Committee-private context")).toBeInTheDocument();
     expect(screen.getByText(/Room 1/)).toBeInTheDocument();
     expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
-    expect(screen.getByText(/thesis\.pdf/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/thesis\.pdf/)).not.toBeInTheDocument();
     expect(screen.queryByText("9.50")).not.toBeInTheDocument();
     expect(screen.queryByText("Confidential rubric")).not.toBeInTheDocument();
     expect(screen.queryByText("Plagiarism")).not.toBeInTheDocument();
@@ -242,7 +246,9 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       .spyOn(HTMLAnchorElement.prototype, "click")
       .mockImplementation(() => {});
     await user.click(
-      screen.getByRole("button", { name: "Download thesis.pdf" }),
+      screen.getByRole("button", {
+        name: "Download ada-student_reliable-systems_hv-ord_v1.pdf",
+      }),
     );
     await waitFor(() => expect(downloaded).toEqual(["manuscript"]));
     expect(createObjectURL).toHaveBeenCalledTimes(1);
@@ -337,6 +343,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
                 file_object_id: "file-1",
                 file_kind: "MANUSCRIPT",
                 original_filename: "thesis.pdf",
+                display_filename: "ada-student_reliable-systems_hv-ord_v1.pdf",
                 access_grant_id: "grant-1",
                 request_id: "req-1",
                 ip_address: "127.0.0.1",
@@ -364,7 +371,12 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     expect(within(table).getByText("Current approver")).toBeInTheDocument();
     expect(within(table).getByText("Superseded")).toBeInTheDocument();
     expect(screen.queryByText("SUPERSEDED")).not.toBeInTheDocument();
-    expect(within(table).getByText("Manuscript · thesis.pdf")).toBeInTheDocument();
+    expect(
+      within(table).getByText(
+        "Manuscript · ada-student_reliable-systems_hv-ord_v1.pdf",
+      ),
+    ).toBeInTheDocument();
+    expect(within(table).queryByText(/thesis\.pdf/)).not.toBeInTheDocument();
     expect(within(table).getByText("grant-1")).toBeInTheDocument();
     expect(within(table).getByText("req-1")).toBeInTheDocument();
     expect(within(table).getByText("127.0.0.1")).toBeInTheDocument();

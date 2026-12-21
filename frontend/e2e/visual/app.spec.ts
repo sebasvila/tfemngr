@@ -2286,6 +2286,7 @@ const p35Version = {
       id: "file-1",
       file_kind: "MANUSCRIPT" as const,
       original_filename: "thesis-v2.pdf",
+      display_filename: "ada-student_reliable-systems_hv-ord_v2.pdf",
       media_type: "application/pdf",
       size_bytes: 1200,
       sha256: "a".repeat(64),
@@ -2390,6 +2391,7 @@ test("student submission upload and history surface", async ({
             ...p35Version.files[0],
             id: "file-0",
             original_filename: "thesis-v1.pdf",
+            display_filename: "ada-student_reliable-systems_hv-ord_v1.pdf",
           },
         ],
       },
@@ -2403,7 +2405,9 @@ test("student submission upload and history surface", async ({
   await expect(
     page.getByRole("button", { name: "Upload replacement version" }),
   ).toBeVisible();
-  await expect(page.getByText(/thesis-v2\.pdf/)).toBeVisible();
+  await expect(
+    page.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
+  ).toBeVisible();
   await capture(page, testInfo, "student-submission");
 });
 
@@ -2823,6 +2827,7 @@ test("operational submission access log surface", async ({ page }, testInfo) => 
           file_object_id: "file-1",
           file_kind: "MANUSCRIPT",
           original_filename: "thesis-v2.pdf",
+          display_filename: "ada-student_reliable-systems_hv-ord_v2.pdf",
           access_grant_id: "grant-1",
           request_id: "req-1",
           ip_address: "127.0.0.1",

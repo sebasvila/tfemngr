@@ -436,26 +436,29 @@ export function ExceptionalApprovalPage() {
         <div className="approval-files-block">
           <h3>{t("p35.approver.files")}</h3>
           <ul className="submission-file-list">
-            {(review.version.files ?? []).map((file) => (
-              <li key={file.id}>
-                <span className="submission-file-meta">
-                  <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
-                  {file.original_filename}
-                </span>
-                <FileDownloadButton
-                  ariaLabel={t("p35.submission.downloadFile", {
-                    filename: file.original_filename,
-                  })}
-                  onDownload={() =>
-                    downloadSubmissionFile(
-                      review.version.id,
-                      file.file_kind,
-                      file.original_filename,
-                    )
-                  }
-                />
-              </li>
-            ))}
+            {(review.version.files ?? []).map((file) => {
+              const filename = file.display_filename || file.original_filename;
+              return (
+                <li key={file.id}>
+                  <span className="submission-file-meta">
+                    <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
+                    {filename}
+                  </span>
+                  <FileDownloadButton
+                    ariaLabel={t("p35.submission.downloadFile", {
+                      filename,
+                    })}
+                    onDownload={() =>
+                      downloadSubmissionFile(
+                        review.version.id,
+                        file.file_kind,
+                        filename,
+                      )
+                    }
+                  />
+                </li>
+              );
+            })}
           </ul>
         </div>
       </section>

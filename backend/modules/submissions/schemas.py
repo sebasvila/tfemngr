@@ -17,6 +17,7 @@ class SubmissionFileRead(BaseModel):
     id: str
     file_kind: SubmissionFileKind
     original_filename: str
+    display_filename: str
     media_type: str
     size_bytes: int
     sha256: str

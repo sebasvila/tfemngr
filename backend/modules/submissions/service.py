@@ -49,6 +49,11 @@ from backend.modules.submissions.storage import (
     StorageIntegrityError,
     StoragePort,
 )
+from backend.modules.submissions.titles import (
+    FileTitleContext,
+    build_display_filename,
+    load_file_title_context,
+)
 from backend.modules.submissions.validation import (
     FileInspectionContext,
     FileInspectionError,
@@ -158,11 +163,23 @@ def _validation_problem(exc: FileValidationError) -> ProblemException:
     )
 
 
-def _file_read(value: FileObject) -> SubmissionFileRead:
+def _file_read(
+    value: FileObject,
+    *,
+    title_context: FileTitleContext,
+    version_number: int,
+) -> SubmissionFileRead:
+    file_kind = SubmissionFileKind(value.file_kind)
     return SubmissionFileRead(
         id=value.id,
-        file_kind=SubmissionFileKind(value.file_kind),
+        file_kind=file_kind,
         original_filename=value.original_filename,
+        display_filename=build_display_filename(
+            title_context,
+            version_number=version_number,
+            file_kind=file_kind,
+            original_filename=value.original_filename,
+        ),
         media_type=value.media_type,
         size_bytes=value.size_bytes,
         sha256=value.sha256,
@@ -171,13 +188,17 @@ def _file_read(value: FileObject) -> SubmissionFileRead:
 
 
 def _version_read(
+    session: Session,
     value: SubmissionVersion,
     files: list[FileObject],
+    *,
+    title_context: FileTitleContext | None = None,
 ) -> SubmissionVersionRead:
     ordered = sorted(
         files,
         key=lambda item: (_KIND_ORDER.get(SubmissionFileKind(item.file_kind), 99), item.id),
     )
+    resolved_context = title_context or load_file_title_context(session, value.id)
     return SubmissionVersionRead(
         id=value.id,
         submission_id=value.submission_id,
@@ -187,7 +208,14 @@ def _version_read(
         created_at=value.created_at,
         superseded_at=value.superseded_at,
         approved_at=value.approved_at,
-        files=[_file_read(item) for item in ordered],
+        files=[
+            _file_read(
+                item,
+                title_context=resolved_context,
+                version_number=value.version_number,
+            )
+            for item in ordered
+        ],
     )
 
 
@@ -428,7 +456,7 @@ class SubmissionService:
                 ).all()
             )
             return SubmissionUploadResultRead(
-                version=_version_read(existing, files),
+                version=_version_read(session, existing, files),
                 replayed=True,
             )
         raise _problem(
@@ -481,7 +509,7 @@ class SubmissionService:
                 ).all()
             )
             return SubmissionUploadResultRead(
-                version=_version_read(active, stored_files),
+                version=_version_read(session, active, stored_files),
                 replayed=True,
             )
 
@@ -921,7 +949,7 @@ class SubmissionService:
                     )
                     return (
                         SubmissionUploadResultRead(
-                            version=_version_read(active, stored_files),
+                            version=_version_read(session, active, stored_files),
                             replayed=True,
                         ),
                         {},
@@ -1039,7 +1067,7 @@ class SubmissionService:
                 )
                 usage = storage_usage(session)
                 result = SubmissionUploadResultRead(
-                    version=_version_read(version, file_rows),
+                    version=_version_read(session, version, file_rows),
                     replayed=False,
                 )
                 return result, usage
@@ -1192,7 +1220,7 @@ class SubmissionService:
                     select(FileObject).where(FileObject.submission_version_id == active.id)
                 ).all()
             )
-            active_read = _version_read(active, files)
+            active_read = _version_read(session, active, files)
         version_count = int(
             session.scalar(
                 select(func.count())
@@ -1281,8 +1309,17 @@ class SubmissionService:
                 ).all()
             )
             files = _files_for_versions(session, [row.id for row in rows])
+            title_context = load_file_title_context(session, rows[0].id) if rows else None
             return SubmissionVersionList(
-                items=[_version_read(row, files.get(row.id, [])) for row in rows],
+                items=[
+                    _version_read(
+                        session,
+                        row,
+                        files.get(row.id, []),
+                        title_context=title_context,
+                    )
+                    for row in rows
+                ],
                 total=total,
                 limit=limit,
                 offset=offset,
@@ -1326,7 +1363,7 @@ class SubmissionService:
                     select(FileObject).where(FileObject.submission_version_id == version.id)
                 ).all()
             )
-            return _version_read(version, files)
+            return _version_read(session, version, files)
 
     def download_file(
         self,
@@ -1348,9 +1385,15 @@ class SubmissionService:
             if file_object is None:
                 raise _problem(404, ErrorCode.NOT_FOUND, "The submission file does not exist.")
             assert role_scope is not None
+            title_context = load_file_title_context(session, version.id)
             storage_key = file_object.storage_key
             file_object_id = file_object.id
-            filename = file_object.original_filename
+            filename = build_display_filename(
+                title_context,
+                version_number=version.version_number,
+                file_kind=file_kind,
+                original_filename=file_object.original_filename,
+            )
             media_type = file_object.media_type
             size_bytes = file_object.size_bytes
             sha256 = file_object.sha256

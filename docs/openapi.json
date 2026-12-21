@@ -13211,6 +13211,17 @@
             ],
             "title": "Actor User Id"
           },
+          "display_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Filename"
+          },
           "file_kind": {
             "anyOf": [
               {
@@ -13292,6 +13303,7 @@
           "file_object_id",
           "file_kind",
           "original_filename",
+          "display_filename",
           "access_grant_id",
           "request_id",
           "ip_address"
@@ -13338,6 +13350,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "display_filename": {
+            "title": "Display Filename",
+            "type": "string"
+          },
           "file_kind": {
             "$ref": "#/components/schemas/SubmissionFileKind"
           },
@@ -13366,6 +13382,7 @@
           "id",
           "file_kind",
           "original_filename",
+          "display_filename",
           "media_type",
           "size_bytes",
           "sha256",

@@ -7513,6 +7513,8 @@ export interface components {
             actor_display_name: string | null;
             /** Actor User Id */
             actor_user_id: string | null;
+            /** Display Filename */
+            display_filename: string | null;
             file_kind: components["schemas"]["SubmissionFileKind"] | null;
             /** File Object Id */
             file_object_id: string | null;
@@ -7557,6 +7559,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Display Filename */
+            display_filename: string;
             file_kind: components["schemas"]["SubmissionFileKind"];
             /** Id */
             id: string;

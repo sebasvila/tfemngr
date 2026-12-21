@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 30 | 2026-12-22 | Documented exceptional-approval summary display names and localized missing-approver fallback, paired deadline/state facts, and removal of Attempt wording. | — |
 | 29 | 2026-12-21 | Documented shared facts typography and wrapping, inline deadline/state pairing, Call wording in submission summaries, and suppressing duplicate active-version text when version history renders. | — |
 | 28 | 2026-12-21 | Documented quiet lowercase approval requirement tags and removal of redundant declaration outcome badges while preserving outcomes in API data and reusable-check lists. | — |
 | 27 | 2026-12-21 | Documented automatic human-readable submission file titles (`display_filename`) across student/approver/exceptional/dossier/access-log surfaces and downloads; original client filenames remain provenance-only API/audit metadata. | — |
@@ -245,7 +246,8 @@ Show at most one loading line while home queries settle and one localized `Probl
 - Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.
 - For incompatible numeric values, show a specific inline message with the actual numbers and connect it to the input through `aria-invalid` and `aria-describedby`. A generic help line or a disabled button alone is not sufficient feedback.
 - Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.
-- <mark class="revision">Render facts with `.facts` or `.facts-tight`: muted uppercase weighted labels and values aligned on the same line where space allows, wrapping cleanly on narrow screens with safe long-value wrapping. In submission summaries, pair the deadline with its current state label, use **Call / Convocatòria** terminology, and omit the standalone active-version note when the version history already shows the active badge.</mark>
+- Render facts with `.facts` or `.facts-tight`: muted uppercase weighted labels and values aligned on the same line where space allows, wrapping cleanly on narrow screens with safe long-value wrapping. In submission summaries, pair the deadline with its current state label, use **Call / Convocatòria** terminology, and omit the standalone active-version note when the version history already shows the active badge.
+- <mark class="revision">Show people in summary facts by display name, with a localized fallback such as **Not recorded / No consta** when no original approver is recorded; never render teacher IDs or UUIDs. The exceptional-approval summary uses the same paired deadline/state fact treatment as the submission summary and avoids internal Attempt wording.</mark>
 - Use `.form-grid-compact` for a short row of related time or number fields so three fields share one desktop row without stretching; it collapses to one full-width column on mobile. Use `.form-warning` for partial outcomes that need attention and `.form-success` for completed actions.
 
 

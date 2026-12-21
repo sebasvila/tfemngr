@@ -8,6 +8,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-22 | Documented the exceptional-approval summary's paired deadline/state fact, original-approver display name, and localized missing-approver fallback in the `submission-review` and `submission-expired` walkthroughs. | `1b03ac1` |
 | 4 | 2026-12-21 | Documented automatic human-readable display filenames on Phase 3 submission/review/dossier/access-log surfaces, with fixture original filenames retained as provenance metadata. | — |
 | 3 | 2026-12-21 | Documented the VICEDEAN Overview → Theses exceptional-approval row action walkthrough for the `submission-review` and `submission-expired` scenarios. | — |
 | 2 | 2026-12-20 | Added Phase 3 fixture coverage: four submission/review/approval/expiry scenarios, synthetic PDF/ZIP files, checksum and metadata verification, manifest IDs, expiry clock probes, and updated counts and reset notes. | — |
@@ -82,7 +83,7 @@ clerk can confirm or move it.
   `files_root`; the `SubmissionVersion` and `FileObject` rows carry the exact
   checksum, size, media type, original filename, and storage key. `fixture-verify`
   re-hashes each stored object and confirms no temporary staging files remain.
-- <mark class="revision">Read surfaces and downloads show the automatic human-readable display filename derived from the student, truncated thesis title, call, version, and validated extension (for example `student-one_hv-submission-review-single-degree-thesis_hv-ord_v2.pdf` or `.zip`); the synthetic `original_filename` remains the stored provenance value and fixture-verification metadata.</mark>
+- Read surfaces and downloads show the automatic human-readable display filename derived from the student, truncated thesis title, call, version, and validated extension (for example `student-one_hv-submission-review-single-degree-thesis_hv-ord_v2.pdf` or `.zip`); the synthetic `original_filename` remains the stored provenance value and fixture-verification metadata.
 - Phase 3 fixtures reuse the existing `--anchor YYYY-MM-DD` date anchor and the
   existing injectable service clock seam. Submission and review services use the
   anchor noon instant; deadline expiry uses the call's `submission_deadline`
@@ -457,9 +458,9 @@ through the Phase 3 services. Run them with the same command, for example
 
 | Scenario | Accounts and manifest IDs | Final state | What to check (UI/API) |
 |---|---|---|---|
-| `submission-review` | GINF `stud1`, advisor `teacher1`, checker `admin`; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file`, `auxiliary_file`, `superseded_version`, `private_notice` | `UNDER_REVIEW` attempt; `OPEN` submission; superseded v1 manuscript and active v2 with manuscript + auxiliary ZIP (distinct checksums); affirmative `PLAGIARISM` check by `teacher1`; `FORMAT` missing; `DRAFT` advisor evaluation; draft private notice; no grants or dossier. | Student sees version history, replacement, and own downloads for v1/v2; approver queue contains the item; review screen edits checks, rubric draft, and notice; no dossier is available; `vice` opens Overview → Theses, searches for `[HV submission-review] Single-degree thesis`, sees the exceptional-approval row action, and opens the exceptional page (which records the exceptional review view); `fixture-verify` is green. |
+| `submission-review` | GINF `stud1`, advisor `teacher1`, checker `admin`; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file`, `auxiliary_file`, `superseded_version`, `private_notice` | `UNDER_REVIEW` attempt; `OPEN` submission; superseded v1 manuscript and active v2 with manuscript + auxiliary ZIP (distinct checksums); affirmative `PLAGIARISM` check by `teacher1`; `FORMAT` missing; `DRAFT` advisor evaluation; draft private notice; no grants or dossier. | Student sees version history, replacement, and own downloads for v1/v2; approver queue contains the item; review screen edits checks, rubric draft, and notice; no dossier is available; `vice` opens Overview → Theses, searches for `[HV submission-review] Single-degree thesis`, sees the exceptional-approval row action, and opens the exceptional page (which records the exceptional review view); <mark class="revision">the exceptional page pairs the deadline with **Under review** and shows original approver **Owner Teacher** by display name; a missing internal approver shows **Not recorded / No consta** instead of an identifier;</mark> `fixture-verify` is green. |
 | `submission-approved` | GINF `stud1`, advisor `teacher1`, committee `teacher3`/`teacher4`/`teacher5`; same submission/file IDs plus `private_notice` | Active committee with confirmed appointment; active version with manuscript + auxiliary; both checks; completed/frozen advisor evaluation and frozen private notice; normal approval by `teacher1`; attempt `APPROVED_FOR_DEFENCE`, submission `LOCKED`, version frozen; three active grants for the current committee; approval and dossier notifications queued. | Approver review is read-only/frozen; lock rejects replacement; current committee reads and downloads the dossier with private notice and appointment but never checks or advisor evaluation; access-log and grant history are populated; `vice` sees no exceptional-approval row action in Overview → Theses; `fixture-verify` is green. |
-| `submission-expired` | GINF `stud1`, advisor `teacher1`, committee accounts; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file` | Committee with confirmed appointment; uploaded unapproved active v1 manuscript; expiry at the `HV-ORD` deadline through the injectable seam; attempt `EXPIRED`; appointment `CANCELLED` with `SUBMISSION_DEADLINE_EXPIRED`; ordinary `additional_call_eligible_at = deadline`; consolidated expiry notification queued; no dossier grants. | Student sees expired state and additional-call eligibility; appointment history shows the cancellation; approver sees no active queue item; dossier returns `SUBMISSION_DOSSIER_NOT_AVAILABLE`; `vice` also gets the exceptional-approval row action on the Closed thesis in Overview → Theses; `fixture-verify` is green. |
+| `submission-expired` | GINF `stud1`, advisor `teacher1`, committee accounts; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file` | Committee with confirmed appointment; uploaded unapproved active v1 manuscript; expiry at the `HV-ORD` deadline through the injectable seam; attempt `EXPIRED`; appointment `CANCELLED` with `SUBMISSION_DEADLINE_EXPIRED`; ordinary `additional_call_eligible_at = deadline`; consolidated expiry notification queued; no dossier grants. | Student sees expired state and additional-call eligibility; appointment history shows the cancellation; approver sees no active queue item; dossier returns `SUBMISSION_DOSSIER_NOT_AVAILABLE`; `vice` also gets the exceptional-approval row action on the Closed thesis in Overview → Theses; <mark class="revision">the exceptional page pairs the deadline with **Expired** and shows original approver **Owner Teacher** by display name;</mark> `fixture-verify` is green. |
 | `submission-ddst-additional` | DDST `stud4`, advisor `teacher1`, committee accounts; IDs: `thesis`, `attempt` (additional), `additional_attempt`, `submission`, `version`, `active_version`, `manuscript_file`, `private_notice` | Ordinary attempt cancelled/replaced; `HV-ADD` additional attempt `APPROVED_FOR_DEFENCE` with a committee reused from the ordinary committee; active version with manuscript; checks, frozen evaluation/notice, and normal approval before the `HV-ADD` deadline; three active grants for the reused committee; dossier available. | DDST primary degree snapshot and additional-call history are visible; reused committee records its predecessor; current committee reads/downloads the dossier and private notice; `fixture-verify` is green. |
 
 `submission-review` and `submission-approved` include one auxiliary ZIP; the
@@ -468,8 +469,6 @@ scenarios are deterministic and idempotent at the same anchor: re-applying a
 verified scenario returns identical manifest IDs and creates no duplicate rows
 or outbox events. Reset remains `make human-verify-reset`.
 
-<div class="revision">
-
 In every Phase 3 scenario, the student/co-advisor submission panel, approver
 review, exceptional approval, dossier, and access-log surfaces show the
 automatic human-readable display filename (for `submission-review`, for example
@@ -477,8 +476,6 @@ automatic human-readable display filename (for `submission-review`, for example
 superseded manuscript and `student-one_hv-submission-review-single-degree-thesis_hv-ord_v2.pdf`
 and `.zip` for the active files); the original synthetic filename remains stored
 as provenance and is not shown as the primary title.
-
-</div>
 
 
 ## 5. Counts summary

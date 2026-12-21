@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 20 | 2026-12-21 | Added the application size baseline record and linked it from the product sources and history index; refreshed the documentation index date. |
 | 19 | 2026-12-20 | Extended the UPCommons TFE manuscript-size study index entry to include the auxiliary-file size distribution. |
 | 18 | 2026-12-20 | Linked the UPCommons TFE manuscript-size study from the product references. |
 | 17 | 2026-12-20 | Linked Phase 3 phase index, plan, kickoff specs, and refreshed the documentation index date. |
@@ -29,7 +30,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** 2026-12-20
+**Last organized:** <mark class="revision">2026-12-21</mark>
 
 ## 1. Start here
 
@@ -80,7 +81,8 @@ The phase records are kept for traceability. They describe decisions and evidenc
 
 ## 3. Product sources and history
 
-- [UPCommons TFE manuscript-size study (December 2026)](product/manuscript-size-study-2026-12.md) — <mark class="revision">open-access EPSEM thesis manuscript and auxiliary file size distribution, and the recommended limits.</mark>
+- [Application size baseline (December 2026)](product/application-size-2026-12.md) — <mark class="revision">definitions and current code, API, schema, test, documentation, and delivery footprint measurements.</mark>
+- [UPCommons TFE manuscript-size study (December 2026)](product/manuscript-size-study-2026-12.md) — open-access EPSEM thesis manuscript and auxiliary file size distribution, and the recommended limits.
 - [Application requirements source snapshot](product/source/application.orig.md)
 - [User model source snapshot](product/source/user-model.orig.md)
 - [Earlier person-centric user-management model](product/history/user-management-model.md)

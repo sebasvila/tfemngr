@@ -45,7 +45,10 @@ from backend.modules.submissions.service import SubmissionService
 from backend.modules.theses.service import ThesisService
 from backend.modules.topics.service import TopicService
 from backend.platform.db import Database
-from backend.platform.errors import install_exception_handlers
+from backend.platform.errors import (
+    install_exception_handlers,
+    install_problem_openapi_components,
+)
 from backend.platform.logging import RequestIdMiddleware, configure_logging
 from backend.platform.metrics import MetricsRegistry
 from backend.platform.origin import OriginCheckMiddleware
@@ -186,6 +189,7 @@ def create_app(app_settings: Settings | None = None) -> FastAPI:
         )
 
     install_exception_handlers(application)
+    install_problem_openapi_components(application)
     application.include_router(health_router)
     application.include_router(metrics_router)
     application.include_router(api_router)

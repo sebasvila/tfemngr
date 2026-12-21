@@ -6,7 +6,7 @@ import logging
 from collections.abc import Mapping
 from enum import StrEnum
 from http import HTTPStatus
-from typing import Any, cast
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -124,32 +124,36 @@ class ProblemDetail(BaseModel):
     errors: list[ProblemFieldError] = Field(default_factory=list)
 
 
-def _inline_problem_schema() -> dict[str, Any]:
-    """Return a self-contained JSON Schema for OpenAPI clients.
-
-    Pydantic emits reusable ``$defs`` for nested models. Response-level OpenAPI
-    documents cannot resolve those references from the route subtree, so the
-    small problem schema is flattened before it is published.
-    """
-
-    schema = ProblemDetail.model_json_schema()
-    definitions: dict[str, Any] = schema.pop("$defs", {})
-
-    def resolve(node: Any) -> Any:
-        if isinstance(node, dict):
-            reference = node.get("$ref")
-            if isinstance(reference, str) and reference.startswith("#/$defs/"):
-                name = reference.removeprefix("#/$defs/")
-                return resolve(definitions[name])
-            return {key: resolve(value) for key, value in node.items()}
-        if isinstance(node, list):
-            return [resolve(item) for item in node]
-        return node
-
-    return cast(dict[str, Any], resolve(schema))
+PROBLEM_COMPONENT_NAME = "ProblemDetail"
+PROBLEM_SCHEMA: dict[str, Any] = {
+    "$ref": f"#/components/schemas/{PROBLEM_COMPONENT_NAME}",
+}
 
 
-PROBLEM_SCHEMA = _inline_problem_schema()
+def problem_openapi_components() -> dict[str, dict[str, Any]]:
+    """Return the reusable OpenAPI components referenced by problem responses."""
+
+    schema = ProblemDetail.model_json_schema(ref_template="#/components/schemas/{model}")
+    definitions: dict[str, dict[str, Any]] = schema.pop("$defs", {})
+    schema["title"] = PROBLEM_COMPONENT_NAME
+    components = {PROBLEM_COMPONENT_NAME: schema}
+    components.update(definitions)
+    return components
+
+
+def install_problem_openapi_components(app: FastAPI) -> None:
+    """Register the shared problem components in the application OpenAPI schema."""
+
+    base_openapi = app.openapi
+
+    def openapi_with_problem_components() -> dict[str, Any]:
+        schema = base_openapi()
+        components = schema.setdefault("components", {}).setdefault("schemas", {})
+        components.update(problem_openapi_components())
+        return schema
+
+    app.openapi = openapi_with_problem_components  # type: ignore[method-assign]
+
 
 PROBLEM_RESPONSE = {
     "description": "RFC 9457 problem details",

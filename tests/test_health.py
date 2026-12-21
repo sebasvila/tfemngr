@@ -2,10 +2,39 @@
 
 from __future__ import annotations
 
+import json
+from collections.abc import Iterator
+from typing import Any
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from backend.platform.errors import ErrorCode
 from backend.platform.schema import head_revision
+
+PROBLEM_REF = {"$ref": "#/components/schemas/ProblemDetail"}
+_HTTP_METHODS = {"get", "put", "post", "delete", "options", "head", "patch", "trace"}
+
+
+def _iter_refs(node: Any) -> Iterator[str]:
+    if isinstance(node, dict):
+        reference = node.get("$ref")
+        if isinstance(reference, str):
+            yield reference
+        for value in node.values():
+            yield from _iter_refs(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _iter_refs(item)
+
+
+def _resolve_pointer(schema: dict[str, Any], reference: str) -> Any:
+    assert reference.startswith("#/")
+    current: Any = schema
+    for raw_part in reference[2:].split("/"):
+        part = raw_part.replace("~1", "/").replace("~0", "~")
+        current = current[part]
+    return current
 
 
 def test_liveness_returns_ok(client: TestClient) -> None:
@@ -110,3 +139,71 @@ def test_openapi_is_versioned_and_documents_problem_responses(app: FastAPI) -> N
     assert "/health/ready" in schema["paths"]
     ready_503 = schema["paths"]["/health/ready"]["get"]["responses"]["503"]
     assert "application/problem+json" in ready_503["content"]
+
+
+def test_openapi_uses_shared_problem_components(app: FastAPI) -> None:
+    schema = app.openapi()
+    assert app.openapi() == schema
+
+    components = schema["components"]["schemas"]
+    assert {"ProblemDetail", "ProblemFieldError", "ErrorCode"} <= set(components)
+    problem = components["ProblemDetail"]
+    assert problem["properties"]["code"]["$ref"] == "#/components/schemas/ErrorCode"
+    assert (
+        problem["properties"]["errors"]["items"]["$ref"] == "#/components/schemas/ProblemFieldError"
+    )
+    assert set(problem["properties"]) == {
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code",
+        "trace_id",
+        "errors",
+    }
+    assert set(problem["required"]) == {
+        "type",
+        "title",
+        "status",
+        "detail",
+        "instance",
+        "code",
+        "trace_id",
+    }
+    assert components["ErrorCode"]["enum"] == [code.value for code in ErrorCode]
+    assert set(components["ProblemFieldError"]["properties"]) == {"field", "message"}
+
+    problem_response_count = 0
+    for path_item in schema["paths"].values():
+        for method, operation in path_item.items():
+            if method not in _HTTP_METHODS:
+                continue
+            for response in operation.get("responses", {}).values():
+                content = response.get("content", {})
+                if "application/problem+json" not in content:
+                    continue
+                problem_response_count += 1
+                assert content["application/problem+json"]["schema"] == PROBLEM_REF
+    assert problem_response_count >= 1632
+
+    responses = schema["paths"]
+    assert (
+        responses["/health/live"]["get"]["responses"]["503"]["description"]
+        == "The API process is not serving requests."
+    )
+    assert (
+        responses["/health/ready"]["get"]["responses"]["503"]["description"]
+        == "The database or schema is not ready."
+    )
+    assert (
+        responses["/api/v1/system/info"]["get"]["responses"]["500"]["description"]
+        == "The API could not produce version information."
+    )
+
+    references = list(_iter_refs(schema))
+    assert references
+    for reference in references:
+        assert reference.startswith("#/components/schemas/")
+        assert _resolve_pointer(schema, reference) is not None
+    assert "#/$defs" not in json.dumps(schema)

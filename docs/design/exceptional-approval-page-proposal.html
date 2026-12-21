@@ -361,7 +361,8 @@
         <aside class="hero-note">
           <strong>What to agree on</strong>
           <p>Visible <strong>Required</strong> / <strong>Optional</strong> labels and a mandatory tick for each missing declaration.</p>
-          <p>Compact note fields with shared hints and line-preserving read-only content; frozen limits stay unchanged.</p>
+          <p>Compact note fields with shared hints and line-preserving read-only content: private notice up to 2,500 characters, check notes and exceptional reason up to 300 characters.</p>
+          <p>The exceptional and ordinary approver pages share the same field components, limits, score validation and read-only notice treatment.</p>
           <p>Catalan committee notice terminology is <strong>Informe privat pel tribunal</strong>, with related copy using <strong>informe privat</strong>.</p>
         </aside>
       </section>
@@ -391,7 +392,7 @@
             <p>Same workflow, shared primitives and explicit decisions.</p>
             <ul>
               <li>One panel stack with consistent headings, spacing and a plain files list inside the summary.</li>
-              <li>Every editable field has a visible <strong>Required</strong> or <strong>Optional</strong> marker.</li>
+              <li>Approval-page fields use consistent visible <strong>Required</strong> or <strong>Optional</strong> markers.</li>
               <li>Each missing declaration requires an affirmative acknowledgement tick plus optional compact notes.</li>
               <li>Rubric scores use <code>0.00–10.00</code> with at most two decimals and field-level inline errors.</li>
               <li>Committee notice uses the same small-text component for edit and read-only states; Catalan copy uses <strong>Informe privat</strong>.</li>
@@ -517,7 +518,7 @@
                           <label class="field">
                             <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
                             <textarea rows="2" placeholder="Add any context for the exception record…">Checked manually against the repository.</textarea>
-                            <span class="field-help">Up to 2,000 characters.</span>
+                            <span class="field-help">Up to 300 characters.</span>
                           </label>
                         </article>
 
@@ -536,7 +537,7 @@
                           <label class="field">
                             <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
                             <textarea rows="2" placeholder="Add any context for the exception record…"></textarea>
-                            <span class="field-help">Up to 2,000 characters.</span>
+                            <span class="field-help">Up to 300 characters.</span>
                           </label>
                         </article>
                       </div>
@@ -583,13 +584,13 @@
                       <div class="inline-head">
                         <h3 id="desktop-notice-title">Private notice for the committee</h3>
                       </div>
-                      <p class="panel-meta">Visible only to the current committee after approval. Plain text, up to 1,000 characters.</p>
+                      <p class="panel-meta">Visible only to the current committee after approval. Plain text, up to 2,500 characters.</p>
                     </div>
                     <div class="panel-body">
                       <label class="field">
                         <span class="field-label">Notice text <span class="opt-tag">Optional</span></span>
                         <textarea rows="3" placeholder="Add any private context for the committee…"></textarea>
-                        <span class="field-help">Line breaks are preserved. Up to 1,000 characters.</span>
+                        <span class="field-help">Line breaks are preserved. Up to 2,500 characters.</span>
                       </label>
                     </div>
                   </section>
@@ -614,7 +615,7 @@
                         <label class="field">
                           <span class="field-label">Reason <span class="req-tag">Required</span></span>
                           <textarea rows="3" placeholder="Explain why exceptional approval is required…"></textarea>
-                          <span class="field-help">Up to 2,000 characters.</span>
+                          <span class="field-help">Up to 300 characters.</span>
                         </label>
                         <div class="form-actions">
                           <span class="mini-button primary">Approve exceptionally</span>
@@ -683,7 +684,7 @@
                         <label class="field">
                           <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
                           <textarea rows="2" placeholder="Add context…"></textarea>
-                          <span class="field-help">Up to 2,000 characters.</span>
+                          <span class="field-help">Up to 300 characters.</span>
                         </label>
                       </article>
                     </div>
@@ -731,7 +732,7 @@
                     <label class="field">
                       <span class="field-label">Notice text <span class="opt-tag">Optional</span></span>
                       <textarea rows="3" placeholder="Add private context…"></textarea>
-                      <span class="field-help">Up to 1,000 characters.</span>
+                      <span class="field-help">Up to 2,500 characters.</span>
                     </label>
                   </div>
                 </section>
@@ -750,7 +751,7 @@
                       <label class="field">
                         <span class="field-label">Reason <span class="req-tag">Required</span></span>
                         <textarea rows="3" placeholder="Explain the exceptional approval…"></textarea>
-                        <span class="field-help">Up to 2,000 characters.</span>
+                        <span class="field-help">Up to 300 characters.</span>
                       </label>
                       <div class="form-actions"><span class="mini-button primary">Approve exceptionally</span></div>
                     </div>
@@ -853,7 +854,7 @@ Second line preserved for the committee.</p>
               <thead><tr><th scope="col">Field kind</th><th scope="col">Control and treatment</th></tr></thead>
               <tbody>
                 <tr><th scope="row">Single-line text</th><td>Names, codes, identifiers and short titles use an input; <code>maxLength</code> matches the API limit.</td></tr>
-                <tr><th scope="row">Small note / reason</th><td>Compact 2–3-row textarea, explicit <strong>Optional</strong>/<strong>Required</strong> tag, hint with maximum; existing frozen limits stay unchanged.</td></tr>
+                <tr><th scope="row">Small note / reason</th><td>Compact 2–3-row textarea, explicit <strong>Optional</strong>/<strong>Required</strong> tag, hint with maximum; approval-page limits: check notes 300, exceptional reason 300, private notice 2,500 characters.</td></tr>
                 <tr><th scope="row">Long-form content</th><td>Topic abstract or confidentiality justification uses a larger textarea with a character counter and preview where applicable.</td></tr>
                 <tr><th scope="row">Read-only note / notice</th><td>Pre-wrap small-text block; never a disabled textarea.</td></tr>
                 <tr><th scope="row">Rubric score</th><td>Shared 0.00–10.00 validator with two-decimal precision; inline field error and <code>aria-invalid</code>/<code>aria-describedby</code>.</td></tr>
@@ -892,11 +893,11 @@ Second line preserved for the committee.</p>
           </article>
           <article class="note-card">
             <h3>Small-text notes</h3>
-            <p>Notes, reasons and the committee notice share one compact textarea pattern with a maximum hint. Read-only copies use a pre-wrap text block instead of rendering strings inline or disabling inputs.</p>
+            <p>Notes, reasons and the committee notice share one compact textarea pattern with a maximum hint: check notes 300, exceptional reason 300, private notice 2,500. Read-only copies use a pre-wrap text block instead of rendering strings inline or disabling inputs.</p>
           </article>
           <article class="note-card">
-            <h3>Shared field vocabulary</h3>
-            <p>Visible <strong>Required</strong> / <strong>Optional</strong> tags, inline errors and the same form/panel structure are applied across the exceptional and ordinary approver pages first, then across the application.</p>
+            <h3>One shared approval implementation</h3>
+            <p>The exceptional approval page and the ordinary teacher review page use the same field components, limits (check notes 300, private notice 2,500), rubric score validation, localized messages and read-only notice treatment. Exceptional adds required acknowledgement ticks and its 300-character reason. The application-wide marking standard and general text-field policy are assessed in <code>bugs-002</code>.</p>
           </article>
         </div>
       </section>
@@ -920,8 +921,8 @@ Second line preserved for the committee.</p>
           <tbody>
             <tr>
               <th scope="row">Required / optional marker</th>
-              <td>Visible localized <strong>Required / Optional</strong> (or <strong>Obligatori / Opcional</strong>) tags on every editable field label; keep native attributes as a second guard.</td>
-              <td><span class="status pending">Confirm</span></td>
+              <td>Visible localized <strong>Required / Optional</strong> (or <strong>Obligatori / Opcional</strong>) tags on the two approval pages; the application-wide standard and rollout are tracked in <code>bugs-002</code> item 1.</td>
+              <td><span class="status ok">Accepted for scope</span></td>
             </tr>
             <tr>
               <th scope="row">Missing declaration acknowledgement</th>
@@ -930,8 +931,8 @@ Second line preserved for the committee.</p>
             </tr>
             <tr>
               <th scope="row">Note and reason limits</th>
-              <td>Keep frozen maxima for now (notice 1,000; check notes and exceptional reason 2,000) but render compact small-text fields with hints; lowering them is a separate contract decision.</td>
-              <td><span class="status pending">Confirm</span></td>
+              <td>Decided: private notice max 2,500; check notes max 300; exceptional reason max 300 characters. Requires a Phase 3 contract update and migration plan for existing rows.</td>
+              <td><span class="status pending">Contract plan</span></td>
             </tr>
             <tr>
               <th scope="row">Rubric validation</th>
@@ -949,6 +950,11 @@ Second line preserved for the committee.</p>
               <td><span class="status ok">Recommended</span></td>
             </tr>
             <tr>
+              <th scope="row">Ordinary approval parity</th>
+              <td>The ordinary approver review page and exceptional approval page use the same shared field components, limits, score validation, messages and read-only notice treatment; exceptional adds acknowledgement ticks and its 300-character reason.</td>
+              <td><span class="status ok">Accepted</span></td>
+            </tr>
+            <tr>
               <th scope="row">Visual test surface</th>
               <td>Capture the proposed exceptional approval page with missing checks, rubric inputs, notice and reason at 1440 and 390 px after implementation.</td>
               <td><span class="status ok">Planned</span></td>
@@ -959,7 +965,7 @@ Second line preserved for the committee.</p>
     </main>
 
     <footer class="footer shell">
-      <strong>Status:</strong> Design proposal only — no production code has been changed for item 4 yet.
+      <strong>Status:</strong> Design proposal updated 21 December 2026 — scope narrowed to the approval pages; application-wide marking/text-field policy moved to bugs-002 items 1–2. No production code has been changed for item 4 yet.
       Uses the existing OficinaTFE tokens and style-guide typography; file to be reviewed before implementation.
     </footer>
   </body>

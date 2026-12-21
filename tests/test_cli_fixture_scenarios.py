@@ -29,8 +29,14 @@ def test_scenario_applies_and_reapplies(
     anchor = date.today() if name.startswith("issue-window") else date(2026, 11, 21)
     fixed_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
     from backend.modules.committees import service as committee_service
+    from backend.modules.scheduling.service import SchedulingService
 
     monkeypatch.setattr(committee_service, "utc_now", lambda: fixed_now)
+    monkeypatch.setattr(SchedulingService, "_now", lambda _self: fixed_now)
+    monkeypatch.setattr(
+        "backend.modules.scheduling.execution.utc_now",
+        lambda: fixed_now,
+    )
     if name == "eligibility-review":
         from backend.modules.enrolment import service as enrolment_service
 

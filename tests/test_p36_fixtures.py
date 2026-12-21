@@ -75,10 +75,16 @@ def test_phase3_scenarios_persist_verified_files_and_idempotent_manifest(
 ) -> None:
     del superuser_client
     from backend.modules.committees import service as committee_service
+    from backend.modules.scheduling.service import SchedulingService
 
     anchor = date(2026, 11, 21)
     fixed_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
     monkeypatch.setattr(committee_service, "utc_now", lambda: fixed_now)
+    monkeypatch.setattr(SchedulingService, "_now", lambda _self: fixed_now)
+    monkeypatch.setattr(
+        "backend.modules.scheduling.execution.utc_now",
+        lambda: fixed_now,
+    )
     context = build_context(
         database,
         app_settings,
@@ -229,9 +235,15 @@ def _run_phase3_scenario(
     anchor: date = date(2026, 11, 21),
 ):
     from backend.modules.committees import service as committee_service
+    from backend.modules.scheduling.service import SchedulingService
 
     fixed_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
     monkeypatch.setattr(committee_service, "utc_now", lambda: fixed_now)
+    monkeypatch.setattr(SchedulingService, "_now", lambda _self: fixed_now)
+    monkeypatch.setattr(
+        "backend.modules.scheduling.execution.utc_now",
+        lambda: fixed_now,
+    )
     context = build_context(database, app_settings, actor_login="admin", anchor=anchor)
     ids = apply_scenario(context, name)
     return context, ids

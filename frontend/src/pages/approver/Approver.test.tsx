@@ -163,6 +163,9 @@ describe("approver review queue and review workspace", () => {
     const approvalBodies: unknown[] = [];
 
     function reviewPayload() {
+      const completedCheckTypes = new Set(
+        checks.map((check) => String(check.check_type)),
+      );
       return {
         attempt_id: "attempt-1",
         submission_id: "submission-1",
@@ -174,7 +177,10 @@ describe("approver review queue and review workspace", () => {
         evaluation,
         private_notice: notice,
         can_edit: true,
-        can_approve: true,
+        can_approve:
+          completedCheckTypes.has("PLAGIARISM") &&
+          completedCheckTypes.has("FORMAT") &&
+          evaluation?.status === "COMPLETED",
       };
     }
 
@@ -392,11 +398,73 @@ describe("approver review queue and review workspace", () => {
     expect(
       screen.getByText("Line breaks are preserved. Up to 2,500 characters."),
     ).toBeInTheDocument();
+    expect(
+      plagiarismCard.querySelector(".form-stack .form-actions"),
+    ).not.toBeNull();
+    expect(
+      formatCard.querySelector(".form-stack .form-actions"),
+    ).not.toBeNull();
 
+    const approveButton = screen.getByRole("button", {
+      name: "Approve for defence",
+    });
+    expect(approveButton).toBeEnabled();
+    fireEvent.click(approveButton);
+    expect(
+      await screen.findByText(
+        "Complete both check declarations and submit the advisor evaluation before approving.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Save the required check declaration: Plagiarism declaration",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Save the required check declaration: Format declaration"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Complete every rubric dimension before submitting the evaluation.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(approvalBodies).toHaveLength(0);
+
+    const plagiarismCheckbox = screen.getByRole("checkbox", {
+      name: /I confirm the plagiarism check found no issue/i,
+    });
+    const formatCheckbox = screen.getByRole("checkbox", {
+      name: /I confirm the format check passed/i,
+    });
+    expect(plagiarismCheckbox).not.toBeChecked();
+    expect(formatCheckbox).not.toBeChecked();
     fireEvent.change(
       screen.getByLabelText("Notes · Plagiarism declaration"),
       { target: { value: "Checked against repository" } },
     );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save check · Plagiarism declaration" }),
+    );
+    expect(
+      await screen.findByText(
+        "Confirm the required check declaration before saving.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Confirm this declaration before saving: Plagiarism declaration",
+      ),
+    ).toBeInTheDocument();
+    expect(plagiarismCheckbox).toHaveAttribute("aria-invalid", "true");
+    expect(checkBodies).toHaveLength(0);
+    const checkErrorId = plagiarismCheckbox.getAttribute("aria-describedby");
+    expect(checkErrorId).toBeTruthy();
+    expect(document.getElementById(checkErrorId ?? "")).toHaveTextContent(
+      "Confirm this declaration before saving.",
+    );
+    fireEvent.click(plagiarismCheckbox);
+    expect(plagiarismCheckbox).not.toHaveAttribute("aria-invalid");
     fireEvent.click(
       screen.getByRole("button", { name: "Save check · Plagiarism declaration" }),
     );
@@ -408,6 +476,28 @@ describe("approver review queue and review workspace", () => {
       expected_version: null,
     });
     expect(await screen.findByText("Check declaration saved.")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("checkbox", {
+          name: /I confirm the plagiarism check found no issue/i,
+        }),
+      ).toBeChecked(),
+    );
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /I confirm the format check passed/i,
+      }),
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "Save check · Format declaration" }),
+    );
+    await waitFor(() => expect(checkBodies).toHaveLength(2));
+    expect(checkBodies[1]).toEqual({
+      check_type: "FORMAT",
+      outcome: "PASSED",
+      notes: null,
+      expected_version: null,
+    });
 
     const analysisInput = screen.getByLabelText(
       "Analysis Score (0.00–10.00)",
@@ -625,6 +715,15 @@ describe("approver review queue and review workspace", () => {
     expect(
       screen.queryByRole("button", { name: "Approve for defence" }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText("Analysis Score (0.00–10.00)"),
+    ).not.toBeInTheDocument();
+    const rubricRow = screen
+      .getByText("1. Analysis")
+      .closest(".rubric-row") as HTMLElement;
+    expect(within(rubricRow).getByText("8.00")).toBeInTheDocument();
+    expect(rubricRow.querySelector("input")).toBeNull();
     const notice = screen.getByText("Private context");
     expect(notice).toHaveClass("readonly-note");
     expect(document.querySelector("textarea")).toBeNull();

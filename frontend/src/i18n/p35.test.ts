@@ -140,6 +140,29 @@ describe("P3.5 bilingual catalogues", () => {
     expect(catalan["p35.approver.noticeHelp"]).toContain("2.500");
   });
 
+  it("publishes localized shared check acknowledgement copy", () => {
+    expect(english["p35.common.ack.PLAGIARISM"]).toBe(
+      "I confirm the plagiarism check found no issue.",
+    );
+    expect(catalan["p35.common.ack.PLAGIARISM"]).toBe(
+      "Confirmo que la comprovació de plagi no ha trobat cap incidència.",
+    );
+    expect(english["p35.common.ack.FORMAT"]).toBe(
+      "I confirm the format check passed.",
+    );
+    expect(catalan["p35.common.ack.FORMAT"]).toBe(
+      "Confirmo que la comprovació de format s'ha superat.",
+    );
+    expect(english["p35.approver.ackRequired"]).toBe(
+      "Confirm this declaration before saving.",
+    );
+    expect(catalan["p35.approver.ackRequired"]).toBe(
+      "Confirmeu aquesta declaració abans de desar.",
+    );
+    expect(english["p35.approver.ackSummary"]).toContain("{{check}}");
+    expect(catalan["p35.approver.ackSummary"]).toContain("{{check}}");
+  });
+
   it("publishes localized rubric score validation messages", () => {
     expect(english["p35.approver.scoreRequired"]).toBe(
       "Enter a score from 0.00 to 10.00.",

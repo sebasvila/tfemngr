@@ -22,10 +22,12 @@ import { formatSchoolDateTime } from "../../i18n/format";
 import { statusKey } from "../../i18n/labels";
 import {
   ApprovalTextAreaField,
+  CheckAcknowledgement,
   CheckDeclarationCard,
   CheckNotesField,
   FieldLabel,
   ReadOnlyNote,
+  ReadOnlyRubricRow,
   RubricScoreRow,
 } from "./ApprovalFields";
 import {
@@ -529,49 +531,27 @@ export function ExceptionalApprovalPage() {
               const errorId = `exceptional-ack-${checkType}-error`;
               return (
                 <CheckDeclarationCard key={checkType} checkType={checkType}>
-                  <label
-                    className={`approval-checkbox ${
-                      acknowledgementError ? "is-invalid" : ""
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(acknowledgedChecks[checkType])}
-                      disabled={!review.can_approve}
-                      aria-invalid={acknowledgementError ? true : undefined}
-                      aria-describedby={
-                        acknowledgementError ? errorId : undefined
+                  <CheckAcknowledgement
+                    checkType={checkType}
+                    checked={Boolean(acknowledgedChecks[checkType])}
+                    disabled={!review.can_approve}
+                    error={acknowledgementError}
+                    errorId={errorId}
+                    help={t("p35.exceptional.ackHelp")}
+                    onChange={(checked) => {
+                      setAcknowledgedChecks((current) => ({
+                        ...current,
+                        [checkType]: checked,
+                      }));
+                      if (checked && checkErrors[checkType]) {
+                        setCheckErrors((current) => {
+                          const next = { ...current };
+                          delete next[checkType];
+                          return next;
+                        });
                       }
-                      onChange={(event) => {
-                        const checked = event.target.checked;
-                        setAcknowledgedChecks((current) => ({
-                          ...current,
-                          [checkType]: checked,
-                        }));
-                        if (checked && checkErrors[checkType]) {
-                          setCheckErrors((current) => {
-                            const next = { ...current };
-                            delete next[checkType];
-                            return next;
-                          });
-                        }
-                      }}
-                    />
-                    <span>
-                      <strong>
-                        {t(`p35.exceptional.ack.${checkType}`)}
-                      </strong>
-                      <small
-                        id={errorId}
-                        className={
-                          acknowledgementError ? "field-error" : "field-help"
-                        }
-                      >
-                        {acknowledgementError ??
-                          t("p35.exceptional.ackHelp")}
-                      </small>
-                    </span>
-                  </label>
+                    }}
+                  />
                   <CheckNotesField
                     id={`exception-check-notes-${checkType}`}
                     checkType={checkType}
@@ -605,18 +585,7 @@ export function ExceptionalApprovalPage() {
           </div>
           <div className="rubric-grid">
             {rowsFromEvaluation(review.evaluation, undefined).map((row) => (
-              <div className="rubric-row" key={row.dimension_id}>
-                <div className="rubric-copy">
-                  <strong>
-                    {t("p35.approver.dimensionLabel", {
-                      position: row.position,
-                      title: row.title,
-                    })}
-                  </strong>
-                  <span className="cell-subtitle">{row.description}</span>
-                </div>
-                <strong>{row.score ?? "—"}</strong>
-              </div>
+              <ReadOnlyRubricRow key={row.dimension_id} row={row} />
             ))}
           </div>
         </section>

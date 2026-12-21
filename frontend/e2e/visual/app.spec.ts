@@ -2647,7 +2647,202 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
   await expect(
     page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
   ).toHaveCount(0);
+  const plagiarismAck = page.getByRole("checkbox", {
+    name: /I confirm the plagiarism check found no issue/i,
+  });
+  const formatAck = page.getByRole("checkbox", {
+    name: /I confirm the format check passed/i,
+  });
+  await expect(plagiarismAck).toBeChecked();
+  await expect(formatAck).not.toBeChecked();
+  const saveCheckButton = page.getByRole("button", {
+    name: "Save check · Plagiarism declaration",
+  });
+  const saveCheckActions = saveCheckButton.locator("xpath=..");
+  const checkCardBox = await page
+    .locator(".review-check-card")
+    .first()
+    .boundingBox();
+  const saveCheckActionsBox = await saveCheckActions.boundingBox();
+  const saveCheckButtonBox = await saveCheckButton.boundingBox();
+  expect(saveCheckButtonBox!.width).toBeLessThan(checkCardBox!.width - 20);
+  expect(saveCheckButtonBox!.width).toBeLessThan(saveCheckActionsBox!.width - 20);
+  if (testInfo.project.name === "mobile") {
+    expect(
+      Math.abs(saveCheckButtonBox!.x - saveCheckActionsBox!.x),
+    ).toBeLessThan(2);
+  } else {
+    expect(
+      Math.abs(
+        saveCheckButtonBox!.x +
+          saveCheckButtonBox!.width -
+          (saveCheckActionsBox!.x + saveCheckActionsBox!.width),
+      ),
+    ).toBeLessThan(2);
+  }
+  const approveButton = page.getByRole("button", {
+    name: "Approve for defence",
+  });
+  const approveActions = approveButton.locator("xpath=..");
+  const approveActionsBox = await approveActions.boundingBox();
+  const approveButtonBox = await approveButton.boundingBox();
+  expect(approveButtonBox!.width).toBeLessThan(approveActionsBox!.width - 20);
+  if (testInfo.project.name === "mobile") {
+    expect(
+      Math.abs(approveButtonBox!.x - approveActionsBox!.x),
+    ).toBeLessThan(2);
+  } else {
+    expect(
+      Math.abs(
+        approveButtonBox!.x +
+          approveButtonBox!.width -
+          (approveActionsBox!.x + approveActionsBox!.width),
+      ),
+    ).toBeLessThan(2);
+  }
   await capture(page, testInfo, "approver-review");
+
+  await page
+    .getByRole("button", { name: "Save check · Format declaration" })
+    .click();
+  await expect(
+    page.getByText("Confirm this declaration before saving.", { exact: true }),
+  ).toBeVisible();
+  await expect(formatAck).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    page.getByText("Confirm the required check declaration before saving."),
+  ).toBeVisible();
+  await formatAck.check();
+  await expect(formatAck).not.toHaveAttribute("aria-invalid", "true");
+  await approveButton.click();
+  await expect(
+    page.getByText(
+      "Complete both check declarations and submit the advisor evaluation before approving.",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Save the required check declaration: Format declaration",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Complete every rubric dimension before submitting the evaluation.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  await capture(page, testInfo, "approver-review-validation");
+});
+
+test("approver frozen review surface", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/submission-versions/version-1/review": {
+      attempt_id: "attempt-1",
+      submission_id: "submission-1",
+      attempt_status: "APPROVED_FOR_DEFENCE",
+      submission_status: "LOCKED",
+      submission_deadline: "2027-05-01T10:00:00Z",
+      version: { ...p35Version, approved_at: "2026-12-02T10:10:00Z" },
+      checks: [
+        {
+          id: "check-1",
+          submission_version_id: "version-1",
+          check_type: "PLAGIARISM",
+          outcome: "NO_ISSUE",
+          notes: "Checked against repository",
+          recorded_by_user_id: "user-teacher",
+          recorded_at: "2026-12-02T10:00:00Z",
+          recording_mode: "NORMAL",
+          exceptional_approval_id: null,
+          version: 1,
+          created_at: "2026-12-02T10:00:00Z",
+          updated_at: "2026-12-02T10:00:00Z",
+        },
+      ],
+      evaluation: {
+        id: "evaluation-1",
+        submission_version_id: "version-1",
+        evaluation_scheme_id: "scheme-active",
+        scheme_level: "UNDERGRADUATE",
+        scheme_version_number: 1,
+        rubric_id: "rubric-1",
+        status: "FROZEN",
+        dimensions: [
+          {
+            dimension_id: "dimension-1",
+            position: 1,
+            title: "Analysis",
+            description: "Analyse the problem",
+            weight_percent: 100,
+            score: "8.00",
+          },
+        ],
+        score: "8.00",
+        created_by_user_id: "user-teacher",
+        updated_by_user_id: "user-teacher",
+        completed_by_user_id: "user-teacher",
+        frozen_by_user_id: "user-teacher",
+        exceptional_approval_id: null,
+        version: 2,
+        completed_at: "2026-12-02T10:00:00Z",
+        frozen_at: "2026-12-02T10:10:00Z",
+        created_at: "2026-12-02T10:00:00Z",
+        updated_at: "2026-12-02T10:10:00Z",
+      },
+      private_notice: {
+        id: "notice-1",
+        submission_version_id: "version-1",
+        content: "Private context",
+        created_by_user_id: "user-teacher",
+        updated_by_user_id: "user-teacher",
+        recording_mode: "NORMAL",
+        exceptional_approval_id: null,
+        frozen_at: "2026-12-02T10:10:00Z",
+        frozen_by_user_id: "user-teacher",
+        version: 2,
+        created_at: "2026-12-02T10:00:00Z",
+        updated_at: "2026-12-02T10:10:00Z",
+      },
+      can_edit: false,
+      can_approve: false,
+    },
+    "/api/v1/attempts/attempt-1": {
+      id: "attempt-1",
+      thesis_id: "thesis-1",
+      version: 3,
+      status: "APPROVED_FOR_DEFENCE",
+    },
+    "/api/v1/theses/thesis-1": makeThesis({
+      id: "thesis-1",
+      title: "Approved thesis",
+      status: "INSCRIBED",
+      registrar_confirmed_at: "2026-11-12T10:00:00Z",
+      visible_state: "APPROVED_FOR_DEFENCE",
+    }),
+  });
+  await page.goto("/approver/submissions/version-1");
+  await expect(
+    page.getByText(/The submission is locked after approval/),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Save check/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Submit evaluation" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Save notice" }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Approve for defence" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByLabel("Analysis Score (0.00–10.00)")).toHaveCount(0);
+  const readOnlyRow = page
+    .getByText("1. Analysis")
+    .locator("xpath=ancestor::div[contains(@class, 'rubric-row')]");
+  await expect(readOnlyRow.getByText("8.00")).toBeVisible();
+  await expect(readOnlyRow.locator("input")).toHaveCount(0);
+  await expect(page.getByText("Private context")).toHaveClass("readonly-note");
+  await capture(page, testInfo, "approver-review-frozen");
 });
 
 test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
@@ -2772,7 +2967,27 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
     page.getByRole("textbox", { name: "Notice text" }),
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Reason" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Approve exceptionally" })).toBeVisible();
+  const approveExceptionally = page.getByRole("button", {
+    name: "Approve exceptionally",
+  });
+  await expect(approveExceptionally).toBeVisible();
+  const exceptionalActionRow = approveExceptionally.locator("xpath=..");
+  const exceptionalRowBox = await exceptionalActionRow.boundingBox();
+  const exceptionalButtonBox = await approveExceptionally.boundingBox();
+  expect(exceptionalButtonBox!.width).toBeLessThan(exceptionalRowBox!.width - 20);
+  if (testInfo.project.name === "mobile") {
+    expect(
+      Math.abs(exceptionalButtonBox!.x - exceptionalRowBox!.x),
+    ).toBeLessThan(2);
+  } else {
+    expect(
+      Math.abs(
+        exceptionalButtonBox!.x +
+          exceptionalButtonBox!.width -
+          (exceptionalRowBox!.x + exceptionalRowBox!.width),
+      ),
+    ).toBeLessThan(2);
+  }
   const analysisScore = page.getByLabel("Analysis Score (0.00–10.00)");
   await expect(analysisScore).toHaveAttribute("type", "text");
   await expect(analysisScore).toHaveAttribute("inputmode", "decimal");

@@ -470,7 +470,6 @@
 .approval-score-input { display: grid; gap: 4px; align-content: start; }
 .approval-score-input input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 600; }
 .approval-score-input input:focus { border-color: var(--accent); }
-.approver-review-page .button-row { margin-top: 12px; }
 .scheme-rubric { display: grid; gap: 16px; }
 .scheme-rubric-head { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .scheme-rubric-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .1em; text-transform: uppercase; }

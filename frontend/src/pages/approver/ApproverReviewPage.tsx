@@ -27,9 +27,11 @@ import { formatSchoolDateTime } from "../../i18n/format";
 import { statusKey } from "../../i18n/labels";
 import {
   ApprovalTextAreaField,
+  CheckAcknowledgement,
   CheckDeclarationCard,
   CheckNotesField,
   ReadOnlyNote,
+  ReadOnlyRubricRow,
   RubricScoreRow,
 } from "./ApprovalFields";
 import {
@@ -49,10 +51,14 @@ export function ApproverReviewPage() {
   const [error, setError] = useState<Error | null>(null);
   const [errorDetails, setErrorDetails] = useState<string[]>([]);
   const [errorMessageKey, setErrorMessageKey] = useState<
-    "p35.approver.reviewLoadFailed" | "p35.approver.checkFailed" | "p35.approver.evaluationFailed" | "p35.approver.noticeFailed" | "p35.approver.approveFailed" | "p35.approver.invalidScore" | "p35.approver.evaluationRequired" | "p35.approver.noScheme"
+    "p35.approver.reviewLoadFailed" | "p35.approver.checkFailed" | "p35.approver.checkAckFailed" | "p35.approver.evaluationFailed" | "p35.approver.noticeFailed" | "p35.approver.approveFailed" | "p35.approver.cannotApprove" | "p35.approver.invalidScore" | "p35.approver.evaluationRequired" | "p35.approver.noScheme"
   >("p35.approver.reviewLoadFailed");
   const [notice, setNotice] = useState<string | null>(null);
   const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
+  const [acknowledgedChecks, setAcknowledgedChecks] = useState<
+    Record<string, boolean>
+  >({});
+  const [checkErrors, setCheckErrors] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, string>>({});
   const [scoreErrors, setScoreErrors] = useState<Record<string, string>>({});
   const [noticeContent, setNoticeContent] = useState("");
@@ -124,7 +130,16 @@ export function ApproverReviewPage() {
       next[check.check_type] = check.notes ?? "";
     }
     setCheckNotes(next);
-  }, [review?.checks]);
+    const nextAcknowledged: Record<string, boolean> = {};
+    for (const { checkType, outcome } of REQUIRED_CHECKS) {
+      const existing = review?.checks?.find(
+        (check) => check.check_type === checkType,
+      );
+      nextAcknowledged[checkType] = existing?.outcome === outcome;
+    }
+    setAcknowledgedChecks(nextAcknowledged);
+    setCheckErrors({});
+  }, [versionId, review?.checks]);
 
   useEffect(() => {
     setNoticeContent(review?.private_notice?.content ?? "");
@@ -188,6 +203,26 @@ export function ApproverReviewPage() {
     setErrorDetails([]);
     setErrorMessageKey("p35.approver.checkFailed");
     setNotice(null);
+    if (!acknowledgedChecks[checkType]) {
+      setCheckErrors((current) => ({
+        ...current,
+        [checkType]: t("p35.approver.ackRequired"),
+      }));
+      setErrorMessageKey("p35.approver.checkAckFailed");
+      setError(new LocalizedError(t("p35.approver.checkAckFailed")));
+      setErrorDetails([
+        t("p35.approver.ackSummary", {
+          check: t(`p35.approver.check.${checkType}`),
+        }),
+      ]);
+      return;
+    }
+    setCheckErrors((current) => {
+      if (!current[checkType]) return current;
+      const next = { ...current };
+      delete next[checkType];
+      return next;
+    });
     setBusyCheck(checkType);
     try {
       const existing = existingCheck(checkType);
@@ -324,6 +359,41 @@ export function ApproverReviewPage() {
     }
   }
 
+  function requestApproval() {
+    if (!review) return;
+    setError(null);
+    setErrorDetails([]);
+    setNotice(null);
+    const details: string[] = [];
+    for (const { checkType, outcome } of REQUIRED_CHECKS) {
+      const existing = existingCheck(checkType);
+      if (!existing || existing.outcome !== outcome) {
+        details.push(
+          t("p35.approver.missingCheckSummary", {
+            check: t(`p35.approver.check.${checkType}`),
+          }),
+        );
+      }
+    }
+    if (review.evaluation?.status !== "COMPLETED") {
+      details.push(t("p35.approver.evaluationRequired"));
+    }
+    if (!review.can_approve || details.length > 0) {
+      setErrorMessageKey("p35.approver.cannotApprove");
+      setError(new LocalizedError(t("p35.approver.cannotApprove")));
+      setErrorDetails(
+        details.length > 0 ? details : [t("p35.approver.cannotApprove")],
+      );
+      return;
+    }
+    if (!attemptQuery.data) {
+      setErrorMessageKey("p35.approver.approveFailed");
+      setError(new LocalizedError(t("p35.approver.approveFailed")));
+      return;
+    }
+    setConfirmingApprove(true);
+  }
+
   async function approve() {
     setError(null);
     setErrorDetails([]);
@@ -390,7 +460,6 @@ export function ApproverReviewPage() {
   const dimensionsReadOnly = !canEdit || isFrozen;
   const noticeReadOnly =
     !canEdit || Boolean(review.private_notice?.frozen_at);
-  const canApprove = canEdit && review.can_approve && Boolean(attemptQuery.data);
   const canEditEvaluation = canEdit && !isFrozen;
 
   return (
@@ -491,6 +560,8 @@ export function ApproverReviewPage() {
         <div className="review-check-grid">
           {REQUIRED_CHECKS.map(({ checkType, outcome }) => {
             const existing = existingCheck(checkType);
+            const acknowledgementError = checkErrors[checkType];
+            const errorId = `approver-ack-${checkType}-error`;
             return (
               <CheckDeclarationCard key={checkType} checkType={checkType}>
                 {existing ? (
@@ -504,6 +575,27 @@ export function ApproverReviewPage() {
                 )}
                 {canEdit ? (
                   <>
+                    <CheckAcknowledgement
+                      checkType={checkType}
+                      checked={Boolean(acknowledgedChecks[checkType])}
+                      disabled={busyCheck === checkType}
+                      error={acknowledgementError}
+                      errorId={errorId}
+                      help={t("p35.approver.ackHelp")}
+                      onChange={(checked) => {
+                        setAcknowledgedChecks((current) => ({
+                          ...current,
+                          [checkType]: checked,
+                        }));
+                        if (checked && checkErrors[checkType]) {
+                          setCheckErrors((current) => {
+                            const next = { ...current };
+                            delete next[checkType];
+                            return next;
+                          });
+                        }
+                      }}
+                    />
                     <CheckNotesField
                       id={`approver-check-notes-${checkType}`}
                       checkType={checkType}
@@ -515,17 +607,19 @@ export function ApproverReviewPage() {
                         }))
                       }
                     />
-                    <button
-                      type="button"
-                      className="button button-secondary button-small"
-                      aria-label={`${t("p35.approver.saveCheck")} · ${t(`p35.approver.check.${checkType}`)}`}
-                      disabled={busyCheck === checkType}
-                      onClick={() => void saveCheck(checkType, outcome)}
-                    >
-                      {busyCheck === checkType
-                        ? t("p35.approver.saving")
-                        : t("p35.approver.saveCheck")}
-                    </button>
+                    <div className="form-actions">
+                      <button
+                        type="button"
+                        className="button button-secondary button-small"
+                        aria-label={`${t("p35.approver.saveCheck")} · ${t(`p35.approver.check.${checkType}`)}`}
+                        disabled={busyCheck === checkType}
+                        onClick={() => void saveCheck(checkType, outcome)}
+                      >
+                        {busyCheck === checkType
+                          ? t("p35.approver.saving")
+                          : t("p35.approver.saveCheck")}
+                      </button>
+                    </div>
                   </>
                 ) : existing?.notes ? (
                   <ReadOnlyNote content={existing.notes} label={null} />
@@ -546,62 +640,68 @@ export function ApproverReviewPage() {
             </p>
           </div>
         </div>
-        {dimensions.length === 0 && canEdit ? (
-          <p className="panel-note-copy">{t("p35.approver.noScheme")}</p>
-        ) : null}
-        {dimensions.length > 0 ? (
-          <div className="rubric-grid">
-            {dimensions.map((row) => (
-              <RubricScoreRow
-                key={row.dimension_id}
-                row={row}
-                disabled={dimensionsReadOnly}
-                value={scores[row.dimension_id] ?? ""}
-                error={scoreErrors[row.dimension_id]}
-                onChange={(value) => {
-                  setScores((current) => ({
-                    ...current,
-                    [row.dimension_id]: value,
-                  }));
-                  validateScoreField(row.dimension_id, value);
-                }}
-                onBlur={(value) =>
-                  validateScoreField(row.dimension_id, value)
-                }
-              />
-            ))}
-          </div>
-        ) : null}
-        {review.evaluation?.score ? (
-          <p className="panel-note-copy">
-            <strong>{t("p35.approver.evaluationScore")}:</strong>{" "}
-            {review.evaluation.score}
-          </p>
-        ) : null}
-        {canEditEvaluation && dimensions.length > 0 ? (
-          <div className="button-row">
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={evaluationBusy !== null}
-              onClick={() => void saveDraft()}
-            >
-              {evaluationBusy === "draft"
-                ? t("p35.approver.saving")
-                : t("p35.approver.saveDraft")}
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={evaluationBusy !== null}
-              onClick={() => void submitAdvisorEvaluation()}
-            >
-              {evaluationBusy === "submit"
-                ? t("p35.approver.saving")
-                : t("p35.approver.submitEvaluation")}
-            </button>
-          </div>
-        ) : null}
+        <div className="form-stack">
+          {dimensions.length === 0 && canEdit ? (
+            <p className="panel-note-copy">{t("p35.approver.noScheme")}</p>
+          ) : null}
+          {dimensions.length > 0 ? (
+            <div className="rubric-grid">
+              {dimensionsReadOnly
+                ? dimensions.map((row) => (
+                    <ReadOnlyRubricRow key={row.dimension_id} row={row} />
+                  ))
+                : dimensions.map((row) => (
+                    <RubricScoreRow
+                      key={row.dimension_id}
+                      row={row}
+                      disabled={false}
+                      value={scores[row.dimension_id] ?? ""}
+                      error={scoreErrors[row.dimension_id]}
+                      onChange={(value) => {
+                        setScores((current) => ({
+                          ...current,
+                          [row.dimension_id]: value,
+                        }));
+                        validateScoreField(row.dimension_id, value);
+                      }}
+                      onBlur={(value) =>
+                        validateScoreField(row.dimension_id, value)
+                      }
+                    />
+                  ))}
+            </div>
+          ) : null}
+          {review.evaluation?.score ? (
+            <p className="panel-note-copy">
+              <strong>{t("p35.approver.evaluationScore")}:</strong>{" "}
+              {review.evaluation.score}
+            </p>
+          ) : null}
+          {canEditEvaluation && dimensions.length > 0 ? (
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={evaluationBusy !== null}
+                onClick={() => void saveDraft()}
+              >
+                {evaluationBusy === "draft"
+                  ? t("p35.approver.saving")
+                  : t("p35.approver.saveDraft")}
+              </button>
+              <button
+                type="button"
+                className="button"
+                disabled={evaluationBusy !== null}
+                onClick={() => void submitAdvisorEvaluation()}
+              >
+                {evaluationBusy === "submit"
+                  ? t("p35.approver.saving")
+                  : t("p35.approver.submitEvaluation")}
+              </button>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       <section className="panel" aria-labelledby="review-notice-title">
@@ -628,6 +728,30 @@ export function ApproverReviewPage() {
               placeholder={t("p35.approver.noticePlaceholder")}
               rows={3}
             />
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={noticeBusy !== null}
+                onClick={() => void saveNotice(false)}
+              >
+                {noticeBusy === "save"
+                  ? t("p35.approver.saving")
+                  : t("p35.approver.saveNotice")}
+              </button>
+              {review.private_notice ? (
+                <button
+                  type="button"
+                  className="button button-danger"
+                  disabled={noticeBusy !== null}
+                  onClick={() => void saveNotice(true)}
+                >
+                  {noticeBusy === "clear"
+                    ? t("p35.approver.saving")
+                    : t("p35.approver.clearNotice")}
+                </button>
+              ) : null}
+            </div>
           </div>
         )}
         {review.private_notice?.frozen_at ? (
@@ -635,32 +759,6 @@ export function ApproverReviewPage() {
             {t("p35.approver.noticeFrozen")} · {t("p35.approver.frozenAt")}:{" "}
             {formatSchoolDateTime(review.private_notice.frozen_at, locale)}
           </p>
-        ) : null}
-        {!noticeReadOnly ? (
-          <div className="button-row">
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled={noticeBusy !== null}
-              onClick={() => void saveNotice(false)}
-            >
-              {noticeBusy === "save"
-                ? t("p35.approver.saving")
-                : t("p35.approver.saveNotice")}
-            </button>
-            {review.private_notice ? (
-              <button
-                type="button"
-                className="button button-danger"
-                disabled={noticeBusy !== null}
-                onClick={() => void saveNotice(true)}
-              >
-                {noticeBusy === "clear"
-                  ? t("p35.approver.saving")
-                  : t("p35.approver.clearNotice")}
-              </button>
-            ) : null}
-          </div>
         ) : null}
       </section>
 
@@ -688,24 +786,23 @@ export function ApproverReviewPage() {
               : t("p35.approver.readOnly")}
           </p>
         ) : (
-          <>
-            {!review.can_approve ? (
-              <p className="panel-note-copy">{t("p35.approver.cannotApprove")}</p>
-            ) : null}
-            <button
-              type="button"
-              className="button"
-              disabled={!canApprove || approveBusy}
-              onClick={() => setConfirmingApprove(true)}
-            >
-              {approveBusy
-                ? t("p35.approver.approving")
-                : t("p35.approver.approve")}
-            </button>
+          <div className="form-stack">
             {!attemptQuery.isPending && !attemptQuery.data ? (
               <p className="cell-subtitle">{t("p35.approver.approveFailed")}</p>
             ) : null}
-          </>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button"
+                disabled={approveBusy}
+                onClick={requestApproval}
+              >
+                {approveBusy
+                  ? t("p35.approver.approving")
+                  : t("p35.approver.approve")}
+              </button>
+            </div>
+          </div>
         )}
         {confirmingApprove ? (
           <ConfirmDialog

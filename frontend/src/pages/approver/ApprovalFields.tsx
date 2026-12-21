@@ -147,6 +147,47 @@ export function ReadOnlyNote({
   );
 }
 
+export function CheckAcknowledgement({
+  checkType,
+  checked,
+  onChange,
+  disabled = false,
+  error,
+  errorId,
+  help,
+}: {
+  checkType: SubmissionCheckType;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  disabled?: boolean;
+  error?: string | null;
+  errorId?: string;
+  help: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <label className={`approval-checkbox ${error ? "is-invalid" : ""}`}>
+      <input
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error && errorId ? errorId : undefined}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span>
+        <strong>{t(`p35.common.ack.${checkType}`)}</strong>
+        <small
+          id={errorId}
+          className={error ? "field-error" : "field-help"}
+        >
+          {error ?? help}
+        </small>
+      </span>
+    </label>
+  );
+}
+
 export function CheckDeclarationCard({
   checkType,
   children,
@@ -160,8 +201,29 @@ export function CheckDeclarationCard({
       <div className="approval-check-card-head">
         <h3>{t(`p35.approver.check.${checkType}`)}</h3>
       </div>
-      {children}
+      <div className="form-stack">{children}</div>
     </article>
+  );
+}
+
+export function ReadOnlyRubricRow({ row }: { row: RubricRow }) {
+  const { t } = useI18n();
+  return (
+    <div className="rubric-row">
+      <div className="rubric-copy">
+        <div className="approval-rubric-title">
+          <strong>
+            {t("p35.approver.dimensionLabel", {
+              position: row.position,
+              title: row.title,
+            })}
+          </strong>
+          <small>{t("p35.approver.weight", { weight: row.weight_percent })}</small>
+        </div>
+        <span className="cell-subtitle">{row.description}</span>
+      </div>
+      <strong>{row.score ?? "—"}</strong>
+    </div>
   );
 }
 

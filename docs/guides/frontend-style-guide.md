@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 29 | 2026-12-21 | Documented shared facts typography and wrapping, inline deadline/state pairing, Call wording in submission summaries, and suppressing duplicate active-version text when version history renders. | — |
 | 28 | 2026-12-21 | Documented quiet lowercase approval requirement tags and removal of redundant declaration outcome badges while preserving outcomes in API data and reusable-check lists. | — |
 | 27 | 2026-12-21 | Documented automatic human-readable submission file titles (`display_filename`) across student/approver/exceptional/dossier/access-log surfaces and downloads; original client filenames remain provenance-only API/audit metadata. | — |
 | 26 | 2026-12-21 | Documented the VICEDEAN exceptional-approval row action on TFE overview → Theses: conditional display from the API field, compact icon action beside thesis detail, and responsive column-width/visual verification. | — |
@@ -244,6 +245,7 @@ Show at most one loading line while home queries settle and one localized `Probl
 - Keep the submit action enabled and validate a missing required choice in place, next to the field. Do not leave the button disabled without an adjacent reason.
 - For incompatible numeric values, show a specific inline message with the actual numbers and connect it to the input through `aria-invalid` and `aria-describedby`. A generic help line or a disabled button alone is not sufficient feedback.
 - Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.
+- <mark class="revision">Render facts with `.facts` or `.facts-tight`: muted uppercase weighted labels and values aligned on the same line where space allows, wrapping cleanly on narrow screens with safe long-value wrapping. In submission summaries, pair the deadline with its current state label, use **Call / Convocatòria** terminology, and omit the standalone active-version note when the version history already shows the active badge.</mark>
 - Use `.form-grid-compact` for a short row of related time or number fields so three fields share one desktop row without stretching; it collapses to one full-width column on mobile. Use `.form-warning` for partial outcomes that need attention and `.form-success` for completed actions.
 
 
@@ -252,7 +254,7 @@ Show at most one loading line while home queries settle and one localized `Probl
 The ordinary approver review page and the exceptional approval page share the same approval field components, validation rules, localized messages, and form/panel spacing primitives.
 
 - Use compact small-text note fields with explicit **Required / Optional** (**Obligatori / Opcional**) tags and matching `maxLength`/hints: check notes up to 300 characters, exceptional reason up to 300 characters, and private notice up to 2,500 characters. Keep labels above controls, help below, and field errors adjacent to the affected control with an action-specific summary at the top of the form.
-- <mark class="revision">Render shared field requirement tags in lowercase with subdued weight and compact spacing while keeping at least the 11 px interface text minimum and accessible contrast. Do not render outcome badges such as **No issue found** or **Passed** inside check declaration cards; keep outcomes in API data and recorded/reusable check lists.</mark>
+- Render shared field requirement tags in lowercase with subdued weight and compact spacing while keeping at least the 11 px interface text minimum and accessible contrast. Do not render outcome badges such as **No issue found** or **Passed** inside check declaration cards; keep outcomes in API data and recorded/reusable check lists.
 - The exceptional page requires one affirmative acknowledgement checkbox per missing check declaration. Keep the action enabled, validate before opening the confirmation dialog, mark each missing tick field in place, and name the declaration in the summary.
 - Rubric scores accept finite decimals from 0.00 to 10.00 with at most two decimals. Show a specific localized inline error connected with `aria-invalid` and `aria-describedby`, and block evaluation submission or exceptional confirmation while a field is invalid.
 - Render saved, reusable, or frozen private notices and read-only check notes as small pre-wrap text blocks (`.readonly-note`), preserving line breaks. Never render them as plain string interpolation or as a disabled textarea.

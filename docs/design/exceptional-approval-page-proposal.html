@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Exceptional approval page proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --corporate: #0077c8;
+        --accent: #005a9c;
+        --accent-strong: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-bg: #e1efe7;
+        --pending: #84621d;
+        --pending-bg: #f8eed8;
+        --error: #8b2f3d;
+        --error-bg: #f8e3e6;
+        --serif: "Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        --mono: "SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 960px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 64px); line-height: .99; }
+      h2 { margin-bottom: 10px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 5px; font-size: 20px; line-height: 1.15; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .88em; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .proposal-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 20px;
+        padding: 24px 0 19px; border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small {
+        display: block; margin-top: 1px; color: var(--muted); font-size: 10px;
+        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      }
+      .proposal-pill {
+        display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
+        background: rgb(255 253 248 / 58%); color: var(--ink-3);
+        font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+      }
+      .proposal-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 54px 0 90px; }
+
+      .hero {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .54fr);
+        gap: 44px; align-items: end; padding-bottom: 40px;
+      }
+      .eyebrow {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 15px;
+        color: var(--accent); font-size: 11px; font-weight: 800;
+        letter-spacing: .16em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong {
+        display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px;
+        letter-spacing: .12em; text-transform: uppercase;
+      }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+        gap: 14px 30px; margin-bottom: 22px;
+      }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 680px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+
+      .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .compare-card { padding: 19px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .compare-card h3 { margin-bottom: 4px; font-size: 20px; }
+      .compare-card p { margin-bottom: 12px; font-size: 12px; line-height: 1.6; }
+      .compare-card ul { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; }
+      .compare-card li { position: relative; padding-left: 16px; }
+      .compare-card li + li { margin-top: 6px; }
+      .compare-card li::before {
+        content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px;
+        border-radius: 50%; background: var(--line-strong);
+      }
+      .compare-card.before { border-top: 3px solid var(--clay); }
+      .compare-card.after { border-top: 3px solid var(--ok); }
+
+      /* Application shell mockup */
+      .mockup-wrap { overflow-x: auto; padding: 4px 2px 10px; }
+      .app-frame {
+        display: grid; grid-template-columns: 196px minmax(0, 1fr); min-width: 1100px;
+        overflow: hidden; border: 1px solid rgb(19 37 44 / 16%); border-radius: 8px;
+        background: var(--paper); box-shadow: 0 18px 44px rgb(19 37 44 / 8%);
+      }
+      .mini-rail {
+        display: flex; flex-direction: column;
+        padding: 18px 12px 14px; background: var(--ink); color: var(--surface);
+      }
+      .mini-brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 22px; font-size: 11px; font-weight: 800; }
+      .mini-brand img { width: 27px; height: 27px; object-fit: contain; }
+      .mini-brand small {
+        display: block; margin-top: 1px; color: #9fb3b8; font-size: 8px;
+        font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+      }
+      .mini-group { margin: 12px 6px 5px; color: #91a8ae; font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+      .mini-nav { display: grid; gap: 2px; }
+      .mini-nav span { min-height: 30px; padding: 7px 8px; border-radius: 4px; color: #c7d3d2; font-size: 10px; font-weight: 600; }
+      .mini-nav span.active { background: rgb(255 253 248 / 12%); color: var(--surface); box-shadow: inset 2px 0 0 #78c5eb; }
+      .mini-bottom { margin-top: auto; padding: 12px 6px 0; border-top: 1px solid rgb(255 253 248 / 12%); color: #9fb3b8; font-size: 9px; line-height: 1.45; }
+      .mini-main { min-width: 0; background: var(--paper); }
+      .mini-topbar {
+        display: flex; align-items: center; justify-content: space-between; gap: 12px;
+        min-height: 49px; padding: 0 24px; border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line); background: rgb(255 253 248 / 42%);
+        color: var(--muted); font-size: 10px;
+      }
+      .mini-topbar strong { color: var(--ink); }
+      .mini-page { padding: 20px 26px 30px; }
+      .link-row { margin-bottom: 12px; }
+
+      .page-stack { display: grid; gap: 14px; }
+      .panel { overflow: hidden; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .panel-head { padding: 17px 20px 13px; border-bottom: 1px solid var(--line); }
+      .panel-head h2 { margin: 0 0 3px; font-size: 24px; }
+      .panel-head h3 { margin: 0 0 3px; font-size: 21px; }
+      .panel-kicker { margin: 0 0 4px; color: var(--accent); font-size: 9px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+      .panel-meta { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+      .panel-body { padding: 14px 20px 20px; }
+      .panel-note-copy { margin: 0 0 12px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+      .inline-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+
+      .form-warning {
+        margin: 0 0 14px; padding: 10px 12px; border: 1px solid #dcc78e; border-left: 3px solid var(--pending);
+        border-radius: 4px; background: var(--pending-bg); color: var(--ink-3); font-size: 11px; font-weight: 600; line-height: 1.5;
+      }
+      .facts-tight { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 22px; margin: 0 0 15px; }
+      .facts-tight div { display: flex; align-items: baseline; gap: 8px; }
+      .facts-tight dt { color: var(--muted); font-size: 10px; font-weight: 600; }
+      .facts-tight dd { margin: 0; color: var(--ink); font-size: 11px; font-weight: 650; }
+      .files-block { padding-top: 12px; border-top: 1px solid var(--line); }
+      .files-block h3 { margin: 0 0 8px; font-family: var(--sans); font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .file-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+      .file-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+      .file-row:first-child { border-top: 0; padding-top: 0; }
+      .file-meta { color: var(--ink-3); font-size: 11px; overflow-wrap: anywhere; }
+      .file-meta strong { color: var(--ink); }
+
+      .mini-button {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 30px;
+        padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px;
+        background: transparent; color: var(--ink); font-size: 10px; font-weight: 700; white-space: nowrap;
+      }
+      .mini-button.primary { border-color: var(--accent); background: var(--accent); color: #fff; }
+
+      .check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .check-card { display: grid; align-content: start; gap: 9px; padding: 13px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
+      .check-card h3 { margin: 0; font-family: var(--sans); font-size: 13px; font-weight: 700; letter-spacing: 0; }
+      .check-card .panel-meta { font-size: 10px; }
+      .outcome-line { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--ink-3); font-size: 10px; }
+      .status-pill { display: inline-flex; align-items: center; min-height: 21px; padding: 0 7px; border: 1px solid #b9d8c3; border-radius: 4px; background: var(--ok-bg); color: var(--ok); font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .status-pill.neutral { border-color: var(--line-strong); background: var(--surface); color: var(--ink-3); }
+
+      .checkbox-field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); }
+      .checkbox-field input { width: 15px; height: 15px; margin: 2px 0 0; accent-color: var(--accent); }
+      .checkbox-field strong { display: block; color: var(--ink); font-size: 11px; line-height: 1.4; }
+      .checkbox-field small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+      .checkbox-field.invalid { border-color: #d9aab1; background: var(--error-bg); }
+
+      .form-stack { display: grid; gap: 11px; }
+      .field { display: grid; gap: 4px; color: var(--ink); }
+      .field-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink); font-size: 11px; font-weight: 700; }
+      .req-tag, .opt-tag {
+        display: inline-flex; align-items: center; min-height: 17px; padding: 0 5px;
+        border-radius: 3px; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+      }
+      .req-tag { border: 1px solid #dcc78e; background: var(--pending-bg); color: var(--pending); }
+      .opt-tag { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+      .field input, .field select, .field textarea {
+        width: 100%; min-height: 36px; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 4px;
+        background: var(--surface); color: var(--ink); font: inherit; font-size: 11px; font-weight: 500;
+      }
+      .field textarea { min-height: 56px; resize: vertical; line-height: 1.5; }
+      .field input[aria-invalid="true"], .field textarea[aria-invalid="true"], .field select[aria-invalid="true"] {
+        border-color: var(--error); background: var(--error-bg);
+      }
+      .field-help { color: var(--muted); font-size: 10px; font-weight: 500; line-height: 1.4; }
+      .field-error { color: var(--error); font-size: 10px; font-weight: 650; line-height: 1.4; }
+      .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 2px; }
+      .inline-error {
+        margin: 0 0 10px; padding: 9px 10px; border: 1px solid #d9aab1; border-radius: 4px;
+        background: var(--error-bg); color: #6f2430; font-size: 11px;
+      }
+      .inline-error p { margin: 0 0 4px; color: inherit; }
+      .inline-error p:last-child { margin-bottom: 0; }
+      .inline-error ul { margin: 0; padding-left: 16px; }
+
+      .rubric-grid { display: grid; gap: 0; }
+      .rubric-head { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 14px; padding-bottom: 7px; color: var(--muted); font-size: 10px; font-weight: 700; }
+      .rubric-head span:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+      .rubric-row { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 14px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+      .rubric-row:first-of-type { border-top: 0; }
+      .rubric-copy strong { color: var(--ink); font-size: 12px; font-weight: 700; }
+      .rubric-copy .weight { margin-left: 6px; color: var(--muted); font-size: 10px; font-weight: 600; white-space: nowrap; }
+      .rubric-copy p { margin: 3px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
+      .rubric-input { display: grid; gap: 4px; }
+      .rubric-input input {
+        width: 100%; min-height: 36px; padding: 7px 9px; border: 1px solid var(--line-strong);
+        border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; font-weight: 600;
+      }
+      .rubric-input input[aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }
+      .rubric-input .field-error { order: 2; }
+
+      .readonly-note {
+        margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong);
+        border-radius: 4px; background: var(--surface-2); color: var(--ink-3); font-size: 11px; line-height: 1.55;
+        white-space: pre-wrap; overflow-wrap: anywhere;
+      }
+      .readonly-label { margin: 0 0 4px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+
+      /* Narrow view */
+      .narrow-section { display: flex; justify-content: center; }
+      .phone-frame {
+        width: 390px; max-width: 100%; overflow: hidden; border: 1px solid rgb(19 37 44 / 20%);
+        border-radius: 24px; background: var(--paper); box-shadow: 0 18px 44px rgb(19 37 44 / 10%);
+      }
+      .phone-top {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        min-height: 46px; padding: 0 16px; border-top: 2px solid var(--corporate);
+        border-bottom: 1px solid var(--line); background: var(--surface); color: var(--muted); font-size: 10px;
+      }
+      .phone-top strong { color: var(--ink); }
+      .phone-body { padding: 14px; }
+      .phone-body .panel-head { padding: 14px 14px 11px; }
+      .phone-body .panel-head h2 { font-size: 20px; }
+      .phone-body .panel-body { padding: 12px 14px 15px; }
+      .phone-body .facts-tight, .phone-body .check-grid { grid-template-columns: 1fr; }
+      .phone-body .rubric-head { display: none; }
+      .phone-body .rubric-row { grid-template-columns: 1fr; gap: 8px; }
+      .phone-body .rubric-input input { min-height: 44px; font-size: 16px; }
+      .phone-body .field input, .phone-body .field select, .phone-body .field textarea { min-height: 44px; font-size: 16px; }
+      .phone-body .link-row { margin-bottom: 10px; }
+
+      .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .state-card { padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .state-card h3 { margin: 0 0 4px; font-size: 19px; }
+      .state-card > p { margin-bottom: 12px; font-size: 11px; line-height: 1.55; }
+      .state-card .check-card { padding: 11px; }
+      .dialog-mock { padding: 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); box-shadow: 0 10px 24px rgb(19 37 44 / 8%); }
+      .dialog-mock h4 { margin: 0 0 6px; font-size: 19px; }
+      .dialog-mock p { margin: 0 0 12px; font-size: 11px; line-height: 1.55; }
+      .dialog-mock .form-actions { padding-top: 0; }
+
+      .policy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .policy-card { padding: 17px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .policy-card h3 { margin-bottom: 5px; font-size: 19px; }
+      .policy-card > p { margin-bottom: 12px; font-size: 11px; line-height: 1.55; }
+      .policy-list { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 11px; }
+      .policy-list li { position: relative; padding-left: 15px; }
+      .policy-list li + li { margin-top: 6px; }
+      .policy-list li::before {
+        content: ""; position: absolute; top: .65em; left: 0; width: 5px; height: 5px;
+        border-radius: 50%; background: var(--line-strong);
+      }
+      .policy-table { width: 100%; border-collapse: collapse; font-size: 11px; background: var(--surface); }
+      .policy-table th, .policy-table td { padding: 10px 12px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .policy-table thead th { border-top: 0; color: var(--muted); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+      .policy-table tbody th { color: var(--ink); font-weight: 700; }
+      .policy-table td { color: var(--ink-3); line-height: 1.5; }
+      .term-list { display: grid; gap: 7px; margin: 0; }
+      .term-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding-top: 7px; border-top: 1px solid var(--line); font-size: 11px; }
+      .term-row:first-child { padding-top: 0; border-top: 0; }
+      .term-row dt { color: var(--muted); }
+      .term-row dd { margin: 0; color: var(--ink); font-weight: 600; }
+
+      .notes-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+      .note-card { padding: 17px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .note-card h3 { margin-bottom: 5px; font-size: 18px; }
+      .note-card p { margin-bottom: 0; font-size: 12px; line-height: 1.6; }
+
+      .decision-table { width: 100%; border-collapse: collapse; font-size: 12px; background: var(--surface); }
+      .decision-table th, .decision-table td { padding: 11px 13px; border-top: 1px solid var(--line); text-align: left; vertical-align: top; }
+      .decision-table thead th { border-top: 0; color: var(--muted); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+      .decision-table tbody th { color: var(--ink); font-weight: 700; }
+      .decision-table td { color: var(--ink-3); line-height: 1.55; }
+      .status { display: inline-flex; align-items: center; padding: 3px 7px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+      .status.ok { border-color: #b9d8c3; background: var(--ok-bg); color: var(--ok); }
+      .status.pending { border-color: #dcc78e; background: var(--pending-bg); color: var(--pending); }
+
+      .footer { padding: 20px 0 34px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+      .footer strong { color: var(--ink); }
+
+      @media (max-width: 900px) {
+        .hero, .compare, .state-grid, .policy-grid, .notes-grid { grid-template-columns: 1fr; }
+        .proposal-header { align-items: flex-start; }
+        main { padding-top: 36px; }
+      }
+      @media (max-width: 520px) {
+        .shell { width: min(100% - 24px, 1240px); }
+        .proposal-header { flex-direction: column; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="proposal-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>
+          OficinaTFE
+          <small>UPC Manresa · Design proposal</small>
+        </span>
+      </div>
+      <span class="proposal-pill"><i></i>Exceptional approval · bugs-001 item 4</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <div class="eyebrow">Design artifact · Exceptional approval page</div>
+          <h1>One calm form for an irreversible Academic Administration decision.</h1>
+          <p class="lede">
+            Proposal for the vice-dean exceptional-approval page at
+            <code>/submission-versions/{id}/exceptional-approval</code>. The page uses the same
+            OficinaTFE form primitives as the rest of the application: consistent spacing and
+            panels, explicit required/optional markers, affirmative check declarations,
+            compact note fields, inline rubric validation, and a shared small-text treatment for
+            the committee notice.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>What to agree on</strong>
+          <p>Visible <strong>Required</strong> / <strong>Optional</strong> labels and a mandatory tick for each missing declaration.</p>
+          <p>Compact note fields with shared hints and line-preserving read-only content; frozen limits stay unchanged.</p>
+          <p>Catalan committee notice terminology is <strong>Informe privat pel tribunal</strong>, with related copy using <strong>informe privat</strong>.</p>
+        </aside>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Before and after</h2>
+          </div>
+          <p>The current page combines nested panels, unstyled controls and implicit review declarations. The proposal keeps the same information architecture but uses the shared form/panel rhythm and makes each consequential input explicit.</p>
+        </div>
+        <div class="compare">
+          <article class="compare-card before">
+            <h3>Current page</h3>
+            <p>Ad-hoc layout and implicit controls.</p>
+            <ul>
+              <li>Files block is a panel nested inside the summary panel.</li>
+              <li>Reason, notice and check fields sit outside <code>form-stack</code>, so labels and controls lose shared spacing and styling.</li>
+              <li>Missing checks show static outcomes; submission silently records the expected outcome without a tick.</li>
+              <li>Rubric errors are generic and only shown at the top of the page.</li>
+              <li>Reusable notice is a plain paragraph; new notice is an unstyled textarea; Catalan says “Avís privat”.</li>
+            </ul>
+          </article>
+          <article class="compare-card after">
+            <h3>Proposed page</h3>
+            <p>Same workflow, shared primitives and explicit decisions.</p>
+            <ul>
+              <li>One panel stack with consistent headings, spacing and a plain files list inside the summary.</li>
+              <li>Every editable field has a visible <strong>Required</strong> or <strong>Optional</strong> marker.</li>
+              <li>Each missing declaration requires an affirmative acknowledgement tick plus optional compact notes.</li>
+              <li>Rubric scores use <code>0.00–10.00</code> with at most two decimals and field-level inline errors.</li>
+              <li>Committee notice uses the same small-text component for edit and read-only states; Catalan copy uses <strong>Informe privat</strong>.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>Desktop · exceptional approval page</h2>
+          </div>
+          <p>Shown inside the teacher/vice-dean shell with the back action to the thesis. The page is one calm vertical stack: context, existing declarations, missing declarations, rubric, notice and approval reason.</p>
+        </div>
+        <div class="mockup-wrap">
+          <div class="app-frame" aria-label="Desktop mockup of the exceptional approval page">
+            <aside class="mini-rail" aria-hidden="true">
+              <div class="mini-brand">
+                <img src="assets/upc-logo.svg" alt="" />
+                <span>OficinaTFE<small>UPC Manresa</small></span>
+              </div>
+              <div class="mini-group">Workspace</div>
+              <div class="mini-nav"><span>Home</span></div>
+              <div class="mini-group">My TFE</div>
+              <div class="mini-nav">
+                <span>Topics</span>
+                <span>Requests</span>
+                <span>My theses</span>
+                <span>Committee participation</span>
+              </div>
+              <div class="mini-group">Oversight</div>
+              <div class="mini-nav">
+                <span class="active">TFE overview</span>
+                <span>Committee and defence overview</span>
+                <span>Committee issues</span>
+                <span>Confidentiality</span>
+              </div>
+              <div class="mini-bottom">Vice-dean<br />V. Vice</div>
+            </aside>
+            <div class="mini-main">
+              <div class="mini-topbar">
+                <strong>Exceptional approval</strong>
+                <span>2026–27 · Term 1</span>
+              </div>
+              <div class="mini-page">
+                <div class="link-row"><span class="mini-button">← Back to thesis</span></div>
+
+                <div class="page-stack">
+                  <section class="panel" aria-labelledby="desktop-page-title">
+                    <div class="panel-head">
+                      <p class="panel-kicker">Academic Administration</p>
+                      <h2 id="desktop-page-title">Exceptional approval</h2>
+                      <p class="panel-meta">Record missing review declarations or complete the advisor evaluation by exception, with a mandatory reason and audit record.</p>
+                    </div>
+                    <div class="panel-body">
+                      <p class="form-warning"><strong>Deadline override:</strong> The submission deadline has passed. This exceptional approval records a deadline override.</p>
+                      <dl class="facts-tight">
+                        <div><dt>Attempt status</dt><dd>Expired</dd></div>
+                        <div><dt>Submission deadline</dt><dd>1 Dec 2026, 11:00</dd></div>
+                        <div><dt>Submission version</dt><dd>v2</dd></div>
+                        <div><dt>Original approver</dt><dd>Terry Teacher</dd></div>
+                      </dl>
+                      <div class="files-block">
+                        <h3>Files</h3>
+                        <ul class="file-list">
+                          <li class="file-row">
+                            <span class="file-meta"><strong>Manuscript</strong> · thesis_v2.pdf</span>
+                            <span class="mini-button">Download</span>
+                          </li>
+                          <li class="file-row">
+                            <span class="file-meta"><strong>Auxiliary file</strong> · annex.zip</span>
+                            <span class="mini-button">Download</span>
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="panel" aria-labelledby="desktop-reusable-checks-title">
+                    <div class="panel-head">
+                      <div class="inline-head">
+                        <h3 id="desktop-reusable-checks-title">Existing valid check declarations</h3>
+                        <span class="status-pill">Reused without changes</span>
+                      </div>
+                    </div>
+                    <div class="panel-body">
+                      <ul class="file-list">
+                        <li class="file-row">
+                          <div>
+                            <span class="file-meta"><strong>Format declaration</strong> · Passed</span>
+                            <p class="readonly-note" style="margin:6px 0 0;">Format checked against the call template.</p>
+                          </div>
+                          <span class="status-pill neutral">Recorded normally</span>
+                        </li>
+                      </ul>
+                    </div>
+                  </section>
+
+                  <section class="panel" aria-labelledby="desktop-missing-checks-title">
+                    <div class="panel-head">
+                      <div class="inline-head">
+                        <h3 id="desktop-missing-checks-title">Missing check declarations</h3>
+                        <span class="req-tag">All required</span>
+                      </div>
+                      <p class="panel-meta">Confirm each declaration affirmatively. Notes are optional; blank notes are not stored.</p>
+                    </div>
+                    <div class="panel-body">
+                      <div class="check-grid">
+                        <article class="check-card" aria-labelledby="desktop-plagiarism-title">
+                          <div class="inline-head">
+                            <h3 id="desktop-plagiarism-title">Plagiarism declaration</h3>
+                            <span class="status-pill">No issue found</span>
+                          </div>
+                          <label class="checkbox-field">
+                            <input type="checkbox" checked />
+                            <span>
+                              <strong>I confirm the plagiarism check found no issue.</strong>
+                              <small>Required acknowledgement before approval.</small>
+                            </span>
+                          </label>
+                          <label class="field">
+                            <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
+                            <textarea rows="2" placeholder="Add any context for the exception record…">Checked manually against the repository.</textarea>
+                            <span class="field-help">Up to 2,000 characters.</span>
+                          </label>
+                        </article>
+
+                        <article class="check-card" aria-labelledby="desktop-format-title">
+                          <div class="inline-head">
+                            <h3 id="desktop-format-title">Format declaration</h3>
+                            <span class="status-pill">Passed</span>
+                          </div>
+                          <label class="checkbox-field">
+                            <input type="checkbox" checked />
+                            <span>
+                              <strong>I confirm the format check passed.</strong>
+                              <small>Required acknowledgement before approval.</small>
+                            </span>
+                          </label>
+                          <label class="field">
+                            <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
+                            <textarea rows="2" placeholder="Add any context for the exception record…"></textarea>
+                            <span class="field-help">Up to 2,000 characters.</span>
+                          </label>
+                        </article>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="panel" aria-labelledby="desktop-rubric-title">
+                    <div class="panel-head">
+                      <p class="panel-kicker">Advisor rubric</p>
+                      <h3 id="desktop-rubric-title">Advisor rubric to record by exception</h3>
+                      <p class="panel-meta">Score every dimension from 0.00 to 10.00 using at most two decimals.</p>
+                    </div>
+                    <div class="panel-body">
+                      <div class="rubric-grid">
+                        <div class="rubric-head">
+                          <span>Rubric dimension</span>
+                          <span>Score (0.00–10.00) <span class="req-tag">Required</span></span>
+                        </div>
+                        <div class="rubric-row">
+                          <div class="rubric-copy">
+                            <strong>1. Analysis</strong><span class="weight">Weight 60%</span>
+                            <p>Analyse the problem and justify the chosen approach.</p>
+                          </div>
+                          <div class="rubric-input">
+                            <input value="8.50" aria-label="Analysis score" />
+                          </div>
+                        </div>
+                        <div class="rubric-row">
+                          <div class="rubric-copy">
+                            <strong>2. Writing</strong><span class="weight">Weight 40%</span>
+                            <p>Write clearly and structure the report coherently.</p>
+                          </div>
+                          <div class="rubric-input">
+                            <input value="7.25" aria-label="Writing score" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section class="panel" aria-labelledby="desktop-notice-title">
+                    <div class="panel-head">
+                      <p class="panel-kicker">Committee notice</p>
+                      <div class="inline-head">
+                        <h3 id="desktop-notice-title">Private notice for the committee</h3>
+                      </div>
+                      <p class="panel-meta">Visible only to the current committee after approval. Plain text, up to 1,000 characters.</p>
+                    </div>
+                    <div class="panel-body">
+                      <label class="field">
+                        <span class="field-label">Notice text <span class="opt-tag">Optional</span></span>
+                        <textarea rows="3" placeholder="Add any private context for the committee…"></textarea>
+                        <span class="field-help">Line breaks are preserved. Up to 1,000 characters.</span>
+                      </label>
+                    </div>
+                  </section>
+
+                  <section class="panel" aria-labelledby="desktop-reason-title">
+                    <div class="panel-head">
+                      <p class="panel-kicker">Approval decision</p>
+                      <h3 id="desktop-reason-title">Reason and exceptional approval</h3>
+                      <p class="panel-meta">The reason is recorded in the audit trail. Approval freezes the review and cannot be undone.</p>
+                    </div>
+                    <div class="panel-body">
+                      <div class="form-stack">
+                        <label class="field">
+                          <span class="field-label">Reason category <span class="req-tag">Required</span></span>
+                          <select>
+                            <option>Approver unavailable</option>
+                            <option>Conflict of interest</option>
+                            <option>Administrative contingency</option>
+                            <option>Other</option>
+                          </select>
+                        </label>
+                        <label class="field">
+                          <span class="field-label">Reason <span class="req-tag">Required</span></span>
+                          <textarea rows="3" placeholder="Explain why exceptional approval is required…"></textarea>
+                          <span class="field-help">Up to 2,000 characters.</span>
+                        </label>
+                        <div class="form-actions">
+                          <span class="mini-button primary">Approve exceptionally</span>
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Narrow width · the same form rhythm</h2>
+          </div>
+          <p>On mobile, check cards and rubric rows stack to one column. Labels stay above controls, requirement tags wrap with the label, and inputs meet the 44 px touch target.</p>
+        </div>
+        <div class="narrow-section">
+          <div class="phone-frame" aria-label="Narrow mockup of the exceptional approval page">
+            <div class="phone-top">
+              <strong>Exceptional approval</strong>
+              <span>Vice-dean</span>
+            </div>
+            <div class="phone-body">
+              <div class="link-row"><span class="mini-button">← Back to thesis</span></div>
+              <div class="page-stack">
+                <section class="panel" aria-labelledby="mobile-overview-title">
+                  <div class="panel-head">
+                    <p class="panel-kicker">Academic Administration</p>
+                    <h2 id="mobile-overview-title">Exceptional approval</h2>
+                    <p class="panel-meta">Record missing declarations or complete the advisor evaluation by exception.</p>
+                  </div>
+                  <div class="panel-body">
+                    <p class="form-warning"><strong>Deadline override:</strong> The submission deadline has passed. This exceptional approval records a deadline override.</p>
+                    <dl class="facts-tight">
+                      <div><dt>Attempt status</dt><dd>Expired</dd></div>
+                      <div><dt>Submission version</dt><dd>v2</dd></div>
+                    </dl>
+                  </div>
+                </section>
+
+                <section class="panel" aria-labelledby="mobile-missing-title">
+                  <div class="panel-head">
+                    <h3 id="mobile-missing-title">Missing check declarations</h3>
+                    <p class="panel-meta">Confirm each declaration affirmatively before approving.</p>
+                  </div>
+                  <div class="panel-body">
+                    <div class="check-grid">
+                      <article class="check-card">
+                        <div class="inline-head">
+                          <h3>Plagiarism declaration</h3>
+                          <span class="status-pill">No issue found</span>
+                        </div>
+                        <label class="checkbox-field">
+                          <input type="checkbox" checked />
+                          <span>
+                            <strong>I confirm the plagiarism check found no issue.</strong>
+                            <small>Required acknowledgement.</small>
+                          </span>
+                        </label>
+                        <label class="field">
+                          <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
+                          <textarea rows="2" placeholder="Add context…"></textarea>
+                          <span class="field-help">Up to 2,000 characters.</span>
+                        </label>
+                      </article>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="panel" aria-labelledby="mobile-rubric-title">
+                  <div class="panel-head">
+                    <p class="panel-kicker">Advisor rubric</p>
+                    <h3 id="mobile-rubric-title">Rubric to record by exception</h3>
+                  </div>
+                  <div class="panel-body">
+                    <div class="rubric-grid">
+                      <div class="rubric-row">
+                        <div class="rubric-copy">
+                          <strong>1. Analysis</strong><span class="weight">Weight 60%</span>
+                          <p>Analyse the problem and justify the chosen approach.</p>
+                        </div>
+                        <label class="rubric-input">
+                          <span class="field-label">Score (0.00–10.00) <span class="req-tag">Required</span></span>
+                          <input value="8.50" aria-label="Analysis score" />
+                        </label>
+                      </div>
+                      <div class="rubric-row">
+                        <div class="rubric-copy">
+                          <strong>2. Writing</strong><span class="weight">Weight 40%</span>
+                          <p>Write clearly and structure the report coherently.</p>
+                        </div>
+                        <label class="rubric-input">
+                          <span class="field-label">Score (0.00–10.00) <span class="req-tag">Required</span></span>
+                          <input value="7.25" aria-label="Writing score" />
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="panel" aria-labelledby="mobile-notice-title">
+                  <div class="panel-head">
+                    <p class="panel-kicker">Committee notice</p>
+                    <h3 id="mobile-notice-title">Private notice for the committee</h3>
+                    <p class="panel-meta">Visible only to the current committee after approval.</p>
+                  </div>
+                  <div class="panel-body">
+                    <label class="field">
+                      <span class="field-label">Notice text <span class="opt-tag">Optional</span></span>
+                      <textarea rows="3" placeholder="Add private context…"></textarea>
+                      <span class="field-help">Up to 1,000 characters.</span>
+                    </label>
+                  </div>
+                </section>
+
+                <section class="panel" aria-labelledby="mobile-reason-title">
+                  <div class="panel-head">
+                    <p class="panel-kicker">Approval decision</p>
+                    <h3 id="mobile-reason-title">Reason and approval</h3>
+                  </div>
+                  <div class="panel-body">
+                    <div class="form-stack">
+                      <label class="field">
+                        <span class="field-label">Reason category <span class="req-tag">Required</span></span>
+                        <select><option>Approver unavailable</option></select>
+                      </label>
+                      <label class="field">
+                        <span class="field-label">Reason <span class="req-tag">Required</span></span>
+                        <textarea rows="3" placeholder="Explain the exceptional approval…"></textarea>
+                        <span class="field-help">Up to 2,000 characters.</span>
+                      </label>
+                      <div class="form-actions"><span class="mini-button primary">Approve exceptionally</span></div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>States and validation</h2>
+          </div>
+          <p>Errors are shown next to the field they affect while the top-of-form summary remains available. Read-only notice content uses the same small-text treatment and preserves line breaks.</p>
+        </div>
+        <div class="state-grid">
+          <article class="state-card">
+            <h3>Missing acknowledgement</h3>
+            <p>The form stays actionable; on submit, the missing tick is marked in place and the summary names the declaration.</p>
+            <div class="inline-error" role="alert">
+              <p><strong>We could not record this exceptional approval.</strong></p>
+              <ul><li>Confirm the plagiarism declaration before approving.</li></ul>
+            </div>
+            <article class="check-card">
+              <div class="inline-head">
+                <h3>Plagiarism declaration</h3>
+                <span class="status-pill">No issue found</span>
+              </div>
+              <label class="checkbox-field invalid">
+                <input type="checkbox" aria-invalid="true" aria-describedby="plagiarism-tick-error" />
+                <span>
+                  <strong>I confirm the plagiarism check found no issue.</strong>
+                  <small id="plagiarism-tick-error" class="field-error">Required acknowledgement before approval.</small>
+                </span>
+              </label>
+              <label class="field">
+                <span class="field-label">Notes <span class="opt-tag">Optional</span></span>
+                <textarea rows="2" placeholder="Add context…"></textarea>
+              </label>
+            </article>
+          </article>
+
+          <article class="state-card">
+            <h3>Rubric score error</h3>
+            <p>Scores accept only finite decimals from 0.00 to 10.00 with at most two fractional digits. The field shows the specific correction and is connected with <code>aria-invalid</code> and <code>aria-describedby</code>.</p>
+            <div class="rubric-row" style="grid-template-columns:1fr;padding-top:0;border-top:0;">
+              <div class="rubric-copy">
+                <strong>1. Analysis</strong><span class="weight">Weight 60%</span>
+                <p>Analyse the problem and justify the chosen approach.</p>
+              </div>
+              <div class="rubric-input">
+                <label class="field-label" for="invalid-score">Score (0.00–10.00) <span class="req-tag">Required</span></label>
+                <input id="invalid-score" value="10.01" aria-invalid="true" aria-describedby="invalid-score-error" />
+                <span id="invalid-score-error" class="field-error">Use a score between 0.00 and 10.00.</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="state-card">
+            <h3>Reusable private notice (read-only)</h3>
+            <p>An existing draft notice is shown as preserved small text, not a plain string or a disabled textarea. Line breaks and spacing remain visible.</p>
+            <p class="panel-meta">A draft notice already exists and will be reused. Do not enter a replacement.</p>
+            <p class="readonly-label">Saved notice</p>
+            <p class="readonly-note">Committee-private context.
+Second line preserved for the committee.</p>
+          </article>
+
+          <article class="state-card">
+            <h3>Confirmation dialog</h3>
+            <p>The shared confirmation dialog remains the final guard. It repeats the irreversible consequence and keeps the focused Cancel action.</p>
+            <div class="dialog-mock" role="presentation">
+              <h4>Approve this submission exceptionally?</h4>
+              <p>The submission will be frozen and locked under exceptional Academic Administration approval, and the deadline override and reason will be audited. This action cannot be undone.</p>
+              <div class="form-actions">
+                <span class="mini-button">Cancel</span>
+                <span class="mini-button primary">Approve exceptionally</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>Field, validation and notice rules</h2>
+          </div>
+          <p>These rules are shared with the rest of the application and documented in the frontend style guide; no new palette or type scale is introduced.</p>
+        </div>
+        <div class="policy-grid">
+          <article class="policy-card">
+            <h3>Required, optional and text fields</h3>
+            <p>Labels stay above controls; help text sits below; field errors sit directly below the affected control with a summary at the top of the form.</p>
+            <table class="policy-table">
+              <thead><tr><th scope="col">Field kind</th><th scope="col">Control and treatment</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Single-line text</th><td>Names, codes, identifiers and short titles use an input; <code>maxLength</code> matches the API limit.</td></tr>
+                <tr><th scope="row">Small note / reason</th><td>Compact 2–3-row textarea, explicit <strong>Optional</strong>/<strong>Required</strong> tag, hint with maximum; existing frozen limits stay unchanged.</td></tr>
+                <tr><th scope="row">Long-form content</th><td>Topic abstract or confidentiality justification uses a larger textarea with a character counter and preview where applicable.</td></tr>
+                <tr><th scope="row">Read-only note / notice</th><td>Pre-wrap small-text block; never a disabled textarea.</td></tr>
+                <tr><th scope="row">Rubric score</th><td>Shared 0.00–10.00 validator with two-decimal precision; inline field error and <code>aria-invalid</code>/<code>aria-describedby</code>.</td></tr>
+              </tbody>
+            </table>
+          </article>
+
+          <article class="policy-card">
+            <h3>Catalan committee notice terminology</h3>
+            <p>Catalan notice copy uses <strong>informe privat</strong> consistently. Internal identifiers stay unchanged.</p>
+            <dl class="term-list">
+              <div class="term-row"><dt>Private notice for the committee</dt><dd lang="ca">Informe privat pel tribunal</dd></div>
+              <div class="term-row"><dt>Private notice</dt><dd lang="ca">Informe privat</dd></div>
+              <div class="term-row"><dt>Private approver notice</dt><dd lang="ca">Informe privat del director o tutora</dd></div>
+              <div class="term-row"><dt>Private notice saved / cleared</dt><dd lang="ca">Informe privat desat / esborrat</dd></div>
+              <div class="term-row"><dt>Reusable private notice draft</dt><dd lang="ca">Esborrany d'informe privat reutilitzable</dd></div>
+              <div class="term-row"><dt>No private notice was added</dt><dd lang="ca">No s'ha afegit cap informe privat.</dd></div>
+              <div class="term-row"><dt>Required / Optional</dt><dd lang="ca">Obligatori / Opcional</dd></div>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">06</span>
+            <h2>Design notes to confirm</h2>
+          </div>
+          <p>These choices keep the implementation inside the existing OficinaTFE tokens and settle the open input policies before implementation.</p>
+        </div>
+        <div class="notes-grid">
+          <article class="note-card">
+            <h3>Explicit acknowledgements</h3>
+            <p>Each missing check declaration carries its own unchecked affirmative box. Validation blocks the confirmation dialog until every missing declaration is acknowledged, with the error placed beside the box.</p>
+          </article>
+          <article class="note-card">
+            <h3>Small-text notes</h3>
+            <p>Notes, reasons and the committee notice share one compact textarea pattern with a maximum hint. Read-only copies use a pre-wrap text block instead of rendering strings inline or disabling inputs.</p>
+          </article>
+          <article class="note-card">
+            <h3>Shared field vocabulary</h3>
+            <p>Visible <strong>Required</strong> / <strong>Optional</strong> tags, inline errors and the same form/panel structure are applied across the exceptional and ordinary approver pages first, then across the application.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <div>
+            <span class="section-number">07</span>
+            <h2>Open choices for sign-off</h2>
+          </div>
+          <p>The artifact proposes the recommended option for each; adjustments can be made before implementation.</p>
+        </div>
+        <table class="decision-table">
+          <thead>
+            <tr>
+              <th scope="col">Decision</th>
+              <th scope="col">Recommended presentation</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Required / optional marker</th>
+              <td>Visible localized <strong>Required / Optional</strong> (or <strong>Obligatori / Opcional</strong>) tags on every editable field label; keep native attributes as a second guard.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Missing declaration acknowledgement</th>
+              <td>One required affirmative checkbox per missing declaration; validate before opening the confirmation dialog; frontend-only payload and audit keep the existing contract.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Note and reason limits</th>
+              <td>Keep frozen maxima for now (notice 1,000; check notes and exceptional reason 2,000) but render compact small-text fields with hints; lowering them is a separate contract decision.</td>
+              <td><span class="status pending">Confirm</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Rubric validation</th>
+              <td>Shared 0.00–10.00 parser with at most two decimals and dimension-specific inline errors; backend remains authoritative.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Committee notice read-only state</th>
+              <td>Preserve line breaks in a small-text block; remove the disabled textarea on frozen notices and the plain-string rendering of reusable drafts.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Catalan terminology</th>
+              <td>Use <strong>Informe privat pel tribunal</strong> and related <strong>informe privat</strong> strings; update tests and the terminology register.</td>
+              <td><span class="status ok">Recommended</span></td>
+            </tr>
+            <tr>
+              <th scope="row">Visual test surface</th>
+              <td>Capture the proposed exceptional approval page with missing checks, rubric inputs, notice and reason at 1440 and 390 px after implementation.</td>
+              <td><span class="status ok">Planned</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <strong>Status:</strong> Design proposal only — no production code has been changed for item 4 yet.
+      Uses the existing OficinaTFE tokens and style-guide typography; file to be reviewed before implementation.
+    </footer>
+  </body>
+</html>

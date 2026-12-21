@@ -15,20 +15,23 @@ from backend.modules.reviews.models import (
     ExceptionalApproval,
     PrivateApproverNotice,
 )
+from backend.modules.submissions.models import Submission
 from backend.platform.db import Database
 from backend.shared.domain import (
     ApprovalKind,
     DegreeLevel,
+    SubmissionStatus,
     ThesisAttemptStatus,
 )
 from backend.shared.time import utc_now
-from tests.p31_support import PASSWORD
+from tests.p31_support import PASSWORD, add_attempt
 from tests.p32_support import csrf, logged_in_client
 from tests.p33_support import (
     active_scheme,
     attempt_version,
     create_review_world,
     full_scores,
+    make_superuser,
     make_teacher,
     make_vice,
     scheme_dimensions_for,
@@ -75,6 +78,82 @@ def _mark_expired(database: Database, world) -> None:
         attempt.expiry_reason = "SUBMISSION_DEADLINE_PASSED"
         attempt.additional_call_eligible_at = call_deadline
         session.flush()
+
+
+def _overview_thesis(app: FastAPI, email: str, thesis_id: str) -> dict[str, object]:
+    with logged_in_client(app, email, PASSWORD) as client:
+        response = client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
+        assert response.status_code == 200, response.text
+        items = {item["id"]: item for item in response.json()["items"]}
+        assert thesis_id in items
+        return dict(items[thesis_id])
+
+
+def test_exceptional_overview_action_only_for_vicedean_eligible_candidates(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    world = create_review_world(database, prefix="P33OV")
+    version = upload_submission_version(app, world)
+    version_id = version["id"]
+    make_vice(database)
+    make_superuser(database)
+
+    vice_item = _overview_thesis(app, "p33.vice@example.com", world.thesis_id)
+    assert vice_item["visible_state"] == "UNDER_REVIEW"
+    assert vice_item["exceptional_approval_version_id"] == version_id
+    superuser_item = _overview_thesis(
+        app,
+        "p33.superuser@example.com",
+        world.thesis_id,
+    )
+    assert superuser_item["exceptional_approval_version_id"] is None
+
+    with database.write_session() as session:
+        submission = session.scalar(
+            select(Submission).where(Submission.attempt_id == world.attempt_id)
+        )
+        assert submission is not None
+        submission.status = SubmissionStatus.LOCKED.value
+        submission.locked_at = utc_now()
+        session.flush()
+    locked_item = _overview_thesis(app, "p33.vice@example.com", world.thesis_id)
+    assert locked_item["exceptional_approval_version_id"] is None
+    with database.write_session() as session:
+        submission = session.scalar(
+            select(Submission).where(Submission.attempt_id == world.attempt_id)
+        )
+        assert submission is not None
+        submission.status = SubmissionStatus.OPEN.value
+        submission.locked_at = None
+        session.flush()
+
+    _mark_expired(database, world)
+    expired_item = _overview_thesis(app, "p33.vice@example.com", world.thesis_id)
+    assert expired_item["visible_state"] == "CLOSED"
+    assert expired_item["exceptional_approval_version_id"] == version_id
+
+    with database.write_session() as session:
+        attempt = session.get(ThesisAttempt, world.attempt_id)
+        assert attempt is not None
+        add_attempt(
+            session,
+            world.submission.world,
+            thesis_id=world.thesis_id,
+            student_id=attempt.student_id,
+            term_id=attempt.term_id,
+            call_id=world.submission.world.additional_call_id,
+            status=ThesisAttemptStatus.UNDER_REVIEW,
+            external_reference="P33OV-ADD",
+            enrolment=None,
+            at=utc_now() + timedelta(seconds=1),
+        )
+        session.flush()
+    later_item = _overview_thesis(app, "p33.vice@example.com", world.thesis_id)
+    assert later_item["exceptional_approval_version_id"] is None
 
 
 def test_exceptional_approval_reuses_valid_current_approver_records(

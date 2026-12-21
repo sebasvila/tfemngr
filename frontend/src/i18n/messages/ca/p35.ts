@@ -209,6 +209,7 @@ export const p35 = {
   "p35.exceptional.exceptionId": "Identificador de l'aprovació excepcional",
   "p35.exceptional.approvedAt": "Aprovat el",
   "p35.exceptional.action": "Aprovació excepcional",
+  "p35.exceptional.actionFor": "Aprovació excepcional per a {{title}}",
 
   "p35.dossier.actionFor": "Dossier de {{title}}",
   "p35.dossier.action": "Dossier",

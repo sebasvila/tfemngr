@@ -115,6 +115,7 @@ type ThesisRow = {
   term_code?: string;
   term_name?: string;
   academic_year_code?: string;
+  exceptional_approval_version_id?: string | null;
 };
 
 function filteredTopicsRoute(rows: TopicRow[]) {
@@ -464,6 +465,74 @@ describe("TFE overview", () => {
         name: "Open the thesis description for Reliable systems",
       }),
     ).toHaveAttribute("href", "/theses/thesis-1?from=overview");
+    expect(
+      within(table).queryByRole("link", { name: /Exceptional approval/ }),
+    ).not.toBeInTheDocument();
+    expect(table).not.toHaveClass("has-exceptional-actions");
+  });
+
+  it("shows the exceptional approval row action to the vice-dean", async () => {
+    const eligibleThesis = {
+      ...theses[0],
+      title: "[HV submission-review] Single-degree thesis",
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      exceptional_approval_version_id: "version-2",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([eligibleThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(table).toHaveClass("has-exceptional-actions");
+    expect(
+      within(table).getByRole("link", {
+        name: "Exceptional approval for [HV submission-review] Single-degree thesis",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/submission-versions/version-2/exceptional-approval",
+    );
+    expect(
+      within(table).getByRole("link", {
+        name: "Open the thesis description for [HV submission-review] Single-degree thesis",
+      }),
+    ).toHaveAttribute("href", "/theses/thesis-1?from=overview");
+  });
+
+  it("never shows the exceptional approval row action to non-vice-dean roles", async () => {
+    const eligibleThesis = {
+      ...theses[0],
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      exceptional_approval_version_id: "version-2",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["CLERK_PLAIN"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([eligibleThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(table).not.toHaveClass("has-exceptional-actions");
+    expect(
+      within(table).queryByRole("link", { name: /Exceptional approval/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(table).getByRole("link", {
+        name: "Open the thesis description for Reliable systems",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("shows the overview to a staff profile", async () => {

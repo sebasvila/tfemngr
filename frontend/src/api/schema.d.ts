@@ -8523,6 +8523,8 @@ export interface components {
             degree_codes: string[];
             /** Embargo Months */
             embargo_months: number | null;
+            /** Exceptional Approval Version Id */
+            exceptional_approval_version_id?: string | null;
             /** Id */
             id: string;
             modality: components["schemas"]["ThesisModality"];

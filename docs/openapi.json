@@ -16331,6 +16331,17 @@
             ],
             "title": "Embargo Months"
           },
+          "exceptional_approval_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exceptional Approval Version Id"
+          },
           "id": {
             "title": "Id",
             "type": "string"

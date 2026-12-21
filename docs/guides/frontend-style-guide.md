@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 26 | 2026-12-21 | Documented the VICEDEAN exceptional-approval row action on TFE overview → Theses: conditional display from the API field, compact icon action beside thesis detail, and responsive column-width/visual verification. | — |
 | 25 | 2026-12-21 | Added the approval-page form rules shared by the ordinary approver review and exceptional approval pages: shared field/panel primitives, 300/300/2,500 character limits, required/optional tags, explicit missing-check acknowledgements, inline rubric validation, and pre-wrap read-only notice treatment. | — |
 | 24 | 2026-12-20 | Documented the role-aware home-page composition policy, context section and action/state surface distinction, committee participation visibility, and teacher pending-review rail counter. | — |
 | 23 | 2026-12-19 | Unified the thesis process deadline wording on **submission deadline**. | — |
@@ -204,6 +205,7 @@ Show at most one loading line while home queries settle and one localized `Probl
 - The teacher committee table has a dedicated **Issue** column before the final action column. Before filing, it holds the secondary small **Report issue** action with its filing cutoff directly below; after filing, it shows the issue state, the replacement-pending note, and the decision reason. A closed window shows the cutoff-closed note. When the teacher has no issue, a committee-level replacement appears as a muted secondary line under the **Committee** column, never as issue state. The final action column keeps only thesis access. Show the report action only while the window is open; deadline styling remains under the Q-011 contract.
 - The clerk replacement queue's **Order replacement** action opens a picker drawer over the TFE overview thesis list. The drawer searches by thesis, student, or owner and lists only theses with an active committee and an eligible defence state. **Continue** opens the thesis detail with `replace=1`, where the exceptional replacement drawer opens on the committee context. **Find thesis** remains the full overview path.
 - Row action policy: render one or two actions directly. Render three or more directly when the table has enough horizontal space; otherwise use the shared row menu. A row rendered as a panel or card never uses the row menu. The shared `RowActions` component implements this with explicit `inlineFrom` breakpoints per table: one or two actions are always inline, panel layout is always inline, and three or more switch to the menu below their breakpoint. A table may use one breakpoint for every action count or a per-count map when wider action sets need more room. Do not use an overflow-measurement heuristic that moves buttons after render.
+- <mark class="revision">On **TFE overview → Theses**, an eligible `VICEDEAN` row shows the compact exceptional-approval icon link before the thesis-detail link, only when the API returns `exceptional_approval_version_id` for the displayed attempt. Keep both actions in the existing final action column using the shared 28 px icon-link style with a 4 px gap; widen the action cell only when exceptional actions are present (68 px) and rebalance the desktop, medium, and mobile column widths so long titles and names stay ellipsised without horizontal overflow. Verify at 1440, 1184, and 390 px; never expose the action to non-`VICEDEAN` roles or add it to the read-only Committee and defence overview.</mark>
 - Default a list by the name it displays. The row menu is a fixed popover portalled outside the table, anchored to its trigger; opening it must not move the trigger or reflow the table. Escape closes it and returns focus to the trigger; an outside click closes it without stealing focus from the clicked control, and choosing an action closes it.
 - Action emphasis: blue fill belongs to the page-level primary action. Row actions use neutral secondary or quiet treatments; their hover uses the dedicated control wash, never the table row wash. A destructive row action keeps the danger treatment and its confirmation dialog even when it is rendered directly; do not hide it in the overflow menu solely for safety.
 - When a row contains focus, use the row-focus wash plus a 3 px inset clay rule. Chips and statuses keep opaque surfaces: baseline neutral, optional accent-soft.
@@ -241,7 +243,6 @@ Show at most one loading line while home queries settle and one localized `Probl
 - Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.
 - Use `.form-grid-compact` for a short row of related time or number fields so three fields share one desktop row without stretching; it collapses to one full-width column on mobile. Use `.form-warning` for partial outcomes that need attention and `.form-success` for completed actions.
 
-<div class="revision">
 
 ### Approval forms
 
@@ -253,7 +254,6 @@ The ordinary approver review page and the exceptional approval page share the sa
 - Render saved, reusable, or frozen private notices and read-only check notes as small pre-wrap text blocks (`.readonly-note`), preserving line breaks. Never render them as plain string interpolation or as a disabled textarea.
 - Use the shared Catalan **Informe privat pel tribunal** and related **informe privat** copy; keep internal `private_notice` identifiers unchanged. Application-wide required/optional rollout and general text-field policy beyond these approval pages remain tracked in [bugs-002](../delivery/phase-3/bugs-002.md).
 
-</div>
 
 ### Markdown content
 
@@ -375,7 +375,7 @@ Open the visual reference:
 - [Directory edit proposal](../design/directory-edit-proposal.html)
 - [Home action landing proposal](../design/home-action-landing-proposal.html)
 - [Home composition policy proposal](../design/home-page-composition-policy-proposal.html)
-- <mark class="revision">[Exceptional approval page proposal](../design/exceptional-approval-page-proposal.html)</mark>
+- [Exceptional approval page proposal](../design/exceptional-approval-page-proposal.html)
 - [Request table IA proposal](../design/request-table-ia-proposal.html)
 - [Oversight and contact privacy proposal](../design/oversight-privacy-proposal.html)
 - [Thesis detail proposal](../design/thesis-detail-proposal.html)

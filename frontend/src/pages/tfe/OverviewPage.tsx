@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
+import { useAuth } from "../../auth/session";
 import { CountChip } from "../../components/CountChip";
 import { Drawer } from "../../components/Drawer";
 import { MarkdownText } from "../../components/MarkdownText";
@@ -289,8 +290,19 @@ function uniqueDegrees(values: (string | null | undefined)[]) {
   );
 }
 
+function ExceptionalApprovalIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 3l7 3v5c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6z" />
+      <path d="M12 8v5M12 16h.01" />
+    </svg>
+  );
+}
+
 export function OverviewPage() {
   const { t } = useI18n();
+  const { session } = useAuth();
+  const isViceDean = Boolean(session?.user.roles.includes("VICEDEAN"));
   const [tab, setTab] = useState<"topics" | "theses">("topics");
   const [topicFilters, setTopicFilters] = useState<Filters>(EMPTY_FILTERS);
   const [thesisFilters, setThesisFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -406,6 +418,9 @@ export function OverviewPage() {
       thesisFilters.callTerm ||
       thesisFilters.state,
   );
+  const hasExceptionalActions =
+    isViceDean &&
+    theses.some((thesis) => Boolean(thesis.exceptional_approval_version_id));
 
   return (
     <div className="page-stack">
@@ -576,7 +591,11 @@ export function OverviewPage() {
               ) : null}
               {theses.length > 0 ? (
                 <div className="overview-table-wrap">
-                  <table className="data-table overview-table overview-table-theses">
+                  <table
+                    className={`data-table overview-table overview-table-theses${
+                      hasExceptionalActions ? " has-exceptional-actions" : ""
+                    }`}
+                  >
                     <thead>
                       <tr>
                         <th scope="col" className="overview-title-cell">
@@ -687,22 +706,40 @@ export function OverviewPage() {
                             />
                           </td>
                           <td className="overview-detail-cell">
-                            <Link
-                              className="overview-detail-link"
-                              to={`/theses/${thesis.id}?from=overview`}
-                              aria-label={t("tfe.overview.openThesis", {
-                                title: thesis.title,
-                              })}
-                              title={t("tfe.overview.openThesis", {
-                                title: thesis.title,
-                              })}
-                            >
-                              <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M6 3h8l4 4v14H6z" />
-                                <path d="M14 3v4h4" />
-                                <path d="M9 12h6M9 16h6" />
-                              </svg>
-                            </Link>
+                            <div className="overview-row-actions">
+                              {isViceDean &&
+                              thesis.exceptional_approval_version_id ? (
+                                <Link
+                                  className="overview-detail-link overview-exceptional-link"
+                                  to={`/submission-versions/${thesis.exceptional_approval_version_id}/exceptional-approval`}
+                                  aria-label={t(
+                                    "p35.exceptional.actionFor",
+                                    { title: thesis.title },
+                                  )}
+                                  title={t("p35.exceptional.actionFor", {
+                                    title: thesis.title,
+                                  })}
+                                >
+                                  <ExceptionalApprovalIcon />
+                                </Link>
+                              ) : null}
+                              <Link
+                                className="overview-detail-link"
+                                to={`/theses/${thesis.id}?from=overview`}
+                                aria-label={t("tfe.overview.openThesis", {
+                                  title: thesis.title,
+                                })}
+                                title={t("tfe.overview.openThesis", {
+                                  title: thesis.title,
+                                })}
+                              >
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                  <path d="M6 3h8l4 4v14H6z" />
+                                  <path d="M14 3v4h4" />
+                                  <path d="M9 12h6M9 16h6" />
+                                </svg>
+                              </Link>
+                            </div>
                           </td>
                         </tr>
                       ))}

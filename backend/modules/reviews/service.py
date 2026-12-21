@@ -31,6 +31,10 @@ from backend.modules.identity.roles import Permission, Role
 from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.reference.models import DefenceCall, Degree
 from backend.modules.reviews import lifecycle as review_lifecycle
+from backend.modules.reviews.eligibility import (
+    exceptional_attempt_status_allowed,
+    later_attempt_exists,
+)
 from backend.modules.reviews.lifecycle import ApprovalLifecycleHook
 from backend.modules.reviews.limits import (
     CHECK_NOTES_MAX_CHARS,
@@ -2019,14 +2023,7 @@ class ReviewService:
                 )
             ).all()
         )
-        target_created = as_utc(attempt.created_at)
-        for row in rows:
-            if row.id == attempt.id:
-                continue
-            created = as_utc(row.created_at)
-            if created > target_created or (created == target_created and row.id > attempt.id):
-                return True
-        return False
+        return later_attempt_exists(attempt, rows)
 
     def _exceptional_context(
         self,
@@ -2046,11 +2043,7 @@ class ReviewService:
     ]:
         raw = self._load_raw_version_context(session, version_id)
         if (
-            raw.attempt.status
-            not in {
-                ThesisAttemptStatus.UNDER_REVIEW.value,
-                ThesisAttemptStatus.EXPIRED.value,
-            }
+            not exceptional_attempt_status_allowed(raw.attempt.status)
             or raw.version.status != SubmissionVersionStatus.ACTIVE.value
             or raw.submission.status != SubmissionStatus.OPEN.value
         ):

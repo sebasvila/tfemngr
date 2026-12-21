@@ -8,10 +8,11 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-21 | Documented the VICEDEAN Overview → Theses exceptional-approval row action walkthrough for the `submission-review` and `submission-expired` scenarios. | — |
 | 2 | 2026-12-20 | Added Phase 3 fixture coverage: four submission/review/approval/expiry scenarios, synthetic PDF/ZIP files, checksum and metadata verification, manifest IDs, expiry clock probes, and updated counts and reset notes. | — |
 | 1 | 2026-11-21 | New document. Documented L0–L2 fixture levels and the Phase 2 P2.9 scenario catalogue; replacement scenarios amended 2026-11-24. | — |
 
-- **Status:** Complete — L0–L2 and all <mark class="revision">23</mark> catalogue scenarios implemented <mark class="revision">through Phase 3 (2026-12-20)</mark>; replacement scenarios amended for plan-amend-006 execution semantics 2026-11-24. Contract for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
+- **Status:** Complete — L0–L2 and all 23 catalogue scenarios implemented through Phase 3 (2026-12-20); replacement scenarios amended for plan-amend-006 execution semantics 2026-11-24. Contract for P2.9 / [plan-amend-003](../delivery/phase-2/plan-amend-003-human-fixture-tool.md)
 - **Audience:** Human testers and reviewers using the disposable `tfemngr-hv` stack
 - **Source of truth:** The fixture CLI and its `status`/`verify` output must match this catalogue
 - **Related:** [Human verification plan](workflow-human-verification-plan.md); [plan amendment](../delivery/phase-2/plan-amend-003-human-fixture-tool.md); [runbook](runbook.md)
@@ -22,14 +23,12 @@ This catalogue records the particular data each fixture level and scenario is ex
 
 The fixture is service-first. The data below is the expected result of applying the real domain services, not a list of direct SQL inserts.
 
-<div class="revision">
 
 Phase 3 adds four service-first submission/review/approval/expiry scenarios to
 the same catalogue. They use deterministic synthetic PDF and ZIP fixture files
 written through the content-addressed storage port, and their manifests expose
 the submission, version, file, and private-notice record IDs for inspection.
 
-</div>
 
 ## 1.1 Relationship to the Phase 1 plan
 
@@ -72,7 +71,6 @@ clerk can confirm or move it.
 
 ### 2.3 Phase 3 synthetic files, clock probes, and manifest IDs
 
-<div class="revision">
 
 - Submission fixture files are deterministic: a minimal valid one-page PDF
   manuscript (`%PDF-1.4`, computed xref, trailer, `%%EOF`, under 4 KiB) and a
@@ -94,7 +92,6 @@ clerk can confirm or move it.
   and optional `private_notice` IDs alongside the existing bundle IDs. The
   `submission-ddst-additional` manifest also records `additional_attempt`.
 
-</div>
 
 ## 3. Level inventories
 
@@ -439,7 +436,6 @@ manual-review states. It is deliberately bounded by the Phase 2 contract.
 | Teacher availability self-view | `availability-exclusion` | Implemented |
 | Unrelated teacher/student/coordinator object access | `object-access` | Implemented |
 
-<div class="revision">
 
 Remaining gaps are outside the Phase 3 fixture boundary: defence acts,
 attendance, committee evaluation/results, honours, public results, and
@@ -448,11 +444,9 @@ evaluation-time simulation. They require later-phase work or the separate
 Phase 3 does not add standalone upload/deadline benchmarks or production fixture
 controls.
 
-</div>
 
 ### 4.12 Phase 3 submission, review, approval, and expiry scenarios
 
-<div class="revision">
 
 Each scenario applies the L0–L2 base pack, builds its thesis/enrolment/committee
 records through real services, and drives upload, review, approval, or expiry
@@ -461,9 +455,9 @@ through the Phase 3 services. Run them with the same command, for example
 
 | Scenario | Accounts and manifest IDs | Final state | What to check (UI/API) |
 |---|---|---|---|
-| `submission-review` | GINF `stud1`, advisor `teacher1`, checker `admin`; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file`, `auxiliary_file`, `superseded_version`, `private_notice` | `UNDER_REVIEW` attempt; `OPEN` submission; superseded v1 manuscript and active v2 with manuscript + auxiliary ZIP (distinct checksums); affirmative `PLAGIARISM` check by `teacher1`; `FORMAT` missing; `DRAFT` advisor evaluation; draft private notice; no grants or dossier. | Student sees version history, replacement, and own downloads for v1/v2; approver queue contains the item; review screen edits checks, rubric draft, and notice; no dossier is available; `fixture-verify` is green. |
-| `submission-approved` | GINF `stud1`, advisor `teacher1`, committee `teacher3`/`teacher4`/`teacher5`; same submission/file IDs plus `private_notice` | Active committee with confirmed appointment; active version with manuscript + auxiliary; both checks; completed/frozen advisor evaluation and frozen private notice; normal approval by `teacher1`; attempt `APPROVED_FOR_DEFENCE`, submission `LOCKED`, version frozen; three active grants for the current committee; approval and dossier notifications queued. | Approver review is read-only/frozen; lock rejects replacement; current committee reads and downloads the dossier with private notice and appointment but never checks or advisor evaluation; access-log and grant history are populated; `fixture-verify` is green. |
-| `submission-expired` | GINF `stud1`, advisor `teacher1`, committee accounts; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file` | Committee with confirmed appointment; uploaded unapproved active v1 manuscript; expiry at the `HV-ORD` deadline through the injectable seam; attempt `EXPIRED`; appointment `CANCELLED` with `SUBMISSION_DEADLINE_EXPIRED`; ordinary `additional_call_eligible_at = deadline`; consolidated expiry notification queued; no dossier grants. | Student sees expired state and additional-call eligibility; appointment history shows the cancellation; approver sees no active queue item; dossier returns `SUBMISSION_DOSSIER_NOT_AVAILABLE`; `fixture-verify` is green. |
+| `submission-review` | GINF `stud1`, advisor `teacher1`, checker `admin`; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file`, `auxiliary_file`, `superseded_version`, `private_notice` | `UNDER_REVIEW` attempt; `OPEN` submission; superseded v1 manuscript and active v2 with manuscript + auxiliary ZIP (distinct checksums); affirmative `PLAGIARISM` check by `teacher1`; `FORMAT` missing; `DRAFT` advisor evaluation; draft private notice; no grants or dossier. | Student sees version history, replacement, and own downloads for v1/v2; approver queue contains the item; review screen edits checks, rubric draft, and notice; no dossier is available; <mark class="revision">`vice` opens Overview → Theses, searches for `[HV submission-review] Single-degree thesis`, sees the exceptional-approval row action, and opens the exceptional page (which records the exceptional review view);</mark> `fixture-verify` is green. |
+| `submission-approved` | GINF `stud1`, advisor `teacher1`, committee `teacher3`/`teacher4`/`teacher5`; same submission/file IDs plus `private_notice` | Active committee with confirmed appointment; active version with manuscript + auxiliary; both checks; completed/frozen advisor evaluation and frozen private notice; normal approval by `teacher1`; attempt `APPROVED_FOR_DEFENCE`, submission `LOCKED`, version frozen; three active grants for the current committee; approval and dossier notifications queued. | Approver review is read-only/frozen; lock rejects replacement; current committee reads and downloads the dossier with private notice and appointment but never checks or advisor evaluation; access-log and grant history are populated; <mark class="revision">`vice` sees no exceptional-approval row action in Overview → Theses;</mark> `fixture-verify` is green. |
+| `submission-expired` | GINF `stud1`, advisor `teacher1`, committee accounts; IDs: `thesis`, `attempt`, `submission`, `version`, `active_version`, `manuscript_file` | Committee with confirmed appointment; uploaded unapproved active v1 manuscript; expiry at the `HV-ORD` deadline through the injectable seam; attempt `EXPIRED`; appointment `CANCELLED` with `SUBMISSION_DEADLINE_EXPIRED`; ordinary `additional_call_eligible_at = deadline`; consolidated expiry notification queued; no dossier grants. | Student sees expired state and additional-call eligibility; appointment history shows the cancellation; approver sees no active queue item; dossier returns `SUBMISSION_DOSSIER_NOT_AVAILABLE`; <mark class="revision">`vice` also gets the exceptional-approval row action on the Closed thesis in Overview → Theses;</mark> `fixture-verify` is green. |
 | `submission-ddst-additional` | DDST `stud4`, advisor `teacher1`, committee accounts; IDs: `thesis`, `attempt` (additional), `additional_attempt`, `submission`, `version`, `active_version`, `manuscript_file`, `private_notice` | Ordinary attempt cancelled/replaced; `HV-ADD` additional attempt `APPROVED_FOR_DEFENCE` with a committee reused from the ordinary committee; active version with manuscript; checks, frozen evaluation/notice, and normal approval before the `HV-ADD` deadline; three active grants for the reused committee; dossier available. | DDST primary degree snapshot and additional-call history are visible; reused committee records its predecessor; current committee reads/downloads the dossier and private notice; `fixture-verify` is green. |
 
 `submission-review` and `submission-approved` include one auxiliary ZIP; the
@@ -472,7 +466,6 @@ scenarios are deterministic and idempotent at the same anchor: re-applying a
 verified scenario returns identical manifest IDs and creates no duplicate rows
 or outbox events. Reset remains `make human-verify-reset`.
 
-</div>
 
 ## 5. Counts summary
 
@@ -501,10 +494,10 @@ database.
 | `audit-outbox-review` | 1 | 1 | 2 | 4 history rows | notification-matrix plus audit trail |
 | `issue-window-open` | 1 | 1 | 1 | 0 | open window; issue filed |
 | `issue-window-closed` | 1 | 1 | 1 | 0 | closed window; no issue |
-| <mark class="revision">`submission-review`</mark> | <mark class="revision">1</mark> | <mark class="revision">1</mark> | <mark class="revision">0</mark> | <mark class="revision">0</mark> | <mark class="revision">under review; v2 active with manuscript + auxiliary; v1 superseded; no dossier</mark> |
-| <mark class="revision">`submission-approved`</mark> | <mark class="revision">1</mark> | <mark class="revision">1</mark> | <mark class="revision">1</mark> | <mark class="revision">1 confirmed</mark> | <mark class="revision">approved/locked; frozen review; 3 active grants; dossier available</mark> |
-| <mark class="revision">`submission-expired`</mark> | <mark class="revision">1</mark> | <mark class="revision">1</mark> | <mark class="revision">1</mark> | <mark class="revision">1 cancelled</mark> | <mark class="revision">expired at deadline; additional-call eligible; no dossier</mark> |
-| <mark class="revision">`submission-ddst-additional`</mark> | <mark class="revision">1</mark> | <mark class="revision">2</mark> | <mark class="revision">2</mark> | <mark class="revision">0</mark> | <mark class="revision">DDST additional attempt approved/locked; reused committee; dossier available</mark> |
+| `submission-review` | 1 | 1 | 0 | 0 | under review; v2 active with manuscript + auxiliary; v1 superseded; no dossier |
+| `submission-approved` | 1 | 1 | 1 | 1 confirmed | approved/locked; frozen review; 3 active grants; dossier available |
+| `submission-expired` | 1 | 1 | 1 | 1 cancelled | expired at deadline; additional-call eligible; no dossier |
+| `submission-ddst-additional` | 1 | 2 | 2 | 0 | DDST additional attempt approved/locked; reused committee; dossier available |
 
 The permanent L0–L2 base pack always contains 17 accounts, 18 persons including
 the external advisor, 1 academic year, 3 terms, 3 degrees, 3 areas, 2 calls,
@@ -514,7 +507,6 @@ accounts, so those scenarios have more accounts than the base pack.
 
 ## 6. Deliberately absent
 
-<div class="revision">
 
 The Phase 3 fixture stops at the approved-dossier boundary. It does not create:
 
@@ -526,7 +518,6 @@ The Phase 3 fixture stops at the approved-dossier boundary. It does not create:
 
 A human test that needs those states must use the corresponding later-phase fixture when it exists.
 
-</div>
 
 ## 7. Inspection and reset
 
@@ -554,11 +545,11 @@ make fixture-verify
 ```
 
 `fixture-status` also prints the manifest scenario and the record IDs for the
-created scenario. All <mark class="revision">23</mark> scenarios in §4 are
+created scenario. All 23 scenarios in §4 are
 available; run `python -m backend.cli.fixtures apply --help` to list their exact
-names. <mark class="revision">`fixture-verify` checks the new Phase 3 scenario
+names. `fixture-verify` checks the new Phase 3 scenario
 states, stored file metadata/checksums, grants, notifications, and dossier
-availability; re-running a verified scenario is a no-op.</mark>
+availability; re-running a verified scenario is a no-op.
 
 - Application: `http://localhost:8081`
 - Mailpit: `http://localhost:8026`

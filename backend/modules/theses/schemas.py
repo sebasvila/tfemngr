@@ -266,6 +266,7 @@ class ThesisOverviewRead(BaseModel):
     registrar_confirmed_at: datetime | None
     confidentiality_status: ConfidentialityStatus | None
     embargo_months: int | None
+    exceptional_approval_version_id: str | None = None
     updated_at: datetime
 
 

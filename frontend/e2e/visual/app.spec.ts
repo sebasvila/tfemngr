@@ -202,6 +202,7 @@ const overviewTheses = [
     registrar_confirmed_at: null,
     confidentiality_status: null,
     embargo_months: null,
+    exceptional_approval_version_id: "version-2",
     updated_at: "2026-11-05T10:00:00Z",
   },
 ];
@@ -994,6 +995,14 @@ test("overview dense tables and mobile column reduction", async ({
       name: "Open the thesis description for Reliable systems",
     }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("link", {
+      name: "Exceptional approval for Reliable systems",
+    }),
+  ).toHaveAttribute(
+    "href",
+    "/submission-versions/version-2/exceptional-approval",
+  );
   await capture(page, testInfo, "overview-theses");
 });
 
@@ -1105,6 +1114,11 @@ test("overview keeps long titles inside the table", async ({
   expect(topics!.cellRight).toBeLessThanOrEqual(topics!.nextLeft + 1);
 
   await page.getByRole("tab", { name: /Theses/ }).click();
+  await expect(
+    page.getByRole("link", {
+      name: /Exceptional approval for Un Titol/,
+    }),
+  ).toBeVisible();
   const theses = await measure(".overview-table-theses");
   expect(theses).not.toBeNull();
   expect(theses!.docOverflow).toBeLessThanOrEqual(1);

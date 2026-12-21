@@ -209,6 +209,7 @@ export const p35 = {
   "p35.exceptional.exceptionId": "Exceptional approval ID",
   "p35.exceptional.approvedAt": "Approved at",
   "p35.exceptional.action": "Exceptional approval",
+  "p35.exceptional.actionFor": "Exceptional approval for {{title}}",
 
   "p35.dossier.actionFor": "Dossier for {{title}}",
   "p35.dossier.action": "Dossier",

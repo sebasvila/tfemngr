@@ -52,7 +52,12 @@ from backend.modules.reference.models import (
 from backend.modules.registrar import repository as registrar_repository
 from backend.modules.registrar.models import RegistrarEvent
 from backend.modules.registrar.service import create_inscription_task_in_transaction
+from backend.modules.reviews.eligibility import (
+    exceptional_attempt_status_allowed,
+    later_attempt_exists,
+)
 from backend.modules.scheduling.models import DefenceAppointment
+from backend.modules.submissions.models import Submission, SubmissionVersion
 from backend.modules.theses import repository
 from backend.modules.theses.models import (
     Thesis,
@@ -110,6 +115,8 @@ from backend.shared.domain import (
     DegreeKind,
     RecordStatus,
     RegistrarRejectionReason,
+    SubmissionStatus,
+    SubmissionVersionStatus,
     ThesisAttemptEnrolmentSource,
     ThesisAttemptStatus,
     ThesisDegreeKind,
@@ -206,6 +213,7 @@ class ThesisOverviewContext:
     degrees: dict[str, list[ThesisDegree]]
     students: dict[str, Student]
     attempts: dict[str, ThesisAttempt]
+    attempts_by_thesis: dict[str, list[ThesisAttempt]]
     committees: dict[str, Committee]
     committee_member_counts: dict[str, int]
     defences: dict[str, DefenceAppointment]
@@ -1885,6 +1893,7 @@ class ThesisService:
                 [thesis.student_id for thesis in theses],
             ),
             attempts=attempts,
+            attempts_by_thesis=attempts_by_thesis,
             committees=committees,
             committee_member_counts=committee_member_counts,
             defences=defences,
@@ -1895,6 +1904,58 @@ class ThesisService:
             academic_years=academic_years,
             defended_retention_days=admin_repository.defended_retention_days(session),
         )
+
+    def _exceptional_overview_versions(
+        self,
+        session: Session,
+        theses: list[Thesis],
+        context: ThesisOverviewContext,
+    ) -> dict[str, str]:
+        """Return active exceptional-approval targets for visible eligible attempts."""
+
+        candidate_attempts: dict[str, ThesisAttempt] = {}
+        for thesis in theses:
+            attempt = context.attempts.get(thesis.id)
+            if attempt is None:
+                continue
+            if not exceptional_attempt_status_allowed(attempt.status):
+                continue
+            if later_attempt_exists(attempt, context.attempts_by_thesis.get(thesis.id, [])):
+                continue
+            candidate_attempts[thesis.id] = attempt
+        if not candidate_attempts:
+            return {}
+        attempt_ids = [attempt.id for attempt in candidate_attempts.values()]
+        open_submissions = {
+            submission.attempt_id: submission
+            for submission in session.scalars(
+                select(Submission).where(
+                    Submission.attempt_id.in_(attempt_ids),
+                    Submission.status == SubmissionStatus.OPEN.value,
+                )
+            ).all()
+        }
+        if not open_submissions:
+            return {}
+        submission_ids = [submission.id for submission in open_submissions.values()]
+        active_versions = {
+            version.submission_id: version
+            for version in session.scalars(
+                select(SubmissionVersion).where(
+                    SubmissionVersion.submission_id.in_(submission_ids),
+                    SubmissionVersion.status == SubmissionVersionStatus.ACTIVE.value,
+                )
+            ).all()
+        }
+        eligible_versions: dict[str, str] = {}
+        for thesis_id, attempt in candidate_attempts.items():
+            submission = open_submissions.get(attempt.id)
+            if submission is None:
+                continue
+            version = active_versions.get(submission.id)
+            if version is not None:
+                eligible_versions[thesis_id] = version.id
+        return eligible_versions
 
     def list_overview(
         self,
@@ -1959,6 +2020,16 @@ class ThesisService:
                 degree_ids=degree_ids,
             )
             context = self._overview_context(session, rows)
+            exceptional_versions: dict[str, str] = {}
+            if (
+                Role.VICEDEAN in actor.roles
+                and Permission.SUBMISSION_EXCEPTIONAL_APPROVAL in actor.permissions
+            ):
+                exceptional_versions = self._exceptional_overview_versions(
+                    session,
+                    rows,
+                    context,
+                )
             today = self._today()
             items: list[ThesisOverviewRead] = []
             for thesis in rows:
@@ -2122,6 +2193,7 @@ class ThesisService:
                         embargo_months=(
                             confidentiality.window_months if confidentiality is not None else None
                         ),
+                        exceptional_approval_version_id=exceptional_versions.get(thesis.id),
                         updated_at=thesis.updated_at,
                     )
                 )

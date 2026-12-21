@@ -2401,7 +2401,14 @@ test("student submission upload and history surface", async ({
   await expect(
     page.getByRole("heading", { name: "Submission and versions" }),
   ).toBeVisible();
-  await expect(page.getByText("Active version v2")).toBeVisible();
+  const facts = page.locator(".submission-facts");
+  await expect(facts.getByText("Call · HV-ORD")).toBeVisible();
+  await expect(facts.getByText(/Open for submission/)).toBeVisible();
+  await expect(facts.locator("div").first()).toHaveCSS("display", "flex");
+  await expect(facts.locator("dt").first()).toHaveCSS("text-transform", "uppercase");
+  const history = page.locator(".submission-history");
+  await expect(history.getByText("Active", { exact: true })).toBeVisible();
+  await expect(page.getByText("Active version v2")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Upload replacement version" }),
   ).toBeVisible();
@@ -2409,6 +2416,72 @@ test("student submission upload and history surface", async ({
     page.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
   ).toBeVisible();
   await capture(page, testInfo, "student-submission");
+});
+
+test("co-advisor read-only submission surface", async ({ page }, testInfo) => {
+  const coAdvisorThesis = makeThesis({
+    status: "INSCRIBED",
+    visible_state: "UNDER_REVIEW",
+    your_role: { role: "CO_ADVISOR", can_act: false },
+    enrolment: {
+      attempt_id: "attempt-1",
+      status: "UNDER_REVIEW",
+      source: "ORDINARY",
+      enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+      call_code: "HV-ORD",
+      call_name: "Ordinary call",
+    },
+    attempts: [
+      {
+        id: "attempt-1",
+        term_enrolment_id: "term-enrolment-1",
+        call_id: "call-1",
+        call_code: "HV-ORD",
+        call_name: "Ordinary call",
+        call_kind: "ORDINARY",
+        status: "UNDER_REVIEW",
+        enrolment_source: "ORDINARY",
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        additional_call_eligible_at: null,
+        cancellation_reason: null,
+        appointments: [],
+      },
+    ],
+  });
+  await installApi(page, sessionFor("TEACHER"), {
+    [`/api/v1/theses/${coAdvisorThesis.id}`]: coAdvisorThesis,
+    "/api/v1/attempts/attempt-1/submission": {
+      id: "submission-1",
+      attempt_id: "attempt-1",
+      status: "OPEN",
+      locked_at: null,
+      version: 2,
+      active_version: p35Version,
+      version_count: 1,
+      created_at: "2026-12-01T10:00:00Z",
+      updated_at: "2026-12-01T10:00:00Z",
+    },
+    "/api/v1/submissions/submission-1/versions": list([p35Version]),
+  });
+  await page.goto(`/theses/${coAdvisorThesis.id}`);
+  await expect(
+    page.getByRole("heading", { name: "Submission and versions" }),
+  ).toBeVisible();
+  const facts = page.locator(".submission-facts");
+  await expect(facts.getByText("Call · HV-ORD")).toBeVisible();
+  await expect(facts.getByText("Submission status")).toBeVisible();
+  await expect(facts.getByText("Open for submission")).toBeVisible();
+  await expect(
+    page.getByText(
+      "Co-advisor access is read-only. Review and approval actions are not available.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Upload/ })).toHaveCount(0);
+  await expect(
+    page.locator(".submission-history").getByText("Active", { exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Active version v2")).toHaveCount(0);
+  await capture(page, testInfo, "co-advisor-submission");
 });
 
 test("approver queue and review surface", async ({ page }, testInfo) => {

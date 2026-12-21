@@ -89,6 +89,20 @@ describe("stylesheet structure", () => {
     );
   });
 
+  it("styles compact facts lists as wrapping inline label/value rows", () => {
+    const components = readFileSync(`${directory}/components.css`, "utf8");
+    expect(components).toMatch(/\.facts,\s*\.facts-tight \{[^}]*display: grid;/s);
+    expect(components).toMatch(
+      /\.facts div,\s*\.facts-tight div \{[^}]*display: flex;[^}]*flex-wrap: wrap;/s,
+    );
+    expect(components).toMatch(
+      /\.facts dt,\s*\.facts-tight dt \{[^}]*text-transform: uppercase;/s,
+    );
+    expect(components).toMatch(
+      /\.facts dd,\s*\.facts-tight dd \{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere;/s,
+    );
+  });
+
   it("keeps requirement tags lowercase and subdued", () => {
     const features = readFileSync(`${directory}/features.css`, "utf8");
     const tagRule = features.match(/\.req-tag, \.opt-tag \{([^}]*)\}/);

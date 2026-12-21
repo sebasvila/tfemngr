@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -276,7 +276,14 @@ describe("student submission surface", () => {
       await screen.findByRole("heading", { name: "Submission and versions" }),
     ).toBeInTheDocument();
     expect(await screen.findByText("No version has been uploaded yet.")).toBeInTheDocument();
-    expect(screen.getByText("Open for submission")).toBeInTheDocument();
+    const facts = document.querySelector(".submission-facts") as HTMLElement;
+    expect(facts).toHaveClass("facts", "facts-tight");
+    expect(within(facts).getByText("Submission deadline")).toBeInTheDocument();
+    expect(within(facts).getByText(/Open for submission/)).toBeInTheDocument();
+    expect(within(facts).getByText("Call · HV-ORD")).toBeInTheDocument();
+    expect(within(facts).getByText("Ordinary call")).toBeInTheDocument();
+    expect(within(facts).queryByText("Submission status")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Attempt ·/)).not.toBeInTheDocument();
 
     const manuscript = new File(["%PDF-1.4"], "thesis-v1.pdf", {
       type: "application/pdf",
@@ -292,10 +299,14 @@ describe("student submission surface", () => {
     expect(uploadBodies[0]).toContain('name="manuscript"');
     expect(uploadBodies[0]).not.toContain('name="expected_active_version_id"');
     expect(await screen.findByText("Submission uploaded.")).toBeInTheDocument();
-    expect(await screen.findByText("Active version v1")).toBeInTheDocument();
     expect(
-      screen.getByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
+      await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
     ).toBeInTheDocument();
+    const history = screen
+      .getByText("Version history")
+      .closest(".submission-history") as HTMLElement;
+    expect(within(history).getByText("Active")).toBeInTheDocument();
+    expect(screen.queryByText("Active version v1")).not.toBeInTheDocument();
     expect(screen.queryByText(/thesis-v1\.pdf/)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
@@ -322,7 +333,12 @@ describe("student submission surface", () => {
     expect(
       await screen.findByText("Replacement version uploaded."),
     ).toBeInTheDocument();
-    expect(await screen.findByText("Active version v2")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
+    ).toBeInTheDocument();
+    expect(within(history).getByText("Active")).toBeInTheDocument();
+    expect(within(history).getByText("v2")).toBeInTheDocument();
+    expect(screen.queryByText("Active version v2")).not.toBeInTheDocument();
     expect(screen.getAllByText("v1").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Superseded").length).toBeGreaterThan(0);
 
@@ -386,7 +402,7 @@ describe("student submission surface", () => {
     );
     renderRoute("/theses/thesis-1/workspace");
 
-    expect((await screen.findAllByText("Locked after approval")).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/Locked after approval/)).length).toBeGreaterThan(0);
     expect(
       screen.getByText(
         "The submission is locked after approval and cannot be replaced.",
@@ -401,6 +417,7 @@ describe("student submission surface", () => {
     expect(
       await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Active version v1/)).not.toBeInTheDocument();
     expect(screen.queryByText(/approved\.pdf/)).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
@@ -464,6 +481,71 @@ describe("student submission surface", () => {
       await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/late\.pdf/)).not.toBeInTheDocument();
+    const facts = document.querySelector(".submission-facts") as HTMLElement;
+    expect(within(facts).getByText(/Not available/)).toBeInTheDocument();
+  });
+
+  it("renders the summary facts in Catalan when the locale is Catalan", async () => {
+    const catalanSession = {
+      ...session,
+      user: { ...session.user, locale: "ca" as const },
+    };
+    const v1 = versionRow("version-1", 1, "ACTIVE", [
+      fileObject(
+        "file-1",
+        "MANUSCRIPT",
+        "thesis-v1.pdf",
+        "ada-student_reliable-systems_hv-ord_v1.pdf",
+      ),
+    ]);
+    installFetchMock(
+      appRoutes(catalanSession, [
+        route("GET", "/api/v1/my-thesis", () =>
+          jsonResponse(makeWorkspaceThesis()),
+        ),
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(makeWorkspaceThesis()),
+        ),
+        route("GET", "/api/v1/me/term-calendar", () => jsonResponse(calendar())),
+        route("GET", "/api/v1/topic-requests", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+          jsonResponse({
+            id: "submission-1",
+            attempt_id: "attempt-1",
+            status: "OPEN",
+            locked_at: null,
+            version: 1,
+            active_version: v1,
+            version_count: 1,
+            created_at: "2026-12-01T10:00:00Z",
+            updated_at: "2026-12-01T10:00:00Z",
+          }),
+        ),
+        route("GET", "/api/v1/submissions/submission-1/versions", () =>
+          jsonResponse({ items: [v1], total: 1, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/theses/thesis-1/workspace");
+
+    expect(
+      await screen.findByRole("heading", { name: "Lliurament i versions" }),
+    ).toBeInTheDocument();
+    const facts = document.querySelector(".submission-facts") as HTMLElement;
+    expect(within(facts).getByText("Data límit de lliurament")).toBeInTheDocument();
+    expect(within(facts).getByText(/Obert per al lliurament/)).toBeInTheDocument();
+    expect(within(facts).getByText("Convocatòria · HV-ORD")).toBeInTheDocument();
+    expect(within(facts).queryByText("Intent · HV-ORD")).not.toBeInTheDocument();
+    expect(
+      await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
+    ).toBeInTheDocument();
+    const history = screen
+      .getByText("Historial de versions")
+      .closest(".submission-history") as HTMLElement;
+    expect(within(history).getByText("Activa")).toBeInTheDocument();
+    expect(screen.queryByText("Versió activa v1")).not.toBeInTheDocument();
   });
 
   it("uses action-specific localized copy instead of raw server detail", async () => {

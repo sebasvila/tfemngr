@@ -244,7 +244,7 @@ describe("thesis agreement screen", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Read-only access to the submission versions and files for this attempt.",
+        "Read-only access to the submission versions and files for this submission.",
       ),
     ).toBeInTheDocument();
     expect(
@@ -252,9 +252,19 @@ describe("thesis agreement screen", () => {
         "Co-advisor access is read-only. Review and approval actions are not available.",
       ),
     ).toBeInTheDocument();
+    const panel = screen
+      .getByRole("heading", { name: "Submission and versions" })
+      .closest("section") as HTMLElement;
+    const facts = panel.querySelector(".submission-facts") as HTMLElement;
+    expect(within(facts).getByText("Submission status")).toBeInTheDocument();
+    expect(within(facts).getByText("Open for submission")).toBeInTheDocument();
+    expect(within(facts).getByText("Call · HV-ORD")).toBeInTheDocument();
+    expect(within(facts).getByText("Human fixture ordinary call")).toBeInTheDocument();
+    expect(within(facts).queryByText("Submission deadline")).not.toBeInTheDocument();
     expect(
       await screen.findByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
     ).toBeInTheDocument();
+    expect(screen.queryByText("Active version v1")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
         name: "Download ada-student_reliable-systems_hv-ord_v1.pdf",

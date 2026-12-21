@@ -19,8 +19,8 @@ export const p35 = {
 
   "p35.submission.kicker": "Submission details",
   "p35.submission.title": "Submission and versions",
-  "p35.submission.description": "Upload the manuscript and optional auxiliary file, and review every version of this attempt.",
-  "p35.submission.readOnlyDescription": "Read-only access to the submission versions and files for this attempt.",
+  "p35.submission.description": "Upload the manuscript and optional auxiliary file, and review every version of this submission.",
+  "p35.submission.readOnlyDescription": "Read-only access to the submission versions and files for this submission.",
   "p35.submission.readOnlyNote": "Co-advisor access is read-only. Review and approval actions are not available.",
   "p35.submission.loadFailed": "We could not load this submission. Refresh the page and try again.",
   "p35.submission.statusLabel": "Submission status",
@@ -51,7 +51,7 @@ export const p35 = {
   "p35.submission.manuscriptRequired": "Select the manuscript PDF before uploading.",
   "p35.submission.lockedReason": "The submission is locked after approval and cannot be replaced.",
   "p35.submission.deadlineReason": "Uploads are closed because the submission deadline has passed.",
-  "p35.submission.notAvailableReason": "Uploads are not available for the current attempt state.",
+  "p35.submission.notAvailableReason": "Uploads are not available in the current submission state.",
   "p35.submission.historyTitle": "Version history",
   "p35.submission.uploadedAt": "Uploaded",
   "p35.submission.approvedAt": "Approved",
@@ -59,7 +59,7 @@ export const p35 = {
   "p35.submission.noVersions": "No versions have been uploaded yet.",
   "p35.submission.filesInVersion": "Files",
   "p35.submission.downloadFile": "Download {{filename}}",
-  "p35.submission.attemptLabel": "Attempt · {{call}}",
+  "p35.submission.callLabel": "Call · {{call}}",
 
   "p35.approver.queueKicker": "Review queue",
   "p35.approver.queueTitle": "Submissions to review",

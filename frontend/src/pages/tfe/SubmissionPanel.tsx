@@ -172,9 +172,10 @@ export function SubmissionPanel({
   const submissionStatusKey =
     submission?.status === "LOCKED"
       ? "p35.submission.status.LOCKED"
-      : attemptActive
+      : attemptActive && beforeDeadline
         ? "p35.submission.status.OPEN"
         : "p35.submission.status.UNAVAILABLE";
+  const historyRendered = Boolean(submission) && versionsQuery.isSuccess;
 
   return (
     <section className="panel submission-panel" aria-labelledby="submission-panel-title">
@@ -221,21 +222,7 @@ export function SubmissionPanel({
         </p>
       ) : null}
 
-      <dl className="facts-tight submission-facts">
-        <div>
-          <dt>{t("p35.submission.statusLabel")}</dt>
-          <dd>
-            <span
-              className={`status-badge ${
-                submission?.status === "LOCKED" || !attemptActive
-                  ? "status-badge-neutral"
-                  : "status-badge-pending"
-              }`}
-            >
-              {t(submissionStatusKey)}
-            </span>
-          </dd>
-        </div>
+      <dl className="facts facts-tight submission-facts">
         {!readOnly || deadline ? (
           <div>
             <dt>{t("p35.submission.deadline")}</dt>
@@ -243,26 +230,35 @@ export function SubmissionPanel({
               {deadline
                 ? formatSchoolDateTime(deadline, locale)
                 : t("p35.submission.noDeadline")}
+              {" · "}
+              {t(submissionStatusKey)}
             </dd>
           </div>
-        ) : null}
+        ) : (
+          <div>
+            <dt>{t("p35.submission.statusLabel")}</dt>
+            <dd>{t(submissionStatusKey)}</dd>
+          </div>
+        )}
         {attempt.call_code ? (
           <div>
-            <dt>{t("p35.submission.attemptLabel", { call: attempt.call_code })}</dt>
+            <dt>{t("p35.submission.callLabel", { call: attempt.call_code })}</dt>
             <dd>{attempt.call_name ?? attempt.call_code}</dd>
           </div>
         ) : null}
       </dl>
 
-      {submission?.active_version ? (
-        <p className="panel-note-copy">
-          {t("p35.submission.activeVersion", {
-            version: submission.active_version.version_number,
-          })}
-        </p>
-      ) : (
-        <p className="panel-note-copy">{t("p35.submission.noActiveVersion")}</p>
-      )}
+      {!submissionQuery.isPending && !historyRendered ? (
+        submission?.active_version ? (
+          <p className="panel-note-copy">
+            {t("p35.submission.activeVersion", {
+              version: submission.active_version.version_number,
+            })}
+          </p>
+        ) : (
+          <p className="panel-note-copy">{t("p35.submission.noActiveVersion")}</p>
+        )
+      ) : null}
 
       {readOnly ? null : canUpload ? (
         <form
@@ -322,7 +318,7 @@ export function SubmissionPanel({
         {versionsQuery.isPending && submission ? (
           <p className="loading-line">{t("common.loading")}</p>
         ) : null}
-        {!versionsQuery.isPending && versions.length === 0 ? (
+        {versionsQuery.isSuccess && versions.length === 0 ? (
           <p className="panel-note-copy">{t("p35.submission.noVersions")}</p>
         ) : null}
         {versions.length > 0 ? (

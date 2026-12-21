@@ -41,6 +41,22 @@ describe("P3.5 bilingual catalogues", () => {
     );
     expect(english["p35.submission.downloadFile"]).toContain("{{filename}}");
     expect(catalan["p35.dossier.downloadFile"]).toContain("{{filename}}");
+    expect(english["p35.submission.callLabel"]).toBe("Call · {{call}}");
+    expect(catalan["p35.submission.callLabel"]).toBe(
+      "Convocatòria · {{call}}",
+    );
+    const englishSubmissionCopy = Object.entries(englishP35).filter(([key]) =>
+      key.startsWith("p35.submission."),
+    );
+    expect(
+      englishSubmissionCopy.filter(([, value]) => /\battempt\b/i.test(value)),
+    ).toEqual([]);
+    const catalanSubmissionCopy = Object.entries(catalanP35).filter(([key]) =>
+      key.startsWith("p35.submission."),
+    );
+    expect(
+      catalanSubmissionCopy.filter(([, value]) => /intent/i.test(value)),
+    ).toEqual([]);
   });
 
   it("uses Memòria and Material complementari for submission files", () => {

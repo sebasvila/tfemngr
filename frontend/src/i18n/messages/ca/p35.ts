@@ -19,8 +19,8 @@ export const p35 = {
 
   "p35.submission.kicker": "Detall del lliurament",
   "p35.submission.title": "Lliurament i versions",
-  "p35.submission.description": "Pugeu la memòria i el material complementari opcional, i reviseu totes les versions d'aquest intent.",
-  "p35.submission.readOnlyDescription": "Accés de només lectura a les versions i fitxers del lliurament d'aquest intent.",
+  "p35.submission.description": "Pugeu la memòria i el material complementari opcional, i reviseu totes les versions d'aquest lliurament.",
+  "p35.submission.readOnlyDescription": "Accés de només lectura a les versions i fitxers d'aquest lliurament.",
   "p35.submission.readOnlyNote": "L'accés com a codirector és de només lectura. Les accions de revisió i aprovació no estan disponibles.",
   "p35.submission.loadFailed": "No s'ha pogut carregar aquest lliurament. Recarregueu la pàgina i torneu-ho a provar.",
   "p35.submission.statusLabel": "Estat del lliurament",
@@ -51,7 +51,7 @@ export const p35 = {
   "p35.submission.manuscriptRequired": "Seleccioneu la memòria PDF abans de pujar-la.",
   "p35.submission.lockedReason": "El lliurament està bloquejat després de l'aprovació i no es pot substituir.",
   "p35.submission.deadlineReason": "Les pujades estan tancades perquè ha passat la data límit de lliurament.",
-  "p35.submission.notAvailableReason": "Les pujades no estan disponibles per a l'estat actual de l'intent.",
+  "p35.submission.notAvailableReason": "Les pujades no estan disponibles en l'estat actual del lliurament.",
   "p35.submission.historyTitle": "Historial de versions",
   "p35.submission.uploadedAt": "Pujada",
   "p35.submission.approvedAt": "Aprovada",
@@ -59,7 +59,7 @@ export const p35 = {
   "p35.submission.noVersions": "Encara no s'ha pujat cap versió.",
   "p35.submission.filesInVersion": "Fitxers",
   "p35.submission.downloadFile": "Descarrega {{filename}}",
-  "p35.submission.attemptLabel": "Intent · {{call}}",
+  "p35.submission.callLabel": "Convocatòria · {{call}}",
 
   "p35.approver.queueKicker": "Cua de revisió",
   "p35.approver.queueTitle": "Lliuraments per revisar",

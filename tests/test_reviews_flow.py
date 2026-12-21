@@ -410,11 +410,22 @@ def test_missing_prerequisites_and_check_update_validation(
             json={
                 "check_type": "FORMAT",
                 "outcome": "PASSED",
-                "notes": "x" * 2001,
+                "notes": "x" * 301,
             },
         )
         assert too_long.status_code == 422, too_long.text
         assert too_long.json()["code"] == "VALIDATION_ERROR"
+        max_notes = teacher.post(
+            f"/api/v1/submission-versions/{version_id}/checks",
+            headers=csrf(teacher),
+            json={
+                "check_type": "FORMAT",
+                "outcome": "PASSED",
+                "notes": "y" * 300,
+            },
+        )
+        assert max_notes.status_code == 200, max_notes.text
+        assert len(max_notes.json()["notes"]) == 300
 
     service = app.state.review_service
     actor = _teacher_actor(database, world.teacher_email)

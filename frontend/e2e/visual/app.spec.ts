@@ -2518,6 +2518,10 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Advisor rubric evaluation" }),
   ).toBeVisible();
+  await expect(page.getByText("Both required")).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Notice text" }),
+  ).toHaveValue("Committee context draft");
   await capture(page, testInfo, "approver-review");
 });
 
@@ -2614,6 +2618,14 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
       "The submission deadline has passed. This exceptional approval records a deadline override.",
     ),
   ).toBeVisible();
+  await expect(page.getByText("All required")).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: /format check passed/i }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("textbox", { name: "Notice text" }),
+  ).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Reason" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve exceptionally" })).toBeVisible();
   await capture(page, testInfo, "exceptional-approval");
 });

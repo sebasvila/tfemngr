@@ -6,33 +6,37 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FileDownloadButton } from "../../components/FileDownloadButton";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
-import { useI18n } from "../../i18n";
-import { formatSchoolDateTime } from "../../i18n/format";
-import { statusKey } from "../../i18n/labels";
 import {
   approveSubmissionExceptionally,
   getEvaluationScheme,
   getExceptionalReviewContext,
   listEvaluationSchemes,
-  type AdvisorEvaluationRead,
   type ApprovalResultRead,
-  type CheckOutcome,
   type DegreeLevel,
-  type EvaluationSchemeRead,
   type ExceptionalApprovalReasonCategory,
-  type SubmissionCheckType,
 } from "../../features/reviews/api";
 import { downloadSubmissionFile, getAttempt } from "../../features/submissions/api";
 import { useThesis } from "../../features/tfe/queries";
-
-type RubricRow = {
-  dimension_id: string;
-  position: number;
-  title: string;
-  description: string;
-  weight_percent: number;
-  score?: string | null;
-};
+import { useI18n } from "../../i18n";
+import { formatSchoolDateTime } from "../../i18n/format";
+import { statusKey } from "../../i18n/labels";
+import {
+  ApprovalTextAreaField,
+  CheckDeclarationCard,
+  CheckNotesField,
+  FieldLabel,
+  ReadOnlyNote,
+  RubricScoreRow,
+} from "./ApprovalFields";
+import {
+  EXCEPTIONAL_REASON_MAX_CHARS,
+  PRIVATE_NOTICE_MAX_CHARS,
+  collectScores,
+  expectedOutcome,
+  rowsFromEvaluation,
+  scoreErrorKey,
+  type ScoreFailure,
+} from "./approvalRules";
 
 const REASON_CATEGORIES: readonly ExceptionalApprovalReasonCategory[] = [
   "APPROVER_UNAVAILABLE",
@@ -41,50 +45,24 @@ const REASON_CATEGORIES: readonly ExceptionalApprovalReasonCategory[] = [
   "OTHER",
 ];
 
-function expectedOutcome(checkType: SubmissionCheckType): CheckOutcome {
-  return checkType === "PLAGIARISM" ? "NO_ISSUE" : "PASSED";
-}
-
-function parseScore(value: string): number | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(trimmed)) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10) return null;
-  return parsed;
-}
-
-function rowsFromEvaluation(
-  evaluation: AdvisorEvaluationRead | null | undefined,
-  scheme: EvaluationSchemeRead | undefined,
-): RubricRow[] {
-  if (evaluation?.dimensions?.length) {
-    return evaluation.dimensions.map((dimension) => ({
-      dimension_id: dimension.dimension_id,
-      position: dimension.position,
-      title: dimension.title,
-      description: dimension.description,
-      weight_percent: dimension.weight_percent,
-      score: dimension.score,
-    }));
-  }
-  return (
-    (scheme?.advisor_rubric.dimensions ?? []).map((dimension) => ({
-      dimension_id: dimension.id,
-      position: dimension.position,
-      title: dimension.title,
-      description: dimension.description,
-      weight_percent: dimension.weight_percent,
-      score: null,
-    })) ?? []
-  );
-}
+type ExceptionalValidation = {
+  reasonError?: string;
+  checkErrors: Record<string, string>;
+  scoreErrors: Record<string, string>;
+  details: string[];
+  scoresPayload: { dimension_id: string; score: string }[] | null;
+};
 
 export function ExceptionalApprovalPage() {
   const { versionId = "" } = useParams();
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [error, setError] = useState<Error | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string[]>([]);
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const [checkErrors, setCheckErrors] = useState<Record<string, string>>({});
+  const [scoreErrors, setScoreErrors] = useState<Record<string, string>>({});
+  const [acknowledgedChecks, setAcknowledgedChecks] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [result, setResult] = useState<ApprovalResultRead | null>(null);
   const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
@@ -131,8 +109,7 @@ export function ExceptionalApprovalPage() {
   });
 
   const dimensions = useMemo(
-    () =>
-      rowsFromEvaluation(review?.evaluation, schemeDetailQuery.data),
+    () => rowsFromEvaluation(review?.evaluation, schemeDetailQuery.data),
     [review?.evaluation, schemeDetailQuery.data],
   );
 
@@ -148,6 +125,11 @@ export function ExceptionalApprovalPage() {
     setPrivateNotice(review?.private_notice?.content ?? "");
   }, [versionId, review?.private_notice?.version, review?.private_notice?.content]);
 
+  useEffect(() => {
+    setAcknowledgedChecks({});
+    setCheckErrors({});
+  }, [versionId, review?.attempt_version]);
+
   async function reload() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["reviews", "review"] }),
@@ -157,40 +139,111 @@ export function ExceptionalApprovalPage() {
     ]);
   }
 
+  function validateExceptionalForm(): ExceptionalValidation {
+    const details: string[] = [];
+    const nextCheckErrors: Record<string, string> = {};
+    const nextScoreErrors: Record<string, string> = {};
+    let nextReasonError: string | undefined;
+
+    if (!reason.trim()) {
+      nextReasonError = t("p35.exceptional.reasonRequired");
+      details.push(t("p35.exceptional.reasonSummary"));
+    }
+
+    for (const checkType of review?.missing_check_types ?? []) {
+      if (!acknowledgedChecks[checkType]) {
+        nextCheckErrors[checkType] = t("p35.exceptional.ackRequired");
+        details.push(
+          t("p35.exceptional.ackSummary", {
+            check: t(`p35.approver.check.${checkType}`),
+          }),
+        );
+      }
+    }
+
+    let scoresPayload: { dimension_id: string; score: string }[] | null = null;
+    if (review && !review.evaluation_reusable) {
+      const collected = collectScores(dimensions, scores, { requireAll: true });
+      for (const [dimensionId, failure] of Object.entries(collected.errors) as [
+        string,
+        ScoreFailure,
+      ][]) {
+        const message = t(scoreErrorKey(failure));
+        nextScoreErrors[dimensionId] = message;
+        const row = dimensions.find((item) => item.dimension_id === dimensionId);
+        const dimensionLabel = row
+          ? t("p35.approver.dimensionLabel", {
+              position: row.position,
+              title: row.title,
+            })
+          : dimensionId;
+        details.push(
+          t("p35.approver.scoreErrorSummary", {
+            dimension: dimensionLabel,
+            message,
+          }),
+        );
+      }
+      scoresPayload = collected.scores;
+    }
+
+    return {
+      reasonError: nextReasonError,
+      checkErrors: nextCheckErrors,
+      scoreErrors: nextScoreErrors,
+      details,
+      scoresPayload,
+    };
+  }
+
+  function requestApproval() {
+    if (!review) return;
+    setError(null);
+    setErrorDetails([]);
+    if (!review.evaluation_reusable && dimensions.length === 0) {
+      setReasonError(null);
+      setCheckErrors({});
+      setScoreErrors({});
+      setError(new LocalizedError(t("p35.approver.noScheme")));
+      return;
+    }
+    const validation = validateExceptionalForm();
+    setReasonError(validation.reasonError ?? null);
+    setCheckErrors(validation.checkErrors);
+    setScoreErrors(validation.scoreErrors);
+    if (validation.details.length > 0) {
+      setConfirming(false);
+      setError(new LocalizedError(t("p35.exceptional.submitFailed")));
+      setErrorDetails(validation.details);
+      return;
+    }
+    setConfirming(true);
+  }
+
   async function submit() {
     if (!review) return;
     setError(null);
-    setNotice(null);
-    const cleanReason = reason.trim();
-    if (!cleanReason) {
-      setError(new LocalizedError(t("p35.exceptional.reasonRequired")));
+    setErrorDetails([]);
+    if (!review.evaluation_reusable && dimensions.length === 0) {
       setConfirming(false);
+      setError(new LocalizedError(t("p35.approver.noScheme")));
       return;
     }
-    let scoresPayload: { dimension_id: string; score: string }[] | null = null;
-    if (!review.evaluation_reusable) {
-      const values: { dimension_id: string; score: string }[] = [];
-      for (const row of dimensions) {
-        const raw = scores[row.dimension_id] ?? "";
-        if (parseScore(raw) === null) {
-          setError(new LocalizedError(t("p35.approver.invalidScore")));
-          setConfirming(false);
-          return;
-        }
-        values.push({ dimension_id: row.dimension_id, score: raw.trim() });
-      }
-      if (values.length === 0) {
-        setError(new LocalizedError(t("p35.approver.noScheme")));
-        setConfirming(false);
-        return;
-      }
-      scoresPayload = values;
+    const validation = validateExceptionalForm();
+    setReasonError(validation.reasonError ?? null);
+    setCheckErrors(validation.checkErrors);
+    setScoreErrors(validation.scoreErrors);
+    if (validation.details.length > 0) {
+      setConfirming(false);
+      setError(new LocalizedError(t("p35.exceptional.submitFailed")));
+      setErrorDetails(validation.details);
+      return;
     }
     setBusy(true);
     try {
       const response = await approveSubmissionExceptionally(versionId, {
         reason_category: reasonCategory,
-        reason: cleanReason,
+        reason: reason.trim(),
         expected_attempt_version: review.attempt_version,
         checks: (review.missing_check_types ?? []).map((checkType) => ({
           check_type: checkType,
@@ -199,7 +252,7 @@ export function ExceptionalApprovalPage() {
         })),
         evaluation: review.evaluation_reusable
           ? null
-          : { scores: scoresPayload ?? [] },
+          : { scores: validation.scoresPayload ?? [] },
         private_notice:
           review.private_notice_reusable
             ? null
@@ -211,6 +264,7 @@ export function ExceptionalApprovalPage() {
       await reload();
     } catch (caught) {
       setConfirming(false);
+      setErrorDetails([]);
       setError(
         caught instanceof Error
           ? caught
@@ -347,6 +401,7 @@ export function ExceptionalApprovalPage() {
         {error ? (
           <ProblemAlert
             error={error}
+            details={errorDetails}
             message={
               error instanceof LocalizedError
                 ? undefined
@@ -378,7 +433,7 @@ export function ExceptionalApprovalPage() {
             <dd>{review.original_approver_teacher_id ?? "—"}</dd>
           </div>
         </dl>
-        <div className="panel">
+        <div className="approval-files-block">
           <h3>{t("p35.approver.files")}</h3>
           <ul className="submission-file-list">
             {(review.version.files ?? []).map((file) => (
@@ -407,13 +462,28 @@ export function ExceptionalApprovalPage() {
 
       {(review.checks ?? []).length > 0 ? (
         <section className="panel">
-          <h2>{t("p35.exceptional.reusableChecks")}</h2>
-          <ul className="plain-list">
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.approver.checksKicker")}</p>
+              <h2>{t("p35.exceptional.reusableChecks")}</h2>
+            </div>
+          </div>
+          <ul className="approval-record-list">
             {(review.checks ?? []).map((check) => (
               <li key={check.id}>
-                <strong>{t(`p35.approver.check.${check.check_type}`)}</strong>:{" "}
-                {t(`p35.approver.outcome.${check.outcome}`)}
-                {check.notes ? ` · ${check.notes}` : ""}
+                <div className="approval-record-head">
+                  <span>
+                    <strong>{t(`p35.approver.check.${check.check_type}`)}</strong>
+                    {" · "}
+                    {t(`p35.approver.outcome.${check.outcome}`)}
+                  </span>
+                  <span className="status-badge status-badge-neutral">
+                    {t(`p35.approver.mode.${check.recording_mode}`)}
+                  </span>
+                </div>
+                {check.notes ? (
+                  <ReadOnlyNote content={check.notes} label={null} />
+                ) : null}
               </li>
             ))}
           </ul>
@@ -422,33 +492,83 @@ export function ExceptionalApprovalPage() {
 
       {(review.missing_check_types ?? []).length > 0 ? (
         <section className="panel">
-          <h2>{t("p35.exceptional.missingChecks")}</h2>
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.approver.checksKicker")}</p>
+              <h2>{t("p35.exceptional.missingChecks")}</h2>
+              <p className="panel-note-copy">
+                {t("p35.exceptional.missingChecksDescription")}
+              </p>
+            </div>
+            <span className="req-tag">{t("p35.common.allRequired")}</span>
+          </div>
           <div className="review-check-grid">
             {(review.missing_check_types ?? []).map((checkType) => {
               const outcome = expectedOutcome(checkType);
+              const acknowledgementError = checkErrors[checkType];
+              const errorId = `exceptional-ack-${checkType}-error`;
               return (
-                <div className="panel panel-note review-check-card" key={checkType}>
-                  <h3>{t(`p35.approver.check.${checkType}`)}</h3>
-                  <p className="cell-subtitle">
-                    {t(`p35.approver.outcome.${outcome}`)}
-                  </p>
-                  <label>
-                    <span>{t("p35.approver.notes")}</span>
-                    <textarea
-                      maxLength={2000}
+                <CheckDeclarationCard
+                  key={checkType}
+                  checkType={checkType}
+                  outcome={outcome}
+                >
+                  <label
+                    className={`approval-checkbox ${
+                      acknowledgementError ? "is-invalid" : ""
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(acknowledgedChecks[checkType])}
                       disabled={!review.can_approve}
-                      aria-label={`${t("p35.approver.notes")} · ${t(`p35.approver.check.${checkType}`)}`}
-                      value={checkNotes[checkType] ?? ""}
-                      onChange={(event) =>
-                        setCheckNotes((current) => ({
-                          ...current,
-                          [checkType]: event.target.value,
-                        }))
+                      aria-invalid={acknowledgementError ? true : undefined}
+                      aria-describedby={
+                        acknowledgementError ? errorId : undefined
                       }
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setAcknowledgedChecks((current) => ({
+                          ...current,
+                          [checkType]: checked,
+                        }));
+                        if (checked && checkErrors[checkType]) {
+                          setCheckErrors((current) => {
+                            const next = { ...current };
+                            delete next[checkType];
+                            return next;
+                          });
+                        }
+                      }}
                     />
-                    <span className="field-help">{t("p35.approver.notesHelp")}</span>
+                    <span>
+                      <strong>
+                        {t(`p35.exceptional.ack.${checkType}`)}
+                      </strong>
+                      <small
+                        id={errorId}
+                        className={
+                          acknowledgementError ? "field-error" : "field-help"
+                        }
+                      >
+                        {acknowledgementError ??
+                          t("p35.exceptional.ackHelp")}
+                      </small>
+                    </span>
                   </label>
-                </div>
+                  <CheckNotesField
+                    id={`exception-check-notes-${checkType}`}
+                    checkType={checkType}
+                    disabled={!review.can_approve}
+                    value={checkNotes[checkType] ?? ""}
+                    onChange={(value) =>
+                      setCheckNotes((current) => ({
+                        ...current,
+                        [checkType]: value,
+                      }))
+                    }
+                  />
+                </CheckDeclarationCard>
               );
             })}
           </div>
@@ -457,14 +577,20 @@ export function ExceptionalApprovalPage() {
 
       {review.evaluation_reusable && review.evaluation ? (
         <section className="panel">
-          <h2>{t("p35.exceptional.reusableEvaluation")}</h2>
-          <p className="panel-note-copy">
-            {t("p35.approver.evaluationScore")}: {review.evaluation.score ?? "—"}
-          </p>
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.approver.evaluationKicker")}</p>
+              <h2>{t("p35.exceptional.reusableEvaluation")}</h2>
+              <p className="panel-note-copy">
+                {t("p35.approver.evaluationScore")}:{" "}
+                {review.evaluation.score ?? "—"}
+              </p>
+            </div>
+          </div>
           <div className="rubric-grid">
             {rowsFromEvaluation(review.evaluation, undefined).map((row) => (
               <div className="rubric-row" key={row.dimension_id}>
-                <span>
+                <div className="rubric-copy">
                   <strong>
                     {t("p35.approver.dimensionLabel", {
                       position: row.position,
@@ -472,7 +598,7 @@ export function ExceptionalApprovalPage() {
                     })}
                   </strong>
                   <span className="cell-subtitle">{row.description}</span>
-                </span>
+                </div>
                 <strong>{row.score ?? "—"}</strong>
               </div>
             ))}
@@ -480,122 +606,142 @@ export function ExceptionalApprovalPage() {
         </section>
       ) : (
         <section className="panel">
-          <h2>{t("p35.exceptional.missingEvaluation")}</h2>
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.approver.evaluationKicker")}</p>
+              <h2>{t("p35.exceptional.missingEvaluation")}</h2>
+              <p className="panel-note-copy">
+                {t("p35.approver.evaluationDescription")}
+              </p>
+            </div>
+          </div>
           {dimensions.length === 0 ? (
             <p className="panel-note-copy">{t("p35.approver.noScheme")}</p>
           ) : null}
           <div className="rubric-grid">
             {dimensions.map((row) => (
-              <label className="rubric-row" key={row.dimension_id}>
-                <span>
-                  <strong>
-                    {t("p35.approver.dimensionLabel", {
-                      position: row.position,
-                      title: row.title,
-                    })}
-                  </strong>{" "}
-                  <small>
-                    {t("p35.approver.weight", { weight: row.weight_percent })}
-                  </small>
-                  <span className="cell-subtitle">{row.description}</span>
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={10}
-                  step="0.01"
-                  disabled={!review.can_approve}
-                  aria-label={`${row.title} ${t("p35.approver.score")}`}
-                  value={scores[row.dimension_id] ?? ""}
-                  onChange={(event) =>
-                    setScores((current) => ({
-                      ...current,
-                      [row.dimension_id]: event.target.value,
-                    }))
+              <RubricScoreRow
+                key={row.dimension_id}
+                row={row}
+                disabled={!review.can_approve}
+                value={scores[row.dimension_id] ?? ""}
+                error={scoreErrors[row.dimension_id]}
+                onChange={(value) => {
+                  setScores((current) => ({
+                    ...current,
+                    [row.dimension_id]: value,
+                  }));
+                  if (scoreErrors[row.dimension_id]) {
+                    setScoreErrors((current) => {
+                      const next = { ...current };
+                      delete next[row.dimension_id];
+                      return next;
+                    });
                   }
-                />
-              </label>
+                }}
+              />
             ))}
           </div>
         </section>
       )}
 
       <section className="panel">
+        <div className="panel-heading">
+          <div>
+            <p className="panel-kicker">{t("p35.approver.noticeKicker")}</p>
+            <h2>{t("p35.approver.noticeTitle")}</h2>
+            <p className="panel-note-copy">
+              {review.private_notice_reusable
+                ? t("p35.exceptional.noticeReusableNote")
+                : t("p35.approver.noticeDescription")}
+            </p>
+          </div>
+        </div>
         {review.private_notice_reusable ? (
-          <>
-            <h2>{t("p35.exceptional.reusableNotice")}</h2>
-            <p className="panel-note-copy">
-              {t("p35.exceptional.noticeReusableNote")}
-            </p>
-            <p className="panel-note-copy">
-              {review.private_notice?.content ?? "—"}
-            </p>
-          </>
+          <ReadOnlyNote content={review.private_notice?.content} />
         ) : (
-          <>
-            <h2>{t("p35.exceptional.newNotice")}</h2>
-            <label>
-              <span>{t("p35.exceptional.newNotice")}</span>
-              <textarea
-                maxLength={1000}
-                disabled={!review.can_approve}
-                value={privateNotice}
-                onChange={(event) => setPrivateNotice(event.target.value)}
-              />
-            </label>
-          </>
+          <div className="form-stack">
+            <ApprovalTextAreaField
+              id="exceptional-notice"
+              label={t("p35.approver.noticeField")}
+              ariaLabel={t("p35.approver.noticeField")}
+              requirement="optional"
+              value={privateNotice}
+              onChange={setPrivateNotice}
+              maxLength={PRIVATE_NOTICE_MAX_CHARS}
+              help={t("p35.approver.noticeHelp")}
+              placeholder={t("p35.approver.noticePlaceholder")}
+              rows={3}
+              disabled={!review.can_approve}
+            />
+          </div>
         )}
       </section>
 
       {review.can_approve ? (
         <section className="panel" aria-labelledby="exceptional-submit-title">
-          <h2 id="exceptional-submit-title">{t("p35.exceptional.title")}</h2>
-          <label>
-            <span>{t("p35.exceptional.reasonCategory")}</span>
-            <select
-              value={reasonCategory}
-              onChange={(event) =>
-                setReasonCategory(
-                  event.target.value as ExceptionalApprovalReasonCategory,
-                )
-              }
-            >
-              {REASON_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {t(`p35.exceptional.reasonCategory.${category}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>{t("p35.exceptional.reason")}</span>
-            <textarea
-              required
-              maxLength={2000}
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-            />
-          </label>
-          <div className="form-actions">
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => {
-                setError(null);
-                if (!reason.trim()) {
-                  setError(
-                    new LocalizedError(t("p35.exceptional.reasonRequired")),
-                  );
-                  return;
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.exceptional.decisionKicker")}</p>
+              <h2 id="exceptional-submit-title">
+                {t("p35.exceptional.decisionTitle")}
+              </h2>
+              <p className="panel-note-copy">
+                {t("p35.exceptional.decisionDescription")}
+              </p>
+            </div>
+          </div>
+          <div className="form-stack">
+            <label className="approval-field">
+              <FieldLabel
+                label={t("p35.exceptional.reasonCategory")}
+                requirement="required"
+              />
+              <select
+                aria-label={t("p35.exceptional.reasonCategory")}
+                value={reasonCategory}
+                onChange={(event) =>
+                  setReasonCategory(
+                    event.target.value as ExceptionalApprovalReasonCategory,
+                  )
                 }
-                setConfirming(true);
+              >
+                {REASON_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {t(`p35.exceptional.reasonCategory.${category}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <ApprovalTextAreaField
+              id="exceptional-reason"
+              label={t("p35.exceptional.reason")}
+              ariaLabel={t("p35.exceptional.reason")}
+              requirement="required"
+              value={reason}
+              onChange={(value) => {
+                setReason(value);
+                if (reasonError) setReasonError(null);
               }}
-            >
-              {busy
-                ? t("p35.exceptional.submitting")
-                : t("p35.exceptional.submit")}
-            </button>
+              maxLength={EXCEPTIONAL_REASON_MAX_CHARS}
+              help={t("p35.exceptional.reasonHelp")}
+              placeholder={t("p35.exceptional.reasonPlaceholder")}
+              rows={3}
+              error={reasonError}
+              errorId="exceptional-reason-error"
+            />
+            <div className="form-actions">
+              <button
+                type="button"
+                className="button"
+                disabled={busy}
+                onClick={requestApproval}
+              >
+                {busy
+                  ? t("p35.exceptional.submitting")
+                  : t("p35.exceptional.submit")}
+              </button>
+            </div>
           </div>
         </section>
       ) : (

@@ -6,9 +6,6 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FileDownloadButton } from "../../components/FileDownloadButton";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
-import { useI18n } from "../../i18n";
-import { formatSchoolDateTime } from "../../i18n/format";
-import { statusKey } from "../../i18n/labels";
 import {
   approveSubmission,
   getEvaluationScheme,
@@ -18,7 +15,6 @@ import {
   submitEvaluation,
   updatePrivateNotice,
   upsertCheck,
-  type AdvisorEvaluationRead,
   type CheckOutcome,
   type CheckResultRead,
   type DegreeLevel,
@@ -26,70 +22,38 @@ import {
 } from "../../features/reviews/api";
 import { downloadSubmissionFile, getAttempt } from "../../features/submissions/api";
 import { useThesis } from "../../features/tfe/queries";
-
-type RubricRow = {
-  dimension_id: string;
-  position: number;
-  title: string;
-  description: string;
-  weight_percent: number;
-  score?: string | null;
-};
-
-const REQUIRED_CHECKS: readonly {
-  checkType: SubmissionCheckType;
-  outcome: CheckOutcome;
-}[] = [
-  { checkType: "PLAGIARISM", outcome: "NO_ISSUE" },
-  { checkType: "FORMAT", outcome: "PASSED" },
-];
-
-function parseScore(value: string): number | null {
-  const trimmed = value.trim();
-  if (!trimmed) return null;
-  if (!/^\d{1,2}(\.\d{1,2})?$/.test(trimmed)) return null;
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10) return null;
-  return parsed;
-}
-
-function evaluationDimensions(
-  evaluation: AdvisorEvaluationRead | null | undefined,
-  scheme: ReturnType<typeof useQuery<Awaited<ReturnType<typeof getEvaluationScheme>>>>["data"],
-): RubricRow[] {
-  if (evaluation?.dimensions?.length) {
-    return evaluation.dimensions.map((dimension) => ({
-      dimension_id: dimension.dimension_id,
-      position: dimension.position,
-      title: dimension.title,
-      description: dimension.description,
-      weight_percent: dimension.weight_percent,
-      score: dimension.score,
-    }));
-  }
-  return (
-    (scheme?.advisor_rubric.dimensions ?? []).map((dimension) => ({
-      dimension_id: dimension.id,
-      position: dimension.position,
-      title: dimension.title,
-      description: dimension.description,
-      weight_percent: dimension.weight_percent,
-      score: null,
-    })) ?? []
-  );
-}
+import { useI18n } from "../../i18n";
+import { formatSchoolDateTime } from "../../i18n/format";
+import { statusKey } from "../../i18n/labels";
+import {
+  ApprovalTextAreaField,
+  CheckDeclarationCard,
+  CheckNotesField,
+  ReadOnlyNote,
+  RubricScoreRow,
+} from "./ApprovalFields";
+import {
+  PRIVATE_NOTICE_MAX_CHARS,
+  REQUIRED_CHECKS,
+  collectScores,
+  rowsFromEvaluation,
+  scoreErrorKey,
+  type ScoreFailure,
+} from "./approvalRules";
 
 export function ApproverReviewPage() {
   const { versionId = "" } = useParams();
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [error, setError] = useState<Error | null>(null);
+  const [errorDetails, setErrorDetails] = useState<string[]>([]);
   const [errorMessageKey, setErrorMessageKey] = useState<
     "p35.approver.reviewLoadFailed" | "p35.approver.checkFailed" | "p35.approver.evaluationFailed" | "p35.approver.noticeFailed" | "p35.approver.approveFailed" | "p35.approver.invalidScore" | "p35.approver.evaluationRequired" | "p35.approver.noScheme"
   >("p35.approver.reviewLoadFailed");
   const [notice, setNotice] = useState<string | null>(null);
   const [checkNotes, setCheckNotes] = useState<Record<string, string>>({});
   const [scores, setScores] = useState<Record<string, string>>({});
+  const [scoreErrors, setScoreErrors] = useState<Record<string, string>>({});
   const [noticeContent, setNoticeContent] = useState("");
   const [busyCheck, setBusyCheck] = useState<string | null>(null);
   const [evaluationBusy, setEvaluationBusy] = useState<"draft" | "submit" | null>(
@@ -138,7 +102,7 @@ export function ApproverReviewPage() {
   });
 
   const dimensions = useMemo(
-    () => evaluationDimensions(review?.evaluation, schemeDetailQuery.data),
+    () => rowsFromEvaluation(review?.evaluation, schemeDetailQuery.data),
     [review?.evaluation, schemeDetailQuery.data],
   );
   const evaluationReference = review?.evaluation?.version;
@@ -177,8 +141,36 @@ export function ApproverReviewPage() {
     return review?.checks?.find((check) => check.check_type === checkType);
   }
 
+  function scoreErrorMap(failures: Record<string, ScoreFailure>): Record<string, string> {
+    const localized: Record<string, string> = {};
+    for (const [dimensionId, failure] of Object.entries(failures) as [
+      string,
+      ScoreFailure,
+    ][]) {
+      localized[dimensionId] = t(scoreErrorKey(failure));
+    }
+    return localized;
+  }
+
+  function scoreSummaryDetails(failures: Record<string, ScoreFailure>): string[] {
+    return dimensions.flatMap((row) => {
+      const failure = failures[row.dimension_id];
+      if (!failure) return [];
+      return [
+        t("p35.approver.scoreErrorSummary", {
+          dimension: t("p35.approver.dimensionLabel", {
+            position: row.position,
+            title: row.title,
+          }),
+          message: t(scoreErrorKey(failure)),
+        }),
+      ];
+    });
+  }
+
   async function saveCheck(checkType: SubmissionCheckType, outcome: CheckOutcome) {
     setError(null);
+    setErrorDetails([]);
     setErrorMessageKey("p35.approver.checkFailed");
     setNotice(null);
     setBusyCheck(checkType);
@@ -203,36 +195,25 @@ export function ApproverReviewPage() {
     }
   }
 
-  function collectedScores(requireAll: boolean): { dimension_id: string; score: string }[] | null {
-    const values: { dimension_id: string; score: string }[] = [];
-    for (const row of dimensions) {
-      const raw = scores[row.dimension_id] ?? "";
-      if (!raw.trim()) {
-        if (requireAll) return null;
-        continue;
-      }
-      if (parseScore(raw) === null) return null;
-      values.push({ dimension_id: row.dimension_id, score: raw.trim() });
-    }
-    if (requireAll && values.length !== dimensions.length) return null;
-    return values;
-  }
-
   async function saveDraft() {
     setError(null);
+    setErrorDetails([]);
     setErrorMessageKey("p35.approver.invalidScore");
     setNotice(null);
-    const values = collectedScores(false);
-    if (values === null) {
+    const collected = collectScores(dimensions, scores, { requireAll: false });
+    if (Object.keys(collected.errors).length > 0) {
+      setScoreErrors(scoreErrorMap(collected.errors));
       setError(new LocalizedError(t("p35.approver.invalidScore")));
+      setErrorDetails(scoreSummaryDetails(collected.errors));
       return;
     }
+    setScoreErrors({});
     setErrorMessageKey("p35.approver.evaluationFailed");
     setEvaluationBusy("draft");
     try {
       await saveEvaluation(versionId, {
         expected_version: review?.evaluation?.version ?? null,
-        scores: values,
+        scores: collected.scores,
       });
       setNotice(t("p35.approver.evaluationSaved"));
       await reload();
@@ -249,20 +230,36 @@ export function ApproverReviewPage() {
 
   async function submitAdvisorEvaluation() {
     setError(null);
+    setErrorDetails([]);
     setErrorMessageKey("p35.approver.evaluationRequired");
     setNotice(null);
-    const values = collectedScores(true);
-    if (values === null) {
-      setError(new LocalizedError(t("p35.approver.evaluationRequired")));
+    if (dimensions.length === 0) {
+      setErrorMessageKey("p35.approver.noScheme");
+      setError(new LocalizedError(t("p35.approver.noScheme")));
       return;
     }
+    const collected = collectScores(dimensions, scores, { requireAll: true });
+    if (Object.keys(collected.errors).length > 0) {
+      const hasNonRequired = Object.values(collected.errors).some(
+        (failure) => failure !== "required",
+      );
+      const key = hasNonRequired
+        ? "p35.approver.invalidScore"
+        : "p35.approver.evaluationRequired";
+      setScoreErrors(scoreErrorMap(collected.errors));
+      setErrorMessageKey(key);
+      setError(new LocalizedError(t(key)));
+      setErrorDetails(scoreSummaryDetails(collected.errors));
+      return;
+    }
+    setScoreErrors({});
     setErrorMessageKey("p35.approver.evaluationFailed");
     setEvaluationBusy("submit");
     let savedVersion: number | null = null;
     try {
       const saved = await saveEvaluation(versionId, {
         expected_version: review?.evaluation?.version ?? null,
-        scores: values,
+        scores: collected.scores,
       });
       savedVersion = saved.version;
       await submitEvaluation(versionId, { expected_version: saved.version });
@@ -284,6 +281,7 @@ export function ApproverReviewPage() {
 
   async function saveNotice(clear: boolean) {
     setError(null);
+    setErrorDetails([]);
     setErrorMessageKey("p35.approver.noticeFailed");
     setNotice(null);
     setNoticeBusy(clear ? "clear" : "save");
@@ -313,6 +311,7 @@ export function ApproverReviewPage() {
 
   async function approve() {
     setError(null);
+    setErrorDetails([]);
     setErrorMessageKey("p35.approver.approveFailed");
     setNotice(null);
     const attempt = attemptQuery.data;
@@ -401,7 +400,11 @@ export function ApproverReviewPage() {
         </div>
         {notice ? <p className="form-success" role="status">{notice}</p> : null}
         {error ? (
-          <ProblemAlert error={error} message={t(errorMessageKey)} />
+          <ProblemAlert
+            error={error}
+            message={t(errorMessageKey)}
+            details={errorDetails}
+          />
         ) : null}
         {!canEdit ? (
           <p className="panel-note-copy">
@@ -431,7 +434,7 @@ export function ApproverReviewPage() {
             </div>
           ) : null}
         </dl>
-        <div className="panel">
+        <div className="approval-files-block">
           <h3>{t("p35.approver.files")}</h3>
           <ul className="submission-file-list">
             {(review.version.files ?? []).map((file) => (
@@ -465,36 +468,35 @@ export function ApproverReviewPage() {
             <h2 id="review-checks-title">{t("p35.approver.checksTitle")}</h2>
             <p className="panel-note-copy">{t("p35.approver.checksDescription")}</p>
           </div>
+          <span className="req-tag">{t("p35.approver.checksRequired")}</span>
         </div>
         <div className="review-check-grid">
           {REQUIRED_CHECKS.map(({ checkType, outcome }) => {
             const existing = existingCheck(checkType);
             return (
-              <div className="panel panel-note review-check-card" key={checkType}>
-                <h3>{t(`p35.approver.check.${checkType}`)}</h3>
-                <label>
-                  <span>{t("field.outcome")}</span>
-                  <select value={outcome} disabled aria-label={`${t(`p35.approver.check.${checkType}`)} ${t("field.outcome")}`}>
-                    <option value={outcome}>{t(`p35.approver.outcome.${outcome}`)}</option>
-                  </select>
-                </label>
+              <CheckDeclarationCard key={checkType} checkType={checkType} outcome={outcome}>
+                {existing ? (
+                  <p className="cell-subtitle">
+                    {t("p35.approver.recordedAt")}:{" "}
+                    {formatSchoolDateTime(existing.recorded_at, locale)} ·{" "}
+                    {t(`p35.approver.mode.${existing.recording_mode}`)}
+                  </p>
+                ) : (
+                  <p className="cell-subtitle">{t("p35.approver.incomplete")}</p>
+                )}
                 {canEdit ? (
                   <>
-                    <label>
-                      <span>{t("p35.approver.notes")}</span>
-                      <textarea
-                        maxLength={2000}
-                        aria-label={`${t("p35.approver.notes")} · ${t(`p35.approver.check.${checkType}`)}`}
-                        value={checkNotes[checkType] ?? ""}
-                        onChange={(event) =>
-                          setCheckNotes((current) => ({
-                            ...current,
-                            [checkType]: event.target.value,
-                          }))
-                        }
-                      />
-                      <span className="field-help">{t("p35.approver.notesHelp")}</span>
-                    </label>
+                    <CheckNotesField
+                      id={`approver-check-notes-${checkType}`}
+                      checkType={checkType}
+                      value={checkNotes[checkType] ?? ""}
+                      onChange={(value) =>
+                        setCheckNotes((current) => ({
+                          ...current,
+                          [checkType]: value,
+                        }))
+                      }
+                    />
                     <button
                       type="button"
                       className="button button-secondary button-small"
@@ -507,18 +509,10 @@ export function ApproverReviewPage() {
                         : t("p35.approver.saveCheck")}
                     </button>
                   </>
+                ) : existing?.notes ? (
+                  <ReadOnlyNote content={existing.notes} label={null} />
                 ) : null}
-                {existing ? (
-                  <p className="cell-subtitle">
-                    {t("p35.approver.recordedAt")}:{" "}
-                    {formatSchoolDateTime(existing.recorded_at, locale)} ·{" "}
-                    {t(`p35.approver.mode.${existing.recording_mode}`)}
-                    {existing.notes ? ` · ${existing.notes}` : ""}
-                  </p>
-                ) : (
-                  <p className="cell-subtitle">{t("p35.approver.incomplete")}</p>
-                )}
-              </div>
+              </CheckDeclarationCard>
             );
           })}
         </div>
@@ -540,33 +534,26 @@ export function ApproverReviewPage() {
         {dimensions.length > 0 ? (
           <div className="rubric-grid">
             {dimensions.map((row) => (
-              <label className="rubric-row" key={row.dimension_id}>
-                <span>
-                  <strong>
-                    {t("p35.approver.dimensionLabel", {
-                      position: row.position,
-                      title: row.title,
-                    })}
-                  </strong>{" "}
-                  <small>{t("p35.approver.weight", { weight: row.weight_percent })}</small>
-                  <span className="cell-subtitle">{row.description}</span>
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={10}
-                  step="0.01"
-                  aria-label={`${row.title} ${t("p35.approver.score")}`}
-                  disabled={dimensionsReadOnly}
-                  value={scores[row.dimension_id] ?? ""}
-                  onChange={(event) =>
-                    setScores((current) => ({
-                      ...current,
-                      [row.dimension_id]: event.target.value,
-                    }))
+              <RubricScoreRow
+                key={row.dimension_id}
+                row={row}
+                disabled={dimensionsReadOnly}
+                value={scores[row.dimension_id] ?? ""}
+                error={scoreErrors[row.dimension_id]}
+                onChange={(value) => {
+                  setScores((current) => ({
+                    ...current,
+                    [row.dimension_id]: value,
+                  }));
+                  if (scoreErrors[row.dimension_id]) {
+                    setScoreErrors((current) => {
+                      const next = { ...current };
+                      delete next[row.dimension_id];
+                      return next;
+                    });
                   }
-                />
-              </label>
+                }}
+              />
             ))}
           </div>
         ) : null}
@@ -610,16 +597,24 @@ export function ApproverReviewPage() {
             <p className="panel-note-copy">{t("p35.approver.noticeDescription")}</p>
           </div>
         </div>
-        <label>
-          <span>{t("p35.approver.noticeTitle")}</span>
-          <textarea
-            maxLength={1000}
-            disabled={noticeReadOnly}
-            placeholder={t("p35.approver.noticePlaceholder")}
-            value={noticeContent}
-            onChange={(event) => setNoticeContent(event.target.value)}
-          />
-        </label>
+        {noticeReadOnly ? (
+          <ReadOnlyNote content={review.private_notice?.content ?? null} />
+        ) : (
+          <div className="form-stack">
+            <ApprovalTextAreaField
+              id="approver-notice"
+              label={t("p35.approver.noticeField")}
+              ariaLabel={t("p35.approver.noticeField")}
+              requirement="optional"
+              value={noticeContent}
+              onChange={setNoticeContent}
+              maxLength={PRIVATE_NOTICE_MAX_CHARS}
+              help={t("p35.approver.noticeHelp")}
+              placeholder={t("p35.approver.noticePlaceholder")}
+              rows={3}
+            />
+          </div>
+        )}
         {review.private_notice?.frozen_at ? (
           <p className="panel-note-copy">
             {t("p35.approver.noticeFrozen")} · {t("p35.approver.frozenAt")}:{" "}

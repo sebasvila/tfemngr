@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 25 | 2026-12-21 | Added the approval-page form rules shared by the ordinary approver review and exceptional approval pages: shared field/panel primitives, 300/300/2,500 character limits, required/optional tags, explicit missing-check acknowledgements, inline rubric validation, and pre-wrap read-only notice treatment. | — |
 | 24 | 2026-12-20 | Documented the role-aware home-page composition policy, context section and action/state surface distinction, committee participation visibility, and teacher pending-review rail counter. | — |
 | 23 | 2026-12-19 | Unified the thesis process deadline wording on **submission deadline**. | — |
 | 22 | 2026-12-16 | Documented compact multi-field form rows and warning status regions. | — |
@@ -173,8 +174,6 @@ Breakpoints: 980 px for collapsing multi-column layouts, 760 px for mobile navig
 - Primary actions belong near the object they affect; on mobile they follow the data rather than preceding it.
 - Avoid repeating the same title in a header and a card.
 
-<div class="revision">
-
 ### Home page composition
 
 The home page is the same role-aware action landing for every role: the content changes by role and state, not the structure. Compose it in this order:
@@ -185,8 +184,6 @@ The home page is the same role-aware action landing for every role: the content 
 4. **Role summaries and fallbacks.** Student thesis summary and teacher **Your topics** summary appear after context when applicable; role-specific caught-up or no-topics cards appear only for that role/state; superuser system status remains a secondary link at the end.
 
 Show at most one loading line while home queries settle and one localized `ProblemAlert` on failure; do not flash context cards from partial state. Teacher **Submissions to review** in the rail carries a `nav-count` from the pending approver-queue total when greater than zero, matching the other counted rail destinations. The full policy mockup is in [the home composition policy proposal](../design/home-page-composition-policy-proposal.html).
-
-</div>
 
 ### Buttons and links
 
@@ -244,6 +241,19 @@ Show at most one loading line while home queries settle and one localized `Probl
 - Use `.checkbox-grid-auto` for date or short slot lists so wide screens gain columns; keep `.checkbox-grid` for general two-column choices. Use bordered `.slot-choice` rows for slot options, `.facts-tight` for compact label/value facts, and `.form-actions` for a clear action footer containing the primary action and selected count.
 - Use `.form-grid-compact` for a short row of related time or number fields so three fields share one desktop row without stretching; it collapses to one full-width column on mobile. Use `.form-warning` for partial outcomes that need attention and `.form-success` for completed actions.
 
+<div class="revision">
+
+### Approval forms
+
+The ordinary approver review page and the exceptional approval page share the same approval field components, validation rules, localized messages, and form/panel spacing primitives.
+
+- Use compact small-text note fields with explicit **Required / Optional** (**Obligatori / Opcional**) tags and matching `maxLength`/hints: check notes up to 300 characters, exceptional reason up to 300 characters, and private notice up to 2,500 characters. Keep labels above controls, help below, and field errors adjacent to the affected control with an action-specific summary at the top of the form.
+- The exceptional page requires one affirmative acknowledgement checkbox per missing check declaration. Keep the action enabled, validate before opening the confirmation dialog, mark each missing tick field in place, and name the declaration in the summary.
+- Rubric scores accept finite decimals from 0.00 to 10.00 with at most two decimals. Show a specific localized inline error connected with `aria-invalid` and `aria-describedby`, and block evaluation submission or exceptional confirmation while a field is invalid.
+- Render saved, reusable, or frozen private notices and read-only check notes as small pre-wrap text blocks (`.readonly-note`), preserving line breaks. Never render them as plain string interpolation or as a disabled textarea.
+- Use the shared Catalan **Informe privat pel tribunal** and related **informe privat** copy; keep internal `private_notice` identifiers unchanged. Application-wide required/optional rollout and general text-field policy beyond these approval pages remain tracked in [bugs-002](../delivery/phase-3/bugs-002.md).
+
+</div>
 
 ### Markdown content
 
@@ -364,7 +374,8 @@ Open the visual reference:
 - [Directory layout proposal](../design/directory-layout-proposal.html)
 - [Directory edit proposal](../design/directory-edit-proposal.html)
 - [Home action landing proposal](../design/home-action-landing-proposal.html)
-- <mark class="revision">[Home composition policy proposal](../design/home-page-composition-policy-proposal.html)</mark>
+- [Home composition policy proposal](../design/home-page-composition-policy-proposal.html)
+- <mark class="revision">[Exceptional approval page proposal](../design/exceptional-approval-page-proposal.html)</mark>
 - [Request table IA proposal](../design/request-table-ia-proposal.html)
 - [Oversight and contact privacy proposal](../design/oversight-privacy-proposal.html)
 - [Thesis detail proposal](../design/thesis-detail-proposal.html)

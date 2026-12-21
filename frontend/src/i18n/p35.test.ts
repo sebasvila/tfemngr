@@ -27,7 +27,12 @@ describe("P3.5 bilingual catalogues", () => {
     expect(catalan["p35.submission.title"]).toBe("Lliurament i versions");
     expect(english["p35.approver.queueTitle"]).toBe("Submissions to review");
     expect(catalan["p35.approver.queueTitle"]).toBe("Lliuraments per revisar");
-    expect(catalan["p35.approver.noticeTitle"]).toContain("Avís");
+    expect(english["p35.approver.noticeTitle"]).toBe(
+      "Private notice for the committee",
+    );
+    expect(catalan["p35.approver.noticeTitle"]).toBe(
+      "Informe privat pel tribunal",
+    );
     expect(english["problem.SUBMISSION_DOSSIER_NOT_AVAILABLE"]).toBe(
       "The defence dossier is not available yet.",
     );
@@ -60,5 +65,50 @@ describe("P3.5 bilingual catalogues", () => {
       /manuscrit|fitxer auxiliar|arxiu auxiliar/i.test(value),
     );
     expect(obsolete).toEqual([]);
+  });
+
+  it("uses informe privat consistently in Catalan approval and dossier copy", () => {
+    const obsolete = Object.entries(catalan).filter(([, value]) =>
+      /avís privat|avis privat/i.test(value),
+    );
+    expect(obsolete).toEqual([]);
+    const noticeKeys = [
+      "p35.approver.notice",
+      "p35.approver.noticeKicker",
+      "p35.approver.noticeTitle",
+      "p35.approver.noticeDescription",
+      "p35.approver.saveNotice",
+      "p35.approver.clearNotice",
+      "p35.approver.noticeSaved",
+      "p35.approver.noticeCleared",
+      "p35.approver.noticeFailed",
+      "p35.approver.noticeFrozen",
+      "p35.approver.decisionDescription",
+      "p35.approver.savedNotice",
+      "p35.exceptional.noticeReusableNote",
+      "p35.dossier.privateNotice",
+      "p35.dossier.privateNoticeEmpty",
+      "p35.oversight.submissionDescription",
+      "field.private_notice",
+      "problem.PRIVATE_NOTICE_EXISTS",
+    ] as const;
+    for (const key of noticeKeys) {
+      expect(catalan[key].toLocaleLowerCase("ca")).toContain("informe");
+    }
+  });
+
+  it("publishes the approval field limits and required/optional markers", () => {
+    expect(english["p35.common.required"]).toBe("Required");
+    expect(english["p35.common.optional"]).toBe("Optional");
+    expect(catalan["p35.common.required"]).toBe("Obligatori");
+    expect(catalan["p35.common.optional"]).toBe("Opcional");
+    expect(english["p35.approver.notesHelp"]).toContain("300");
+    expect(catalan["p35.approver.notesHelp"]).toContain("300");
+    expect(english["p35.exceptional.reasonHelp"]).toContain("300");
+    expect(catalan["p35.exceptional.reasonHelp"]).toContain("300");
+    expect(english["p35.approver.noticeDescription"]).toContain("2,500");
+    expect(catalan["p35.approver.noticeDescription"]).toContain("2.500");
+    expect(english["p35.approver.noticeHelp"]).toContain("2,500");
+    expect(catalan["p35.approver.noticeHelp"]).toContain("2.500");
   });
 });

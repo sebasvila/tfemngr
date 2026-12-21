@@ -382,26 +382,51 @@ def test_exceptional_authorization_eligibility_and_missing_records(
         )
         assert missing.status_code == 409, missing.text
         assert missing.json()["code"] == "SUBMISSION_REVIEW_INCOMPLETE"
+        too_long_reason = vice.post(
+            f"/api/v1/submission-versions/{version_id}/exceptional-approval",
+            headers=csrf(vice),
+            json={
+                "reason_category": "OTHER",
+                "reason": "r" * 301,
+                "expected_attempt_version": review["attempt_version"],
+                "checks": [
+                    {"check_type": "PLAGIARISM", "outcome": "NO_ISSUE"},
+                    {"check_type": "FORMAT", "outcome": "PASSED", "notes": "n" * 301},
+                ],
+                "evaluation": {"scores": full_scores(dimensions, score="9.00")},
+                "private_notice": "p" * 2501,
+            },
+        )
+        assert too_long_reason.status_code == 422, too_long_reason.text
+        fields = {item["field"] for item in too_long_reason.json()["errors"]}
+        assert "body.reason" in fields
         approved = vice.post(
             f"/api/v1/submission-versions/{version_id}/exceptional-approval",
             headers=csrf(vice),
             json={
                 "reason_category": "OTHER",
-                "reason": "No records were recorded by the approver.",
+                "reason": "  " + "r" * 300 + "  ",
                 "expected_attempt_version": review["attempt_version"],
                 "checks": [
                     {"check_type": "PLAGIARISM", "outcome": "NO_ISSUE"},
-                    {"check_type": "FORMAT", "outcome": "PASSED"},
+                    {
+                        "check_type": "FORMAT",
+                        "outcome": "PASSED",
+                        "notes": "n" * 300,
+                    },
                 ],
                 "evaluation": {"scores": full_scores(dimensions, score="9.00")},
-                "private_notice": "Notice added by Academic Administration.",
+                "private_notice": "p" * 2500,
             },
         )
         assert approved.status_code == 200, approved.text
         result = approved.json()
         assert result["checks"][0]["recording_mode"] == "EXCEPTIONAL"
         assert result["checks"][1]["recording_mode"] == "EXCEPTIONAL"
+        assert len(result["checks"][1]["notes"]) == 300
         assert result["private_notice"]["recording_mode"] == "EXCEPTIONAL"
         assert result["private_notice"]["exceptional_approval_id"] is not None
+        assert len(result["private_notice"]["content"]) == 2500
         assert result["evaluation"]["score"] == "9.00"
         assert result["exceptional_approval"]["deadline_override"] is False
+        assert len(result["exceptional_approval"]["reason"]) == 300

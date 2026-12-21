@@ -15,12 +15,17 @@ type ProblemAlertProps = {
    * is never used as the primary message.
    */
   showTechnicalDetails?: boolean;
+  /**
+   * Localized field-level details to list under the primary action message.
+   */
+  details?: string[];
 };
 
 export function ProblemAlert({
   error,
   message,
   showTechnicalDetails = false,
+  details = [],
 }: ProblemAlertProps) {
   const { t } = useI18n();
   const problem = error instanceof ApiRequestError ? error.problem : undefined;
@@ -34,6 +39,13 @@ export function ProblemAlert({
   return (
     <div className="inline-error" role="alert">
       <p>{primaryMessage}</p>
+      {details.length ? (
+        <ul className="problem-errors">
+          {details.map((detail, index) => (
+            <li key={`${index}-${detail}`}>{detail}</li>
+          ))}
+        </ul>
+      ) : null}
       {problem?.errors.length ? (
         <ul className="problem-errors">
           {problem.errors.map((item) => (

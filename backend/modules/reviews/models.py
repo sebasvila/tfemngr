@@ -20,6 +20,11 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from backend.modules.reviews.limits import (
+    CHECK_NOTES_MAX_CHARS,
+    EXCEPTIONAL_REASON_MAX_CHARS,
+    PRIVATE_NOTICE_MAX_CHARS,
+)
 from backend.platform.db import Base
 from backend.shared.domain import (
     CheckOutcome,
@@ -235,7 +240,7 @@ class ExceptionalApproval(Base):
             name="ck_exceptional_approval_reason_category",
         ),
         CheckConstraint(
-            "length(trim(reason)) > 0 AND length(reason) <= 2000",
+            f"length(trim(reason)) > 0 AND length(reason) <= {EXCEPTIONAL_REASON_MAX_CHARS}",
             name="ck_exceptional_approval_reason",
         ),
         CheckConstraint(
@@ -308,7 +313,7 @@ class CheckResult(Base):
             name="ck_check_result_type_outcome",
         ),
         CheckConstraint(
-            "notes IS NULL OR length(notes) <= 2000",
+            f"notes IS NULL OR length(notes) <= {CHECK_NOTES_MAX_CHARS}",
             name="ck_check_result_notes",
         ),
         CheckConstraint(
@@ -470,7 +475,7 @@ class PrivateApproverNotice(Base):
             name="uq_private_approver_notice_version",
         ),
         CheckConstraint(
-            "length(content) BETWEEN 1 AND 1000",
+            f"length(content) BETWEEN 1 AND {PRIVATE_NOTICE_MAX_CHARS}",
             name="ck_private_approver_notice_content",
         ),
         CheckConstraint(

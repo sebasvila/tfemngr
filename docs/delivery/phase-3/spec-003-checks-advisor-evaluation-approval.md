@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-21 | Amended approval text limits: private notice 1,000→2,500 characters (existing values preserved); check notes and exceptional reason 2,000→300 characters (owner-approved truncation of pre-existing over-limit values before strict constraints); added migration `0045_review_text_limits` and its verification. | — |
 | 2 | 2026-12-20 | Restricted evaluation-scheme administration writes and the `/admin/evaluation-schemes` screen to `SUPERUSER` only, removing `CLERK_ADMIN` write access. | — |
 | 1 | 2026-12-20 | New document. Frozen at P3.3 kickoff: check declarations, versioned advisor evaluation schemes/rubrics/dimensions, advisor evaluation draft/freeze and snapshots, private notice, approver queue/review, normal approval, VICEDEAN exceptional approval, scheme administration API/UI, validation, audit, and P3.4 interfaces. | — |
 
@@ -29,7 +30,7 @@ P3.3 owns:
 2. the versioned evaluation-scheme administration API and functional administration UI, including the two seeded active level-specific schemes with advisor rubrics and empty Phase 4 fields;
 3. current-approver plagiarism and format check declarations;
 4. the mandatory advisor rubric evaluation (scheme binding, draft save/submit, editable until approval, exact arithmetic, freeze and snapshot at approval);
-5. the optional private approver notice (draft save/clear, 1,000-character plain-text limit, freeze at approval, immutable afterwards);
+5. the optional private approver notice (draft save/clear, <mark class="revision">2,500-character</mark> plain-text limit, freeze at approval, immutable afterwards);
 6. the current-approver review queue and review context, normal approval strictly before the submission deadline, and the transaction/lock integration with P3.1 attempt transitions and the P3.2 submission lock;
 7. the `VICEDEAN`-only exceptional Academic Administration approval command, reason/audit/eligibility/later-attempt rules, reuse of valid current-approver records, recording of missing records by exception, and the exceptional snapshot path;
 8. freeze/snapshot/read interfaces and approval/reconciliation hook boundaries consumed by P3.4.
@@ -53,7 +54,7 @@ Shared enums live in `backend.shared.domain`:
 - `CheckOutcome`: `PASSED`, `NO_ISSUE`.
 - Only affirmative declarations exist. The only valid type/outcome pairs are `PLAGIARISM` + `NO_ISSUE` and `FORMAT` + `PASSED`; any other pair is rejected. There is no negative, failed, pending, or not-applicable outcome.
 - `ReviewRecordingMode`: `NORMAL`, `EXCEPTIONAL` — identifies whether a review value was recorded under the ordinary current-approver path or the `VICEDEAN` exceptional path.
-- Notes are optional, plain text, trimmed, at most 2,000 characters; blank notes become null. There are no evidence fields, file rows, upload endpoints, or external-reference fields. The declaration record itself is the only evidence.
+- Notes are optional, plain text, trimmed, at most <mark class="revision">300</mark> characters; blank notes become null. There are no evidence fields, file rows, upload endpoints, or external-reference fields. The declaration record itself is the only evidence.
 
 ### 2.2 Evaluation schemes and rubrics
 
@@ -75,7 +76,7 @@ Shared enums live in `backend.shared.domain`:
 
 ### 2.4 Private approver notice
 
-- One optional notice per submission version: normalized plain text, at most 1,000 characters.
+- One optional notice per submission version: normalized plain text, at most <mark class="revision">2,500</mark> characters.
 - An unfrozen notice is editable or clearable by the current approver while the version is active, the attempt is under review, and the submission deadline has not passed.
 - At approval (normal or exceptional) an existing notice is frozen with the approved version. A frozen notice is immutable and cannot be edited, cleared, or re-opened. A new submission version starts with no notice; an earlier version's notice remains history only.
 
@@ -83,11 +84,13 @@ Shared enums live in `backend.shared.domain`:
 
 - `ApprovalKind`: `NORMAL`, `EXCEPTIONAL`.
 - `ExceptionalApprovalReasonCategory`: `APPROVER_UNAVAILABLE` (illness, leave, or absence), `CONFLICT_OF_INTEREST`, `ADMINISTRATIVE_CONTINGENCY` (delay or failure in the ordinary review process), `OTHER`.
-- A mandatory free-text `reason` (trimmed, 1–2,000 characters) accompanies every category. No evidence file or attachment is required, accepted, or stored by the exceptional path.
+- A mandatory free-text `reason` (trimmed, 1–<mark class="revision">300</mark> characters) accompanies every category. No evidence file or attachment is required, accepted, or stored by the exceptional path.
 
 ## 3. Data model and migration (`0042_checks_advisor_evaluation`)
 
 Table names follow the entity names: `evaluation_scheme`, `rubric`, `rubric_dimension`, `check_result`, `evaluation`, `exceptional_approval`, and `private_approver_notice`. IDs are UUIDv7 text (`String(36)`), timestamps are UTC, enums are text with `CHECK` constraints, and SQLite/PostgreSQL portability rules apply. Migration `0042_checks_advisor_evaluation` revises `0041_submission_storage_versioning` and is the next linear revision; it does not edit P3.1/P3.2 migrations or tables.
+
+<mark class="revision">Migration `0045_review_text_limits` revises `0044_co_advisor_and_oversight_access` and replaces the review text-length constraints: it first truncates pre-existing `check_result.notes` and `exceptional_approval.reason` values longer than 300 characters with portable `substr`/`trim` SQL (the owner-approved destructive legacy-data step, since no populated Phase 3 environments exist), then replaces `ck_check_result_notes` and `ck_exceptional_approval_reason` with strict 300-character checks and `ck_private_approver_notice_content` with a 1–2,500-character check without truncating notices. Downgrade restores the older constraints; the note/reason truncation is intentionally irreversible.</mark>
 
 ### 3.1 `EvaluationScheme` (`evaluation_scheme`)
 
@@ -118,7 +121,7 @@ Constraints/indexes:
 
 - unique `uq_check_result_version_type` on `(submission_version_id, check_type)`;
 - check `ck_check_result_type_outcome`: only `('PLAGIARISM','NO_ISSUE')` or `('FORMAT','PASSED')`;
-- check notes null or `length(notes) <= 2000`;
+- check notes null or `length(notes) <= <mark class="revision">300</mark>`;
 - check `ck_check_result_exception`: `recording_mode = 'EXCEPTIONAL'` implies `exceptional_approval_id IS NOT NULL`; a `NORMAL` row may have a null ID (ordinary approval) or a non-null ID (current-approver record reused during exceptional approval, preserving its original recorder/mode);
 - checks `version >= 1`, enum values, and indexes on `submission_version_id` and `exceptional_approval_id`.
 
@@ -131,7 +134,7 @@ Columns: `id`, `attempt_id` FK `thesis_attempt.id` restrict, `submission_version
 Constraints/indexes:
 
 - unique `uq_exceptional_approval_attempt` on `attempt_id`; unique `uq_exceptional_approval_version` on `submission_version_id`;
-- check reason nonblank and `length(reason) <= 2000`; reason-category and previous-status checks; `deadline_override` boolean;
+- check reason nonblank and `length(reason) <= <mark class="revision">300</mark>`; reason-category and previous-status checks; `deadline_override` boolean;
 - indexes on `attempt_id`, `submission_version_id`, and `approved_at`.
 
 The exceptional record is immutable; it links the attempt, active version, actor, reason/category, prior attempt state, prior eligibility value, submission-deadline snapshot, and deadline-override flag. The matching `audit_event` references this record as its entity ID plus the reused/created check, evaluation, and notice IDs.
@@ -155,7 +158,7 @@ Columns: `id`, `submission_version_id` FK `submission_version.id` restrict, `con
 Constraints/indexes:
 
 - unique `uq_private_approver_notice_version` on `submission_version_id` (at most one notice row per version);
-- check content nonblank and `length(content) BETWEEN 1 AND 1000`;
+- check content nonblank and `length(content) BETWEEN 1 AND <mark class="revision">2500</mark>`;
 - check `recording_mode = 'EXCEPTIONAL'` implies `exceptional_approval_id IS NOT NULL`; a `NORMAL` notice reused during exceptional approval may carry the exceptional approval ID while keeping its original author/mode;
 - check `version >= 1`; index on `submission_version_id`.
 
@@ -193,7 +196,7 @@ Each seeded rubric has `kind = 'ADVISOR'`, title as above, dimensions at positio
 
 ### 4.1 Permissions and reads
 
-P3.3 adds `EVALUATION_SCHEME_READ` and `EVALUATION_SCHEME_WRITE`. Grants: `EVALUATION_SCHEME_READ` to `TEACHER`, `VICEDEAN`, `CLERK_PLAIN`, and `CLERK_ADMIN`; <mark class="revision">`EVALUATION_SCHEME_WRITE` to `SUPERUSER` only (through its all-permissions grant; `CLERK_ADMIN` keeps read access only)</mark>. `STUDENT` and `DEGREE_COORDINATOR` receive neither. Reads are available for all statuses (`DRAFT`, `ACTIVE`, `RETIRED`); writes are allowed only on `DRAFT` schemes.
+P3.3 adds `EVALUATION_SCHEME_READ` and `EVALUATION_SCHEME_WRITE`. Grants: `EVALUATION_SCHEME_READ` to `TEACHER`, `VICEDEAN`, `CLERK_PLAIN`, and `CLERK_ADMIN`; `EVALUATION_SCHEME_WRITE` to `SUPERUSER` only (through its all-permissions grant; `CLERK_ADMIN` keeps read access only). `STUDENT` and `DEGREE_COORDINATOR` receive neither. Reads are available for all statuses (`DRAFT`, `ACTIVE`, `RETIRED`); writes are allowed only on `DRAFT` schemes.
 
 - `GET /api/v1/evaluation-schemes` — permission `EVALUATION_SCHEME_READ`; filters `level` (`UNDERGRADUATE`/`MASTER`), `status`, `limit` 1–100 default 25, `offset >= 0`; deterministic order `level ASC, version_number DESC, id DESC`. Returns `EvaluationSchemeList` (`items`, `total`, `limit`, `offset`) with `EvaluationSchemeSummaryRead`: `id`, `level`, `version_number`, `status`, `advisor_rubric_title`, `advisor_dimension_count`, `version`, `created_at`, `updated_at`, `activated_at`, `retired_at`.
 - `GET /api/v1/evaluation-schemes/{scheme_id}` — permission `EVALUATION_SCHEME_READ`; returns `EvaluationSchemeRead` with all summary fields plus `created_by_user_id`, `activated_by_user_id`, `retired_by_user_id`, `advisor_weight_percent`/`committee_weight_percent` (null in Phase 3), `honors_threshold`/`rounding_rule` (null in Phase 3), `advisor_rubric` (`RubricRead`: `id`, `kind`, `title`, `version`, `dimensions`), and `committee_rubric` (null in Phase 3). Reads batch-load rubrics/dimensions without per-row fan-out.
@@ -221,7 +224,7 @@ Every create/update payload validates the complete draft:
 
 Endpoint: `POST /api/v1/submission-versions/{version_id}/checks` — permission `CHECK_RECORD`, CSRF/full session, current-approver object scope on the version's thesis.
 
-Request `CheckDeclarationUpsert`: `check_type` (`PLAGIARISM`/`FORMAT`), `outcome` (`PASSED`/`NO_ISSUE`), `notes` optional string (trimmed; max 2,000; blank becomes null), `expected_version` optional integer. Response `200` `CheckResultRead`: `id`, `submission_version_id`, `check_type`, `outcome`, `notes`, `recorded_by_user_id`, `recorded_at`, `recording_mode`, `exceptional_approval_id`, `version`, `created_at`, `updated_at`.
+Request `CheckDeclarationUpsert`: `check_type` (`PLAGIARISM`/`FORMAT`), `outcome` (`PASSED`/`NO_ISSUE`), `notes` optional string (trimmed; max <mark class="revision">300</mark>; blank becomes null), `expected_version` optional integer. Response `200` `CheckResultRead`: `id`, `submission_version_id`, `check_type`, `outcome`, `notes`, `recorded_by_user_id`, `recorded_at`, `recording_mode`, `exceptional_approval_id`, `version`, `created_at`, `updated_at`.
 
 Rules:
 
@@ -229,7 +232,7 @@ Rules:
 - The version must exist (404 otherwise), be the submission's `ACTIVE` version (else `409 SUBMISSION_VERSION_NOT_ACTIVE`), the submission must be `OPEN` (locked -> `409 SUBMISSION_LOCKED`), the attempt must be `UNDER_REVIEW` (else `409 ATTEMPT_TRANSITION_INVALID`), and server time must satisfy `now < call.submission_deadline` strictly (else `409 SUBMISSION_DEADLINE_PASSED`). Clerks cannot record or alter checks and have no stale/abandoned review intervention.
 - To serialize with upload/replacement/approval/expiry, the write transaction re-locks/re-reads the attempt row (`BEGIN IMMEDIATE` on SQLite; row lock/`FOR UPDATE` on PostgreSQL), then re-reads version/submission/call and revalidates all gates.
 - First declaration for a check type requires `expected_version` omitted/null; providing a version when no row exists, or a missing/mismatched version when a row exists, returns `409 STALE_VERSION`. Updates require `expected_version` equal to the existing row's optimistic `version`; mismatch returns `409 STALE_VERSION`. On create/update set `recorded_by_user_id` to the actor, `recorded_at` to `now`, `recording_mode = NORMAL`, `exceptional_approval_id = null`, advance `version`/`updated_at`, and write audit `submission.check.recorded` (first) or `submission.check.updated` with before/after JSON.
-- Only the valid type/outcome pair in §2.1 is accepted; any other outcome returns `422 VALIDATION_ERROR` (`body.outcome`). Missing `check_type`/`outcome`, notes over 2,000 characters, or unknown fields are rejected as validation errors. No evidence value is required, accepted, or stored.
+- Only the valid type/outcome pair in §2.1 is accepted; any other outcome returns `422 VALIDATION_ERROR` (`body.outcome`). Missing `check_type`/`outcome`, notes over <mark class="revision">300</mark> characters, or unknown fields are rejected as validation errors. No evidence value is required, accepted, or stored.
 - Reads happen through the review context §7.2. Once the version is superseded or the submission is locked, records remain fixed history; a new version requires fresh declarations (no copying).
 
 ## 6. Advisor evaluation and private notice (Q-107/Q-108)
@@ -265,7 +268,7 @@ At normal or exceptional approval, the evaluation must be `COMPLETED`; approval 
 
 Endpoint: `PUT /api/v1/submission-versions/{version_id}/private-notice` — permission `SUBMISSION_REVIEW`, CSRF/full session, current-approver object scope, same state/deadline/lock gates and attempt-row lock as §5.
 
-Request `{expected_version?: int, content: string | null}`. Before storage, normalize CRLF/CR to LF, trim outer whitespace, reject NUL and control characters other than `\n`/`\t`, and enforce at most 1,000 characters; empty/null content means clear. For a missing row, `expected_version` must be omitted; for an existing row it must equal the row's optimistic `version` (else `409 STALE_VERSION`). If a row is frozen, reject with `409 SUBMISSION_LOCKED`.
+Request `{expected_version?: int, content: string | null}`. Before storage, normalize CRLF/CR to LF, trim outer whitespace, reject NUL and control characters other than `\n`/`\t`, and enforce at most <mark class="revision">2,500</mark> characters; empty/null content means clear. For a missing row, `expected_version` must be omitted; for an existing row it must equal the row's optimistic `version` (else `409 STALE_VERSION`). If a row is frozen, reject with `409 SUBMISSION_LOCKED`.
 
 - Non-empty content creates/updates the single row with `created_by_user_id`/`updated_by_user_id`, `recording_mode = NORMAL`, `exceptional_approval_id = null`, advances `version`, and audits `submission.private_notice.saved` with before/after content.
 - Null/blank content removes the unfrozen draft row (audit `submission.private_notice.cleared` with before content) or is an idempotent no-op if no row exists. Frozen notices are never deleted.
@@ -311,7 +314,7 @@ No other version can be uploaded after the lock; no approval reversal/reopen, ex
 `POST /api/v1/submission-versions/{version_id}/exceptional-approval` — permission `SUBMISSION_EXCEPTIONAL_APPROVAL` and `Role.VICEDEAN` explicitly; CSRF/full session. Body `ExceptionalApprovalRequest`:
 
 - `reason_category`: enum §2.5;
-- `reason`: mandatory nonblank string, trimmed 1–2,000 characters;
+- `reason`: mandatory nonblank string, trimmed 1–<mark class="revision">300</mark> characters;
 - `expected_attempt_version`: integer `>= 1`;
 - `checks`: list of `{check_type, outcome, notes?}` for missing/invalid check types only (may be empty);
 - `evaluation`: optional `{scores: [{dimension_id, score}]}` required (with a complete valid score set) when no reusable completed evaluation exists; must be omitted/null when reusable;
@@ -339,7 +342,7 @@ P3.3 adds to `backend.modules.identity.roles`:
 - `SUBMISSION_APPROVE` — current approver approves before deadline;
 - `EVALUATION_SCHEME_READ`, `EVALUATION_SCHEME_WRITE`.
 
-Role grants: `TEACHER` receives `SUBMISSION_REVIEW`, `CHECK_RECORD`, `SUBMISSION_APPROVE`, `EVALUATION_SCHEME_READ`; `VICEDEAN` receives `EVALUATION_SCHEME_READ` (and retains only its existing `SUBMISSION_EXCEPTIONAL_APPROVAL`, `SUBMISSION_OPERATIONAL_READ`, etc.); `CLERK_PLAIN` receives `EVALUATION_SCHEME_READ`; <mark class="revision">`CLERK_ADMIN` receives `EVALUATION_SCHEME_READ` only</mark>; `DEGREE_COORDINATOR` and `STUDENT` receive no new P3.3 permission; `SUPERUSER` receives all permissions through the role matrix but `SUBMISSION_EXCEPTIONAL_APPROVAL` remains `VICEDEAN`-only and normal review/approval still requires the current-approver relation. `VICEDEAN` obtains no normal approver/check/review permission from that role; a person who is also the actual current approver may act normally only through the Teacher baseline and object relationship, never through the exceptional permission.
+Role grants: `TEACHER` receives `SUBMISSION_REVIEW`, `CHECK_RECORD`, `SUBMISSION_APPROVE`, `EVALUATION_SCHEME_READ`; `VICEDEAN` receives `EVALUATION_SCHEME_READ` (and retains only its existing `SUBMISSION_EXCEPTIONAL_APPROVAL`, `SUBMISSION_OPERATIONAL_READ`, etc.); `CLERK_PLAIN` receives `EVALUATION_SCHEME_READ`; `CLERK_ADMIN` receives `EVALUATION_SCHEME_READ` only; `DEGREE_COORDINATOR` and `STUDENT` receive no new P3.3 permission; `SUPERUSER` receives all permissions through the role matrix but `SUBMISSION_EXCEPTIONAL_APPROVAL` remains `VICEDEAN`-only and normal review/approval still requires the current-approver relation. `VICEDEAN` obtains no normal approver/check/review permission from that role; a person who is also the actual current approver may act normally only through the Teacher baseline and object relationship, never through the exceptional permission.
 
 Object-level authorization is required on every endpoint. A student never sees checks, advisor evaluation, private notice, or exceptional records; committee members/other teachers never see them through P3.3; operational roles keep metadata-only reads without private evaluation, notice content, or file content. External advisors never authenticate or act. Clerks/coordinators cannot record checks or intervene in stale/abandoned reviews. All denials return `403 NOT_AUTHORIZED` (or `404` for missing resources) without leaking review content.
 
@@ -381,7 +384,7 @@ The P3.3 default is a no-op. It is invoked exactly once per newly committed norm
 
 ## 9. Evaluation-scheme administration UI contract
 
-P3.3 includes a functional bilingual administration screen at `/admin/evaluation-schemes` in the existing `admin` navigation group, <mark class="revision">route-guarded to `SUPERUSER` only and linked from the administration rail for `SUPERUSER`</mark> (API enforces permissions regardless of UI). It follows the [frontend style guide](../../guides/frontend-style-guide.md) and existing shared components/styles; no one-off palette, navigation pattern, or raw API `detail` as primary copy is introduced.
+P3.3 includes a functional bilingual administration screen at `/admin/evaluation-schemes` in the existing `admin` navigation group, route-guarded to `SUPERUSER` only and linked from the administration rail for `SUPERUSER` (API enforces permissions regardless of UI). It follows the [frontend style guide](../../guides/frontend-style-guide.md) and existing shared components/styles; no one-off palette, navigation pattern, or raw API `detail` as primary copy is introduced.
 
 - Lists schemes with level/status filters, active/retired/draft status, version number, rubric title, dimension count, and created/activated/retired timestamps; active scheme for each level is visually identified.
 - Supports creating a draft (with a complete valid advisor rubric or copied from an existing scheme), editing a draft's rubric title and ordered dimensions (add/remove/reorder, title, description, integer weight), showing a live weight sum and action-specific validation when it is not 100 or fields are invalid, saving with optimistic `version` (stale conflict prompts refresh via `ProblemAlert`), and activating a draft with confirmation; after activation the previous active version is shown as retired.
@@ -389,11 +392,11 @@ P3.3 includes a functional bilingual administration screen at `/admin/evaluation
 
 ## 10. Contract verification
 
-- Migration tests on fresh `0041_submission_storage_versioning` and populated P3.1/P3.2-schema databases: seven tables, constraints/indexes, partial unique active-level index, seed schemes/rubrics/dimensions exact content/weights/Phase 4 null fields, linear chain, downgrade/upgrade preserves P3.1/P3.2 rows, metadata parity/schema-check.
+- Migration tests on fresh `0041_submission_storage_versioning` and populated P3.1/P3.2-schema databases: seven tables, constraints/indexes, partial unique active-level index, seed schemes/rubrics/dimensions exact content/weights/Phase 4 null fields, linear chain, downgrade/upgrade preserves P3.1/P3.2 rows, metadata parity/schema-check. <mark class="revision">Migration `0045_review_text_limits` tests create pre-0045 over-limit check notes and exceptional reasons and verify truncation to 300 characters, preservation of an existing notice, strict 300/2,500 constraints, and downgrade/upgrade behavior.</mark>
 - Scheme administration tests: role/permission matrix; read filters/pagination; create/copy/update validation (weights sum 100, integer 1–100, 1–20 dimensions, duplicate normalized titles, length bounds, Phase 4 fields/committee rubric rejected); draft-only edit/activate; one active per level; activation retires old atomically; concurrent activation loser; immutable active/retired; audits; existing evaluations remain bound after activation.
 - Check tests: advisor modality A and tutor modality B allowed; other teacher/co-advisor/student/clerk/vice-dean non-exceptional denied; no evidence endpoint/field exists; only affirmative pairs; notes limit/trim; only active current version under review before deadline; stale expected version; fresh per-version rows after replacement; audit.
 - Evaluation tests: level scheme binding; draft partial save/reopen; submit completeness; two-decimal bounds/rejection; exact integer half-up arithmetic examples; editing completed resets draft; freeze snapshot exact content/immutability; new scheme doesn't alter existing evaluation; missing active scheme fails closed; stale/validation errors; audits.
-- Notice tests: optional draft, normalization/1,000 limit, clear draft, freeze/immutable at approval, no student/committee/operational content, exceptional reuse/conflict.
+- Notice tests: optional draft, normalization/<mark class="revision">2,500</mark> limit, clear draft, freeze/immutable at approval, no student/committee/operational content, exceptional reuse/conflict.
 - Normal approval tests: both valid declarations + completed evaluation required; missing/invalid prerequisites `SUBMISSION_REVIEW_INCOMPLETE`; strict `now < submission_deadline` (exact equality rejected with `APPROVAL_DEADLINE_PASSED`); current-approver and role/object checks; freezes evaluation/notice, calls P3.2 lock and P3.1 approval, audit/hook once, response; upload after approval rejected; no reversal/reopen/not-approved/request-changes endpoint/state/reason; stale/repeated/concurrent upload vs approval vs expiry serialization.
 - Exceptional tests: `VICEDEAN`-only (clerk/coordinator/approver/superuser-without-vice-dean denied); mandatory reason/category/no evidence fields; eligible pre/post-deadline `UNDER_REVIEW` and no-later-attempt `EXPIRED`; no submission/CANCELLED/invalid status denial; later-attempt guard/target; reuse valid current-approver checks/completed evaluation/draft notice; missing checks/evaluation/notice recorded by vice-dean with exception/actor links; payload conflicts; active version requirement; deadline override/previous state/eligibility/audit; same freeze/lock/attempt effects; P3.1 clears expired eligibility/reactivates enrollment and calls reconciliation hook; hook once; no normal/exceptional path emails in transaction; immutable record.
 - Read/queue tests: queue scope/filter/order/pagination/readiness and bounded query count; review context active/prior, no cross-version leakage, sensitive read audit; operational metadata contains no private fields; scheme list/detail bounded.

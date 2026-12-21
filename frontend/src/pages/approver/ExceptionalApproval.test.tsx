@@ -218,11 +218,42 @@ describe("exceptional Academic Administration approval", () => {
     expect(await screen.findByText("1. Analysis")).toBeInTheDocument();
     expect(screen.getByText("2. Writing")).toBeInTheDocument();
     expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.getByText("All required")).toBeInTheDocument();
+    expect(screen.getAllByText("Required").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByText("Optional").length).toBeGreaterThanOrEqual(3);
+    expect(
+      screen.getByLabelText("Notes · Plagiarism declaration"),
+    ).toHaveAttribute("maxLength", "300");
+    expect(screen.getByLabelText("Notes · Format declaration")).toHaveAttribute(
+      "maxLength",
+      "300",
+    );
+    expect(screen.getByLabelText("Reason")).toHaveAttribute("maxLength", "300");
+    expect(screen.getByRole("textbox", { name: "Notice text" })).toHaveAttribute(
+      "maxLength",
+      "2500",
+    );
+    expect(screen.getAllByText("Up to 300 characters.").length).toBeGreaterThanOrEqual(
+      3,
+    );
+    expect(
+      screen.getByText("Line breaks are preserved. Up to 2,500 characters."),
+    ).toBeInTheDocument();
+    const plagiarismCheckbox = screen.getByRole("checkbox", {
+      name: /I confirm the plagiarism check found no issue/i,
+    });
+    const formatCheckbox = screen.getByRole("checkbox", {
+      name: /I confirm the format check passed/i,
+    });
+    expect(plagiarismCheckbox).not.toBeChecked();
+    expect(formatCheckbox).not.toBeChecked();
 
     fireEvent.click(screen.getByRole("button", { name: "Approve exceptionally" }));
     expect(
       await screen.findByText("Enter the reason for exceptional approval."),
     ).toBeInTheDocument();
+    expect(plagiarismCheckbox).toHaveAttribute("aria-invalid", "true");
+    expect(formatCheckbox).toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText("Reason category"), {
@@ -232,21 +263,51 @@ describe("exceptional Academic Administration approval", () => {
       target: { value: "  Approver declared a conflict  " },
     });
     fireEvent.change(
-      screen.getByLabelText("Notes (optional) · Plagiarism declaration"),
+      screen.getByLabelText("Notes · Plagiarism declaration"),
       { target: { value: "Checked manually" } },
     );
-    fireEvent.change(screen.getByLabelText("Notes (optional) · Format declaration"), {
+    fireEvent.change(screen.getByLabelText("Notes · Format declaration"), {
       target: { value: "Format checked" },
     });
-    fireEvent.change(screen.getByLabelText("Analysis Score (0–10)"), {
-      target: { value: "8.50" },
-    });
-    fireEvent.change(screen.getByLabelText("Writing Score (0–10)"), {
-      target: { value: "7.25" },
-    });
-    fireEvent.change(screen.getByLabelText("Private notice (optional)"), {
+    const analysisInput = screen.getByLabelText("Analysis Score (0.00–10.00)");
+    const writingInput = screen.getByLabelText("Writing Score (0.00–10.00)");
+    fireEvent.change(analysisInput, { target: { value: "10.01" } });
+    fireEvent.change(writingInput, { target: { value: "7.25" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Notice text" }), {
       target: { value: "Context for the committee" },
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "Approve exceptionally" }));
+    expect(
+      await screen.findAllByText("Confirm this declaration before approving."),
+    ).toHaveLength(2);
+    expect(
+      screen.getByText(
+        "Confirm this declaration before approving: Plagiarism declaration",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Confirm this declaration before approving: Format declaration",
+      ),
+    ).toBeInTheDocument();
+    expect(plagiarismCheckbox).toHaveAttribute("aria-invalid", "true");
+    expect(formatCheckbox).toHaveAttribute("aria-invalid", "true");
+    expect(analysisInput).toHaveAttribute("aria-invalid", "true");
+    const scoreErrorId = analysisInput.getAttribute("aria-describedby");
+    expect(scoreErrorId).toBeTruthy();
+    expect(document.getElementById(scoreErrorId ?? "")).toHaveTextContent(
+      "Use a score between 0.00 and 10.00.",
+    );
+    expect(bodies).toHaveLength(0);
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+
+    fireEvent.click(plagiarismCheckbox);
+    fireEvent.click(formatCheckbox);
+    expect(plagiarismCheckbox).not.toHaveAttribute("aria-invalid");
+    expect(formatCheckbox).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(analysisInput, { target: { value: "8.50" } });
+    expect(analysisInput).not.toHaveAttribute("aria-invalid");
     fireEvent.click(screen.getByRole("button", { name: "Approve exceptionally" }));
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(
@@ -354,7 +415,7 @@ describe("exceptional Academic Administration approval", () => {
             private_notice: {
               id: "notice-1",
               submission_version_id: "version-1",
-              content: "Existing committee context",
+              content: "Existing committee context\nSecond line for the committee",
               created_by_user_id: "user-teacher",
               updated_by_user_id: "user-teacher",
               recording_mode: "NORMAL",
@@ -399,8 +460,13 @@ describe("exceptional Academic Administration approval", () => {
         name: "Existing valid advisor evaluation",
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Existing committee context")).toBeInTheDocument();
-    expect(screen.getByText(/Existing check/)).toBeInTheDocument();
+    const reusableNotice = screen.getByText(/Existing committee context/);
+    expect(reusableNotice).toHaveClass("readonly-note");
+    expect(reusableNotice.textContent).toBe(
+      "Existing committee context\nSecond line for the committee",
+    );
+    expect(screen.queryByLabelText("Notice text")).not.toBeInTheDocument();
+    expect(screen.getByText(/Existing check/)).toHaveClass("readonly-note");
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText("Reason category"), {
@@ -409,9 +475,14 @@ describe("exceptional Academic Administration approval", () => {
     fireEvent.change(screen.getByLabelText("Reason"), {
       target: { value: "Administrative delay" },
     });
-    fireEvent.change(screen.getByLabelText("Notes (optional) · Format declaration"), {
+    fireEvent.change(screen.getByLabelText("Notes · Format declaration"), {
       target: { value: "Format verified" },
     });
+    fireEvent.click(
+      screen.getByRole("checkbox", {
+        name: /I confirm the format check passed/i,
+      }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Approve exceptionally" }));
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(

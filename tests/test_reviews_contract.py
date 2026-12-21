@@ -165,7 +165,7 @@ def test_evaluation_and_notice_validation_clear_and_scheme_rebind(
         too_long = teacher.put(
             f"/api/v1/submission-versions/{version_id}/private-notice",
             headers=csrf(teacher),
-            json={"content": "x" * 1001},
+            json={"content": "x" * 2501},
         )
         assert too_long.status_code == 422, too_long.text
         control = teacher.put(
@@ -174,6 +174,23 @@ def test_evaluation_and_notice_validation_clear_and_scheme_rebind(
             json={"content": "bad\x00value"},
         )
         assert control.status_code == 422, control.text
+        max_notice = teacher.put(
+            f"/api/v1/submission-versions/{version_id}/private-notice",
+            headers=csrf(teacher),
+            json={"content": "x" * 2500},
+        )
+        assert max_notice.status_code == 200, max_notice.text
+        assert len(max_notice.json()["notice"]["content"]) == 2500
+        cleared_max = teacher.put(
+            f"/api/v1/submission-versions/{version_id}/private-notice",
+            headers=csrf(teacher),
+            json={
+                "expected_version": max_notice.json()["notice"]["version"],
+                "content": "   ",
+            },
+        )
+        assert cleared_max.status_code == 200, cleared_max.text
+        assert cleared_max.json()["notice"] is None
         created = teacher.put(
             f"/api/v1/submission-versions/{version_id}/private-notice",
             headers=csrf(teacher),

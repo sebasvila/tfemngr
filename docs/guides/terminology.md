@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 10 | 2026-12-21 | Adopted **Informe privat pel tribunal** for **Private notice for the committee** and related **informe privat** Catalan copy for approver/exceptional review and dossier notices; kept internal `private_notice` identifiers unchanged. Added the approval-page **Required / Optional** (**Obligatori / Opcional**) marker terms. |
 | 9 | 2026-12-20 | Adopted **Memòria** for **Manuscript** and **Material complementari** for **Auxiliary file** in Catalan UI and documentation. |
 | 8 | 2026-12-19 | Unified the call deadline term on **Submission deadline** and recorded that formal submission for defence requires upload and approver approval before that deadline. |
 | 7 | 2026-12-18 | Distinguished an execution from its result: **Tongada de tribunals** and **Tongada de planificació** now name the result sets produced by one execution, while committee and scheduling runs are **Execució**; updated the run-state meanings and the Catalan UI. |
@@ -124,8 +125,8 @@ Unless a row says otherwise, the term is accepted for UI and documentation.
 | Inscription | Inscription | Inscripció | The Registrar's Office confirmation that the thesis is recorded on the academic record. | `Inscription` | UI, docs | Accepted. Distinct from enrolment. |
 | Enrolment | Enrolment | Matrícula | The student's registration in a defence call. | `Enrolment` | UI, docs | Accepted. Distinct from inscription. |
 | Submission | Submission | Lliurament | The delivery of the thesis manuscript for review. | `Submission` | UI, docs | Accepted. |
-| <mark class="revision">Manuscript</mark> | <mark class="revision">Manuscript</mark> | <mark class="revision">Memòria</mark> | <mark class="revision">The thesis document uploaded in a submission version for review.</mark> | <mark class="revision">`MANUSCRIPT`; `manuscript`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Use **Memòria** in Catalan; do not use **Manuscrit**. Internal identifiers remain unchanged.</mark> |
-| <mark class="revision">Auxiliary file</mark> | <mark class="revision">Auxiliary file</mark> | <mark class="revision">Material complementari</mark> | <mark class="revision">The optional supplementary file uploaded with a submission version.</mark> | <mark class="revision">`AUXILIARY`; `auxiliary`</mark> | <mark class="revision">UI, docs</mark> | <mark class="revision">Accepted. Use **Material complementari** in Catalan; do not use **Fitxer auxiliar** or **arxiu auxiliar**. Internal identifiers remain unchanged.</mark> |
+| Manuscript | Manuscript | Memòria | The thesis document uploaded in a submission version for review. | `MANUSCRIPT`; `manuscript` | UI, docs | Accepted. Use **Memòria** in Catalan; do not use **Manuscrit**. Internal identifiers remain unchanged. |
+| Auxiliary file | Auxiliary file | Material complementari | The optional supplementary file uploaded with a submission version. | `AUXILIARY`; `auxiliary` | UI, docs | Accepted. Use **Material complementari** in Catalan; do not use **Fitxer auxiliar** or **arxiu auxiliar**. Internal identifiers remain unchanged. |
 | Defence | Defence | Defensa | The academic act in which the committee evaluates the thesis. | `Defence` | UI, docs | Accepted. |
 
 ### 4.1 Topic states
@@ -286,6 +287,9 @@ The [Evaluation results](evaluation-results.md) guide remains authoritative for 
 | Account | Account | Compte | The current user's account page. | `nav.account` | UI | Accepted. |
 | Sign out | Sign out | Tanca la sessió | End the current session. | `auth.signOut` | UI | Accepted. |
 | Administration sections | Administration sections | Seccions d'administració | The group label for administrative navigation. | `nav.adminSections` | UI | Accepted. |
+| <mark class="revision">Committee private notice</mark> | <mark class="revision">Private notice for the committee</mark> | <mark class="revision">Informe privat pel tribunal</mark> | <mark class="revision">The private plain-text notice visible to the current committee after approval.</mark> | <mark class="revision">`private_notice`; `PrivateApproverNotice`</mark> | <mark class="revision">Approver review, exceptional approval, dossier, UI, docs</mark> | <mark class="revision">Accepted. Use **informe privat** consistently in related Catalan copy; do not use **avís privat** or **avis privat**. Internal identifiers remain unchanged.</mark> |
+| <mark class="revision">Approver private notice</mark> | <mark class="revision">Private approver notice</mark> | <mark class="revision">Informe privat del director o tutora</mark> | <mark class="revision">The private notice saved by the current approver for the committee.</mark> | <mark class="revision">`private_notice`; `PrivateApproverNotice`</mark> | <mark class="revision">Approver review, exceptional approval, dossier, UI, docs</mark> | <mark class="revision">Accepted. Related labels include **Informe privat desat**, **Esborrany d'informe privat reutilitzable**, and **No s'ha afegit cap informe privat.** Do not use **avís privat**.</mark> |
+| <mark class="revision">Field requirement marker</mark> | <mark class="revision">Required / Optional</mark> | <mark class="revision">Obligatori / Opcional</mark> | <mark class="revision">Visible marker distinguishing mandatory and optional fields on the approval pages.</mark> | <mark class="revision">—</mark> | <mark class="revision">Approval pages (bugs-001 item 4); application-wide rollout tracked in bugs-002 item 1</mark> | <mark class="revision">Accepted for the approval pages. Reuse the shared requirement tag and do not embed “optional” in the field label copy.</mark> |
 
 ## 8. Known deviations
 

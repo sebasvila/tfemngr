@@ -357,9 +357,27 @@ describe("approver review queue and review workspace", () => {
     expect(await screen.findByText("1. Analysis")).toBeInTheDocument();
     expect(screen.getByText("2. Writing")).toBeInTheDocument();
     expect(screen.queryByText(/request changes/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Both required")).toBeInTheDocument();
+    expect(screen.getAllByText("Required").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Optional").length).toBeGreaterThanOrEqual(3);
+    expect(
+      screen.getByLabelText("Notes · Plagiarism declaration"),
+    ).toHaveAttribute("maxLength", "300");
+    expect(screen.getByLabelText("Notes · Format declaration")).toHaveAttribute(
+      "maxLength",
+      "300",
+    );
+    expect(screen.getByRole("textbox", { name: "Notice text" })).toHaveAttribute(
+      "maxLength",
+      "2500",
+    );
+    expect(screen.getAllByText("Up to 300 characters.")).toHaveLength(2);
+    expect(
+      screen.getByText("Line breaks are preserved. Up to 2,500 characters."),
+    ).toBeInTheDocument();
 
     fireEvent.change(
-      screen.getByLabelText("Notes (optional) · Plagiarism declaration"),
+      screen.getByLabelText("Notes · Plagiarism declaration"),
       { target: { value: "Checked against repository" } },
     );
     fireEvent.click(
@@ -374,12 +392,32 @@ describe("approver review queue and review workspace", () => {
     });
     expect(await screen.findByText("Check declaration saved.")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Analysis Score (0–10)"), {
-      target: { value: "8.50" },
-    });
-    fireEvent.change(screen.getByLabelText("Writing Score (0–10)"), {
-      target: { value: "7.25" },
-    });
+    const analysisInput = screen.getByLabelText(
+      "Analysis Score (0.00–10.00)",
+    );
+    const writingInput = screen.getByLabelText("Writing Score (0.00–10.00)");
+    fireEvent.change(analysisInput, { target: { value: "10.01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(
+      await screen.findByText("Use a score between 0.00 and 10.00."),
+    ).toBeInTheDocument();
+    expect(analysisInput).toHaveAttribute("aria-invalid", "true");
+    const analysisErrorId = analysisInput.getAttribute("aria-describedby");
+    expect(analysisErrorId).toBeTruthy();
+    expect(document.getElementById(analysisErrorId ?? "")).toHaveTextContent(
+      "Use a score between 0.00 and 10.00.",
+    );
+    expect(evaluationBodies).toHaveLength(0);
+
+    fireEvent.change(analysisInput, { target: { value: "8.123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    expect(
+      await screen.findByText("Use at most two decimals."),
+    ).toBeInTheDocument();
+    expect(evaluationBodies).toHaveLength(0);
+
+    fireEvent.change(analysisInput, { target: { value: "8.50" } });
+    fireEvent.change(writingInput, { target: { value: "7.25" } });
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(evaluationBodies).toHaveLength(1));
     expect(evaluationBodies[0]).toEqual({
@@ -391,6 +429,20 @@ describe("approver review queue and review workspace", () => {
     });
     expect(await screen.findByText("Evaluation draft saved.")).toBeInTheDocument();
     await waitFor(() => expect(reviewLoads).toBeGreaterThanOrEqual(2));
+
+    const writingAfterReload = screen.getByLabelText(
+      "Writing Score (0.00–10.00)",
+    );
+    fireEvent.change(writingAfterReload, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit evaluation" }));
+    expect(
+      await screen.findByText(
+        "Complete every rubric dimension before submitting the evaluation.",
+      ),
+    ).toBeInTheDocument();
+    expect(writingAfterReload).toHaveAttribute("aria-invalid", "true");
+    expect(submitBodies).toHaveLength(0);
+    fireEvent.change(writingAfterReload, { target: { value: "7.25" } });
 
     fireEvent.click(screen.getByRole("button", { name: "Submit evaluation" }));
     await waitFor(() => expect(submitBodies).toHaveLength(1));
@@ -405,12 +457,9 @@ describe("approver review queue and review workspace", () => {
     expect(submitBodies[0]).toEqual({ expected_version: 2 });
     expect(await screen.findByText("Evaluation submitted.")).toBeInTheDocument();
 
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Private notice for the committee" }),
-      {
-        target: { value: "Committee context" },
-      },
-    );
+    fireEvent.change(screen.getByRole("textbox", { name: "Notice text" }), {
+      target: { value: "Committee context" },
+    });
     fireEvent.click(screen.getByRole("button", { name: "Save notice" }));
     await waitFor(() => expect(noticeBodies).toHaveLength(1));
     expect(noticeBodies[0]).toEqual({
@@ -535,5 +584,9 @@ describe("approver review queue and review workspace", () => {
     expect(
       screen.queryByRole("button", { name: "Approve for defence" }),
     ).not.toBeInTheDocument();
+    const notice = screen.getByText("Private context");
+    expect(notice).toHaveClass("readonly-note");
+    expect(document.querySelector("textarea")).toBeNull();
+    expect(screen.queryByLabelText("Notice text")).not.toBeInTheDocument();
   });
 });

@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
+import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from sqlalchemy import inspect, select, text
+from sqlalchemy.exc import DatabaseError
 
 from backend.modules.audit.models import AuditEvent
 from backend.modules.reviews.models import (
+    CheckResult,
     EvaluationScheme,
+    ExceptionalApproval,
+    PrivateApproverNotice,
     Rubric,
     RubricDimension,
 )
+from backend.modules.submissions.models import Submission, SubmissionVersion
 from backend.platform.db import Database
 from backend.platform.schema import ALEMBIC_INI
+from backend.shared.time import utc_now
 from tests.p31_support import PASSWORD
 from tests.p32_support import csrf, logged_in_client
 from tests.p33_support import (
@@ -111,6 +118,140 @@ def test_0042_migration_seeds_schemes_and_downgrades(database_url: str) -> None:
             )
             assert master is not None
             assert len(list(session.scalars(select(EvaluationScheme)).all())) == 2
+    finally:
+        database.dispose()
+
+
+def test_0045_review_text_limits_truncates_and_enforces_constraints(
+    database_url: str,
+) -> None:
+    from tests.p33_support import create_review_world
+
+    config = _alembic_config(database_url)
+    command.upgrade(config, "0044_co_advisor_and_oversight_access")
+    database = Database(database_url)
+    try:
+        world = create_review_world(database, prefix="R45")
+        now = utc_now()
+        with database.write_session() as session:
+            submission = Submission(
+                attempt_id=world.attempt_id,
+                status="OPEN",
+                version=1,
+                created_at=now,
+                updated_at=now,
+            )
+            session.add(submission)
+            session.flush()
+            version = SubmissionVersion(
+                submission_id=submission.id,
+                version_number=1,
+                status="ACTIVE",
+                upload_idempotency_key="r45-version-1",
+                upload_fingerprint="a" * 64,
+                created_at=now,
+            )
+            session.add(version)
+            session.flush()
+            check = CheckResult(
+                submission_version_id=version.id,
+                check_type="PLAGIARISM",
+                outcome="NO_ISSUE",
+                notes="n" * 301 + "tail",
+                recorded_by_user_id=None,
+                recorded_at=now,
+                recording_mode="NORMAL",
+                version=1,
+                created_at=now,
+                updated_at=now,
+            )
+            notice = PrivateApproverNotice(
+                submission_version_id=version.id,
+                content="p" * 900,
+                recording_mode="NORMAL",
+                version=1,
+                created_at=now,
+                updated_at=now,
+            )
+            exception = ExceptionalApproval(
+                attempt_id=world.attempt_id,
+                submission_version_id=version.id,
+                approved_by_user_id=None,
+                original_approver_teacher_id=None,
+                reason_category="OTHER",
+                reason="  " + "r" * 400 + "  ",
+                previous_attempt_status="EXPIRED",
+                previous_additional_call_eligible_at=None,
+                submission_deadline=now,
+                deadline_override=True,
+                approved_at=now,
+                created_at=now,
+            )
+            session.add_all([check, exception, notice])
+            session.flush()
+            version_id = version.id
+            check_id = check.id
+            exception_id = exception.id
+            notice_id = notice.id
+    finally:
+        database.dispose()
+
+    command.upgrade(config, "head")
+    database = Database(database_url)
+    try:
+        with database.read_session() as session:
+            check = session.get(CheckResult, check_id)
+            notice = session.get(PrivateApproverNotice, notice_id)
+            exception = session.get(ExceptionalApproval, exception_id)
+            assert check is not None and check.notes == "n" * 300
+            assert notice is not None and notice.content == "p" * 900
+            assert exception is not None and exception.reason == "r" * 300
+            assert session.get(SubmissionVersion, version_id) is not None
+
+        with pytest.raises(DatabaseError), database.write_engine.begin() as connection:
+            connection.execute(
+                text("UPDATE check_result SET notes = :notes WHERE id = :id"),
+                {"notes": "x" * 301, "id": check_id},
+            )
+        with pytest.raises(DatabaseError), database.write_engine.begin() as connection:
+            connection.execute(
+                text("UPDATE exceptional_approval SET reason = :reason WHERE id = :id"),
+                {"reason": "r" * 301, "id": exception_id},
+            )
+        with pytest.raises(DatabaseError), database.write_engine.begin() as connection:
+            connection.execute(
+                text("UPDATE private_approver_notice SET content = :content WHERE id = :id"),
+                {"content": "p" * 2501, "id": notice_id},
+            )
+        with database.write_engine.begin() as connection:
+            connection.execute(
+                text("UPDATE private_approver_notice SET content = :content WHERE id = :id"),
+                {"content": "p" * 2500, "id": notice_id},
+            )
+            connection.execute(
+                text("UPDATE private_approver_notice SET content = :content WHERE id = :id"),
+                {"content": "p" * 900, "id": notice_id},
+            )
+    finally:
+        database.dispose()
+
+    command.downgrade(config, "0044_co_advisor_and_oversight_access")
+    database = Database(database_url)
+    try:
+        with database.read_engine.connect() as connection:
+            assert (
+                connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
+                == "0044_co_advisor_and_oversight_access"
+            )
+    finally:
+        database.dispose()
+
+    command.upgrade(config, "head")
+    database = Database(database_url)
+    try:
+        with database.read_session() as session:
+            check = session.get(CheckResult, check_id)
+            assert check is not None and check.notes == "n" * 300
     finally:
         database.dispose()
 

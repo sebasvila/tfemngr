@@ -32,6 +32,11 @@ from backend.modules.people.models import Person, Student, Teacher
 from backend.modules.reference.models import DefenceCall, Degree
 from backend.modules.reviews import lifecycle as review_lifecycle
 from backend.modules.reviews.lifecycle import ApprovalLifecycleHook
+from backend.modules.reviews.limits import (
+    CHECK_NOTES_MAX_CHARS,
+    EXCEPTIONAL_REASON_MAX_CHARS,
+    PRIVATE_NOTICE_MAX_CHARS,
+)
 from backend.modules.reviews.models import (
     CheckResult,
     Evaluation,
@@ -187,10 +192,10 @@ def _normalize_notice_content(value: str) -> str:
             "body.content",
             "The private notice contains unsupported characters.",
         )
-    if len(normalized) > 1000:
+    if len(normalized) > PRIVATE_NOTICE_MAX_CHARS:
         raise _validation(
             "body.content",
-            "The private notice must be at most 1,000 characters.",
+            f"The private notice must be at most {PRIVATE_NOTICE_MAX_CHARS:,} characters.",
         )
     return normalized
 
@@ -201,8 +206,11 @@ def _normalize_notes(value: str | None, *, field: str = "body.notes") -> str | N
     cleaned = value.strip()
     if not cleaned:
         return None
-    if len(cleaned) > 2000:
-        raise _validation(field, "The notes must be at most 2,000 characters.")
+    if len(cleaned) > CHECK_NOTES_MAX_CHARS:
+        raise _validation(
+            field,
+            f"The notes must be at most {CHECK_NOTES_MAX_CHARS} characters.",
+        )
     return cleaned
 
 
@@ -2413,10 +2421,10 @@ class ReviewService:
                     raise _validation(
                         "body.reason", "A reason is required for exceptional approval."
                     )
-                if len(reason) > 2000:
+                if len(reason) > EXCEPTIONAL_REASON_MAX_CHARS:
                     raise _validation(
                         "body.reason",
-                        "The reason must be at most 2,000 characters.",
+                        f"The reason must be at most {EXCEPTIONAL_REASON_MAX_CHARS} characters.",
                     )
                 now = self._now()
                 level = self._thesis_level(session, raw.thesis)

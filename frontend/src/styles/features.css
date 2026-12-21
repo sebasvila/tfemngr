@@ -431,14 +431,46 @@
 .submission-history { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .file-download-control { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .review-check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.review-check-card { display: grid; align-content: start; gap: 8px; }
-.review-check-card h3 { margin: 0; font-size: 1rem; }
-.rubric-grid { display: grid; gap: 10px; }
-.rubric-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 140px); gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
-.rubric-row:first-child { border-top: 0; }
-.rubric-row > span { display: grid; gap: 2px; }
-.rubric-row small { color: var(--muted); font-size: var(--type-table-meta); }
-.rubric-row input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; }
+.review-check-card { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
+.approval-check-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.review-check-card h3 { margin: 0; font-family: var(--sans); font-size: .82rem; font-weight: var(--weight-strong); letter-spacing: 0; }
+.approval-checkbox { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); cursor: pointer; }
+.approval-checkbox input { width: 15px; height: 15px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
+.approval-checkbox strong { display: block; color: var(--ink); font-size: .78rem; line-height: 1.4; }
+.approval-checkbox small { display: block; margin-top: 2px; color: var(--muted); font-size: .72rem; line-height: 1.4; }
+.approval-checkbox small.field-error { color: var(--error); font-weight: 650; }
+.approval-checkbox.is-invalid { border-color: #d9aab1; background: var(--error-bg); }
+.approval-field { display: grid; gap: 5px; color: var(--ink); font-size: .73rem; font-weight: 700; }
+.approval-field-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink); font-size: .73rem; font-weight: 700; }
+.approval-field input, .approval-field select, .approval-field textarea { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 500; }
+.approval-field textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
+.approval-field input:focus, .approval-field select:focus, .approval-field textarea:focus { border-color: var(--accent); }
+.approval-field input[aria-invalid="true"], .approval-field select[aria-invalid="true"], .approval-field textarea[aria-invalid="true"], .approval-score-input input[aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }
+.req-tag, .opt-tag { display: inline-flex; align-items: center; min-height: 18px; padding: 0 6px; border-radius: 3px; font-size: .6875rem; font-weight: 800; letter-spacing: .06em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
+.req-tag { border: 1px solid #dcc78e; background: var(--pending-bg); color: var(--pending); }
+.opt-tag { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
+.readonly-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .06em; text-transform: uppercase; }
+.readonly-note { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong); border-radius: 4px; background: var(--surface-2); color: var(--ink-3); font-size: .78rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.approval-readonly { display: grid; gap: 4px; }
+.approval-files-block { padding-top: 12px; border-top: 1px solid var(--line); }
+.approval-files-block h3 { margin: 0 0 8px; font-family: var(--sans); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
+.approval-record-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.approval-record-list li { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--line); }
+.approval-record-list li:first-child { padding-top: 0; border-top: 0; }
+.approval-record-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.45; }
+.approval-record-head strong { color: var(--ink); }
+.rubric-grid { display: grid; gap: 0; }
+.rubric-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 150px); gap: 14px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.rubric-row:first-child { border-top: 0; padding-top: 0; }
+.rubric-copy { display: grid; gap: 2px; min-width: 0; }
+.approval-rubric-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.approval-rubric-title strong { color: var(--ink); font-size: var(--type-table-primary); font-weight: var(--weight-strong); line-height: 1.35; }
+.approval-rubric-title small { color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
+.rubric-copy .cell-subtitle { display: block; margin: 0; line-height: 1.55; }
+.approval-score-input { display: grid; gap: 4px; align-content: start; }
+.approval-score-input input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 600; }
+.approval-score-input input:focus { border-color: var(--accent); }
+.approver-review-page .button-row { margin-top: 12px; }
 .scheme-rubric { display: grid; gap: 16px; }
 .scheme-rubric-head { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .scheme-rubric-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .1em; text-transform: uppercase; }
@@ -456,7 +488,9 @@
 .oversight-submission-panel .link-row { margin-top: 10px; }
 @media (max-width: 760px) {
   .review-check-grid { grid-template-columns: 1fr; }
-  .rubric-row { grid-template-columns: 1fr; }
+  .rubric-row { grid-template-columns: 1fr; gap: 8px; }
+  .approval-field input, .approval-field select, .approval-score-input input { min-height: 44px; font-size: 1rem; }
+  .approval-field textarea { min-height: 64px; font-size: 1rem; }
   .scheme-draft-dimension-head { grid-template-columns: 1fr; }
   .submission-file-list li { align-items: flex-start; flex-direction: column; }
   .submission-file-list .file-download-control .button,

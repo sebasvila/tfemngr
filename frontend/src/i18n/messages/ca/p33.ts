@@ -69,7 +69,7 @@ export const p33 = {
   "problem.EXCEPTIONAL_APPROVAL_NOT_ELIGIBLE":
     "Aquest intent no és elegible per a l'aprovació excepcional.",
   "problem.PRIVATE_NOTICE_EXISTS":
-    "Ja existeix un esborrany d'avis privat; editeu-lo o reutilitzeu-lo en lloc de substituir-lo.",
+    "Ja existeix un esborrany d'informe privat; editeu-lo o reutilitzeu-lo en lloc de substituir-lo.",
   "problem.NO_ACTIVE_EVALUATION_SCHEME":
     "No hi ha cap esquema d'avaluació actiu per a aquest nivell d'estudis.",
   "problem.EVALUATION_SCHEME_NOT_EDITABLE":

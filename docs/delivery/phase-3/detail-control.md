@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-21 | Updated the private-notice length example to the amended 2,500-character spec-003 limit. | — |
 | 1 | 2026-12-19 | New document. Phase 3 detail-control working agreement adopted, adapted from the Phase 2 trial. | — |
 
 # Phase 3 detail-control working agreement
@@ -61,7 +62,7 @@ A detail is escalated only when it changes a higher-level contract or crosses a 
 
 - “The allowed auxiliary extensions are `.zip` and `.tar.gz`” is a P3.2 spec detail.
 - “Once a version is approved, no further version can be uploaded” is phase-level because it is a frozen contract.
-- “The private notice length limit is 1,000 characters” is a P3.3 spec detail.
+- “The private notice length limit is <mark class="revision">2,500</mark> characters” is a P3.3 spec detail.
 - “A post-deadline exceptional approval clears additional-call eligibility” is phase-level because it changes attempt visibility and the deadline contract.
 
 ## 4. Phase contract

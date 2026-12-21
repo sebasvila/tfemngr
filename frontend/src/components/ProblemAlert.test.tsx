@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiRequestError, type ApiProblem } from "../api/client";
+import { LocalizedError } from "../errors";
 import { I18nContext, type I18nContextValue } from "../i18n/I18nContext";
 import { translate } from "../i18n/translate";
 import { ProblemAlert } from "./ProblemAlert";
@@ -77,5 +78,27 @@ describe("ProblemAlert", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Technical details for support")).toBeInTheDocument();
     expect(screen.getByText(problem.detail)).toBeInTheDocument();
+  });
+
+  it("renders localized field details under the action message", () => {
+    render(
+      <I18nContext.Provider value={englishContext()}>
+        <ProblemAlert
+          error={new LocalizedError("We could not record this approval.")}
+          details={[
+            "Reason: Enter a reason for the exception.",
+            "Confirm this declaration before approving: Plagiarism declaration",
+          ]}
+        />
+      </I18nContext.Provider>,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("We could not record this approval.");
+    expect(alert).toHaveTextContent(
+      "Reason: Enter a reason for the exception.",
+    );
+    expect(alert).toHaveTextContent(
+      "Confirm this declaration before approving: Plagiarism declaration",
+    );
   });
 });

@@ -210,11 +210,22 @@ describe("exceptional Academic Administration approval", () => {
     renderRoute("/submission-versions/version-1/exceptional-approval");
 
     expect(await screen.findByText("Plagiarism declaration")).toBeInTheDocument();
+    const plagiarismCard = screen
+      .getByText("Plagiarism declaration")
+      .closest("article") as HTMLElement;
+    const formatCard = screen
+      .getByText("Format declaration")
+      .closest("article") as HTMLElement;
+    expect(plagiarismCard.querySelector(".status-badge")).toBeNull();
+    expect(formatCard.querySelector(".status-badge")).toBeNull();
+    expect(
+      within(plagiarismCard).queryByText("No issue found"),
+    ).not.toBeInTheDocument();
+    expect(within(formatCard).queryByText("Passed")).not.toBeInTheDocument();
     expect(
       screen.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/thesis\.pdf/)).not.toBeInTheDocument();
-    expect(screen.getByText("Format declaration")).toBeInTheDocument();
     expect(
       screen.getByText(
         "The submission deadline has passed. This exceptional approval records a deadline override.",
@@ -472,6 +483,14 @@ describe("exceptional Academic Administration approval", () => {
     );
     expect(screen.queryByLabelText("Notice text")).not.toBeInTheDocument();
     expect(screen.getByText(/Existing check/)).toHaveClass("readonly-note");
+    expect(screen.getByText("Existing check").closest("li")).toHaveTextContent(
+      "Plagiarism declaration · No issue found",
+    );
+    const formatCard = screen
+      .getByText("Format declaration")
+      .closest("article") as HTMLElement;
+    expect(formatCard.querySelector(".status-badge")).toBeNull();
+    expect(within(formatCard).queryByText("Passed")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
 
     fireEvent.change(screen.getByLabelText("Reason category"), {

@@ -351,6 +351,18 @@ describe("approver review queue and review workspace", () => {
 
     renderRoute("/approver/submissions/version-1");
     expect(await screen.findByText("Plagiarism declaration")).toBeInTheDocument();
+    const plagiarismCard = screen
+      .getByText("Plagiarism declaration")
+      .closest("article") as HTMLElement;
+    const formatCard = screen
+      .getByText("Format declaration")
+      .closest("article") as HTMLElement;
+    expect(plagiarismCard.querySelector(".status-badge")).toBeNull();
+    expect(formatCard.querySelector(".status-badge")).toBeNull();
+    expect(
+      within(plagiarismCard).queryByText("No issue found"),
+    ).not.toBeInTheDocument();
+    expect(within(formatCard).queryByText("Passed")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Review submission", level: 2 }),
     ).toBeInTheDocument();

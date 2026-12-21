@@ -507,15 +507,10 @@ export function ExceptionalApprovalPage() {
           </div>
           <div className="review-check-grid">
             {(review.missing_check_types ?? []).map((checkType) => {
-              const outcome = expectedOutcome(checkType);
               const acknowledgementError = checkErrors[checkType];
               const errorId = `exceptional-ack-${checkType}-error`;
               return (
-                <CheckDeclarationCard
-                  key={checkType}
-                  checkType={checkType}
-                  outcome={outcome}
-                >
+                <CheckDeclarationCard key={checkType} checkType={checkType}>
                   <label
                     className={`approval-checkbox ${
                       acknowledgementError ? "is-invalid" : ""

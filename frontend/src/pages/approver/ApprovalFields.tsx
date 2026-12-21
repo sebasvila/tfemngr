@@ -1,10 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { TranslationKey } from "../../i18n/resources";
-import type {
-  CheckOutcome,
-  SubmissionCheckType,
-} from "../../features/reviews/api";
+import type { SubmissionCheckType } from "../../features/reviews/api";
 import { useI18n } from "../../i18n";
 import {
   CHECK_NOTES_MAX_CHARS,
@@ -152,11 +149,9 @@ export function ReadOnlyNote({
 
 export function CheckDeclarationCard({
   checkType,
-  outcome,
   children,
 }: {
   checkType: SubmissionCheckType;
-  outcome: CheckOutcome;
   children: ReactNode;
 }) {
   const { t } = useI18n();
@@ -164,9 +159,6 @@ export function CheckDeclarationCard({
     <article className="review-check-card">
       <div className="approval-check-card-head">
         <h3>{t(`p35.approver.check.${checkType}`)}</h3>
-        <span className="status-badge status-badge-ok">
-          {t(`p35.approver.outcome.${outcome}`)}
-        </span>
       </div>
       {children}
     </article>

@@ -432,7 +432,7 @@
 .file-download-control { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .review-check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .review-check-card { display: grid; align-content: start; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
-.approval-check-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.approval-check-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .review-check-card h3 { margin: 0; font-family: var(--sans); font-size: .82rem; font-weight: var(--weight-strong); letter-spacing: 0; }
 .approval-checkbox { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: start; padding: 9px 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); cursor: pointer; }
 .approval-checkbox input { width: 15px; height: 15px; margin: 2px 0 0; padding: 0; accent-color: var(--accent); }
@@ -446,7 +446,7 @@
 .approval-field textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
 .approval-field input:focus, .approval-field select:focus, .approval-field textarea:focus { border-color: var(--accent); }
 .approval-field input[aria-invalid="true"], .approval-field select[aria-invalid="true"], .approval-field textarea[aria-invalid="true"], .approval-score-input input[aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }
-.req-tag, .opt-tag { display: inline-flex; align-items: center; min-height: 18px; padding: 0 6px; border-radius: 3px; font-size: .6875rem; font-weight: 800; letter-spacing: .06em; line-height: 1.2; text-transform: uppercase; white-space: nowrap; }
+.req-tag, .opt-tag { display: inline-flex; align-items: center; min-height: 16px; padding: 0 4px; border-radius: 3px; font-size: .6875rem; font-weight: 600; letter-spacing: 0; line-height: 1.2; text-transform: lowercase; white-space: nowrap; }
 .req-tag { border: 1px solid #dcc78e; background: var(--pending-bg); color: var(--pending); }
 .opt-tag { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
 .readonly-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .06em; text-transform: uppercase; }

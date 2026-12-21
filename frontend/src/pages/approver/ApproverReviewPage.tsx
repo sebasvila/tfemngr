@@ -477,7 +477,7 @@ export function ApproverReviewPage() {
           {REQUIRED_CHECKS.map(({ checkType, outcome }) => {
             const existing = existingCheck(checkType);
             return (
-              <CheckDeclarationCard key={checkType} checkType={checkType} outcome={outcome}>
+              <CheckDeclarationCard key={checkType} checkType={checkType}>
                 {existing ? (
                   <p className="cell-subtitle">
                     {t("p35.approver.recordedAt")}:{" "}

@@ -88,4 +88,16 @@ describe("stylesheet structure", () => {
       /\.nav-count \{[^}]*margin-left: auto;/s,
     );
   });
+
+  it("keeps requirement tags lowercase and subdued", () => {
+    const features = readFileSync(`${directory}/features.css`, "utf8");
+    const tagRule = features.match(/\.req-tag, \.opt-tag \{([^}]*)\}/);
+    expect(tagRule).not.toBeNull();
+    expect(tagRule?.[1]).toContain("text-transform: lowercase;");
+    expect(tagRule?.[1]).toContain("font-size: .6875rem;");
+    expect(tagRule?.[1]).toContain("font-weight: 600;");
+    expect(tagRule?.[1]).toContain("letter-spacing: 0;");
+    expect(tagRule?.[1]).toContain("min-height: 16px;");
+    expect(tagRule?.[1]).not.toContain("text-transform: uppercase;");
+  });
 });

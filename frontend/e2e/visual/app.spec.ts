@@ -2537,6 +2537,15 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
     page.getByRole("heading", { level: 2, name: "Advisor rubric evaluation" }),
   ).toBeVisible();
   await expect(page.getByText("Both required")).toBeVisible();
+  await expect(page.locator(".review-check-card .status-badge")).toHaveCount(0);
+  await expect(page.getByText("No issue found", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Passed", { exact: true })).toHaveCount(0);
+  await expect(
+    page.locator(".approval-field-label .req-tag").first(),
+  ).toHaveCSS("text-transform", "lowercase");
+  await expect(
+    page.locator(".approval-field-label .opt-tag").first(),
+  ).toHaveCSS("text-transform", "lowercase");
   await expect(
     page.getByRole("textbox", { name: "Notice text" }),
   ).toHaveValue("Committee context draft");
@@ -2632,11 +2641,21 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
   await page.goto("/submission-versions/version-1/exceptional-approval");
   await expect(page.getByText("Format declaration")).toBeVisible();
   await expect(
+    page.getByText("Plagiarism declaration · No issue found"),
+  ).toBeVisible();
+  await expect(
     page.getByText(
       "The submission deadline has passed. This exceptional approval records a deadline override.",
     ),
   ).toBeVisible();
   await expect(page.getByText("All required")).toBeVisible();
+  await expect(page.locator(".review-check-card .status-badge")).toHaveCount(0);
+  await expect(page.getByText("Passed", { exact: true })).toHaveCount(0);
+  await expect(
+    page
+      .locator(".review-check-card .req-tag, .review-check-card .opt-tag")
+      .first(),
+  ).toHaveCSS("text-transform", "lowercase");
   await expect(
     page.getByRole("checkbox", { name: /format check passed/i }),
   ).toBeVisible();

@@ -35,6 +35,7 @@ import {
   expectedOutcome,
   rowsFromEvaluation,
   scoreErrorKey,
+  scoreInputError,
   type ScoreFailure,
 } from "./approvalRules";
 
@@ -119,6 +120,7 @@ export function ExceptionalApprovalPage() {
       next[row.dimension_id] = row.score ?? "";
     }
     setScores(next);
+    setScoreErrors({});
   }, [versionId, review?.evaluation?.version, schemeDetailQuery.data?.id, dimensions]);
 
   useEffect(() => {
@@ -194,6 +196,19 @@ export function ExceptionalApprovalPage() {
       details,
       scoresPayload,
     };
+  }
+
+  function validateScoreField(dimensionId: string, value: string) {
+    const failure = scoreInputError(value);
+    setScoreErrors((current) => {
+      const next = { ...current };
+      if (failure) {
+        next[dimensionId] = t(scoreErrorKey(failure));
+      } else {
+        delete next[dimensionId];
+      }
+      return next;
+    });
   }
 
   function requestApproval() {
@@ -632,14 +647,11 @@ export function ExceptionalApprovalPage() {
                     ...current,
                     [row.dimension_id]: value,
                   }));
-                  if (scoreErrors[row.dimension_id]) {
-                    setScoreErrors((current) => {
-                      const next = { ...current };
-                      delete next[row.dimension_id];
-                      return next;
-                    });
-                  }
+                  validateScoreField(row.dimension_id, value);
                 }}
+                onBlur={(value) =>
+                  validateScoreField(row.dimension_id, value)
+                }
               />
             ))}
           </div>

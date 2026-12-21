@@ -169,12 +169,14 @@ export function RubricScoreRow({
   row,
   value,
   onChange,
+  onBlur,
   disabled = false,
   error,
 }: {
   row: RubricRow;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: (value: string) => void;
   disabled?: boolean;
   error?: string | null;
 }) {
@@ -202,16 +204,16 @@ export function RubricScoreRow({
         </label>
         <input
           id={inputId}
-          type="number"
-          min={0}
-          max={10}
-          step="0.01"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
           disabled={disabled}
           aria-label={`${row.title} ${t("p35.approver.score")}`}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onBlur={(event) => onBlur?.(event.target.value)}
         />
         {error ? (
           <span className="field-error" id={errorId}>

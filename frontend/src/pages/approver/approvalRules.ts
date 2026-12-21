@@ -77,6 +77,12 @@ export function validateScore(raw: string): ScoreValidation {
   return { ok: true, value: parsed, normalized: trimmed };
 }
 
+export function scoreInputError(raw: string): ScoreFailure | null {
+  if (!raw.trim()) return null;
+  const result = validateScore(raw);
+  return result.ok ? null : result.error;
+}
+
 export function parseScore(raw: string): number | null {
   const result = validateScore(raw);
   return result.ok ? result.value : null;

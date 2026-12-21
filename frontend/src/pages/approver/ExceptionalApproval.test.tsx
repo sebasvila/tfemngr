@@ -294,7 +294,36 @@ describe("exceptional Academic Administration approval", () => {
     });
     const analysisInput = screen.getByLabelText("Analysis Score (0.00–10.00)");
     const writingInput = screen.getByLabelText("Writing Score (0.00–10.00)");
+    const fieldError = (input: HTMLElement) => {
+      const errorId = input.getAttribute("aria-describedby");
+      return errorId ? document.getElementById(errorId)?.textContent : null;
+    };
+    expect(analysisInput).toHaveAttribute("type", "text");
+    expect(analysisInput).toHaveAttribute("inputmode", "decimal");
     fireEvent.change(analysisInput, { target: { value: "10.01" } });
+    expect(analysisInput).toHaveAttribute("aria-invalid", "true");
+    expect(fieldError(analysisInput)).toBe(
+      "Use a score between 0.00 and 10.00.",
+    );
+    fireEvent.change(analysisInput, { target: { value: "8.123" } });
+    expect(analysisInput).toHaveAttribute("aria-invalid", "true");
+    expect(fieldError(analysisInput)).toBe("Use at most two decimals.");
+    fireEvent.change(analysisInput, { target: { value: "abc" } });
+    expect(analysisInput).toHaveAttribute("aria-invalid", "true");
+    expect(fieldError(analysisInput)).toBe(
+      "Enter a numeric score between 0.00 and 10.00.",
+    );
+    fireEvent.change(analysisInput, { target: { value: "10.01" } });
+    expect(fieldError(analysisInput)).toBe(
+      "Use a score between 0.00 and 10.00.",
+    );
+    fireEvent.change(writingInput, { target: { value: "7.25" } });
+    expect(writingInput).not.toHaveAttribute("aria-invalid");
+    fireEvent.change(writingInput, { target: { value: "" } });
+    expect(writingInput).not.toHaveAttribute("aria-invalid");
+    expect(
+      screen.queryByText("Enter a score from 0.00 to 10.00."),
+    ).not.toBeInTheDocument();
     fireEvent.change(writingInput, { target: { value: "7.25" } });
     fireEvent.change(screen.getByRole("textbox", { name: "Notice text" }), {
       target: { value: "Context for the committee" },
@@ -317,11 +346,12 @@ describe("exceptional Academic Administration approval", () => {
     expect(plagiarismCheckbox).toHaveAttribute("aria-invalid", "true");
     expect(formatCheckbox).toHaveAttribute("aria-invalid", "true");
     expect(analysisInput).toHaveAttribute("aria-invalid", "true");
-    const scoreErrorId = analysisInput.getAttribute("aria-describedby");
-    expect(scoreErrorId).toBeTruthy();
-    expect(document.getElementById(scoreErrorId ?? "")).toHaveTextContent(
+    expect(fieldError(analysisInput)).toBe(
       "Use a score between 0.00 and 10.00.",
     );
+    expect(
+      screen.getByText("1. Analysis: Use a score between 0.00 and 10.00."),
+    ).toBeInTheDocument();
     expect(bodies).toHaveLength(0);
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
@@ -331,6 +361,7 @@ describe("exceptional Academic Administration approval", () => {
     expect(formatCheckbox).not.toHaveAttribute("aria-invalid");
     fireEvent.change(analysisInput, { target: { value: "8.50" } });
     expect(analysisInput).not.toHaveAttribute("aria-invalid");
+    expect(fieldError(analysisInput)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Approve exceptionally" }));
     const dialog = await screen.findByRole("alertdialog");
     fireEvent.click(

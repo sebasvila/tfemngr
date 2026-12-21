@@ -2622,6 +2622,31 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("textbox", { name: "Notice text" }),
   ).toHaveValue("Committee context draft");
+  const analysisScore = page.getByLabel("Analysis Score (0.00–10.00)");
+  await expect(analysisScore).toHaveAttribute("type", "text");
+  await expect(analysisScore).toHaveAttribute("inputmode", "decimal");
+  await analysisScore.fill("12");
+  await expect(
+    page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
+  ).toBeVisible();
+  await expect(analysisScore).toHaveAttribute("aria-invalid", "true");
+  await capture(page, testInfo, "approver-review-invalid-score");
+  await analysisScore.fill("8.123");
+  await expect(
+    page.getByText("Use at most two decimals.", { exact: true }),
+  ).toBeVisible();
+  await analysisScore.fill("abc");
+  await expect(
+    page.getByText("Enter a numeric score between 0.00 and 10.00.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await analysisScore.fill("");
+  await expect(analysisScore).not.toHaveAttribute("aria-invalid", "true");
+  await analysisScore.fill("8.50");
+  await expect(
+    page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
+  ).toHaveCount(0);
   await capture(page, testInfo, "approver-review");
 });
 
@@ -2748,6 +2773,31 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
   ).toBeVisible();
   await expect(page.getByRole("textbox", { name: "Reason" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve exceptionally" })).toBeVisible();
+  const analysisScore = page.getByLabel("Analysis Score (0.00–10.00)");
+  await expect(analysisScore).toHaveAttribute("type", "text");
+  await expect(analysisScore).toHaveAttribute("inputmode", "decimal");
+  await analysisScore.fill("12");
+  await expect(
+    page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
+  ).toBeVisible();
+  await expect(analysisScore).toHaveAttribute("aria-invalid", "true");
+  await capture(page, testInfo, "exceptional-approval-invalid-score");
+  await analysisScore.fill("8.123");
+  await expect(
+    page.getByText("Use at most two decimals.", { exact: true }),
+  ).toBeVisible();
+  await analysisScore.fill("abc");
+  await expect(
+    page.getByText("Enter a numeric score between 0.00 and 10.00.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await analysisScore.fill("");
+  await expect(analysisScore).not.toHaveAttribute("aria-invalid", "true");
+  await analysisScore.fill("8.50");
+  await expect(
+    page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
+  ).toHaveCount(0);
   await capture(page, testInfo, "exceptional-approval");
 });
 

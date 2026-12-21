@@ -139,4 +139,31 @@ describe("P3.5 bilingual catalogues", () => {
     expect(english["p35.approver.noticeHelp"]).toContain("2,500");
     expect(catalan["p35.approver.noticeHelp"]).toContain("2.500");
   });
+
+  it("publishes localized rubric score validation messages", () => {
+    expect(english["p35.approver.scoreRequired"]).toBe(
+      "Enter a score from 0.00 to 10.00.",
+    );
+    expect(catalan["p35.approver.scoreRequired"]).toBe(
+      "Introduïu una puntuació de 0,00 a 10,00.",
+    );
+    expect(english["p35.approver.scoreFormat"]).toBe(
+      "Enter a numeric score between 0.00 and 10.00.",
+    );
+    expect(catalan["p35.approver.scoreFormat"]).toBe(
+      "Introduïu una puntuació numèrica entre 0,00 i 10,00.",
+    );
+    expect(english["p35.approver.scoreRange"]).toBe(
+      "Use a score between 0.00 and 10.00.",
+    );
+    expect(catalan["p35.approver.scoreRange"]).toBe(
+      "Utilitzeu una puntuació entre 0,00 i 10,00.",
+    );
+    expect(english["p35.approver.scoreDecimals"]).toBe(
+      "Use at most two decimals.",
+    );
+    expect(catalan["p35.approver.scoreDecimals"]).toBe(
+      "Utilitzeu com a màxim dos decimals.",
+    );
+  });
 });

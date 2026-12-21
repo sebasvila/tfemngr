@@ -417,12 +417,12 @@ export function ExceptionalApprovalPage() {
         ) : null}
         <dl className="facts-tight">
           <div>
-            <dt>{t("p35.exceptional.attemptStatus")}</dt>
-            <dd>{t(statusKey(review.attempt_status))}</dd>
-          </div>
-          <div>
             <dt>{t("p35.approver.deadline")}</dt>
-            <dd>{formatSchoolDateTime(review.submission_deadline, locale)}</dd>
+            <dd>
+              {formatSchoolDateTime(review.submission_deadline, locale)}
+              {" · "}
+              {t(statusKey(review.attempt_status))}
+            </dd>
           </div>
           <div>
             <dt>{t("p35.approver.versionDetails")}</dt>
@@ -430,7 +430,10 @@ export function ExceptionalApprovalPage() {
           </div>
           <div>
             <dt>{t("p35.exceptional.originalApprover")}</dt>
-            <dd>{review.original_approver_teacher_id ?? "—"}</dd>
+            <dd>
+              {review.original_approver_display_name ??
+                t("p35.exceptional.originalApproverMissing")}
+            </dd>
           </div>
         </dl>
         <div className="approval-files-block">

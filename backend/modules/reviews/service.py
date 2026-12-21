@@ -2145,6 +2145,9 @@ class ReviewService:
                 private_notice=notice_read,
                 private_notice_reusable=notice is not None and notice.frozen_at is None,
                 original_approver_teacher_id=teacher.id if teacher is not None else None,
+                original_approver_display_name=(
+                    teacher.person.display_name if teacher is not None else None
+                ),
                 can_approve=True,
             )
             version_status = raw.version.status

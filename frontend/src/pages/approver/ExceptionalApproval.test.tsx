@@ -185,6 +185,7 @@ describe("exceptional Academic Administration approval", () => {
             private_notice: null,
             private_notice_reusable: false,
             original_approver_teacher_id: "teacher-1",
+            original_approver_display_name: "Terry Teacher",
             can_approve: true,
           }),
         ),
@@ -233,7 +234,13 @@ describe("exceptional Academic Administration approval", () => {
     ).toBeInTheDocument();
     expect(await screen.findByText("1. Analysis")).toBeInTheDocument();
     expect(screen.getByText("2. Writing")).toBeInTheDocument();
-    expect(screen.getByText("Expired")).toBeInTheDocument();
+    const facts = screen
+      .getByText("Submission deadline")
+      .closest("dl") as HTMLElement;
+    expect(within(facts).getByText(/Expired/)).toBeInTheDocument();
+    expect(within(facts).getByText("Terry Teacher")).toBeInTheDocument();
+    expect(within(facts).queryByText("teacher-1")).not.toBeInTheDocument();
+    expect(within(facts).queryByText("Attempt status")).not.toBeInTheDocument();
     expect(screen.getByText("All required")).toBeInTheDocument();
     expect(screen.getAllByText("Required").length).toBeGreaterThanOrEqual(3);
     expect(screen.getAllByText("Optional").length).toBeGreaterThanOrEqual(3);
@@ -361,9 +368,50 @@ describe("exceptional Academic Administration approval", () => {
     expect(screen.getByText("exp-1")).toBeInTheDocument();
     expect(screen.getByText("Conflict of interest")).toBeInTheDocument();
     expect(screen.getByText("Approver declared a conflict")).toBeInTheDocument();
+    expect(screen.getByText("Previous submission status")).toBeInTheDocument();
     expect(screen.getByText("Expired")).toBeInTheDocument();
     expect(screen.getByText("Yes")).toBeInTheDocument();
     expect(screen.getByText("Exceptional approval recorded.")).toBeInTheDocument();
+  });
+
+  it("shows a localized fallback when no original approver is recorded", async () => {
+    installFetchMock(
+      baseRoutes([
+        route("GET", "/api/v1/submission-versions/version-1/exceptional-review", () =>
+          jsonResponse({
+            attempt_id: "attempt-1",
+            attempt_status: "UNDER_REVIEW",
+            attempt_version: 3,
+            submission_id: "submission-1",
+            version,
+            submission_deadline: "2099-12-01T10:00:00Z",
+            deadline_override: false,
+            checks: [],
+            missing_check_types: [],
+            evaluation: null,
+            evaluation_reusable: true,
+            private_notice: null,
+            private_notice_reusable: false,
+            original_approver_teacher_id: null,
+            original_approver_display_name: null,
+            can_approve: true,
+          }),
+        ),
+        route("GET", "/api/v1/attempts/attempt-1", () => jsonResponse(attempt())),
+        route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis())),
+      ]),
+    );
+
+    renderRoute("/submission-versions/version-1/exceptional-approval");
+
+    expect(await screen.findByText("Original approver")).toBeInTheDocument();
+    const facts = screen
+      .getByText("Original approver")
+      .closest("dl") as HTMLElement;
+    expect(within(facts).getByText("Not recorded")).toBeInTheDocument();
+    expect(within(facts).getByText(/Under review/)).toBeInTheDocument();
+    expect(within(facts).queryByText("—")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Attempt status/)).not.toBeInTheDocument();
   });
 
   it("reuses valid checks, evaluation and notice and records only missing declarations", async () => {
@@ -444,6 +492,7 @@ describe("exceptional Academic Administration approval", () => {
             },
             private_notice_reusable: true,
             original_approver_teacher_id: "teacher-1",
+            original_approver_display_name: "Terry Teacher",
             can_approve: true,
           }),
         ),

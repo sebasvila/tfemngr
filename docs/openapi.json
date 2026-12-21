@@ -7688,6 +7688,17 @@
             "title": "Missing Check Types",
             "type": "array"
           },
+          "original_approver_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Approver Display Name"
+          },
           "original_approver_teacher_id": {
             "anyOf": [
               {
@@ -7739,6 +7750,7 @@
           "private_notice",
           "private_notice_reusable",
           "original_approver_teacher_id",
+          "original_approver_display_name",
           "can_approve"
         ],
         "title": "ExceptionalReviewRead",

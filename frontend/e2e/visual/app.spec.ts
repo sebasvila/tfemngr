@@ -2698,7 +2698,8 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
       evaluation_reusable: false,
       private_notice: null,
       private_notice_reusable: false,
-      original_approver_teacher_id: "teacher-1",
+      original_approver_teacher_id: "01a29a5f-d54a-73c5-b603-502d4c7d9c81",
+      original_approver_display_name: "Owner Teacher",
       can_approve: true,
     },
     "/api/v1/attempts/attempt-1": {
@@ -2721,6 +2722,16 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
       "The submission deadline has passed. This exceptional approval records a deadline override.",
     ),
   ).toBeVisible();
+  const facts = page.locator(".exceptional-approval-page .facts-tight").first();
+  await expect(facts.getByText("Submission deadline")).toBeVisible();
+  await expect(facts.getByText(/Expired/)).toBeVisible();
+  await expect(facts.getByText("Original approver")).toBeVisible();
+  await expect(facts.getByText("Owner Teacher")).toBeVisible();
+  await expect(facts.getByText("Attempt status")).toHaveCount(0);
+  await expect(
+    page.getByText("01a29a5f-d54a-73c5-b603-502d4c7d9c81"),
+  ).toHaveCount(0);
+  await expect(facts.locator("div").first()).toHaveCSS("display", "flex");
   await expect(page.getByText("All required")).toBeVisible();
   await expect(page.locator(".review-check-card .status-badge")).toHaveCount(0);
   await expect(page.getByText("Passed", { exact: true })).toHaveCount(0);
@@ -2738,6 +2749,47 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
   await expect(page.getByRole("textbox", { name: "Reason" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Approve exceptionally" })).toBeVisible();
   await capture(page, testInfo, "exceptional-approval");
+});
+
+test("VICEDEAN exceptional approval submission review and missing approver", async ({
+  page,
+}, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/submission-versions/version-1/exceptional-review": {
+      attempt_id: "attempt-1",
+      attempt_status: "UNDER_REVIEW",
+      attempt_version: 4,
+      submission_id: "submission-1",
+      version: p35Version,
+      submission_deadline: "2099-12-01T10:00:00Z",
+      deadline_override: false,
+      checks: [],
+      missing_check_types: [],
+      evaluation: null,
+      evaluation_reusable: true,
+      private_notice: null,
+      private_notice_reusable: false,
+      original_approver_teacher_id: null,
+      original_approver_display_name: null,
+      can_approve: true,
+    },
+    "/api/v1/attempts/attempt-1": {
+      id: "attempt-1",
+      thesis_id: "thesis-1",
+      status: "UNDER_REVIEW",
+      version: 4,
+    },
+    "/api/v1/theses/thesis-1": thesis,
+  });
+  await page.goto("/submission-versions/version-1/exceptional-approval");
+  const facts = page.locator(".exceptional-approval-page .facts-tight").first();
+  await expect(facts.getByText("Submission deadline")).toBeVisible();
+  await expect(facts.getByText(/Under review/)).toBeVisible();
+  await expect(facts.getByText("Original approver")).toBeVisible();
+  await expect(facts.getByText("Not recorded")).toBeVisible();
+  await expect(facts.getByText("Attempt status")).toHaveCount(0);
+  await expect(facts.getByText("—")).toHaveCount(0);
+  await capture(page, testInfo, "exceptional-approval-review");
 });
 
 test("evaluation scheme detail surface", async ({ page }, testInfo) => {

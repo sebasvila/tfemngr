@@ -8,6 +8,7 @@ from fastapi import FastAPI
 from sqlalchemy import select
 
 from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.people.models import Teacher
 from backend.modules.reviews.lifecycle import ApprovalLifecycleHook
 from backend.modules.reviews.models import (
     CheckResult,
@@ -16,6 +17,7 @@ from backend.modules.reviews.models import (
     PrivateApproverNotice,
 )
 from backend.modules.submissions.models import Submission
+from backend.modules.theses.models import ThesisSupervisor
 from backend.platform.db import Database
 from backend.shared.domain import (
     ApprovalKind,
@@ -214,6 +216,12 @@ def test_exceptional_approval_reuses_valid_current_approver_records(
         assert review["private_notice_reusable"] is True
         assert review["deadline_override"] is True
         assert review["original_approver_teacher_id"] is not None
+        with database.read_session() as session:
+            approver = session.get(Teacher, review["original_approver_teacher_id"])
+            assert approver is not None
+            approver_name = approver.person.display_name
+        assert approver_name != review["original_approver_teacher_id"]
+        assert review["original_approver_display_name"] == approver_name
 
         conflict_notice = vice.post(
             f"/api/v1/submission-versions/{version_id}/exceptional-approval",
@@ -290,6 +298,28 @@ def test_exceptional_approval_reuses_valid_current_approver_records(
         assert notice_row is not None and notice_row.frozen_at is not None
         assert notice_row.recording_mode == "NORMAL"
         assert notice_row.exceptional_approval_id == exception.id
+
+
+def test_exceptional_review_reports_missing_original_approver_as_null(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    world = create_review_world(database, prefix="P33H")
+    with database.write_session() as session:
+        supervisor = session.scalar(
+            select(ThesisSupervisor).where(ThesisSupervisor.thesis_id == world.thesis_id)
+        )
+        assert supervisor is not None
+        session.delete(supervisor)
+        session.flush()
+    version = upload_submission_version(app, world)
+    make_vice(database, email="p33.viceh@example.com")
+    with logged_in_client(app, "p33.viceh@example.com", PASSWORD) as vice:
+        context = vice.get(f"/api/v1/submission-versions/{version['id']}/exceptional-review")
+        assert context.status_code == 200, context.text
+        review = context.json()
+        assert review["original_approver_teacher_id"] is None
+        assert review["original_approver_display_name"] is None
 
 
 def test_exceptional_records_missing_checks_draft_evaluation_and_notice(

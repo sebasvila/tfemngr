@@ -316,6 +316,7 @@ class ExceptionalReviewRead(BaseModel):
     private_notice: PrivateApproverNoticeRead | None
     private_notice_reusable: bool
     original_approver_teacher_id: str | None
+    original_approver_display_name: str | None
     can_approve: bool
 
 

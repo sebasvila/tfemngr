@@ -57,6 +57,18 @@ describe("P3.5 bilingual catalogues", () => {
     expect(
       catalanSubmissionCopy.filter(([, value]) => /intent/i.test(value)),
     ).toEqual([]);
+    expect(english["p35.exceptional.originalApproverMissing"]).toBe(
+      "Not recorded",
+    );
+    expect(catalan["p35.exceptional.originalApproverMissing"]).toBe("No consta");
+    expect(english["p35.exceptional.previousStatus"]).toBe(
+      "Previous submission status",
+    );
+    expect(catalan["p35.exceptional.previousStatus"]).toBe(
+      "Estat anterior del lliurament",
+    );
+    expect("p35.exceptional.attemptStatus" in englishP35).toBe(false);
+    expect("p35.exceptional.attemptStatus" in catalanP35).toBe(false);
   });
 
   it("uses Memòria and Material complementari for submission files", () => {

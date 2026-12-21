@@ -5720,6 +5720,8 @@ export interface components {
             evaluation_reusable: boolean;
             /** Missing Check Types */
             missing_check_types?: components["schemas"]["SubmissionCheckType"][];
+            /** Original Approver Display Name */
+            original_approver_display_name: string | null;
             /** Original Approver Teacher Id */
             original_approver_teacher_id: string | null;
             private_notice: components["schemas"]["PrivateApproverNoticeRead"] | null;

@@ -69,9 +69,13 @@ export function CommitteeDossierPage() {
 
       {notAvailable ? (
         <section className="panel">
-          <p className="panel-kicker">{t("p35.dossier.kicker")}</p>
-          <h2>{t("p35.dossier.notAvailable")}</h2>
-          <p className="panel-note-copy">{t("p35.dossier.notAvailableHelp")}</p>
+          <div className="panel-heading">
+            <div>
+              <p className="panel-kicker">{t("p35.dossier.kicker")}</p>
+              <h2>{t("p35.dossier.notAvailable")}</h2>
+              <p className="panel-note-copy">{t("p35.dossier.notAvailableHelp")}</p>
+            </div>
+          </div>
         </section>
       ) : null}
 
@@ -88,7 +92,7 @@ export function CommitteeDossierPage() {
             <div className="panel-heading">
               <div>
                 <p className="panel-kicker">{t("p35.dossier.kicker")}</p>
-                <h2>{t("p35.dossier.title")}</h2>
+                <h2>{t("p35.dossier.metadataTitle")}</h2>
                 <p className="panel-note-copy">{query.data.thesis_title}</p>
               </div>
             </div>
@@ -135,7 +139,11 @@ export function CommitteeDossierPage() {
           </section>
 
           <section className="panel">
-            <h2>{t("p35.dossier.files")}</h2>
+            <div className="panel-heading">
+              <div>
+                <h2>{t("p35.dossier.files")}</h2>
+              </div>
+            </div>
             <ul className="submission-file-list">
               {(query.data.version.files ?? []).map((file) => {
                 const filename = file.display_filename || file.original_filename;
@@ -144,9 +152,6 @@ export function CommitteeDossierPage() {
                     <span className="submission-file-meta">
                       <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
                       {filename} · {formatBytes(file.size_bytes)}
-                      <span className="cell-subtitle">
-                        {t("p35.common.sha256")}: {file.sha256}
-                      </span>
                     </span>
                     <FileDownloadButton
                       ariaLabel={t("p35.dossier.downloadFile", {
@@ -163,7 +168,11 @@ export function CommitteeDossierPage() {
           </section>
 
           <section className="panel">
-            <h2>{t("p35.dossier.privateNotice")}</h2>
+            <div className="panel-heading">
+              <div>
+                <h2>{t("p35.dossier.privateNotice")}</h2>
+              </div>
+            </div>
             {query.data.private_notice ? (
               <>
                 <p className="panel-body-text">
@@ -185,7 +194,11 @@ export function CommitteeDossierPage() {
           </section>
 
           <section className="panel">
-            <h2>{t("p35.dossier.committee")}</h2>
+            <div className="panel-heading">
+              <div>
+                <h2>{t("p35.dossier.committee")}</h2>
+              </div>
+            </div>
             <ul className="committee-members">
               {(query.data.committee.members ?? []).map((member) => (
                 <li key={`${member.role}-${member.teacher_id}`}>
@@ -199,7 +212,11 @@ export function CommitteeDossierPage() {
           </section>
 
           <section className="panel">
-            <h2>{t("p35.dossier.appointment")}</h2>
+            <div className="panel-heading">
+              <div>
+                <h2>{t("p35.dossier.appointment")}</h2>
+              </div>
+            </div>
             {query.data.appointment ? (
               <dl className="facts-tight">
                 <div>
@@ -222,19 +239,19 @@ export function CommitteeDossierPage() {
                 </div>
                 <div>
                   <dt>{t("p35.common.status")}</dt>
-                  <dd>{t(statusKey(query.data.appointment.state))}</dd>
+                  <dd>
+                    {query.data.appointment.state === "CONFIRMED"
+                      ? t("p35.dossier.appointmentConfirmed")
+                      : t(statusKey(query.data.appointment.state))}
+                    {query.data.appointment.state === "CONFIRMED" &&
+                    query.data.appointment.confirmed_at
+                      ? ` · ${formatSchoolDateTime(
+                          query.data.appointment.confirmed_at,
+                          locale,
+                        )}`
+                      : ""}
+                  </dd>
                 </div>
-                {query.data.appointment.confirmed_at ? (
-                  <div>
-                    <dt>{t("p35.dossier.confirmedAt")}</dt>
-                    <dd>
-                      {formatSchoolDateTime(
-                        query.data.appointment.confirmed_at,
-                        locale,
-                      )}
-                    </dd>
-                  </div>
-                ) : null}
               </dl>
             ) : (
               <p className="panel-note-copy">{t("p35.dossier.notScheduled")}</p>

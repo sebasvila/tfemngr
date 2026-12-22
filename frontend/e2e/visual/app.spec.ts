@@ -2756,6 +2756,66 @@ const p35Version = {
   ],
 };
 
+const committeeDossierFixture = {
+  attempt_id: "attempt-1",
+  thesis_id: "thesis-1",
+  thesis_title: "Reliable systems",
+  student_id: "student-1",
+  student_display_name: "Ada Student",
+  primary_degree_code: "GINF",
+  degree_level: "UNDERGRADUATE",
+  call_id: "call-1",
+  call_code: "HV-ORD",
+  call_name: "Ordinary call",
+  call_kind: "ORDINARY",
+  submission_deadline: "2026-12-01T10:00:00Z",
+  term_id: "term-1",
+  term_code: "HV-T1",
+  term_name: "Current term",
+  submission_id: "submission-1",
+  version: {
+    ...p35Version,
+    approved_at: "2026-12-02T10:10:00Z",
+    status: "ACTIVE",
+  },
+  private_notice: {
+    content: "Committee-private context for the defence panel.",
+    frozen_at: "2026-12-02T10:10:00Z",
+  },
+  committee: {
+    id: "committee-1",
+    members: [
+      {
+        teacher_id: "teacher-1",
+        display_name: "Terry Teacher",
+        role: "PRESIDENT",
+      },
+      {
+        teacher_id: "teacher-2",
+        display_name: "Marta Puig",
+        role: "FIRST_VOCAL",
+      },
+      {
+        teacher_id: "teacher-3",
+        display_name: "Jordi Serra",
+        role: "SECOND_VOCAL",
+      },
+    ],
+  },
+  appointment: {
+    id: "appt-1",
+    state: "CONFIRMED",
+    slot_id: "slot-1",
+    slot_date: "2026-12-21",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_id: "room-1",
+    room_code: "R1",
+    room_name: "Room 1",
+    confirmed_at: "2026-12-15T10:00:00Z",
+  },
+};
+
 test("student submission upload and history surface", async ({
   page,
 }, testInfo) => {
@@ -3645,72 +3705,73 @@ test("evaluation scheme detail surface", async ({ page }, testInfo) => {
 test("committee dossier surface", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/me/committees": list(),
+    "/api/v1/attempts/attempt-1/dossier": committeeDossierFixture,
+  });
+  await page.goto("/my-defence/dossier/attempt-1");
+  for (const name of [
+    "Dossier metadata",
+    "Approved files",
+    "Private approver notice",
+    "Current committee",
+    "Defence appointment",
+  ]) {
+    await expect(
+      page.getByRole("heading", { level: 2, name }),
+    ).toBeVisible();
+  }
+  await expect(page.getByText("Committee-private context for the defence panel.")).toBeVisible();
+  await expect(
+    page.getByText("Confirmed · 15 Dec 2026, 11:00"),
+  ).toBeVisible();
+  await expect(page.getByText(/^Confirmed/)).toHaveCount(1);
+  await expect(page.getByText("SHA-256")).toHaveCount(0);
+  await expect(page.getByText("a".repeat(64))).toHaveCount(0);
+  await capture(page, testInfo, "committee-dossier");
+});
+
+test("committee dossier surface in Catalan", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER", "ca"), {
+    "/api/v1/me/committees": list(),
     "/api/v1/attempts/attempt-1/dossier": {
-      attempt_id: "attempt-1",
-      thesis_id: "thesis-1",
-      thesis_title: "Reliable systems",
-      student_id: "student-1",
-      student_display_name: "Ada Student",
-      primary_degree_code: "GINF",
-      degree_level: "UNDERGRADUATE",
-      call_id: "call-1",
-      call_code: "HV-ORD",
-      call_name: "Ordinary call",
-      call_kind: "ORDINARY",
-      submission_deadline: "2026-12-01T10:00:00Z",
-      term_id: "term-1",
-      term_code: "HV-T1",
-      term_name: "Current term",
-      submission_id: "submission-1",
-      version: {
-        ...p35Version,
-        approved_at: "2026-12-02T10:10:00Z",
-        status: "ACTIVE",
-      },
-      private_notice: {
-        content: "Committee-private context for the defence panel.",
-        frozen_at: "2026-12-02T10:10:00Z",
-      },
-      committee: {
-        id: "committee-1",
-        members: [
-          {
-            teacher_id: "teacher-1",
-            display_name: "Terry Teacher",
-            role: "PRESIDENT",
-          },
-          {
-            teacher_id: "teacher-2",
-            display_name: "Marta Puig",
-            role: "FIRST_VOCAL",
-          },
-          {
-            teacher_id: "teacher-3",
-            display_name: "Jordi Serra",
-            role: "SECOND_VOCAL",
-          },
-        ],
-      },
+      ...committeeDossierFixture,
       appointment: {
-        id: "appt-1",
-        state: "CONFIRMED",
-        slot_id: "slot-1",
-        slot_date: "2026-12-21",
-        start_time: "09:00:00",
-        end_time: "10:00:00",
-        room_id: "room-1",
-        room_code: "R1",
-        room_name: "Room 1",
-        confirmed_at: "2026-12-15T10:00:00Z",
+        ...committeeDossierFixture.appointment,
+        state: "PROVISIONAL",
+        confirmed_at: null,
       },
     },
   });
   await page.goto("/my-defence/dossier/attempt-1");
+  for (const name of [
+    "Metadades del dossier",
+    "Fitxers aprovats",
+    "Informe privat del director o tutora",
+    "Tribunal actual",
+    "Nomenament de defensa",
+  ]) {
+    await expect(
+      page.getByRole("heading", { level: 2, name }),
+    ).toBeVisible();
+  }
+  await expect(page.getByText("Provisional")).toBeVisible();
+  await expect(page.getByText(/^Confirmat/)).toHaveCount(0);
+  await capture(page, testInfo, "committee-dossier-ca");
+});
+
+test("committee dossier surface without appointment", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/me/committees": list(),
+    "/api/v1/attempts/attempt-1/dossier": {
+      ...committeeDossierFixture,
+      appointment: null,
+    },
+  });
+  await page.goto("/my-defence/dossier/attempt-1");
   await expect(
-    page.getByRole("heading", { level: 2, name: "Defence dossier" }),
+    page.getByRole("heading", { level: 2, name: "Defence appointment" }),
   ).toBeVisible();
-  await expect(page.getByText("Committee-private context for the defence panel.")).toBeVisible();
-  await capture(page, testInfo, "committee-dossier");
+  await expect(page.getByText("Not scheduled")).toBeVisible();
+  await capture(page, testInfo, "committee-dossier-unscheduled");
 });
 
 test("operational Academic facts replace the submission status panel", async ({

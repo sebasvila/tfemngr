@@ -227,13 +227,28 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     fireEvent.click(dossierLink);
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Defence dossier" }),
+      await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
     ).toBeInTheDocument();
+    for (const name of [
+      "Approved files",
+      "Private approver notice",
+      "Current committee",
+      "Defence appointment",
+    ]) {
+      expect(
+        screen.getByRole("heading", { level: 2, name }),
+      ).toBeInTheDocument();
+    }
     expect(await screen.findByText("Ada Student")).toBeInTheDocument();
     expect(screen.getByText("GINF · Bachelor")).toBeInTheDocument();
     expect(screen.getByText("Committee-private context")).toBeInTheDocument();
     expect(screen.getByText(/Room 1/)).toBeInTheDocument();
-    expect(screen.getAllByText("Confirmed").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText("Confirmed · 15 Dec 2026, 11:00"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/^Confirmed/)).toHaveLength(1);
+    expect(screen.queryByText("SHA-256")).not.toBeInTheDocument();
+    expect(screen.queryByText("a".repeat(64))).not.toBeInTheDocument();
     expect(
       screen.getByText(/ada-student_reliable-systems_hv-ord_v1\.pdf/),
     ).toBeInTheDocument();
@@ -259,6 +274,102 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
         String(input).includes("/api/v1/attempts/attempt-1/dossier/files/MANUSCRIPT"),
       ),
     ).toBe(true);
+  });
+
+  it("shows a provisional dossier appointment without a confirmation timestamp", async () => {
+    const provisionalDossier = {
+      ...dossier,
+      appointment: {
+        ...dossier.appointment,
+        state: "PROVISIONAL",
+        confirmed_at: null,
+      },
+    };
+    installFetchMock(
+      appRoutes(teacherSession, [
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse(provisionalDossier),
+        ),
+      ]),
+    );
+
+    renderRoute("/my-defence/dossier/attempt-1");
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Defence appointment" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Provisional")).toBeInTheDocument();
+    expect(screen.queryByText(/^Confirmed/)).not.toBeInTheDocument();
+    expect(screen.queryByText("SHA-256")).not.toBeInTheDocument();
+  });
+
+  it("shows an unscheduled dossier appointment with standard panel headings", async () => {
+    installFetchMock(
+      appRoutes(teacherSession, [
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse({ ...dossier, appointment: null }),
+        ),
+      ]),
+    );
+
+    renderRoute("/my-defence/dossier/attempt-1");
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
+    ).toBeInTheDocument();
+    for (const name of [
+      "Approved files",
+      "Private approver notice",
+      "Current committee",
+      "Defence appointment",
+    ]) {
+      expect(
+        screen.getByRole("heading", { level: 2, name }),
+      ).toBeInTheDocument();
+    }
+    expect(screen.getByText("Not scheduled")).toBeInTheDocument();
+    expect(screen.queryByText("Status")).not.toBeInTheDocument();
+  });
+
+  it("renders dossier panel titles and combined appointment status in Catalan", async () => {
+    const catalanTeacherSession = {
+      ...teacherSession,
+      user: { ...teacherSession.user, locale: "ca" as const },
+    };
+    installFetchMock(
+      appRoutes(catalanTeacherSession, [
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse(dossier),
+        ),
+      ]),
+    );
+
+    renderRoute("/my-defence/dossier/attempt-1");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 2,
+        name: "Metadades del dossier",
+      }),
+    ).toBeInTheDocument();
+    for (const name of [
+      "Fitxers aprovats",
+      "Informe privat del director o tutora",
+      "Tribunal actual",
+      "Nomenament de defensa",
+    ]) {
+      expect(
+        screen.getByRole("heading", { level: 2, name }),
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText("Confirmat · 15 de des. 2026, 11:00"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(/^Confirmat/)).toHaveLength(1);
+    expect(screen.queryByText("SHA-256")).not.toBeInTheDocument();
   });
 
   it("explains when the defence dossier is not available without exposing server detail", async () => {
@@ -287,11 +398,11 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
 
     renderRoute("/my-defence/dossier/attempt-1");
 
-    expect(
-      await screen.findByRole("heading", {
-        name: "The defence dossier is not available yet.",
-      }),
-    ).toBeInTheDocument();
+    const unavailableHeading = await screen.findByRole("heading", {
+      name: "The defence dossier is not available yet.",
+    });
+    expect(unavailableHeading).toBeInTheDocument();
+    expect(unavailableHeading.closest(".panel-heading")).not.toBeNull();
     expect(
       screen.getByText(
         "The dossier becomes available to the current committee and academic oversight after the submission is approved for defence.",
@@ -509,7 +620,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     fireEvent.click(dossierLink);
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Defence dossier" }),
+      await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to thesis" }),
@@ -541,7 +652,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     renderRoute("/my-defence/dossier/attempt-1?from=overview&tab=theses");
 
     expect(
-      await screen.findByRole("heading", { level: 2, name: "Defence dossier" }),
+      await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to TFE overview" }),

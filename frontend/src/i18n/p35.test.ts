@@ -69,6 +69,16 @@ describe("P3.5 bilingual catalogues", () => {
     );
     expect("p35.exceptional.attemptStatus" in englishP35).toBe(false);
     expect("p35.exceptional.attemptStatus" in catalanP35).toBe(false);
+    expect(english["p35.dossier.metadataTitle"]).toBe("Dossier metadata");
+    expect(catalan["p35.dossier.metadataTitle"]).toBe(
+      "Metadades del dossier",
+    );
+    expect(english["p35.dossier.appointmentConfirmed"]).toBe("Confirmed");
+    expect(catalan["p35.dossier.appointmentConfirmed"]).toBe("Confirmat");
+    expect("p35.common.sha256" in englishP35).toBe(false);
+    expect("p35.common.sha256" in catalanP35).toBe(false);
+    expect("p35.dossier.confirmedAt" in englishP35).toBe(false);
+    expect("p35.dossier.confirmedAt" in catalanP35).toBe(false);
   });
 
   it("uses Memòria and Material complementari for submission files", () => {

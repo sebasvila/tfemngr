@@ -11,6 +11,7 @@ import {
 } from "../../i18n/labels";
 import { formatClock, formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import { ThesisStampList } from "./ThesisStampList";
+import { currentAttempt } from "./thesisHistory";
 import { orderedSupervisors } from "./thesisSupervisors";
 
 type Thesis = components["schemas"]["ThesisRead"];
@@ -66,6 +67,10 @@ export function ThesisFactsPanel({
   const { session } = useAuth();
   const ownEmail = session?.user.email.toLowerCase();
   const supervisors = orderedSupervisors(thesis.supervisors);
+  const displayedAttempt = currentAttempt(
+    thesis.attempts,
+    thesis.enrolment?.attempt_id,
+  );
 
   return (
     <section className="panel" aria-labelledby={titleId}>
@@ -127,11 +132,32 @@ export function ThesisFactsPanel({
           <div>
             <dt>{t("tfe.thesis.enrolment")}</dt>
             <dd>
-              {t(`status.${thesis.enrolment.status}`)} · {thesis.enrolment.call_code}
+              {thesis.enrolment.source === "ADDITIONAL"
+                ? t("tfe.thesis.enrolmentAdditional")
+                : t("tfe.thesis.enrolmentOrdinary")}{" "}
+              · {thesis.enrolment.call_code}
               <span className="thesis-fact-sub">
                 {thesis.enrolment.call_name}
               </span>
+              <span className="thesis-fact-sub">
+                {thesis.enrolment.term_code} · {thesis.enrolment.term_name} ·{" "}
+                {thesis.enrolment.academic_year_code}
+              </span>
+              <span className="thesis-fact-sub">
+                {t("tfe.thesis.enrolmentConfirmedAt", {
+                  date: formatSchoolDateTime(
+                    thesis.enrolment.enrolment_confirmed_at,
+                    locale,
+                  ),
+                })}
+              </span>
             </dd>
+          </div>
+        ) : null}
+        {displayedAttempt ? (
+          <div>
+            <dt>{t("tfe.thesis.callStatus")}</dt>
+            <dd>{t(`status.${displayedAttempt.status}`)}</dd>
           </div>
         ) : null}
         {submissionFacts ? (

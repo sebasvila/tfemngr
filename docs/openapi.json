@@ -16312,6 +16312,10 @@
       },
       "ThesisEnrolmentRead": {
         "properties": {
+          "academic_year_code": {
+            "title": "Academic Year Code",
+            "type": "string"
+          },
           "attempt_id": {
             "title": "Attempt Id",
             "type": "string"
@@ -16319,6 +16323,9 @@
           "call_code": {
             "title": "Call Code",
             "type": "string"
+          },
+          "call_kind": {
+            "$ref": "#/components/schemas/DefenceCallKind"
           },
           "call_name": {
             "title": "Call Name",
@@ -16332,17 +16339,25 @@
           "source": {
             "$ref": "#/components/schemas/ThesisAttemptEnrolmentSource"
           },
-          "status": {
-            "$ref": "#/components/schemas/ThesisAttemptStatus"
+          "term_code": {
+            "title": "Term Code",
+            "type": "string"
+          },
+          "term_name": {
+            "title": "Term Name",
+            "type": "string"
           }
         },
         "required": [
           "attempt_id",
-          "status",
           "source",
           "enrolment_confirmed_at",
           "call_code",
-          "call_name"
+          "call_name",
+          "call_kind",
+          "term_code",
+          "term_name",
+          "academic_year_code"
         ],
         "title": "ThesisEnrolmentRead",
         "type": "object"

@@ -440,6 +440,10 @@ export const tfe = {
   "tfe.thesis.workTitle": "Thesis work",
   "tfe.thesis.factsTitle": "Academic facts",
   "tfe.thesis.enrolment": "Enrolment",
+  "tfe.thesis.enrolmentOrdinary": "Ordinary enrolment",
+  "tfe.thesis.enrolmentAdditional": "Additional enrolment",
+  "tfe.thesis.enrolmentConfirmedAt": "Confirmed {{date}}",
+  "tfe.thesis.callStatus": "Call status",
   "tfe.thesis.submission": "Submission",
   "tfe.thesis.submissionLoadFailed": "We could not load the submission status.",
   "tfe.thesis.submissionNoSubmission":

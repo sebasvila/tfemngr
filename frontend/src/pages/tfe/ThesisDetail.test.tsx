@@ -213,11 +213,14 @@ describe("thesis agreement screen", () => {
       your_role: { role: "CO_ADVISOR" as const, can_act: false },
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         {
@@ -330,11 +333,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         {
@@ -377,11 +383,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         {
@@ -424,11 +433,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-additional",
-        status: "UNDER_REVIEW" as const,
         source: "ADDITIONAL" as const,
         enrolment_confirmed_at: "2026-12-02T10:00:00Z",
         call_code: "HV-ADD",
         call_name: "Human fixture additional call",
+        call_kind: "ADDITIONAL" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         {
@@ -486,11 +498,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "APPROVED_FOR_DEFENCE" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith()],
     };
@@ -516,11 +531,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "APPROVED_FOR_DEFENCE" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         attemptWith({
@@ -555,11 +573,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "APPROVED_FOR_DEFENCE" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith()],
     };
@@ -588,11 +609,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "APPROVED_FOR_DEFENCE" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith({ approved_at: null })],
     };
@@ -616,11 +640,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         attemptWith({ status: "UNDER_REVIEW", approved_at: null }),
@@ -645,11 +672,14 @@ describe("thesis agreement screen", () => {
       ...thesis,
       enrolment: {
         attempt_id: "attempt-additional",
-        status: "APPROVED_FOR_DEFENCE" as const,
         source: "ADDITIONAL" as const,
         enrolment_confirmed_at: "2026-12-02T10:00:00Z",
         call_code: "HV-ADD",
         call_name: "Human fixture additional call",
+        call_kind: "ADDITIONAL" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         attemptWith({
@@ -1328,11 +1358,14 @@ describe("thesis agreement screen", () => {
       visible_state: "APPROVED_FOR_DEFENCE" as const,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "APPROVED_FOR_DEFENCE" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [
         attemptWith({
@@ -1393,11 +1426,14 @@ describe("thesis agreement screen", () => {
       visible_state: "UNDER_REVIEW" as const,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith({ status: "UNDER_REVIEW" })],
     };
@@ -1440,11 +1476,14 @@ describe("thesis agreement screen", () => {
       visible_state: "UNDER_REVIEW" as const,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith({ status: "UNDER_REVIEW" })],
     };
@@ -1488,11 +1527,14 @@ describe("thesis agreement screen", () => {
       visible_state: "UNDER_REVIEW" as const,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith({ status: "UNDER_REVIEW" })],
     };
@@ -1525,11 +1567,14 @@ describe("thesis agreement screen", () => {
       visible_state: "UNDER_REVIEW" as const,
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW" as const,
         source: "ORDINARY" as const,
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attemptWith({ status: "UNDER_REVIEW" })],
     };
@@ -1574,6 +1619,154 @@ describe("thesis agreement screen", () => {
       within(facts).getByText("Versió activa v2"),
     ).toBeInTheDocument();
     expect(within(facts).getByText(/Bloquejat el /)).toBeInTheDocument();
+  });
+
+
+  it("renders full enrolment metadata and separates call status", async () => {
+    const detailedThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "APPROVED_FOR_DEFENCE" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        source: "LATE_ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T2",
+        term_name: "Human fixture second term",
+        academic_year_code: "2026-2027",
+      },
+      attempts: [attemptWith({ status: "APPROVED_FOR_DEFENCE" })],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(detailedThesis),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
+    const enrolmentRow = within(facts)
+      .getByText("Enrolment")
+      .closest("div") as HTMLElement;
+    expect(enrolmentRow).toHaveTextContent("Ordinary enrolment · HV-ORD");
+    expect(enrolmentRow).toHaveTextContent("Human fixture ordinary call");
+    expect(enrolmentRow).toHaveTextContent(
+      "HV-T2 · Human fixture second term · 2026-2027",
+    );
+    expect(enrolmentRow).toHaveTextContent("Confirmed 21 Nov 2026, 11:00");
+    expect(
+      within(enrolmentRow).queryByText(/Approved for defence/),
+    ).not.toBeInTheDocument();
+    const callStatusRow = within(facts)
+      .getByText("Call status")
+      .closest("div") as HTMLElement;
+    expect(callStatusRow).toHaveTextContent("Approved for defence");
+  });
+
+  it.each([
+    ["ENROLLED", "Enrolled", "SUBMISSION_PENDING"],
+    ["UNDER_REVIEW", "Under review", "UNDER_REVIEW"],
+    ["APPROVED_FOR_DEFENCE", "Approved for defence", "APPROVED_FOR_DEFENCE"],
+    ["DEFENDED", "Defended", "DEFENDED"],
+    ["EXPIRED", "Expired", "CLOSED"],
+    ["CLOSED", "Closed", "CLOSED"],
+    ["CANCELLED", "Cancelled", "CLOSED"],
+  ] as const)(
+    "shows %s only as Call status",
+    async (status, label, visibleState) => {
+      const statusThesis = {
+        ...thesis,
+        status: "INSCRIBED" as const,
+        visible_state: visibleState,
+        enrolment: {
+          attempt_id: "attempt-1",
+          source: "ORDINARY" as const,
+          enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          call_kind: "ORDINARY" as const,
+          term_code: "HV-T1",
+          term_name: "Human fixture current term",
+          academic_year_code: "2026-2027",
+        },
+        attempts: [attemptWith({ status })],
+      };
+      installTfe(teacherSession, [
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(statusThesis),
+        ),
+      ]);
+      renderTfe("/theses/thesis-1");
+
+      const facts = (await screen.findByText("Academic facts")).closest(
+        "section",
+      ) as HTMLElement;
+      const enrolmentRow = within(facts)
+        .getByText("Enrolment")
+        .closest("div") as HTMLElement;
+      expect(enrolmentRow).toHaveTextContent("Ordinary enrolment · HV-ORD");
+      expect(
+        within(enrolmentRow).queryByText(label, { exact: true }),
+      ).not.toBeInTheDocument();
+      const callStatusRow = within(facts)
+        .getByText("Call status")
+        .closest("div") as HTMLElement;
+      expect(callStatusRow).toHaveTextContent(label);
+    },
+  );
+
+  it("renders enrolment metadata and call status in Catalan", async () => {
+    const catalanTeacherSession = {
+      ...teacherSession,
+      user: { ...teacherSession.user, locale: "ca" as const },
+    };
+    const catalanThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
+      },
+      attempts: [attemptWith({ status: "UNDER_REVIEW" })],
+    };
+    installTfe(catalanTeacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(catalanThesis),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Dades acadèmiques")).closest(
+      "section",
+    ) as HTMLElement;
+    const enrolmentRow = within(facts)
+      .getByText("Matrícula")
+      .closest("div") as HTMLElement;
+    expect(enrolmentRow).toHaveTextContent("Matrícula ordinària · HV-ORD");
+    expect(enrolmentRow).toHaveTextContent("Human fixture ordinary call");
+    expect(enrolmentRow).toHaveTextContent(
+      "HV-T1 · Human fixture current term · 2026-2027",
+    );
+    expect(enrolmentRow).toHaveTextContent(
+      "Confirmada el 21 de nov. 2026, 11:00",
+    );
+    const callStatusRow = within(facts)
+      .getByText("Estat de la convocatòria")
+      .closest("div") as HTMLElement;
+    expect(callStatusRow).toHaveTextContent("En revisió");
   });
 
 });

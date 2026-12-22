@@ -471,11 +471,14 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       registrar_confirmed_at: "2026-11-12T10:00:00Z",
       enrolment: {
         attempt_id: "attempt-1",
-        status: "APPROVED_FOR_DEFENCE",
         source: "ORDINARY",
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [{ ...attempt, status: "APPROVED_FOR_DEFENCE" }],
     });
@@ -565,11 +568,14 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       registrar_confirmed_at: "2026-11-12T10:00:00Z",
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW",
         source: "ORDINARY",
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attempt],
     });
@@ -647,11 +653,14 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       registrar_confirmed_at: "2026-11-12T10:00:00Z",
       enrolment: {
         attempt_id: "attempt-1",
-        status: "UNDER_REVIEW",
         source: "ORDINARY",
         enrolment_confirmed_at: "2026-11-21T10:00:00Z",
         call_code: "HV-ORD",
         call_name: "Ordinary call",
+        call_kind: "ORDINARY" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
       },
       attempts: [attempt],
     });

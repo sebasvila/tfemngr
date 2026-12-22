@@ -225,11 +225,14 @@ const operationalThesis = makeThesis({
   registrar_confirmed_at: "2026-11-12T10:00:00Z",
   enrolment: {
     attempt_id: "attempt-operational",
-    status: "APPROVED_FOR_DEFENCE",
     source: "ORDINARY",
     enrolment_confirmed_at: "2026-11-21T10:00:00Z",
     call_code: "HV-ORD",
     call_name: "Ordinary call",
+    call_kind: "ORDINARY" as const,
+    term_code: "HV-T1",
+    term_name: "Human fixture current term",
+    academic_year_code: "2026-2027",
   },
   attempts: [
     {
@@ -1547,11 +1550,14 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
     },
     enrolment: {
       attempt_id: "attempt-1",
-      status: "ENROLLED",
       source: "ORDINARY",
       enrolment_confirmed_at: "2026-11-21T10:00:00Z",
       call_code: "HV-ORD",
       call_name: "Human fixture ordinary call",
+      call_kind: "ORDINARY" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     committee: {
       id: "committee-1",
@@ -1637,6 +1643,14 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
   });
   await expect(approvalStamp).toHaveCount(1);
   await expect(approvalStamp).toContainText("Not reached");
+  const facts = page.locator(".thesis-facts");
+  await expect(facts).toContainText("Ordinary enrolment · HV-ORD");
+  await expect(facts).toContainText(
+    "HV-T1 · Human fixture current term · 2026-2027",
+  );
+  await expect(facts).toContainText("Confirmed 21 Nov 2026, 11:00");
+  await expect(facts).toContainText("Call status");
+  await expect(facts.getByText("Enrolled", { exact: true })).toBeVisible();
   await capture(page, testInfo, "my-thesis-detail");
 });
 
@@ -1716,11 +1730,14 @@ test("my thesis additional-call history", async ({ page }, testInfo) => {
     },
     enrolment: {
       attempt_id: "attempt-add",
-      status: "ENROLLED",
       source: "ADDITIONAL",
       enrolment_confirmed_at: "2026-12-02T10:00:00Z",
       call_code: "HV-ADD",
       call_name: "Human fixture additional call",
+      call_kind: "ADDITIONAL" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     committee: {
       id: "committee-1",
@@ -1836,6 +1853,14 @@ test("my thesis additional-call history", async ({ page }, testInfo) => {
   await expect(approvalStamps).toHaveCount(2);
   await expect(approvalStamps.nth(0)).toContainText("Not reached");
   await expect(approvalStamps.nth(1)).toContainText("Not reached");
+  const facts = page.locator(".thesis-facts");
+  await expect(facts).toContainText("Additional enrolment · HV-ADD");
+  await expect(facts).toContainText(
+    "HV-T1 · Human fixture current term · 2026-2027",
+  );
+  await expect(facts).toContainText("Confirmed 2 Dec 2026, 11:00");
+  await expect(facts).toContainText("Call status");
+  await expect(facts.getByText("Enrolled", { exact: true })).toBeVisible();
   await capture(page, testInfo, "my-thesis-additional-call-detail");
 });
 
@@ -1916,11 +1941,14 @@ test("thesis approval for defence stamps", async ({ page }, testInfo) => {
     committee,
     enrolment: {
       attempt_id: "attempt-normal",
-      status: "APPROVED_FOR_DEFENCE",
       source: "ORDINARY",
       enrolment_confirmed_at: "2026-11-21T10:00:00Z",
       call_code: "HV-ORD",
       call_name: "Ordinary call",
+      call_kind: "ORDINARY" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     defence: {
       id: "appointment-normal",
@@ -1974,11 +2002,14 @@ test("thesis approval for defence stamps", async ({ page }, testInfo) => {
     id: "thesis-approval-additional",
     enrolment: {
       attempt_id: "attempt-additional",
-      status: "APPROVED_FOR_DEFENCE",
       source: "ADDITIONAL",
       enrolment_confirmed_at: "2026-12-02T10:00:00Z",
       call_code: "HV-ADD",
       call_name: "Additional call",
+      call_kind: "ADDITIONAL" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     defence: {
       id: "appointment-additional",
@@ -2745,11 +2776,14 @@ test("student submission upload and history surface", async ({
     },
     enrolment: {
       attempt_id: "attempt-1",
-      status: "UNDER_REVIEW",
       source: "ORDINARY",
       enrolment_confirmed_at: "2026-11-21T10:00:00Z",
       call_code: "HV-ORD",
       call_name: "Ordinary call",
+      call_kind: "ORDINARY" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     attempts: [
       {
@@ -2855,11 +2889,14 @@ test("co-advisor read-only submission surface", async ({ page }, testInfo) => {
     your_role: { role: "CO_ADVISOR", can_act: false },
     enrolment: {
       attempt_id: "attempt-1",
-      status: "UNDER_REVIEW",
       source: "ORDINARY",
       enrolment_confirmed_at: "2026-11-21T10:00:00Z",
       call_code: "HV-ORD",
       call_name: "Ordinary call",
+      call_kind: "ORDINARY" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     attempts: [
       {
@@ -3695,6 +3732,15 @@ test("operational Academic facts replace the submission status panel", async ({
   ).toHaveCount(0);
   await expect(page.locator(".oversight-submission-panel")).toHaveCount(0);
   const facts = page.locator(".thesis-facts");
+  await expect(facts).toContainText("Ordinary enrolment · HV-ORD");
+  await expect(facts).toContainText(
+    "HV-T1 · Human fixture current term · 2026-2027",
+  );
+  await expect(facts).toContainText("Confirmed 21 Nov 2026, 11:00");
+  await expect(facts).toContainText("Call status");
+  await expect(
+    facts.getByText("Approved for defence", { exact: true }),
+  ).toBeVisible();
   await expect(facts.getByText("Submission", { exact: true })).toBeVisible();
   await expect(facts.getByText("Locked after approval")).toBeVisible();
   await expect(facts.getByText("Active version v3")).toBeVisible();
@@ -3718,6 +3764,15 @@ test("operational Academic facts in Catalan", async ({ page }, testInfo) => {
     page.getByRole("heading", { name: "Estat del lliurament i la revisió" }),
   ).toHaveCount(0);
   const facts = page.locator(".thesis-facts");
+  await expect(facts).toContainText("Matrícula ordinària · HV-ORD");
+  await expect(facts).toContainText(
+    "HV-T1 · Human fixture current term · 2026-2027",
+  );
+  await expect(facts).toContainText("Confirmada el 21 de nov. 2026, 11:00");
+  await expect(facts).toContainText("Estat de la convocatòria");
+  await expect(
+    facts.getByText("Autoritzat per a defensa", { exact: true }),
+  ).toBeVisible();
   await expect(facts.getByText("Lliurament", { exact: true })).toBeVisible();
   await expect(
     facts.getByText("Bloquejat després de l'aprovació"),

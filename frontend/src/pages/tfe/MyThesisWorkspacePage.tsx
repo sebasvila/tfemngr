@@ -35,6 +35,7 @@ import {
 import type { TranslationKey } from "../../i18n";
 import {
   attemptForCall,
+  currentAttempt,
   latestAppointment,
   type ThesisAttemptHistory,
   type ThesisCallKind,
@@ -341,13 +342,15 @@ export function MyThesisWorkspacePage() {
     !thesis.registrar_rejection &&
     !agreement?.student_accepted_at;
   const enrolment = thesis.enrolment;
+  const attempts = thesis.attempts ?? [];
+  const displayedAttempt = currentAttempt(attempts, enrolment?.attempt_id);
   const defence = thesis.defence;
   const inscriptionDone = Boolean(thesis.registrar_confirmed_at);
   const submissionRecorded =
-    enrolment?.status === "UNDER_REVIEW" ||
-    enrolment?.status === "APPROVED_FOR_DEFENCE" ||
-    enrolment?.status === "DEFENDED";
-  const defenceCompleted = enrolment?.status === "DEFENDED";
+    displayedAttempt?.status === "UNDER_REVIEW" ||
+    displayedAttempt?.status === "APPROVED_FOR_DEFENCE" ||
+    displayedAttempt?.status === "DEFENDED";
+  const defenceCompleted = displayedAttempt?.status === "DEFENDED";
   const callLabel = currentCall
     ? `${currentCall.code} · ${currentCall.name}`
     : "";
@@ -396,12 +399,7 @@ export function MyThesisWorkspacePage() {
     }
   })();
 
-  const attempts = thesis.attempts ?? [];
-  const currentAttemptForSubmission =
-    [...attempts]
-      .reverse()
-      .find((attempt) => attempt.status === "ENROLLED" || attempt.status === "UNDER_REVIEW") ??
-    attempts.at(-1);
+  const currentAttemptForSubmission = displayedAttempt;
   const submissionCall = calendar?.calls.find(
     (call) => call.call_id === currentAttemptForSubmission?.call_id,
   );
@@ -583,13 +581,13 @@ export function MyThesisWorkspacePage() {
     noAction: false,
   };
   const reviewAction: NextAction | null =
-    enrolment?.status === "UNDER_REVIEW"
+    displayedAttempt?.status === "UNDER_REVIEW"
       ? {
           titleKey: "tfe.myThesis.actionReviewTitle",
           reasonKey: "tfe.myThesis.actionReviewReason",
           noAction: true,
         }
-      : enrolment?.status === "APPROVED_FOR_DEFENCE" && !defence
+      : displayedAttempt?.status === "APPROVED_FOR_DEFENCE" && !defence
         ? {
             titleKey: "tfe.myThesis.actionAwaitingDefenceTitle",
             reasonKey: "tfe.myThesis.actionAwaitingDefenceReason",

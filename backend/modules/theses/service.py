@@ -194,6 +194,8 @@ class ThesisReadContext:
     committee_members: list[CommitteeMember]
     appointments: list[DefenceAppointment]
     calls: dict[str, DefenceCall]
+    terms: dict[str, Term]
+    academic_years: dict[str, AcademicYear]
     slots: dict[str, DefenceSlot]
     rooms: dict[str, Room]
     actor_teacher: Teacher | None
@@ -519,6 +521,18 @@ class ThesisService:
                 select(DefenceCall).where(DefenceCall.id.in_(missing_call_ids))
             ).all():
                 calls[call.id] = call
+        terms: dict[str, Term] = {}
+        academic_years: dict[str, AcademicYear] = {}
+        term_ids = {call.term_id for call in calls.values()}
+        if term_ids:
+            for term in session.scalars(select(Term).where(Term.id.in_(term_ids))).all():
+                terms[term.id] = term
+        year_ids = {term.academic_year_id for term in terms.values()}
+        if year_ids:
+            for year in session.scalars(
+                select(AcademicYear).where(AcademicYear.id.in_(year_ids))
+            ).all():
+                academic_years[year.id] = year
         resolved_actor_teacher = (
             actor_teacher
             if actor_teacher_known
@@ -542,6 +556,8 @@ class ThesisService:
             committee_members=committee_members,
             appointments=appointments,
             calls=calls,
+            terms=terms,
+            academic_years=academic_years,
             slots=slots,
             rooms=rooms,
             actor_teacher=resolved_actor_teacher,
@@ -567,13 +583,22 @@ class ThesisService:
         call = context.calls.get(attempt.call_id)
         if call is None:
             return None
+        term = context.terms.get(call.term_id)
+        if term is None:
+            return None
+        academic_year = context.academic_years.get(term.academic_year_id)
+        if academic_year is None:
+            return None
         return ThesisEnrolmentRead(
             attempt_id=attempt.id,
-            status=ThesisAttemptStatus(attempt.status),
             source=ThesisAttemptEnrolmentSource(attempt.enrolment_source),
             enrolment_confirmed_at=attempt.enrolment_confirmed_at,
             call_code=call.code,
             call_name=call.name,
+            call_kind=DefenceCallKind(call.kind),
+            term_code=term.code,
+            term_name=term.name,
+            academic_year_code=academic_year.code,
         )
 
     @staticmethod

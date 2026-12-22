@@ -147,11 +147,14 @@ class ThesisDefenceRead(BaseModel):
 
 class ThesisEnrolmentRead(BaseModel):
     attempt_id: str
-    status: ThesisAttemptStatus
     source: ThesisAttemptEnrolmentSource
     enrolment_confirmed_at: datetime
     call_code: str
     call_name: str
+    call_kind: DefenceCallKind
+    term_code: str
+    term_name: str
+    academic_year_code: str
 
 
 class ThesisAppointmentHistoryRead(BaseModel):

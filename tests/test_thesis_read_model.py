@@ -46,8 +46,14 @@ def test_thesis_read_exposes_enrolment_committee_and_confirmed_defence(
         body = _thesis_payload(student, fixture.thesis_id)
 
     assert body["visible_state"] == "SUBMISSION_PENDING"
-    assert body["enrolment"]["status"] == "ENROLLED"
     assert body["enrolment"]["call_code"] == "COM-ORD"
+    assert body["enrolment"]["call_name"] == "Committee call COM-ORD"
+    assert body["enrolment"]["call_kind"] == "ORDINARY"
+    assert body["enrolment"]["source"] == "ORDINARY"
+    assert body["enrolment"]["term_code"] == "COM-T1"
+    assert body["enrolment"]["term_name"] == "Committee term COM-T1"
+    assert body["enrolment"]["academic_year_code"] == "COM-2026"
+    assert "status" not in body["enrolment"]
     assert body["committee"]["id"] == fixture.committee_id
     assert body["committee"]["status"] == "ACTIVE"
     assert [member["role"] for member in body["committee"]["members"]] == [

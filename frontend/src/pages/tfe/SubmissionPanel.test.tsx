@@ -52,11 +52,14 @@ function makeWorkspaceThesis(
     },
     enrolment: {
       attempt_id: "attempt-1",
-      status,
       source: "ORDINARY",
       enrolment_confirmed_at: "2026-11-21T10:00:00Z",
       call_code: "HV-ORD",
       call_name: "Ordinary call",
+      call_kind: "ORDINARY" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     attempts: [{ ...attempt, status }],
   });

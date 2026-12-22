@@ -9,6 +9,7 @@ import {
   formatSchoolDateTime,
 } from "../../i18n/format";
 import {
+  currentAttempt,
   latestAppointment,
   type ThesisAttemptHistory,
 } from "./thesisHistory";
@@ -64,19 +65,16 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
   const approverAccepted = Boolean(agreement?.approver_accepted_at);
   const studentAccepted = Boolean(agreement?.student_accepted_at);
   const agreementComplete = approverAccepted && studentAccepted;
-  const enrolment = thesis.enrolment;
-  const submissionRecorded =
-    enrolment?.status === "UNDER_REVIEW" ||
-    enrolment?.status === "APPROVED_FOR_DEFENCE" ||
-    enrolment?.status === "DEFENDED";
   const pending = t("tfe.thesis.stampPending");
   const attempts = thesis.attempts ?? [];
-  const submissionAttempt = enrolment
-    ? (attempts.find((attempt) => attempt.id === enrolment.attempt_id) ??
-      [...attempts]
-        .reverse()
-        .find((attempt) => attempt.status === enrolment.status))
-    : undefined;
+  const submissionAttempt = currentAttempt(
+    attempts,
+    thesis.enrolment?.attempt_id,
+  );
+  const submissionRecorded =
+    submissionAttempt?.status === "UNDER_REVIEW" ||
+    submissionAttempt?.status === "APPROVED_FOR_DEFENCE" ||
+    submissionAttempt?.status === "DEFENDED";
   const ordinaryAttempt = attempts.find(
     (attempt) => attempt.call_kind === "ORDINARY",
   );

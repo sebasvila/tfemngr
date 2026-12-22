@@ -26,3 +26,31 @@ export function attemptForCall(
 ): ThesisAttemptHistory | undefined {
   return (attempts ?? []).find((attempt) => attempt.call_kind === kind);
 }
+
+const ACTIVE_ATTEMPT_STATUSES: ReadonlySet<ThesisAttemptHistory["status"]> =
+  new Set([
+    "ENROLLED",
+    "UNDER_REVIEW",
+    "APPROVED_FOR_DEFENCE",
+    "DEFENDED",
+  ]);
+
+/**
+ * Match the backend's displayed attempt: the linked attempt when known,
+ * otherwise the newest active attempt, falling back to the newest attempt.
+ */
+export function currentAttempt(
+  attempts: ThesisAttemptHistory[] | undefined,
+  attemptId?: string | null,
+): ThesisAttemptHistory | undefined {
+  const list = attempts ?? [];
+  if (attemptId) {
+    const match = list.find((attempt) => attempt.id === attemptId);
+    if (match) return match;
+  }
+  return (
+    [...list].reverse().find((attempt) =>
+      ACTIVE_ATTEMPT_STATUSES.has(attempt.status),
+    ) ?? list.at(-1)
+  );
+}

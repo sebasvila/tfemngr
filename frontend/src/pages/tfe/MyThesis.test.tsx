@@ -64,11 +64,14 @@ function makeScheduledThesis(
     },
     enrolment: {
       attempt_id: "attempt-1",
-      status: attemptStatus,
       source: "ORDINARY",
       enrolment_confirmed_at: "2026-11-21T10:00:00Z",
       call_code: "HV-ORD",
       call_name: "Human fixture ordinary call",
+      call_kind: "ORDINARY" as const,
+      term_code: "HV-T1",
+      term_name: "Human fixture current term",
+      academic_year_code: "2026-2027",
     },
     committee: {
       id: "committee-1",
@@ -109,13 +112,17 @@ function makeScheduledThesis(
     },
   });
   const attempt = scheduled.attempts?.[0];
-  if (attemptStatus === "ENROLLED" || !attempt) return scheduled;
+  if (!attempt) return scheduled;
   return {
     ...scheduled,
     attempts: [
       {
         ...attempt,
-        submitted_at: "2026-12-01T10:00:00Z",
+        status: attemptStatus,
+        submitted_at:
+          attemptStatus === "ENROLLED"
+            ? attempt.submitted_at
+            : "2026-12-01T10:00:00Z",
         ...(attemptStatus === "APPROVED_FOR_DEFENCE"
           ? { approved_at: "2026-12-02T10:10:00Z" }
           : {}),
@@ -501,6 +508,10 @@ describe("student My thesis workspace", () => {
         source: "ADDITIONAL" as const,
         call_code: "HV-ADD",
         call_name: "Human fixture additional call",
+        call_kind: "ADDITIONAL" as const,
+        term_code: "HV-T1",
+        term_name: "Human fixture current term",
+        academic_year_code: "2026-2027",
         enrolment_confirmed_at: "2026-12-02T10:00:00Z",
       },
       defence: {
@@ -640,6 +651,13 @@ describe("student My thesis workspace", () => {
       within(facts as HTMLElement).getAllByText(/HV-ADD/).length,
     ).toBeGreaterThan(0);
     expect(within(facts as HTMLElement).queryByText(/HV-ORD/)).not.toBeInTheDocument();
+    expect(facts).toHaveTextContent("Additional enrolment · HV-ADD");
+    expect(facts).toHaveTextContent(
+      "HV-T1 · Human fixture current term · 2026-2027",
+    );
+    expect(facts).toHaveTextContent("Confirmed 2 Dec 2026, 11:00");
+    expect(facts).toHaveTextContent("Call status");
+    expect(facts).toHaveTextContent("Enrolled");
     expect(screen.getByText("Ordinary enrolment")).toBeInTheDocument();
     expect(screen.getByText("Additional enrolment")).toBeInTheDocument();
     expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();

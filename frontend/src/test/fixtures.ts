@@ -228,8 +228,9 @@ function attemptsForThesis(thesis: ThesisRead): ThesisAttemptHistoryRead[] {
   if (thesis.attempts && thesis.attempts.length > 0) return thesis.attempts;
   const enrolment = thesis.enrolment;
   if (!enrolment) return [];
-  const callKind: "ADDITIONAL" | "ORDINARY" =
-    enrolment.source === "ADDITIONAL" ? "ADDITIONAL" : "ORDINARY";
+  const callKind =
+    enrolment.call_kind ??
+    (enrolment.source === "ADDITIONAL" ? "ADDITIONAL" : "ORDINARY");
   const callId = `call-${callKind.toLowerCase()}`;
   const appointments =
     thesis.defence && thesis.defence.call_code === enrolment.call_code
@@ -259,7 +260,14 @@ function attemptsForThesis(thesis: ThesisRead): ThesisAttemptHistoryRead[] {
       call_code: enrolment.call_code,
       call_name: enrolment.call_name,
       call_kind: callKind,
-      status: enrolment.status,
+      status:
+        thesis.visible_state === "UNDER_REVIEW"
+          ? "UNDER_REVIEW"
+          : thesis.visible_state === "APPROVED_FOR_DEFENCE"
+            ? "APPROVED_FOR_DEFENCE"
+            : thesis.visible_state === "DEFENDED"
+              ? "DEFENDED"
+              : "ENROLLED",
       enrolment_source: enrolment.source,
       enrolment_confirmed_at: enrolment.enrolment_confirmed_at,
       additional_call_eligible_at: null,

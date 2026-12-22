@@ -8515,10 +8515,13 @@ export interface components {
         };
         /** ThesisEnrolmentRead */
         ThesisEnrolmentRead: {
+            /** Academic Year Code */
+            academic_year_code: string;
             /** Attempt Id */
             attempt_id: string;
             /** Call Code */
             call_code: string;
+            call_kind: components["schemas"]["DefenceCallKind"];
             /** Call Name */
             call_name: string;
             /**
@@ -8527,7 +8530,10 @@ export interface components {
              */
             enrolment_confirmed_at: string;
             source: components["schemas"]["ThesisAttemptEnrolmentSource"];
-            status: components["schemas"]["ThesisAttemptStatus"];
+            /** Term Code */
+            term_code: string;
+            /** Term Name */
+            term_name: string;
         };
         /**
          * ThesisModality

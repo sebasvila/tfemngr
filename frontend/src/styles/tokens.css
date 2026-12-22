@@ -57,6 +57,12 @@
   --control-hover: var(--paper-2);
   --control-hover-border: var(--muted);
   --chip-line: #c9c0ae;
+  --panel-title-size: 1.35rem;
+  --panel-title-mobile-size: 1.2rem;
+  --panel-title-line-height: 1.08;
+  --panel-title-weight: 600;
+  --panel-title-letter-spacing: -.035em;
+  --panel-heading-gap: 14px;
   font-family: var(--sans);
   color: var(--ink);
   background: var(--paper);

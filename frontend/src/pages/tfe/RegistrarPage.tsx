@@ -87,9 +87,13 @@ export function RegistrarPage() {
   return (
     <div className="page-stack">
       <section className="panel">
-        <p className="panel-kicker">{t("tfe.registrar.downloads.kicker")}</p>
-        <h2>{t("tfe.registrar.downloads.title")}</h2>
-        <p className="panel-note-copy">{t("tfe.registrar.downloads.lede")}</p>
+        <div className="panel-heading">
+          <div className="panel-heading-text">
+            <p className="panel-kicker">{t("tfe.registrar.downloads.kicker")}</p>
+            <h2 className="panel-title">{t("tfe.registrar.downloads.title")}</h2>
+            <p className="panel-note-copy">{t("tfe.registrar.downloads.lede")}</p>
+          </div>
+        </div>
         {downloadError ? <ProblemAlert error={downloadError} /> : null}
         <div className="filter-row registrar-download-row">
           <label>

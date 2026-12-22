@@ -1769,4 +1769,26 @@ describe("thesis agreement screen", () => {
     expect(callStatusRow).toHaveTextContent("En revisió");
   });
 
+
+  it("uses Panel title headings across thesis detail panels", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    for (const name of [
+      "Thesis state",
+      "Reliable systems",
+      "Academic facts",
+      "Registered stamps",
+    ]) {
+      expect(
+        await screen.findByRole("heading", { level: 2, name }),
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.queryByRole("heading", { level: 3, name: "Academic facts" }),
+    ).not.toBeInTheDocument();
+  });
+
 });

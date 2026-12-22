@@ -52,7 +52,7 @@ export function AccountPage() {
           </span>
           <div className="account-summary-identity">
             <p className="panel-kicker">{t("security.accountKicker")}</p>
-            <h2 id="account-summary-heading">{session.user.display_name}</h2>
+            <h2 className="panel-title" id="account-summary-heading">{session.user.display_name}</h2>
             <p>{session.user.email}</p>
           </div>
           <span className={`status-badge ${accountStatusTone}`}>

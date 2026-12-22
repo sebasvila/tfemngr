@@ -265,9 +265,15 @@ export function RegistrarActionsPanel({
 
   return (
     <section className="panel registrar-actions-panel" aria-labelledby="registrar-actions-title">
-      <p className="panel-kicker">{t("tfe.registrar.actions.kicker")}</p>
-      <h2 id="registrar-actions-title">{t("tfe.registrar.actions.title")}</h2>
-      <p className="panel-note-copy">{t("tfe.registrar.actions.lede")}</p>
+      <div className="panel-heading">
+        <div className="panel-heading-text">
+          <p className="panel-kicker">{t("tfe.registrar.actions.kicker")}</p>
+          <h2 className="panel-title" id="registrar-actions-title">
+            {t("tfe.registrar.actions.title")}
+          </h2>
+          <p className="panel-note-copy">{t("tfe.registrar.actions.lede")}</p>
+        </div>
+      </div>
       {error ? (
         <ProblemAlert error={error} message={t("tfe.registrar.actions.failed")} />
       ) : null}

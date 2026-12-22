@@ -41,8 +41,12 @@ export function ThesisWorkPanel({
   const { t } = useI18n();
   return (
     <section className="panel" aria-labelledby={titleId}>
-      <p className="panel-kicker">{t("tfe.thesis.workTitle")}</p>
-      <h2 id={titleId}>{thesis.title}</h2>
+      <div className="panel-heading">
+        <div className="panel-heading-text">
+          <p className="panel-kicker">{t("tfe.thesis.workTitle")}</p>
+          <h2 className="panel-title" id={titleId}>{thesis.title}</h2>
+        </div>
+      </div>
       <p className="thesis-abstract-label">{t("tfe.thesis.abstract")}</p>
       <MarkdownText
         source={thesis.abstract}
@@ -74,9 +78,13 @@ export function ThesisFactsPanel({
 
   return (
     <section className="panel" aria-labelledby={titleId}>
-      <p className="panel-kicker" id={titleId}>
-        {t("tfe.thesis.factsTitle")}
-      </p>
+      <div className="panel-heading">
+        <div className="panel-heading-text">
+          <h2 className="panel-title" id={titleId}>
+            {t("tfe.thesis.factsTitle")}
+          </h2>
+        </div>
+      </div>
       <dl className="thesis-facts">
         <div>
           <dt>{t("tfe.thesis.student")}</dt>
@@ -269,9 +277,13 @@ export function ThesisStampsPanel({
   const { t } = useI18n();
   return (
     <section className="panel" aria-labelledby={titleId}>
-      <p className="panel-kicker" id={titleId}>
-        {t("tfe.thesis.stampsTitle")}
-      </p>
+      <div className="panel-heading">
+        <div className="panel-heading-text">
+          <h2 className="panel-title" id={titleId}>
+            {t("tfe.thesis.stampsTitle")}
+          </h2>
+        </div>
+      </div>
       <ThesisStampList thesis={thesis} />
     </section>
   );

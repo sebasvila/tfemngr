@@ -2,10 +2,9 @@
 /* Thesis detail --------------------------------------------------------- */
 
 .thesis-detail .panel { padding: clamp(14px, 2.2vw, 20px); }
-.thesis-detail .panel h2 { font-size: clamp(1.25rem, 2vw, 1.6rem); line-height: 1.15; }
 .thesis-state-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 2px; }
 .thesis-state-main .button { margin-left: auto; }
-.thesis-abstract-label { margin: 14px 0 6px; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .08em; text-transform: uppercase; }
+.thesis-abstract-label { margin: 0 0 6px; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .08em; text-transform: uppercase; }
 .thesis-abstract { color: var(--ink-3); font-size: .88rem; line-height: 1.7; }
 .thesis-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin: 4px 0 0; }
 .thesis-facts > div { padding: 9px 0; border-top: 1px solid var(--line); }
@@ -87,14 +86,11 @@
 .stage.is-failed .stage-title, .stage.is-failed .stage-date { color: var(--error); }
 .stage.is-failed .stage-title { font-size: .78rem; }
 .stage.is-failed .stage-date { font-size: .72rem; line-height: 1.2; }
-.my-thesis-next-action { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; border-left: 3px solid var(--clay); }
-.my-thesis-next-action > div:first-child { flex: 1 1 320px; }
-.my-thesis-next-action h3 { margin: 0 0 4px; font-size: 1.1rem; }
+.my-thesis-next-action { border-left: 3px solid var(--clay); }
 .my-thesis-no-action { margin: 0 0 4px; color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-label); }
 .my-thesis-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .my-thesis-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
 .my-thesis-cards > .panel { min-width: 0; }
-.my-thesis-committee-defence .panel-heading h3 { margin: 0; font-size: 1.1rem; }
 .my-thesis-confirmed { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
 .my-thesis-subtitle { margin: 0 0 9px; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
 .my-thesis-placeholder { margin: 0; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.5; }
@@ -218,8 +214,6 @@
 .account-summary-head { display: flex; align-items: center; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid var(--line); }
 .account-summary-avatar { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: .7rem; font-weight: 800; }
 .account-summary-identity { min-width: 0; flex: 1; }
-.account-summary-identity .panel-kicker { margin-bottom: 3px; }
-.account-summary-identity h2 { margin: 0; font-size: 1.45rem; line-height: 1.05; }
 .account-summary-identity p { margin: 4px 0 0; color: var(--muted); font-size: var(--type-table-meta); }
 .account-summary-head > .status-badge { margin-left: auto; }
 .account-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 22px; margin: 0; }
@@ -232,8 +226,6 @@
 .security-actions.is-single { grid-template-columns: minmax(0, 1fr); }
 .security-actions.is-single .security-card { min-height: 0; }
 .security-card { display: flex; min-height: 205px; flex-direction: column; }
-.security-card .panel-heading { margin-bottom: 10px; }
-.security-card .panel-heading h2 { font-size: 1.35rem; }
 .security-card-copy { margin: 0 0 9px; color: var(--muted); font-size: var(--type-table-body); line-height: 1.6; }
 .security-card-action { margin-top: auto; padding-top: 13px; }
 .security-card-action .button { min-height: var(--control-sm); padding: 0 var(--pad-control-sm); font-size: var(--type-table-control); }
@@ -392,7 +384,6 @@
 }
 
 /* Registrar actions: one UI resource for initial facts and corrections. */
-.registrar-actions-panel h2 { margin-bottom: 4px; }
 .registrar-action-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 18px; }
 .registrar-action-card { padding: 15px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); }
 .registrar-action-card h3 { margin: 0 0 5px; font-size: 18px; }
@@ -473,7 +464,6 @@
 .scheme-rubric { display: grid; gap: 16px; }
 .scheme-rubric-head { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .scheme-rubric-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .1em; text-transform: uppercase; }
-.scheme-rubric-title { margin: 0; font-size: 1.25rem; line-height: 1.15; }
 .scheme-rubric-dimensions { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .scheme-rubric-dimension { display: grid; gap: 6px; padding: 14px 0; border-top: 1px solid var(--line); }
 .scheme-rubric-dimension:first-child { padding-top: 0; border-top: 0; }

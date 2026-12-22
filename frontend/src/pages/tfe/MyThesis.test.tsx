@@ -780,4 +780,26 @@ describe("student My thesis workspace", () => {
       await screen.findByRole("heading", { name: "My requests" }),
     ).toBeInTheDocument();
   });
+
+  it("uses Panel title headings across workspace panels", async () => {
+    const enrolled = makeScheduledThesis("ENROLLED");
+    installBase([
+      route("GET", "/api/v1/my-thesis", () => jsonResponse(enrolled)),
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(enrolled)),
+    ]);
+    renderRoute("/theses/thesis-1/workspace");
+
+    for (const name of [
+      "Thesis process",
+      "Submit your thesis",
+      "Who will assess the thesis, and where",
+      "Known dates",
+      "Supervision",
+    ]) {
+      expect(
+        await screen.findByRole("heading", { level: 2, name }),
+      ).toBeInTheDocument();
+    }
+  });
+
 });

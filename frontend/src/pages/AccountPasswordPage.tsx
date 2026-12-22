@@ -123,8 +123,12 @@ export function AccountPasswordPage() {
         </article>
 
         <aside className="panel panel-note">
-          <p className="panel-kicker">{t("password.policyEyebrow")}</p>
-          <h2>{t("password.policyTitle")}</h2>
+          <div className="panel-heading">
+            <div className="panel-heading-text">
+              <p className="panel-kicker">{t("password.policyEyebrow")}</p>
+              <h2 className="panel-title">{t("password.policyTitle")}</h2>
+            </div>
+          </div>
           <ul className="plain-list">
             <li>{t("password.policyLength")}</li>
             <li>{t("password.policyClasses")}</li>

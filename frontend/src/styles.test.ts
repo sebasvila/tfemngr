@@ -114,4 +114,45 @@ describe("stylesheet structure", () => {
     expect(tagRule?.[1]).toContain("min-height: 16px;");
     expect(tagRule?.[1]).not.toContain("text-transform: uppercase;");
   });
+
+  it("uses one canonical panel title rule and keeps documented exceptions", () => {
+    const tokens = readFileSync(`${directory}/tokens.css`, "utf8");
+    expect(tokens).toContain("--panel-title-size: 1.35rem;");
+    expect(tokens).toContain("--panel-title-mobile-size: 1.2rem;");
+    expect(tokens).toContain("--panel-title-line-height: 1.08;");
+    expect(tokens).toContain("--panel-title-weight: 600;");
+    expect(tokens).toContain("--panel-title-letter-spacing: -.035em;");
+    expect(tokens).toContain("--panel-heading-gap: 14px;");
+
+    const components = readFileSync(`${directory}/components.css`, "utf8");
+    expect(components).toMatch(
+      /\.panel-heading h2,\s*\.panel-title \{[^}]*font-family: var\(--serif\);[^}]*font-size: var\(--panel-title-size\);[^}]*font-weight: var\(--panel-title-weight\);[^}]*letter-spacing: var\(--panel-title-letter-spacing\);[^}]*line-height: var\(--panel-title-line-height\);/s,
+    );
+    expect(components).toContain(
+      ".panel-heading .panel-note-copy {\n  margin-bottom: 0;\n}",
+    );
+    expect(components).toContain("gap: var(--panel-heading-gap);");
+    expect(components).toContain("margin-bottom: var(--panel-heading-gap);");
+
+    const responsive = readFileSync(`${directory}/responsive.css`, "utf8");
+    expect(responsive).toContain(
+      ".panel-heading h2, .panel-title { font-size: var(--panel-title-mobile-size); }",
+    );
+
+    const features = readFileSync(`${directory}/features.css`, "utf8");
+    for (const removed of [
+      ".thesis-detail .panel h2",
+      ".security-card .panel-heading h2",
+      ".my-thesis-next-action h3",
+      ".my-thesis-committee-defence .panel-heading h3",
+      ".registrar-actions-panel h2",
+      ".account-summary-identity h2",
+      ".scheme-rubric-title",
+    ]) {
+      expect(features).not.toContain(removed);
+    }
+    expect(features).toContain(".home-state-copy h2 {");
+    expect(features).toContain(".home-task-card h3 {");
+  });
+
 });

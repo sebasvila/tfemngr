@@ -407,9 +407,13 @@ export function ThesisPage() {
   return (
     <div className="page-stack thesis-detail">
       <section className="panel thesis-state-card" aria-labelledby="thesis-state-title">
-        <p className="panel-kicker" id="thesis-state-title">
-          {t("tfe.thesis.stateTitle")}
-        </p>
+        <div className="panel-heading">
+          <div className="panel-heading-text">
+            <h2 className="panel-title" id="thesis-state-title">
+              {t("tfe.thesis.stateTitle")}
+            </h2>
+          </div>
+        </div>
         <div className="thesis-state-main">
           <StatusBadge
             status={thesis.visible_state}

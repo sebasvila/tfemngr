@@ -554,7 +554,7 @@ export function SlotsPage() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>{t("slots.patternTitle")}</h3>
+            <h2 className="panel-title">{t("slots.patternTitle")}</h2>
             <p className="panel-note-copy">{t("slots.patternLede")}</p>
           </div>
         </div>
@@ -713,7 +713,7 @@ export function SlotsPage() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>{t("slots.blockRoomTitle")}</h3>
+            <h2 className="panel-title">{t("slots.blockRoomTitle")}</h2>
             <p className="panel-note-copy">{t("slots.blockRoomLede")}</p>
           </div>
         </div>
@@ -901,7 +901,7 @@ export function SlotsPage() {
       <section className="panel">
         <div className="panel-heading">
           <div>
-            <h3>{t("slots.existingTitle")}</h3>
+            <h2 className="panel-title">{t("slots.existingTitle")}</h2>
             <p className="panel-note-copy">{t("slots.existingLede")}</p>
           </div>
         </div>

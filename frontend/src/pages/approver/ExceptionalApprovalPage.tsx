@@ -319,9 +319,16 @@ export function ExceptionalApprovalPage() {
           </Link>
         </div>
         <section className="panel" aria-labelledby="exceptional-result-title">
-          <p className="panel-kicker">{t("p35.exceptional.resultTitle")}</p>
-          <h2 id="exceptional-result-title">{t("p35.exceptional.resultTitle")}</h2>
-          <p className="panel-note-copy">{t("p35.exceptional.resultDescription")}</p>
+          <div className="panel-heading">
+            <div className="panel-heading-text">
+              <h2 className="panel-title" id="exceptional-result-title">
+                {t("p35.exceptional.resultTitle")}
+              </h2>
+              <p className="panel-note-copy">
+                {t("p35.exceptional.resultDescription")}
+              </p>
+            </div>
+          </div>
           {notice ? <p className="form-success" role="status">{notice}</p> : null}
           {result.exceptional_approval ? (
             <dl className="facts-tight">

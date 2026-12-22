@@ -12,6 +12,31 @@
   margin-bottom: 0.35rem;
 }
 
+.panel-heading-text,
+.panel-body {
+  min-width: 0;
+}
+
+.panel-heading-text {
+  flex: 1 1 auto;
+}
+
+.panel-heading h2,
+.panel-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--panel-title-size);
+  font-weight: var(--panel-title-weight);
+  letter-spacing: var(--panel-title-letter-spacing);
+  line-height: var(--panel-title-line-height);
+  overflow-wrap: anywhere;
+}
+
+.panel-heading .panel-note-copy {
+  margin-bottom: 0;
+}
+
 .status-badge {
   flex: none;
 }
@@ -76,8 +101,7 @@
   box-shadow: none;
 }
 .panel-wide p { max-width: 60rem; margin: 0; color: var(--muted); line-height: 1.65; }
-.panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
-.panel-heading h2 { font-size: 1.35rem; }
+.panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--panel-heading-gap); margin-bottom: var(--panel-heading-gap); }
 .title-with-count { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .title-with-count > * { min-width: 0; }
 .panel-heading > .count-chip { margin-right: auto; }

@@ -672,10 +672,12 @@ export function MyThesisWorkspacePage() {
       ) : (
         <div className="page-stack" {...tabPanelProps("my-thesis", "state")}>
           <section className="panel" aria-labelledby="my-thesis-process-title">
-            <div className="my-thesis-process-head">
-              <p className="panel-kicker" id="my-thesis-process-title">
-                {t("tfe.myThesis.processTitle")}
-              </p>
+            <div className="panel-heading my-thesis-process-head">
+              <div className="panel-heading-text">
+                <h2 className="panel-title" id="my-thesis-process-title">
+                  {t("tfe.myThesis.processTitle")}
+                </h2>
+              </div>
               {additionalStages ? (
                 <span className="my-thesis-process-call">
                   {t("tfe.myThesis.branchAdditional")}
@@ -691,24 +693,28 @@ export function MyThesisWorkspacePage() {
           </section>
 
           <section className="panel my-thesis-next-action">
-            <div>
-              <p className="panel-kicker">{t("tfe.myThesis.nextActionKicker")}</p>
-              <h3>{t(nextAction.titleKey)}</h3>
-              {nextAction.noAction ? (
-                <p className="my-thesis-no-action">{t("tfe.myThesis.noAction")}</p>
+            <div className="panel-heading">
+              <div className="panel-heading-text">
+                <p className="panel-kicker">{t("tfe.myThesis.nextActionKicker")}</p>
+                <h2 className="panel-title">{t(nextAction.titleKey)}</h2>
+                {nextAction.noAction ? (
+                  <p className="my-thesis-no-action">{t("tfe.myThesis.noAction")}</p>
+                ) : null}
+                <p className="panel-note-copy">
+                  {t(nextAction.reasonKey, nextAction.reasonVars)}
+                </p>
+              </div>
+              {defence && !studentCanAccept ? (
+                <div className="panel-heading-actions">
+                  <a
+                    className="button button-secondary button-small"
+                    href="#committee-defence"
+                  >
+                    {t("tfe.myThesis.viewDefenceDetails")}
+                  </a>
+                </div>
               ) : null}
-              <p className="panel-note-copy">
-                {t(nextAction.reasonKey, nextAction.reasonVars)}
-              </p>
             </div>
-            {defence && !studentCanAccept ? (
-              <a
-                className="button button-secondary button-small"
-                href="#committee-defence"
-              >
-                {t("tfe.myThesis.viewDefenceDetails")}
-              </a>
-            ) : null}
             {studentCanAccept ? (
               <div className="my-thesis-action-row">
                 <button
@@ -761,13 +767,16 @@ export function MyThesisWorkspacePage() {
             aria-labelledby="my-thesis-committee-defence-title"
           >
             <div className="panel-heading">
-              <div>
+              <div className="panel-heading-text">
                 <p className="panel-kicker">
                   {t("tfe.myThesis.committeeDefenceKicker")}
                 </p>
-                <h3 id="my-thesis-committee-defence-title">
+                <h2
+                  className="panel-title"
+                  id="my-thesis-committee-defence-title"
+                >
                   {t("tfe.myThesis.committeeDefenceTitle")}
-                </h3>
+                </h2>
                 <p className="panel-note-copy">
                   {studentReader
                     ? t("tfe.myThesis.committeeDefenceNote")
@@ -782,9 +791,9 @@ export function MyThesisWorkspacePage() {
             </div>
             <div className="my-thesis-cards">
               <div className="my-thesis-fact-block">
-                <h4 className="my-thesis-subtitle">
+                <h3 className="my-thesis-subtitle">
                   {t("tfe.myThesis.committee")}
-                </h4>
+                </h3>
                 {thesis.committee ? (
                   <ul className="committee-members">
                     {thesis.committee.members.map((member) => (
@@ -815,9 +824,9 @@ export function MyThesisWorkspacePage() {
                 )}
               </div>
               <div className="my-thesis-fact-block">
-                <h4 className="my-thesis-subtitle">
+                <h3 className="my-thesis-subtitle">
                   {t("tfe.myThesis.defence")}
-                </h4>
+                </h3>
                 {defence ? (
                   <dl className="my-thesis-defence">
                     <div>
@@ -855,9 +864,13 @@ export function MyThesisWorkspacePage() {
 
           {studentReader ? (
             <section className="panel" aria-labelledby="my-thesis-dates-title">
-              <p className="panel-kicker" id="my-thesis-dates-title">
-                {t("tfe.myThesis.datesTitle")}
-              </p>
+              <div className="panel-heading">
+                <div className="panel-heading-text">
+                  <h2 className="panel-title" id="my-thesis-dates-title">
+                    {t("tfe.myThesis.datesTitle")}
+                  </h2>
+                </div>
+              </div>
               {calendarQuery.isPending ? (
                 <p className="loading-line">{t("common.loading")}</p>
               ) : calendarQuery.isError ? (
@@ -937,9 +950,13 @@ export function MyThesisWorkspacePage() {
           ) : null}
 
           <section className="panel" aria-labelledby="my-thesis-supervision-title">
-            <p className="panel-kicker" id="my-thesis-supervision-title">
-              {t("tfe.thesis.supervisors")}
-            </p>
+            <div className="panel-heading">
+              <div className="panel-heading-text">
+                <h2 className="panel-title" id="my-thesis-supervision-title">
+                  {t("tfe.thesis.supervisors")}
+                </h2>
+              </div>
+            </div>
             <ul className="plain-list">
               {orderedSupervisors(thesis.supervisors).map(({ supervisor, number }) => (
                 <li

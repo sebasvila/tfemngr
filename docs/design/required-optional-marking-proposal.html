@@ -127,10 +127,6 @@
 
       /* Form mock primitives — these mirror the production form markup. */
       .form-stack { display: grid; gap: 13px; }
-      .form-note {
-        margin: 0; color: var(--muted); font-size: .6875rem; font-weight: 600;
-        line-height: 1.45; letter-spacing: .01em;
-      }
       .field { display: grid; gap: 5px; min-width: 0; }
       .field-label {
         display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem var(--requirement-gap);
@@ -314,15 +310,18 @@
             every editable form with as little visual weight as possible. The marker
             is a small word beside the label with a quiet two-tone cue — accent blue
             for required, neutral grey for optional — never a red square, asterisk,
-            coloured dot, or badge chip. All-required and all-optional forms replace
-            repetition with one quiet line.
+            coloured dot, or badge chip. Markers apply field by field on every
+            non-login form; single-purpose login/authentication forms are the only
+            exception and need no marker.
           </p>
         </div>
         <aside class="hero-note">
           <strong>Status &amp; scope</strong>
           <p>
-            Proposed for owner review in bugs-002 item 1. This artifact defines the
-            visual and interaction contract; no production code is changed by it.
+            Updated with owner decisions for bugs-002 item 1: field-by-field
+            requirement markers are preferred over whole-form labeling, and login
+            forms are the unmarked exception. No production code is changed by this
+            artifact.
           </p>
           <p>
             <strong>Normative words:</strong> <code>required</code> / <code>optional</code>
@@ -426,10 +425,11 @@
             </p>
           </article>
           <article class="callout">
-            <h4>Fewer repeated words on long forms</h4>
+            <h4>Field by field, not whole-form notes</h4>
             <p>
-              All-required and all-optional forms use a single muted line above the
-              fields; the marker is repeated only when a form genuinely mixes both.
+              Every field or group on a non-login form carries its own marker, so
+              nobody has to scan a form-level instruction and infer which fields it
+              covers. Login/authentication forms are the only unmarked exception.
             </p>
           </article>
         </div>
@@ -443,9 +443,10 @@
           </div>
           <p>
             These rules cover every editable situation found in the application.
-            The choice depends on the form’s mix of fields, not on the page or panel.
-            Filters, search, context selectors, and read-only values are outside the
-            scheme.
+            Every field and grouped legend on a non-login form is marked field by
+            field; there is no whole-form “All fields are required/optional” note.
+            Login/authentication forms are the single exception. Filters, search,
+            context selectors, and read-only values are outside the scheme.
           </p>
         </div>
 
@@ -460,24 +461,14 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Mixed form</th>
-                <td>Suffix every field label and grouped-choice legend with <code>required</code> or <code>optional</code>. No form-level note.</td>
-                <td>Directory create/edit; topic form; availability drawer; exceptional replacement drawer.</td>
+                <th scope="row">Any non-login form<br />(mixed, all-required, or all-optional)</th>
+                <td>Mark every field label and grouped-choice legend individually with <code>required</code> or <code>optional</code>. Do not add a whole-form “All fields are required/optional” note.</td>
+                <td>Directory create/edit; topic form; availability drawer; confidentiality request; email signature; scheduling; slots; Registrar; settings; outbox; evaluation schemes; approval; submission; foundation.</td>
               </tr>
               <tr>
-                <th scope="row">All-required form · 2+ fields</th>
-                <td>One quiet line above the fields: <code>All fields are required</code> / <code>Tots els camps són obligatoris</code>. No per-field suffix. Keep native / ARIA required on controls.</td>
-                <td>Sign in; token activation/reset; account password change; confidentiality request; outbox test email.</td>
-              </tr>
-              <tr>
-                <th scope="row">All-required form · 1 field</th>
-                <td>No marker and no form note: the only field and the action make the requirement implicit. Keep native / ARIA required.</td>
-                <td>Forgot-password identifier; MFA verify code; MFA setup code; single-field issue report or cancellation reason.</td>
-              </tr>
-              <tr>
-                <th scope="row">All-optional form · 2+ fields</th>
-                <td>One quiet line above the fields: <code>All fields are optional</code> / <code>Tots els camps són opcionals</code>. No per-field suffix.</td>
-                <td>Email signature pair (Catalan and English); multi-field settings where every field may stay blank.</td>
+                <th scope="row">Login / authentication forms · exception</th>
+                <td>No requirement markers and no form-level note. Every field participates in one single-purpose authentication action; controls keep native / ARIA required.</td>
+                <td>Sign in; forgot password; token activation/reset; MFA verify/setup; account password change.</td>
               </tr>
               <tr>
                 <th scope="row">Single optional field</th>
@@ -521,12 +512,12 @@
               </tr>
               <tr>
                 <th scope="row">Defaulted mandatory select</th>
-                <td>Mark <code>required</code> in a mixed form even when a valid option is preselected; in an all-required form the form-level line covers it. The value still cannot be omitted.</td>
+                <td>Mark <code>required</code> on the field even when a valid option is preselected; every non-login field carries its own marker. The value still cannot be omitted.</td>
                 <td>Profile type; modality; outcome; reason category; term and call selections.</td>
               </tr>
               <tr>
                 <th scope="row">Compact card, drawer, or dialog form</th>
-                <td>Apply the same form-mix rule at that form’s boundary: single required field → no marker; single optional → suffix; mixed → per-field suffixes; all-required multi-field → one line at the top of the form body.</td>
+                <td>Apply the field-by-field rule at that form’s boundary: every non-login field gets a <code>required</code> or <code>optional</code> suffix, with no form-level note. Only login/authentication forms omit markers.</td>
                 <td>Registrar action cards; committee/replacement drawers; Directory slide-over; scheduling action drawer.</td>
               </tr>
               <tr>
@@ -567,17 +558,17 @@
           </div>
           <p>
             Every situation below uses the same primitive. The variations are only
-            the words, the form-level note, or the dynamic state — not a different
-            component or colour.
+            the words, the login/auth exception, or the dynamic state — not a
+            different component or colour.
           </p>
         </div>
 
         <div class="specimen-stack">
           <div class="specimen-row">
             <article class="demo-panel">
-              <span class="example-label">All-required form · English</span>
+              <span class="example-label">Login form · exception (English)</span>
               <h3>Sign in</h3>
-              <p class="form-note">All fields are required</p>
+              <p class="demo-caption">Single-purpose login form: every field is required by the action; no requirement markers are needed.</p>
               <div class="form-stack">
                 <div class="field">
                   <label class="field-label" for="login-user"><span>User ID</span></label>
@@ -594,9 +585,9 @@
             </article>
 
             <article class="demo-panel">
-              <span class="example-label">All-required form · Catalan</span>
+              <span class="example-label">Login form · exception (Catalan)</span>
               <h3>Inici de sessió</h3>
-              <p class="form-note">Tots els camps són obligatoris</p>
+              <p class="demo-caption">Formulari d'inici de sessió: tots els camps són necessaris per a l'acció; no cal cap marcador.</p>
               <div class="form-stack">
                 <div class="field">
                   <label class="field-label" for="login-user-ca"><span>Identificador d'usuari</span></label>
@@ -615,16 +606,61 @@
 
           <div class="specimen-row">
             <article class="demo-panel">
-              <span class="example-label">All-optional form · 2 fields</span>
-              <h3>Email signature</h3>
-              <p class="form-note">All fields are optional</p>
+              <span class="example-label">All-required non-login form · English</span>
+              <h3>Queue a test message</h3>
+              <p class="demo-caption">All fields are required, but each field carries its own marker; there is no whole-form note.</p>
               <div class="form-stack">
                 <div class="field">
-                  <label class="field-label" for="sig-ca"><span>Signature in Catalan</span></label>
+                  <label class="field-label" for="outbox-recipient"><span>Recipient email address</span><span class="field-requirement is-required">required</span></label>
+                  <input class="control" id="outbox-recipient" type="email" placeholder="name@example.com" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="outbox-language"><span>Email language</span><span class="field-requirement is-required">required</span></label>
+                  <select class="control" id="outbox-language">
+                    <option>Catalan</option>
+                    <option>English</option>
+                  </select>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="button">Queue test email</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="demo-panel">
+              <span class="example-label">All-required non-login form · Catalan</span>
+              <h3>Sol·licita confidencialitat</h3>
+              <p class="demo-caption">Tots els camps són obligatoris, però cadascun porta el seu propi marcador; sense nota de formulari.</p>
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="conf-reason"><span>Motiu</span><span class="field-requirement is-required">obligatori</span></label>
+                  <select class="control" id="conf-reason">
+                    <option>Contracte industrial confidencial</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="conf-justification"><span>Justificació escrita</span><span class="field-requirement is-required">obligatori</span></label>
+                  <textarea class="control" id="conf-justification" rows="2"></textarea>
+                  <p class="field-help">El vicerectorat revisa la justificació abans de publicar l'oferta.</p>
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="button">Envia la sol·licitud</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="specimen-row">
+            <article class="demo-panel">
+              <span class="example-label">All-optional form · field by field</span>
+              <h3>Email signature</h3>
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="sig-ca"><span>Signature in Catalan</span><span class="field-requirement is-optional">optional</span></label>
                   <textarea class="control" id="sig-ca" rows="2">Atentament,</textarea>
                 </div>
                 <div class="field">
-                  <label class="field-label" for="sig-en"><span>Signature in English</span></label>
+                  <label class="field-label" for="sig-en"><span>Signature in English</span><span class="field-requirement is-optional">optional</span></label>
                   <textarea class="control" id="sig-en" rows="2">Best regards,</textarea>
                 </div>
                 <p class="field-help">Leave empty to keep the default. Changes also apply to emails already queued.</p>
@@ -634,7 +670,7 @@
             <article class="demo-panel">
               <span class="example-label">Single optional field · dialog</span>
               <h3>Dismiss this issue?</h3>
-              <p class="demo-caption">The dialog has one editable field; its optional state is explicit without a form note.</p>
+              <p class="demo-caption">The dialog has one editable field; its optional state is explicit in the field label.</p>
               <div class="form-stack">
                 <div class="field">
                   <label class="field-label" for="dismiss-reason"><span>Reason</span><span class="field-requirement is-optional">optional</span></label>
@@ -838,7 +874,7 @@
               <tr><th scope="row">Type</th><td><code>.6875rem</code> (11 px), weight 600, line-height 1.35, letter-spacing .01em</td><td>Uses existing sans stack and 11 px minimum interface size.</td></tr>
               <tr><th scope="row">Colour cue</th><td><code>required</code>: <code>--accent</code> (#005a9c, 7.0:1 on <code>--surface</code>); <code>optional</code>: <code>--muted</code> (#647078, 5.0:1 on <code>--surface</code>)</td><td>Quiet blue/grey two-tone hierarchy; no red/green pairing, background, border, or status fill. Wording remains the primary signal; error red stays reserved for errors.</td></tr>
               <tr><th scope="row">Spacing</th><td><code>0.35rem</code> baseline gap</td><td>Label row uses flex-wrap; suffix is <code>white-space: nowrap</code> and wraps as a unit.</td></tr>
-              <tr><th scope="row">Form-level note</th><td>Neutral muted 11 px / 600 line above the form fields (not a field marker)</td><td>Only for all-required (2+ fields) or all-optional (2+ fields) forms; no marker on each field.</td></tr>
+              <tr><th scope="row">Whole-form note</th><td>Not used</td><td>Every non-login field/group is marked individually; login/authentication forms are the only exception and carry no markers. Native/ARIA required remains throughout.</td></tr>
               <tr><th scope="row">Programmatic required</th><td>Native <code>required</code>; <code>aria-required="true"</code> where custom; conditional fields update both</td><td>Marker and programmatic state always change together; optional fields never set required/aria-required.</td></tr>
               <tr><th scope="row">Help &amp; errors</th><td><code>aria-describedby</code> for help and error; <code>aria-invalid</code> for invalid controls</td><td>Marker stays in the label/legend; it never disappears into placeholder text or error copy.</td></tr>
               <tr><th scope="row">Grouped choices</th><td>Marker in <code>legend</code>; group error below the grid; no native required on every checkbox</td><td>At-least-one validation is explicit; a required radio group also carries native/ARIA required.</td></tr>
@@ -850,7 +886,11 @@
         <div class="code-grid">
           <article class="code-card">
             <div class="code-head"><span>Canonical markup</span><span>HTML</span></div>
-            <pre><code><span class="c-comment">&lt;!-- Mixed form: every field carries exactly one word --&gt;</span>
+            <pre><code><span class="c-comment">&lt;!-- Login/auth exception: controls keep required; no visible marker --&gt;</span>
+<span class="c-tag">&lt;label</span> <span class="c-attr">for</span>=<span class="c-value">"login-user"</span><span class="c-tag">&gt;</span>User ID<span class="c-tag">&lt;/label&gt;</span>
+<span class="c-tag">&lt;input</span> <span class="c-attr">id</span>=<span class="c-value">"login-user"</span> <span class="c-attr">type</span>=<span class="c-value">"text"</span> <span class="c-attr">required</span><span class="c-tag"> /&gt;</span>
+
+<span class="c-comment">&lt;!-- Non-login form: every field carries exactly one word --&gt;</span>
 <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"field"</span><span class="c-tag">&gt;</span>
   <span class="c-tag">&lt;label</span> <span class="c-attr">class</span>=<span class="c-value">"field-label"</span> <span class="c-attr">for</span>=<span class="c-value">"login-id"</span><span class="c-tag">&gt;</span>
     <span class="c-tag">&lt;span&gt;</span>Corporate user ID<span class="c-tag">&lt;/span&gt;</span>
@@ -909,15 +949,6 @@
 .field-requirement.is-required { color: var(--requirement-required); }
 .field-requirement.is-optional { color: var(--requirement-optional); }
 
-<span class="c-comment">/* All-required / all-optional form note */</span>
-.form-requirement-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--requirement-size);
-  font-weight: var(--requirement-weight);
-  line-height: 1.45;
-}
-
 <span class="c-comment">/* :root tokens: required = --accent; optional = --muted. */</span>
 <span class="c-comment">/* No border, background, padding, icon, or red. */</span></code></pre>
           </article>
@@ -962,7 +993,7 @@
             <h4>Shared primitive and keys</h4>
             <ul class="callout-list">
               <li>Extract <code>RequirementTag</code> and <code>FieldLabel</code> from <code>ApprovalFields.tsx</code> into shared form primitives.</li>
-              <li>Provide <code>FieldLabel</code> (label + marker), <code>LegendLabel</code> (group legend + marker), and <code>FormRequirementNote</code> (all-required / all-optional line).</li>
+              <li>Provide <code>FieldLabel</code> (label + marker) and <code>LegendLabel</code> (group legend + marker). No whole-form requirement-note component is needed.</li>
               <li>Use shared keys <code>form.required</code> / <code>form.optional</code> (or <code>common.required</code> / <code>common.optional</code>); keep approval aliases only during migration.</li>
               <li>Move the quiet marker rules into shared <code>components.css</code>; retire the bordered <code>.req-tag</code> / <code>.opt-tag</code> from approval-only <code>features.css</code>.</li>
               <li>Do not use <code>aria-hidden</code> on the visible requirement word; localize it with the label/legend.</li>
@@ -980,24 +1011,23 @@
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Sign in · token activation/reset · account password</th><td>All required, 2+ fields</td><td>One quiet “All fields are required” line; no per-field suffix.</td></tr>
-              <tr><th scope="row">Forgot password · MFA verify · MFA setup verify</th><td>All required, single field</td><td>No marker; native required remains.</td></tr>
+              <tr><th scope="row">Login / authentication forms (exception)</th><td>All required, single-purpose sign-in, recovery, token, password, and MFA flows</td><td>No requirement markers and no whole-form note; native / ARIA required remains.</td></tr>
               <tr><th scope="row">Directory create / edit / add profile</th><td>Mixed required/optional + conditional profile groups + optional grouped choices</td><td>Per-field suffix; conditional required markers; optional/required in legends; standalone toggles unmarked.</td></tr>
-              <tr><th scope="row">Directory account dialogs</th><td>Disable reason: single defaulted required field; temporary password read-only</td><td>No marker on single required select; read-only password unmarked.</td></tr>
+              <tr><th scope="row">Directory account dialogs</th><td>Disable reason: single defaulted required field; temporary password read-only</td><td>Disable reason gets <code>required</code> suffix (only login/auth forms are exempt); read-only password unmarked.</td></tr>
               <tr><th scope="row">Topic create/edit</th><td>Mixed + required offered-degrees group + conditional external advisor</td><td>Per-field/legend suffix; modality B external advisor becomes required; co-advisor and secondary area optional.</td></tr>
-              <tr><th scope="row">Confidentiality request / decision</th><td>Request: all-required 2 fields; decision note: single optional</td><td>Request uses one “All fields are required” line; decision note uses optional suffix.</td></tr>
-              <tr><th scope="row">People policy access form</th><td>All-required 3 fields (student, access, reason)</td><td>One “All fields are required” line.</td></tr>
+              <tr><th scope="row">Confidentiality request / decision</th><td>Request: all-required 2 fields; decision note: single optional</td><td>Request fields each get <code>required</code> suffix; decision note gets <code>optional</code> suffix.</td></tr>
+              <tr><th scope="row">People policy access form</th><td>All-required 3 fields (student, access, reason)</td><td>Each field gets <code>required</code> suffix.</td></tr>
               <tr><th scope="row">Availability drawer</th><td>Mixed + conditional capacity</td><td>Teacher/term/reason required; call/private note optional; capacity suffix swaps with reason category.</td></tr>
-              <tr><th scope="row">Issue report · cancellation reason</th><td>Single required field</td><td>No marker.</td></tr>
-              <tr><th scope="row">Registrar complete / eligibility / enrolment / imports</th><td>Mixed and conditional; imports all-required 2 fields</td><td>Per-field and legend suffixes; conditional reason/notes/correction/grant fields; imports one “All fields are required” line with CSV file.</td></tr>
+              <tr><th scope="row">Issue report · cancellation reason</th><td>Single required field</td><td>Field gets <code>required</code> suffix.</td></tr>
+              <tr><th scope="row">Registrar complete / eligibility / enrolment / imports</th><td>Mixed and conditional; imports all-required 2 fields</td><td>Per-field and legend suffixes; conditional reason/notes/correction/grant fields; imports template and CSV file each get <code>required</code> suffix.</td></tr>
               <tr><th scope="row">Scheduling action drawer</th><td>Mixed by action kind</td><td>Slot required for move/reschedule; reason optional for move, required for reschedule/cancel.</td></tr>
               <tr><th scope="row">Slots pattern / block room</th><td>Mixed: required fields + optional excluded dates / conditional blackout slots</td><td>Required fields suffixed; optional dates group legend optional; slot group legend required only for “Block selected slots”.</td></tr>
               <tr><th scope="row">Committee review / replacements / order drawer / exceptional replacement</th><td>Single optional reasons; optional toggles; radio selection; conditional member/teacher/reason</td><td>Optional suffix on reasons; toggles unmarked; radio group legend required; conditional member required; requested teacher optional; replacement reason required.</td></tr>
-              <tr><th scope="row">Evaluation schemes create / draft editor</th><td>Create: mixed (level required, source optional); editor: all-required fields with weight-sum rule</td><td>Create: per-field suffix; editor: one “All fields are required” line plus weight-sum help; no per-dimension marker repetition.</td></tr>
+              <tr><th scope="row">Evaluation schemes create / draft editor</th><td>Create: mixed (level required, source optional); editor: all-required fields with weight-sum rule</td><td>Per-field suffixes in both; editor marks each required field/group individually and keeps the weight-sum help; no whole-form note.</td></tr>
               <tr><th scope="row">Approver review / exceptional approval</th><td>Mixed (declarations, rubric, reason) and optional notes/notice</td><td>Quiet suffix replaces bordered chips; conditional acknowledgement/required help; panel summary chips removed once fields are marked.</td></tr>
               <tr><th scope="row">Submission panel</th><td>Mixed: manuscript required, auxiliary optional</td><td>Required / optional suffixes; remove parenthetical and “Required.” duplication.</td></tr>
-              <tr><th scope="row">Settings · topic policy / signature / retention</th><td>Two single-required panels + all-optional signature pair</td><td>Single required panels unmarked; signature pair gets one “All fields are optional” line.</td></tr>
-              <tr><th scope="row">Outbox test email</th><td>All-required 2 fields</td><td>One “All fields are required” line; status filter excluded.</td></tr>
+              <tr><th scope="row">Settings · topic policy / signature / retention</th><td>Two single-required panels + all-optional signature pair</td><td>Topic threshold and retention day each get <code>required</code> suffix; both signature fields get <code>optional</code> suffix.</td></tr>
+              <tr><th scope="row">Outbox test email</th><td>All-required 2 fields</td><td>Recipient and language each get <code>required</code> suffix; status filter excluded.</td></tr>
               <tr><th scope="row">Foundation CrudPanel / reference data</th><td>Dynamic mixed per resource; conditional single credits, double base degrees; optional limits/description</td><td>Render shared suffix from field config; conditional requirement expressions for SINGLE/DOUBLE and visible fields; status required on edit.</td></tr>
               <tr><th scope="row">Filters, search, context selectors, read-only facts</th><td>Non-data-entry controls</td><td>No requirement marker.</td></tr>
             </tbody>
@@ -1009,49 +1039,50 @@
         <div class="section-head">
           <div>
             <span class="section-number">06</span>
-            <h2>Proposed decisions for owner review</h2>
+            <h2>Decisions applied &amp; remaining review</h2>
           </div>
           <p>
             This proposal is intentionally conservative: it reduces the existing
             marker to typography, adds a quiet blue/grey colour cue that never
-            replaces the words, and collapses repetitive cases into a single line.
-            The following points need owner confirmation before a migration is
-            scheduled.
+            replaces the words, marks every non-login field individually, and keeps
+            login/authentication forms as the unmarked exception.
           </p>
         </div>
 
         <div class="callouts">
           <article class="callout">
-            <h4>1 · Auth forms</h4>
+            <h4>1 · Login forms exception · applied</h4>
             <p>
-              Recommended: all-required forms with two or more fields use one quiet
-              line; single-field forms have no marker. Alternative: show a
-              <code>required</code> suffix on every auth field if uniformity is
-              preferred over calm.
+              Login and single-purpose authentication forms (sign in, forgot
+              password, token activation/reset, MFA verify/setup, account password
+              change) carry no requirement markers and no whole-form note; controls
+              keep native / ARIA required.
             </p>
           </article>
           <article class="callout">
-            <h4>2 · Standalone toggles</h4>
+            <h4>2 · Field-by-field default · applied</h4>
             <p>
-              Recommended: no suffix on optional boolean toggles (full-time teacher,
-              allow movable); required acknowledgements keep a quiet
-              <code>required</code> suffix and their existing required help.
+              Every other field and grouped legend carries its own
+              <code>required</code> or <code>optional</code> suffix. Whole-form
+              “All fields are required/optional” notes are not used.
             </p>
           </article>
           <article class="callout">
-            <h4>3 · Grouped choices</h4>
+            <h4>3 · Toggles &amp; grouped choices · still proposed</h4>
             <p>
-              Recommended: put <code>required</code> / <code>optional</code> on the
-              legend for every checkbox or radio group, including optional groups,
-              so the user never has to infer whether “nothing selected” is allowed.
+              Standalone optional boolean toggles stay unmarked; required
+              acknowledgements keep a quiet <code>required</code> suffix and help.
+              Every checkbox or radio group carries <code>required</code> /
+              <code>optional</code> in its legend.
             </p>
           </article>
         </div>
 
         <div class="note-bar">
-          <strong>Proposal status:</strong> design proposal for bugs-002 item 1. No
-          production code, translations, or styles are changed by this artifact.
-          If accepted, implementation starts by extracting the shared label/legend
+          <strong>Proposal status:</strong> updated design proposal for bugs-002 item
+          1 with the field-by-field default and login-form exception applied. No
+          production code, translations, or styles are changed by this artifact. If
+          accepted, implementation starts by extracting the shared label/legend
           primitive and quiet CSS, then migrates the approval pages and the mixed
           public/account forms before the dynamic admin surfaces.
         </div>

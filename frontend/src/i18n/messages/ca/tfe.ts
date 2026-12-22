@@ -290,7 +290,7 @@ export const tfe = {
   "tfe.overview.noFilterResults": "Cap registre coincideix amb els filtres.",
   "tfe.overview.openThesis": "Obre la descripció del treball {{title}}",
   "tfe.overview.loadFailed": "No s'ha pogut carregar la visió general del TFE. Actualitzeu la pàgina i torneu-ho a provar.",
-  "tfe.committeeDefence.kicker": "Supervisió",
+  "tfe.committeeDefence.kicker": "Tribunals i defenses",
   "tfe.committeeDefence.title": "Visió general de tribunals i defenses",
   "tfe.committeeDefence.lede": "Treballs matriculats amb el tribunal actiu i la cita de defensa actual.",
   "tfe.committeeDefence.readOnly": "Només lectura",

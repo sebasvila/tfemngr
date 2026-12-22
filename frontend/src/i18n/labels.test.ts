@@ -77,6 +77,14 @@ describe("translation label maps", () => {
     expect(catalan["tfe.thesis.stampApprovalForDefenceNote"]).toContain(
       "{{call}}",
     );
+    expect(english["tfe.committeeDefence.kicker"]).toBe(
+      "Committee and defence",
+    );
+    expect(catalan["tfe.committeeDefence.kicker"]).toBe(
+      "Tribunals i defenses",
+    );
+    expect(english["nav.oversightGroup"]).toBe("Oversight");
+    expect(catalan["nav.oversightGroup"]).toBe("Supervisió");
     expect(english["nav.committeeService"]).toBe("Committee participation");
     expect(english["p27.home.staffTitle"]).toBe("Committee participation");
     expect(english["tfe.thesis.backCommitteeService"]).toBe(

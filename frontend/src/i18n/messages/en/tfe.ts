@@ -290,7 +290,7 @@ export const tfe = {
   "tfe.overview.noFilterResults": "No records match the filters.",
   "tfe.overview.openThesis": "Open the thesis description for {{title}}",
   "tfe.overview.loadFailed": "We could not load the TFE overview. Refresh and try again.",
-  "tfe.committeeDefence.kicker": "Oversight",
+  "tfe.committeeDefence.kicker": "Committee and defence",
   "tfe.committeeDefence.title": "Committee and defence overview",
   "tfe.committeeDefence.lede": "Enrolled theses with their active committee and current defence appointment.",
   "tfe.committeeDefence.readOnly": "Read-only",

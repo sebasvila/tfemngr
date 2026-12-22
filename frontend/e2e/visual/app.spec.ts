@@ -18,10 +18,11 @@ const list = (items: unknown[] = []) => ({
   offset: 0,
 });
 
-function sessionFor(role: string) {
+function sessionFor(role: string, locale: "en" | "ca" = "en") {
   return makeSession(
     makeUser({
       roles: [role as never],
+      locale,
       mfa_enabled: true,
       mfa_required: true,
     }),
@@ -1016,6 +1017,9 @@ test("committee and defence overview", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Committee and defence overview" }),
   ).toBeVisible();
+  await expect(page.locator("#committee-defence-title")).toHaveText(
+    "Committee and defence",
+  );
   await expect(page.getByText("Reliable systems")).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Committee" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Appointment" })).toBeVisible();
@@ -1039,6 +1043,24 @@ test("committee and defence overview", async ({ page }, testInfo) => {
   await expect(drawer.getByText("Defence appointment history")).toBeVisible();
   await expect(drawer.getByText("Marta Puig → Núria Costa")).toBeVisible();
   await capture(page, testInfo, "committee-defence-history");
+});
+
+test("committee and defence overview in Catalan", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN", "ca"), {
+    "/api/v1/tfe-overview/committee-defence": committeeDefenceOverview,
+  });
+  await page.goto("/committee-defence");
+  await expect(
+    page.getByRole("heading", {
+      level: 1,
+      name: "Visió general de tribunals i defenses",
+    }),
+  ).toBeVisible();
+  await expect(page.locator("#committee-defence-title")).toHaveText(
+    "Tribunals i defenses",
+  );
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await capture(page, testInfo, "committee-defence-overview-ca");
 });
 
 test("overview keeps long titles inside the table", async ({

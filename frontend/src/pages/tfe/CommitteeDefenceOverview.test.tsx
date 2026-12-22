@@ -204,6 +204,16 @@ describe("committee and defence overview", () => {
         name: "Committee and defence overview",
       }),
     ).toBeInTheDocument();
+    const panel = await screen.findByRole("region", {
+      name: "Committee and defence",
+    });
+    expect(within(panel).getByText("Committee and defence")).toHaveAttribute(
+      "id",
+      "committee-defence-title",
+    );
+    expect(within(panel).queryByText("Oversight")).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    expect(within(nav).getByText("Oversight")).toBeInTheDocument();
     const table = await screen.findByRole("table");
     expect(
       within(table).getByText("Reliable systems in industrial environments"),
@@ -232,6 +242,34 @@ describe("committee and defence overview", () => {
     expect(within(drawer).getByText("Member replacement")).toBeInTheDocument();
     expect(within(drawer).getByText("Marta Puig → Núria Costa")).toBeInTheDocument();
     expect(within(drawer).getByText("Documented committee issue.")).toBeInTheDocument();
+  });
+
+  it("uses the specific committee and defence panel label in Catalan", async () => {
+    const session = sessionFor(["VICEDEAN", "TEACHER"]);
+    const catalanSession = {
+      ...session,
+      user: { ...session.user, locale: "ca" as const },
+    };
+    installFetchMock(
+      appRoutes(catalanSession, [
+        route("GET", "/api/v1/tfe-overview/committee-defence", () =>
+          jsonResponse(overview),
+        ),
+      ]),
+    );
+
+    renderRoute("/committee-defence");
+
+    const panel = await screen.findByRole("region", {
+      name: "Tribunals i defenses",
+    });
+    expect(within(panel).getByText("Tribunals i defenses")).toHaveAttribute(
+      "id",
+      "committee-defence-title",
+    );
+    expect(within(panel).queryByText("Supervisió")).not.toBeInTheDocument();
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    expect(within(nav).getByText("Supervisió")).toBeInTheDocument();
   });
 
   it("allows a degree coordinator to open the overview", async () => {

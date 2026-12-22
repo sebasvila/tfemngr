@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Standard panel reference</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-strong: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-bg: #e1efe7;
+        --pending: #84621d;
+        --pending-bg: #f8eed8;
+        --error: #8b2f3d;
+        --error-bg: #f8e3e6;
+        --focus-ring: #a44a2a;
+        --serif: "Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        --mono: "SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+        --panel-title-size: 1.35rem;
+        --panel-title-mobile-size: 1.2rem;
+        --panel-title-line-height: 1.08;
+        --panel-title-weight: 600;
+        --panel-title-letter-spacing: -.035em;
+        --panel-heading-gap: 14px;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 960px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 64px); line-height: .99; }
+      h2 { margin-bottom: 10px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 5px; font-size: 20px; line-height: 1.15; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .88em; }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-strong); }
+      :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .reference-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 20px;
+        padding: 24px 0 19px; border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small {
+        display: block; margin-top: 1px; color: var(--muted); font-size: 10px;
+        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      }
+      .reference-pill {
+        display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
+        background: rgb(255 253 248 / 58%); color: var(--ink-3);
+        font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+      }
+      .reference-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 54px 0 90px; }
+
+      .hero {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .54fr);
+        gap: 44px; align-items: end; padding-bottom: 40px;
+      }
+      .eyebrow {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 15px;
+        color: var(--accent); font-size: 11px; font-weight: 800;
+        letter-spacing: .16em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong {
+        display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px;
+        letter-spacing: .12em; text-transform: uppercase;
+      }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+        gap: 14px 30px; margin-bottom: 22px;
+      }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 680px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+
+      .anatomy-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, .55fr); gap: 22px; align-items: start; }
+      .anatomy-stage {
+        padding: 26px 24px 24px; border: 1px solid var(--line); border-radius: 8px;
+        background: rgb(255 253 248 / 72%);
+      }
+      .anatomy-caption { margin-bottom: 16px; color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .anatomy-legend { padding: 20px 22px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .anatomy-legend h3 { margin-bottom: 10px; font-size: 19px; }
+      .anatomy-legend ol { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: anatomy; }
+      .anatomy-legend li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: baseline; color: var(--ink-3); font-size: 12px; }
+      .anatomy-legend li::before {
+        counter-increment: anatomy; content: counter(anatomy);
+        display: inline-grid; place-items: center; width: 20px; height: 20px;
+        border-radius: 50%; background: var(--clay); color: #fff; font: 700 10px/1 var(--mono);
+      }
+      .anatomy-legend strong { color: var(--ink); font-weight: 700; }
+      .anatomy-legend code { color: var(--accent-strong); }
+
+      /* Normative Panel rendering, matching the post-item-11 dossier reference. */
+      .panel {
+        position: relative; display: flex; flex-direction: column; min-width: 0;
+        padding: 21px 22px; border: 1px solid var(--line); border-radius: 6px;
+        background: var(--surface); box-shadow: none;
+      }
+      .panel-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--panel-heading-gap); margin-bottom: var(--panel-heading-gap); }
+      .panel-heading-text { flex: 1 1 auto; min-width: 0; }
+      .panel-kicker {
+        margin: 0 0 .35rem; color: var(--accent); font-family: var(--sans);
+        font-size: .6875rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+      }
+      .panel-heading h2, .panel-title {
+        margin: 0; color: var(--ink); font-family: var(--serif);
+        font-size: var(--panel-title-size); font-weight: var(--panel-title-weight);
+        letter-spacing: var(--panel-title-letter-spacing); line-height: var(--panel-title-line-height);
+        overflow-wrap: anywhere;
+      }
+      .panel-note-copy { margin: 0 0 16px; color: var(--muted); font-size: .78rem; line-height: 1.6; }
+      .panel-heading .panel-note-copy { margin-bottom: 0; }
+      .panel-heading-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+      .panel-body { min-width: 0; }
+      .panel-subheading { margin: 0 0 8px; color: var(--ink); font-family: var(--serif); font-size: 1.25rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.12; }
+      .panel-footnote { margin: auto 0 0; padding-top: 14px; color: var(--muted); font-size: .75rem; line-height: 1.5; }
+      .title-with-count { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+      .title-with-count > * { min-width: 0; }
+      .count-chip {
+        display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px;
+        border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface);
+        color: var(--ink-3); font-size: .6875rem; font-weight: 800; line-height: 1;
+      }
+      .button {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 0 14px;
+        border: 1px solid var(--accent); border-radius: 4px; background: var(--accent); color: #fff;
+        font-family: var(--sans); font-size: 12px; font-weight: 700; white-space: nowrap;
+      }
+      .button-secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .button-small { min-height: 32px; padding: 0 11px; font-size: 11px; }
+      .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding-top: 14px; }
+      .facts-tight { display: grid; gap: 0; margin: 0; }
+      .facts-tight div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; padding: .62rem 0; border-top: 1px solid var(--line); }
+      .facts-tight div:first-child { border-top: 0; }
+      .facts-tight dt { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+      .facts-tight dd { margin: 0; min-width: 0; color: var(--ink); font-size: .78rem; font-weight: 650; overflow-wrap: anywhere; }
+      .status-note {
+        margin: 0; padding: 10px 12px; border-left: 2px solid var(--line-strong);
+        background: var(--surface-2); color: var(--ink-3); font-size: .75rem; line-height: 1.55;
+      }
+
+      .anatomy-panel { padding-left: 54px; }
+      .anatomy-panel .pin {
+        position: absolute; z-index: 2; display: inline-grid; place-items: center;
+        width: 20px; height: 20px; border-radius: 50%; background: var(--clay);
+        color: #fff; font: 700 10px/1 var(--mono); box-shadow: 0 0 0 2px var(--surface);
+      }
+      .anatomy-panel > .pin { top: -10px; left: 14px; }
+      .anatomy-panel .pin-inline {
+        display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px;
+        border-radius: 50%; background: var(--clay); color: #fff; font: 700 9px/1 var(--mono);
+        vertical-align: .12em;
+      }
+      .anatomy-panel .pin-heading { top: -10px; right: 14px; }
+      .anatomy-panel .pin-text { top: -10px; left: -8px; }
+      .anatomy-panel .pin-body { top: 4px; left: -34px; }
+      .anatomy-panel .pin-subheading { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 6px; border-radius: 50%; background: var(--clay); color: #fff; font: 700 9px/1 var(--mono); vertical-align: .12em; }
+      .anatomy-panel .panel-heading-text { position: relative; }
+      .anatomy-panel .panel-heading { position: relative; }
+      .anatomy-panel .panel-body { position: relative; padding-top: 2px; }
+      .anatomy-panel .panel-body .facts-tight { margin-top: 10px; }
+      .anatomy-panel .panel-footnote { color: var(--muted); }
+
+      .dictionary-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      table { width: 100%; border-collapse: collapse; }
+      .dictionary-table, .rendering-table { min-width: 760px; font-size: 12px; }
+      th, td { padding: 12px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      thead th { background: var(--surface-2); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      tbody th { color: var(--ink); font-weight: 700; }
+      tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+      td { color: var(--ink-3); line-height: 1.55; }
+      td code, th code { padding: 1px 4px; border-radius: 3px; background: var(--surface-2); color: var(--accent-strong); font-size: .94em; }
+      .norm-name { display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+      .norm-num { display: inline-grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); color: #fff; font: 700 10px/1 var(--mono); }
+      .tag { display: inline-flex; align-items: center; min-height: 19px; padding: 0 6px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+      .tag.proposed { border-color: #e4c8bd; background: var(--clay-soft); color: var(--clay); }
+      .tag.existing { border-color: #b9d8c3; background: var(--ok-bg); color: var(--ok); }
+
+      .code-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .code-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .code-head { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--ink-3); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      pre { margin: 0; padding: 17px 18px; overflow-x: auto; background: var(--ink); color: #eef4ef; font-family: var(--mono); font-size: 11px; line-height: 1.6; tab-size: 2; }
+      pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+      .c-comment { color: #9bb3ad; }
+      .c-tag { color: #8fd0ee; }
+      .c-attr { color: #f1c28a; }
+      .c-value { color: #c5e6b8; }
+
+      .patterns-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .pattern { min-width: 0; padding: 18px; border: 1px solid var(--line); border-radius: 8px; background: rgb(255 253 248 / 58%); }
+      .pattern-label { margin-bottom: 12px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .pattern .panel { padding: 21px 22px; }
+
+      .responsive-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .65fr); gap: 20px; align-items: start; }
+      .device { overflow: hidden; border: 1px solid rgb(19 37 44 / 18%); border-radius: 9px; background: var(--paper); box-shadow: 0 12px 28px rgb(19 37 44 / 7%); }
+      .device-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--muted); font: 700 10px/1.2 var(--mono); }
+      .device-body { padding: 18px; }
+      .device-mobile .device-body { padding: 14px; }
+      .device-mobile .panel { padding: 16px 14px; }
+      .device-mobile .panel-heading { flex-wrap: wrap; }
+      .device-mobile .panel-heading h2, .device-mobile .panel-title { font-size: var(--panel-title-mobile-size); }
+      .device-mobile .panel-heading-actions { justify-content: flex-start; }
+      .device-mobile .panel-heading .panel-note-copy { font-size: .74rem; }
+      .device-mobile .form-actions { justify-content: flex-start; }
+      .device-mobile .button { min-height: 44px; }
+
+      .rules-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+      .rule-card { padding: 20px 21px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .rule-card h3 { margin-bottom: 8px; font-size: 19px; }
+      .rule-card p { margin-bottom: 10px; font-size: 12px; line-height: 1.6; }
+      .rule-card ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+      .rule-card li { position: relative; padding-left: 16px; }
+      .rule-card li::before { content: ""; position: absolute; top: .55em; left: 0; width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); }
+      .rule-card.good { border-top: 3px solid var(--ok); }
+      .rule-card.bad { border-top: 3px solid var(--clay); }
+      .rule-card.exceptions { border-top: 3px solid var(--line-strong); }
+
+      .accessibility-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+      .mini-card { padding: 18px 20px; border: 1px solid var(--line); border-radius: 8px; background: rgb(255 253 248 / 70%); }
+      .mini-card h3 { margin-bottom: 7px; font-size: 18px; }
+      .mini-card p, .mini-card li { color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .mini-card ul { display: grid; gap: 6px; margin: 0; padding-left: 17px; }
+      .mini-card p:last-child { margin-bottom: 0; }
+
+      .footer { padding: 22px 0 42px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.65; }
+      .footer strong { color: var(--ink-3); }
+
+      @media (max-width: 900px) {
+        .hero, .anatomy-grid, .responsive-grid { grid-template-columns: 1fr; }
+        .code-grid, .patterns-grid { grid-template-columns: 1fr; }
+        .rules-grid { grid-template-columns: 1fr; }
+        .accessibility-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 760px) {
+        .panel { padding: 16px 14px; }
+        .panel-heading h2, .panel-title { font-size: var(--panel-title-mobile-size); }
+        .panel-heading-actions { justify-content: flex-start; }
+        .form-actions { justify-content: flex-start; }
+      }
+      @media (max-width: 640px) {
+        .shell { width: min(100% - 28px, 1240px); }
+        .reference-header { align-items: flex-start; flex-direction: column; }
+        main { padding-top: 34px; }
+        .section { padding: 30px 0; }
+        .anatomy-panel { padding-left: 42px; }
+        .anatomy-panel .pin-body { left: -27px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="reference-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>
+          OficinaTFE
+          <small>UPC Manresa</small>
+        </span>
+      </div>
+      <span class="reference-pill"><i></i> Normative reference · bugs-002 item 16</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Design standard · Panels</p>
+          <h1>Standard panel structure &amp; rendering</h1>
+          <p class="lede">
+            One shared anatomy, one vocabulary, and one rendering contract for every
+            content panel in OficinaTFE. The reference rendering is the
+            <code>/my-defence/dossier/{id}</code> first panel after bugs-002 item 11:
+            a quiet surface, an optional kicker, a serif <strong>Panel title</strong>,
+            optional supporting copy and actions, then the panel body.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>Normative names</strong>
+          <p>
+            Element names in this artifact are normative for frontend specifications,
+            implementation notes, CSS comments, code review, and tests. Use them
+            consistently; do not introduce page-local synonyms for the same slot.
+          </p>
+          <p>
+            <strong>Implementation status:</strong> proposed reference for bugs-002
+            item 16. Existing hooks are marked <span class="tag existing">Existing</span>;
+            proposed semantic hooks are marked <span class="tag proposed">Proposed</span>.
+            No production code is changed by this artifact.
+          </p>
+        </aside>
+      </section>
+
+      <section class="section" id="anatomy">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>Anatomy at a glance</h2>
+          </div>
+          <p>
+            Every standard panel uses the same top-down structure. The numbered pins
+            correspond to the normative element dictionary in section 02.
+          </p>
+        </div>
+
+        <div class="anatomy-grid">
+          <div class="anatomy-stage">
+            <p class="anatomy-caption">Annotated standard panel</p>
+            <section class="panel anatomy-panel" aria-labelledby="anatomy-panel-title">
+              <span class="pin" aria-hidden="true">1</span>
+              <div class="panel-heading">
+                <span class="pin pin-heading" aria-hidden="true">2</span>
+                <div class="panel-heading-text">
+                  <span class="pin pin-text" aria-hidden="true">3</span>
+                  <p class="panel-kicker"><span class="pin-inline" aria-hidden="true">4</span>Submission review</p>
+                  <h2 class="panel-title" id="anatomy-panel-title"><span class="pin-inline" aria-hidden="true">5</span>Review summary</h2>
+                  <p class="panel-note-copy"><span class="pin-inline" aria-hidden="true">6</span>Submission context without private evaluation, private notice, or file content.</p>
+                </div>
+                <div class="panel-heading-actions">
+                  <span class="pin-inline" aria-hidden="true">7</span>
+                  <button class="button button-small button-secondary" type="button">Secondary</button>
+                  <button class="button button-small" type="button">Primary</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <span class="pin pin-body" aria-hidden="true">8</span>
+                <h3 class="panel-subheading"><span class="pin-inline" aria-hidden="true">9</span>Submission facts</h3>
+                <dl class="facts-tight">
+                  <div>
+                    <dt>Call</dt>
+                    <dd>HV-ORD · Ordinary call</dd>
+                  </div>
+                  <div>
+                    <dt>Submission deadline</dt>
+                    <dd>6 Dec 2026, 23:59</dd>
+                  </div>
+                  <div>
+                    <dt>Submission status</dt>
+                    <dd>Open for submission</dd>
+                  </div>
+                </dl>
+                <div class="form-actions">
+                  <span class="pin-inline" aria-hidden="true">11</span>
+                  <button class="button button-small button-secondary" type="button">Cancel</button>
+                  <button class="button button-small" type="button">Save</button>
+                </div>
+              </div>
+              <p class="panel-footnote"><span class="pin-inline" aria-hidden="true">10</span>Panel footnote: optional secondary context or provenance.</p>
+            </section>
+          </div>
+
+          <aside class="anatomy-legend">
+            <h3>Normative names</h3>
+            <ol>
+              <li><span><strong>Panel</strong> — root surface; <code>.panel</code></span></li>
+              <li><span><strong>Panel heading</strong> — header row; <code>.panel-heading</code></span></li>
+              <li><span><strong>Panel heading text</strong> — title stack; <code>.panel-heading-text</code></span></li>
+              <li><span><strong>Panel kicker</strong> — optional eyebrow; <code>.panel-kicker</code></span></li>
+              <li><span><strong>Panel title</strong> — sole content title; <code>.panel-title</code> / <code>.panel-heading h2</code></span></li>
+              <li><span><strong>Panel description</strong> — supporting copy; <code>.panel-note-copy</code></span></li>
+              <li><span><strong>Panel heading actions</strong> — optional controls; <code>.panel-heading-actions</code></span></li>
+              <li><span><strong>Panel body</strong> — content slot; <code>.panel-body</code></span></li>
+              <li><span><strong>Panel subheading</strong> — nested section title; <code>.panel-subheading</code> / <code>h3</code></span></li>
+              <li><span><strong>Panel footnote</strong> — quiet footer copy; <code>.panel-footnote</code></span></li>
+              <li><span><strong>Panel action bar</strong> — bottom action row; <code>.form-actions</code></span></li>
+              <li><span><strong>Panel counter</strong> — title count; <code>.title-with-count</code> + <code>.count-chip</code></span></li>
+              <li><span><strong>Panel message</strong> — loading, empty, error or feedback slot; existing message components</span></li>
+            </ol>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="dictionary">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>Normative element dictionary</h2>
+          </div>
+          <p>
+            Use these names in specifications and code review. The markup column shows
+            the canonical DOM and the CSS hook used by the application or proposed for
+            migration.
+          </p>
+        </div>
+        <div class="dictionary-wrap">
+          <table class="dictionary-table">
+            <thead>
+              <tr>
+                <th scope="col">Normative name</th>
+                <th scope="col">Role and contract</th>
+                <th scope="col">Canonical markup / hook</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">1</span>Panel</span></th>
+                <td>Root surface and accessible landmark region. Contains exactly one Panel heading and one Panel body (footnote/action bar live inside the panel).</td>
+                <td><code>&lt;section class="panel" aria-labelledby="panel-title"&gt;</code><br /><code>.panel</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">2</span>Panel heading</span></th>
+                <td>Top layout row. Pairs the title stack with an optional action group and provides the standard gap to the Panel body.</td>
+                <td><code>&lt;div class="panel-heading"&gt;</code><br /><code>.panel-heading</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">3</span>Panel heading text</span></th>
+                <td>Flexible, min-width-zero text stack holding the kicker, title and description. Never holds body content.</td>
+                <td><code>&lt;div class="panel-heading-text"&gt;</code><br /><code>.panel-heading &gt; div</code> today</td>
+                <td><span class="tag proposed">Proposed hook</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">4</span>Panel kicker</span></th>
+                <td>Optional short context/eyebrow above the title. Never repeats the title or page title; not a heading element.</td>
+                <td><code>&lt;p class="panel-kicker"&gt;</code><br /><code>.panel-kicker</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">5</span>Panel title</span></th>
+                <td>The single main content title of the panel. Always an <code>h2</code>; carries the shared serif title typography and optional <code>id</code> for <code>aria-labelledby</code>.</td>
+                <td><code>&lt;h2 class="panel-title" id="panel-title"&gt;</code><br /><code>.panel-heading h2</code> / <code>.panel-title</code></td>
+                <td><span class="tag existing">Existing selector</span> <span class="tag proposed">Proposed alias</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">6</span>Panel description</span></th>
+                <td>Optional muted supporting sentence below the title. Inside the heading it is flush; outside the heading it may keep content spacing.</td>
+                <td><code>&lt;p class="panel-note-copy"&gt;</code><br /><code>.panel-note-copy</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">7</span>Panel heading actions</span></th>
+                <td>Optional right-aligned action group for panel-level controls. Use shared buttons; at most one primary action. Wraps on narrow screens.</td>
+                <td><code>&lt;div class="panel-heading-actions"&gt;</code><br /><code>.panel-heading-actions</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">8</span>Panel body</span></th>
+                <td>Default content region below the heading: facts, lists, tables, forms, messages or nested sections. No extra outer padding.</td>
+                <td><code>&lt;div class="panel-body"&gt;</code><br /><code>.panel-body</code></td>
+                <td><span class="tag proposed">Proposed hook</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">9</span>Panel subheading</span></th>
+                <td>Nested section heading inside the body. Uses <code>h3</code> (or deeper in order) and never takes Panel title styling or an <code>h2</code> slot.</td>
+                <td><code>&lt;h3 class="panel-subheading"&gt;</code><br /><code>.panel-subheading</code> / content <code>h3</code></td>
+                <td><span class="tag existing">Existing hierarchy</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">10</span>Panel footnote</span></th>
+                <td>Optional quiet secondary note at the bottom of a panel, for provenance or helper context. Never replaces the primary Panel description.</td>
+                <td><code>&lt;p class="panel-footnote"&gt;</code><br /><code>.panel-footnote</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">11</span>Panel action bar</span></th>
+                <td>Bottom-aligned row of panel or form actions. Use shared button sizes and ordering; primary action is last in reading order.</td>
+                <td><code>&lt;div class="form-actions"&gt;</code><br /><code>.form-actions</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">12</span>Panel counter</span></th>
+                <td>Optional count chip placed beside the Panel title inside a title-with-count group; never floats into the far right of the heading.</td>
+                <td><code>&lt;div class="title-with-count"&gt;</code><br /><code>&lt;span class="count-chip"&gt;</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="norm-name"><span class="norm-num">13</span>Panel message</span></th>
+                <td>State or feedback slot inside the body: loading line, <code>ProblemAlert</code>, empty state or success feedback. Use existing localized components; do not invent panel-specific alerts.</td>
+                <td><code>.loading-line</code><br /><code>ProblemAlert</code><br /><code>.empty-state</code></td>
+                <td><span class="tag existing">Existing</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="markup">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Canonical markup and CSS contract</h2>
+          </div>
+          <p>
+            The DOM hierarchy and the core CSS contract are shown together. The
+            migration for bugs-002 item 16 can add the proposed semantic hooks while
+            keeping the existing selectors working.
+          </p>
+        </div>
+        <div class="code-grid">
+          <article class="code-card">
+            <div class="code-head"><span>Canonical DOM</span><span>HTML</span></div>
+            <pre><code><span class="c-tag">&lt;section</span> <span class="c-attr">class</span>=<span class="c-value">"panel"</span> <span class="c-attr">aria-labelledby</span>=<span class="c-value">"panel-title"</span><span class="c-tag">&gt;</span>
+  <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"panel-heading"</span><span class="c-tag">&gt;</span>
+    <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"panel-heading-text"</span><span class="c-tag">&gt;</span>
+      <span class="c-tag">&lt;p</span> <span class="c-attr">class</span>=<span class="c-value">"panel-kicker"</span><span class="c-tag">&gt;</span>Optional context<span class="c-tag">&lt;/p&gt;</span>
+      <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"title-with-count"</span><span class="c-tag">&gt;</span>
+        <span class="c-tag">&lt;h2</span> <span class="c-attr">class</span>=<span class="c-value">"panel-title"</span> <span class="c-attr">id</span>=<span class="c-value">"panel-title"</span><span class="c-tag">&gt;</span>Panel title<span class="c-tag">&lt;/h2&gt;</span>
+        <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"count-chip"</span><span class="c-tag">&gt;</span>12<span class="c-tag">&lt;/span&gt;</span>
+      <span class="c-tag">&lt;/div&gt;</span>
+      <span class="c-tag">&lt;p</span> <span class="c-attr">class</span>=<span class="c-value">"panel-note-copy"</span><span class="c-tag">&gt;</span>Optional description.<span class="c-tag">&lt;/p&gt;</span>
+    <span class="c-tag">&lt;/div&gt;</span>
+    <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"panel-heading-actions"</span><span class="c-tag">&gt;</span>
+      <span class="c-tag">&lt;button</span> <span class="c-attr">class</span>=<span class="c-value">"button button-small button-secondary"</span><span class="c-tag">&gt;</span>Secondary<span class="c-tag">&lt;/button&gt;</span>
+    <span class="c-tag">&lt;/div&gt;</span>
+  <span class="c-tag">&lt;/div&gt;</span>
+  <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"panel-body"</span><span class="c-tag">&gt;</span>
+    <span class="c-tag">&lt;h3</span> <span class="c-attr">class</span>=<span class="c-value">"panel-subheading"</span><span class="c-tag">&gt;</span>Nested section<span class="c-tag">&lt;/h3&gt;</span>
+    <span class="c-comment">&lt;!-- facts, lists, tables, forms, Panel messages --&gt;</span>
+    <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"form-actions"</span><span class="c-tag">&gt;</span>
+      <span class="c-tag">&lt;button</span> <span class="c-attr">class</span>=<span class="c-value">"button"</span><span class="c-tag">&gt;</span>Primary<span class="c-tag">&lt;/button&gt;</span>
+    <span class="c-tag">&lt;/div&gt;</span>
+  <span class="c-tag">&lt;/div&gt;</span>
+  <span class="c-tag">&lt;p</span> <span class="c-attr">class</span>=<span class="c-value">"panel-footnote"</span><span class="c-tag">&gt;</span>Optional footnote.<span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;/section&gt;</span></code></pre>
+          </article>
+          <article class="code-card">
+            <div class="code-head"><span>Shared panel contract</span><span>CSS</span></div>
+            <pre><code><span class="c-comment">/* Reference values after item 11 */</span>
+.panel {
+  display: flex; flex-direction: column; min-width: 0;
+  padding: 21px 22px;
+  border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface); box-shadow: none;
+}
+.panel-heading {
+  display: flex; align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--panel-heading-gap); <span class="c-comment">/* 14px */</span>
+  margin-bottom: var(--panel-heading-gap);
+}
+.panel-heading-text { flex: 1 1 auto; min-width: 0; }
+.panel-kicker {
+  margin: 0 0 .35rem; color: var(--accent);
+  font: 800 .6875rem/1.35 var(--sans);
+  letter-spacing: .14em; text-transform: uppercase;
+}
+.panel-heading h2,
+.panel-title {
+  margin: 0; color: var(--ink);
+  font-family: var(--serif);
+  font-size: var(--panel-title-size); <span class="c-comment">/* 1.35rem */</span>
+  font-weight: var(--panel-title-weight); <span class="c-comment">/* 600 */</span>
+  line-height: var(--panel-title-line-height); <span class="c-comment">/* 1.08 */</span>
+  letter-spacing: var(--panel-title-letter-spacing); <span class="c-comment">/* -.035em */</span>
+  overflow-wrap: anywhere;
+}
+.panel-heading .panel-note-copy { margin-bottom: 0; }
+.panel-heading-actions {
+  display: flex; flex-wrap: wrap; align-items: center;
+  justify-content: flex-end; gap: 8px;
+}
+.panel-body { min-width: 0; }
+.panel-footnote {
+  margin: auto 0 0; padding-top: 14px;
+  color: var(--muted); font-size: .75rem;
+}
+@media (max-width: 760px) {
+  .panel { padding: 16px 14px; }
+  .panel-heading h2, .panel-title { font-size: 1.2rem; }
+  .panel-heading-actions { justify-content: flex-start; }
+}</code></pre>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="rendering">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Rendering specification</h2>
+          </div>
+          <p>
+            These values are the normative rendering contract. Page and component
+            code must not override the Panel title typography or heading rhythm.
+          </p>
+        </div>
+        <div class="dictionary-wrap">
+          <table class="rendering-table">
+            <thead>
+              <tr>
+                <th scope="col">Normative element</th>
+                <th scope="col">Property</th>
+                <th scope="col">Desktop</th>
+                <th scope="col">Mobile ≤760 px</th>
+                <th scope="col">Rule</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Panel</th>
+                <td>Surface</td>
+                <td><code>#FFFDF8</code>, 1 px <code>#D7D0C1</code>, radius 6 px, no shadow</td>
+                <td>Same surface</td>
+                <td>Padding <strong>21 px 22 px</strong> desktop, <strong>16 px 14 px</strong> mobile; <code>box-shadow: none</code>.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel stack</th>
+                <td>Inter-panel gap</td>
+                <td><code>.page-stack</code> gap <strong>18 px</strong></td>
+                <td>gap <strong>14 px</strong></td>
+                <td>Panels never butt against each other; no extra margin on individual panels.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel heading</th>
+                <td>Layout and rhythm</td>
+                <td>flex, align <code>flex-start</code>, justify <code>space-between</code>, gap <strong>14 px</strong>, bottom margin <strong>14 px</strong></td>
+                <td>Same rhythm; action group aligns to start</td>
+                <td>Title text may shrink; heading text has <code>min-width: 0</code>; action group wraps.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel kicker</th>
+                <td>Typography</td>
+                <td>sans <strong>.6875rem</strong> (11 px), weight <strong>800</strong>, uppercase, tracking <strong>.14em</strong>, accent</td>
+                <td>Same</td>
+                <td>Optional; margin <strong>0 0 .35rem</strong>. Never repeats the title or page title.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel title</th>
+                <td>Typography</td>
+                <td>serif, weight <strong>600</strong>, size <strong>1.35rem</strong>, line-height <strong>1.08</strong>, tracking <strong>-.035em</strong>, ink</td>
+                <td>size <strong>1.2rem</strong>, same family/weight/line-height/tracking</td>
+                <td>Always <code>h2</code>, margin 0, wraps with <code>overflow-wrap: anywhere</code>. No page-specific overrides.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel description</th>
+                <td>Typography and spacing</td>
+                <td>sans <strong>.78rem</strong>, line-height <strong>1.6</strong>, muted</td>
+                <td>Same (compact panels may use .74rem only inside dense layouts)</td>
+                <td>Inside Panel heading: margin bottom 0; the heading's 14 px gap controls separation.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel counter</th>
+                <td>Counter chip</td>
+                <td>min 18 px high, 11 px/800, pill radius 999 px, border line-strong, surface background, ink-3</td>
+                <td>Same</td>
+                <td>Placed with the title inside <code>.title-with-count</code> (8 px gap); never isolated at the far right.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel heading actions</th>
+                <td>Controls</td>
+                <td>flex wrap, gap <strong>8 px</strong>, justify flex-end; shared buttons</td>
+                <td>flex wrap, justify flex-start</td>
+                <td>At most one primary action per panel; labels remain readable and wrap safely.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel body</th>
+                <td>Content flow</td>
+                <td>Starts after the 14 px heading gap; no outer padding</td>
+                <td>Same; stacked content as needed</td>
+                <td>Facts, lists, tables, forms and messages keep their own component spacing. Do not nest another <code>.panel</code> inside.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel subheading</th>
+                <td>Nested section title</td>
+                <td>serif <strong>h3</strong>, 1.25 rem, line-height 1.12, weight 600, tracking -.035em</td>
+                <td>Same base hierarchy</td>
+                <td>Never uses Panel title styling or an <code>h2</code> slot; deeper nesting uses <code>h4</code> in order.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel action bar</th>
+                <td>Footer controls</td>
+                <td>flex wrap, justify flex-end, gap 8 px, padding-top 14 px</td>
+                <td>justify flex-start; buttons min-height 44 px</td>
+                <td>Primary action is last in reading order; use shared <code>.form-actions</code>.</td>
+              </tr>
+              <tr>
+                <th scope="row">Panel footnote</th>
+                <td>Quiet footer copy</td>
+                <td>muted, .75 rem, line-height 1.5, margin-top auto, padding-top 14 px</td>
+                <td>Same</td>
+                <td>For provenance/helper context only; never replaces the primary description.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="patterns">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>Rendered patterns</h2>
+          </div>
+          <p>
+            These live renderings demonstrate the standard slots. Content-specific
+            components (facts, lists, tables, forms) keep their own established
+            typography inside the Panel body.
+          </p>
+        </div>
+
+        <div class="patterns-grid">
+          <article class="pattern">
+            <p class="pattern-label">Pattern A · Title only + body</p>
+            <section class="panel" aria-labelledby="pattern-a-title">
+              <div class="panel-heading">
+                <div class="panel-heading-text">
+                  <h2 class="panel-title" id="pattern-a-title">Thesis work</h2>
+                </div>
+              </div>
+              <div class="panel-body">
+                <p class="panel-note-copy">A compact panel uses only the Panel title and body; no kicker is needed when the title is self-explanatory.</p>
+                <p class="status-note">Body content follows the standard 14 px heading gap.</p>
+              </div>
+            </section>
+          </article>
+
+          <article class="pattern">
+            <p class="pattern-label">Pattern B · Kicker + title + description + actions</p>
+            <section class="panel" aria-labelledby="pattern-b-title">
+              <div class="panel-heading">
+                <div class="panel-heading-text">
+                  <p class="panel-kicker">Submission review</p>
+                  <h2 class="panel-title" id="pattern-b-title">Review summary</h2>
+                  <p class="panel-note-copy">Review the context before recording the decision.</p>
+                </div>
+                <div class="panel-heading-actions">
+                  <button class="button button-small button-secondary" type="button">Save draft</button>
+                  <button class="button button-small" type="button">Approve</button>
+                </div>
+              </div>
+              <div class="panel-body">
+                <p class="status-note">Use the heading actions for panel-level actions; keep at most one primary action.</p>
+              </div>
+            </section>
+          </article>
+
+          <article class="pattern">
+            <p class="pattern-label">Pattern C · Title with counter + facts</p>
+            <section class="panel" aria-labelledby="pattern-c-title">
+              <div class="panel-heading">
+                <div class="panel-heading-text">
+                  <p class="panel-kicker">Oversight</p>
+                  <div class="title-with-count">
+                    <h2 class="panel-title" id="pattern-c-title">Theses in progress</h2>
+                    <span class="count-chip" aria-label="12 theses">12</span>
+                  </div>
+                  <p class="panel-note-copy">Counts sit beside the title, never in the action column.</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <dl class="facts-tight">
+                  <div>
+                    <dt>Call</dt>
+                    <dd>HV-ORD · Ordinary call</dd>
+                  </div>
+                  <div>
+                    <dt>Active version</dt>
+                    <dd>v2</dd>
+                  </div>
+                </dl>
+              </div>
+            </section>
+          </article>
+
+          <article class="pattern">
+            <p class="pattern-label">Pattern D · Nested subheading, action bar and footnote</p>
+            <section class="panel" aria-labelledby="pattern-d-title">
+              <div class="panel-heading">
+                <div class="panel-heading-text">
+                  <p class="panel-kicker">Dossier</p>
+                  <h2 class="panel-title" id="pattern-d-title">Dossier metadata</h2>
+                  <p class="panel-note-copy">Reliable systems</p>
+                </div>
+              </div>
+              <div class="panel-body">
+                <h3 class="panel-subheading">Approved version</h3>
+                <dl class="facts-tight">
+                  <div>
+                    <dt>Approved version</dt>
+                    <dd>v2 · 2 Dec 2026, 11:10</dd>
+                  </div>
+                  <div>
+                    <dt>Student</dt>
+                    <dd>Ada Student</dd>
+                  </div>
+                </dl>
+                <div class="form-actions">
+                  <button class="button button-small button-secondary" type="button">Cancel</button>
+                  <button class="button button-small" type="button">Download</button>
+                </div>
+              </div>
+              <p class="panel-footnote">Access to this dossier is recorded in the audit log.</p>
+            </section>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="responsive">
+        <div class="section-head">
+          <div>
+            <span class="section-number">06</span>
+            <h2>Responsive rendering</h2>
+          </div>
+          <p>
+            Panels keep the same structure at every viewport. Only padding, title size,
+            action alignment and touch-target height change; the title never drops its
+            serif family or hierarchy.
+          </p>
+        </div>
+        <div class="responsive-grid">
+          <div class="device">
+            <div class="device-bar"><span>1440 px · desktop</span><span>Panel title 1.35rem · padding 21/22</span></div>
+            <div class="device-body">
+              <section class="panel" aria-labelledby="desktop-panel-title">
+                <div class="panel-heading">
+                  <div class="panel-heading-text">
+                    <p class="panel-kicker">Submission review</p>
+                    <h2 class="panel-title" id="desktop-panel-title">Review summary</h2>
+                    <p class="panel-note-copy">Deadline, version and status appear once in the heading; supporting facts live in the body.</p>
+                  </div>
+                  <div class="panel-heading-actions">
+                    <button class="button button-small button-secondary" type="button">Secondary</button>
+                    <button class="button button-small" type="button">Primary</button>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <dl class="facts-tight">
+                    <div>
+                      <dt>Call</dt>
+                      <dd>HV-ORD · Ordinary call</dd>
+                    </div>
+                    <div>
+                      <dt>Submission deadline</dt>
+                      <dd>6 Dec 2026, 23:59</dd>
+                    </div>
+                  </dl>
+                  <div class="form-actions">
+                    <button class="button button-small button-secondary" type="button">Cancel</button>
+                    <button class="button button-small" type="button">Save</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+
+          <div class="device device-mobile">
+            <div class="device-bar"><span>390 px · mobile</span><span>Title 1.2rem · padding 16/14</span></div>
+            <div class="device-body">
+              <section class="panel" aria-labelledby="mobile-panel-title">
+                <div class="panel-heading">
+                  <div class="panel-heading-text">
+                    <p class="panel-kicker">Submission review</p>
+                    <h2 class="panel-title" id="mobile-panel-title">Review summary</h2>
+                    <p class="panel-note-copy">Deadline, version and status appear once in the heading; supporting facts live in the body.</p>
+                  </div>
+                  <div class="panel-heading-actions">
+                    <button class="button button-small button-secondary" type="button">Secondary</button>
+                    <button class="button button-small" type="button">Primary</button>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <dl class="facts-tight">
+                    <div>
+                      <dt>Call</dt>
+                      <dd>HV-ORD · Ordinary call</dd>
+                    </div>
+                    <div>
+                      <dt>Submission deadline</dt>
+                      <dd>6 Dec 2026, 23:59</dd>
+                    </div>
+                  </dl>
+                  <div class="form-actions">
+                    <button class="button button-small button-secondary" type="button">Cancel</button>
+                    <button class="button button-small" type="button">Save</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="rules">
+        <div class="section-head">
+          <div>
+            <span class="section-number">07</span>
+            <h2>Rules, exceptions and accessibility</h2>
+          </div>
+          <p>
+            The standard is strict for panel content titles. Documented exceptions are
+            limited to non-panel surfaces and a small number of label-only utility
+            panels; they must not spawn new one-off title overrides.
+          </p>
+        </div>
+
+        <div class="rules-grid">
+          <article class="rule-card good">
+            <h3>Do</h3>
+            <ul>
+              <li>Use one <strong>Panel</strong> with a <strong>Panel heading</strong> and a single <strong>Panel title</strong> (<code>h2</code>).</li>
+              <li>Keep <strong>Panel kicker</strong> optional and distinct from the title and page title.</li>
+              <li>Put a short supporting sentence in a <strong>Panel description</strong>; keep long content in the body.</li>
+              <li>Use <strong>Panel heading actions</strong> for panel-level controls; at most one primary action.</li>
+              <li>Use <strong>Panel subheading</strong> (<code>h3</code>) for nested groups in the body.</li>
+              <li>Put counts beside the title with <strong>Panel counter</strong> (<code>TitleWithCount</code>).</li>
+              <li>Use <strong>Panel message</strong> components for loading, empty, error and success states.</li>
+            </ul>
+          </article>
+
+          <article class="rule-card bad">
+            <h3>Don't</h3>
+            <ul>
+              <li>Do not place a bare <code>h2</code>/<code>h3</code> directly in a panel instead of a <strong>Panel heading</strong>.</li>
+              <li>Do not add page-specific sizes, margins or line-heights to panel titles.</li>
+              <li>Do not use <code>h3</code> for a top-level panel title (for example “next action” or “committee and defence” panels).</li>
+              <li>Do not repeat the title or page title in the <strong>Panel kicker</strong>.</li>
+              <li>Do not put a counter in the far-right action column or inside the heading action group.</li>
+              <li>Do not nest another <code>.panel</code> inside a panel body; use subheadings and internal groups.</li>
+              <li>Do not use a heading element for a description, helper note or status message.</li>
+            </ul>
+          </article>
+
+          <article class="rule-card exceptions">
+            <h3>Documented exceptions</h3>
+            <ul>
+              <li><strong>Label-only utility panel:</strong> compact panels whose only label is a <strong>Panel kicker</strong> (for example state, facts or stamps panels) have no content title; they keep the kicker as their label and remain outside the <strong>Panel title</strong> rule.</li>
+              <li><strong>Non-panel surfaces:</strong> drawer, dialog and auth-card headings are not panels and keep their own surface heading rules.</li>
+              <li><strong>Section labels:</strong> small uppercase sans labels such as the home section line and system strip are section labels, not serif Panel titles.</li>
+              <li><strong>Nested content blocks:</strong> rubric headers and other nested block titles use the panel-subheading hierarchy, not Panel title typography.</li>
+              <li><strong>Custom identity header:</strong> the account summary may keep its avatar/identity layout, but its content title uses the same Panel title token and rhythm.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="accessibility-grid">
+          <article class="mini-card">
+            <h3>Accessibility contract</h3>
+            <ul>
+              <li>The <strong>Panel</strong> is a <code>section</code> (or <code>article</code> when the panel is a self-contained record) with <code>aria-labelledby</code> pointing to the <strong>Panel title</strong> id; label-only utility panels point to the kicker id.</li>
+              <li>Page title is the top-bar <code>h1</code>; <strong>Panel title</strong> is <code>h2</code>; nested groups use <code>h3</code>, then <code>h4</code> without skipping levels.</li>
+              <li>Kickers, descriptions and counts are non-heading text. Heading actions have accessible names; icon-only controls include an accessible label and tooltip.</li>
+              <li>Focus uses the shared 3 px ring with 3 px offset. Titles and descriptions wrap without horizontal scrolling; actions remain keyboard reachable and touch targets are 44 px on mobile.</li>
+            </ul>
+          </article>
+
+          <article class="mini-card">
+            <h3>Migration target · bugs-002 item 16</h3>
+            <ul>
+              <li>Make the shared <code>.panel-heading h2</code> / <code>.panel-title</code> rule the single source of truth in <code>components.css</code>; expose the reference values as tokens.</li>
+              <li>Remove local overrides: <code>.thesis-detail .panel h2</code>, <code>.security-card .panel-heading h2</code> margin override, <code>.home-state-copy h2</code>, <code>.home-task-card h3</code>, <code>.scheme-rubric-title</code>, <code>.my-thesis-next-action h3</code>, <code>.my-thesis-committee-defence .panel-heading h3</code>, and <code>.registrar-actions-panel h2</code>.</li>
+              <li>Wrap bare panel content titles in <code>.panel-heading</code> and convert panel-level <code>h3</code> titles to <code>h2</code>; leave nested subheadings as <code>h3</code>/<code>h4</code>.</li>
+              <li>Add stylesheet invariants, accessibility/heading tests, and desktop/mobile visual checks across representative pages; update the frontend style guide and terminology register.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <strong>Status:</strong> Design reference artifact created 22 December 2026 for bugs-002 item 16.
+      It defines normative element names and the shared panel rendering contract derived from the post-item-11 dossier first panel.
+      No production code is changed by this artifact.
+    </footer>
+  </body>
+</html>

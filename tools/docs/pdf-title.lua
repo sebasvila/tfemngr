@@ -114,5 +114,13 @@ function Pandoc(doc)
     doc.meta.docmeta = pandoc.MetaBlocks({ list })
   end
 
+  -- Mark the end of the manual front matter (the first level-2 heading).
+  for index, block in ipairs(blocks) do
+    if block.t == "Header" and block.level == 2 then
+      table.insert(blocks, index, pandoc.RawBlock("html", "<!--DOC_FRONTMATTER_END-->"))
+      break
+    end
+  end
+
   return doc
 end

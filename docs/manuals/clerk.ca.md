@@ -1,14 +1,14 @@
-# Manual de gestió acadèmica — Espai TFE
+# Manual de gestió acadèmica — OficinaTFE
 
 **Estat:** Esborrany per revisar  
 **Públic:** Administratiu (`CLERK_PLAIN`) i Administrador de gestió acadèmica (`CLERK_ADMIN`)  
-**Abast:** Accés, visió general, Secretaria acadèmica, matrícula, importacions CSV, tribunals, planificació, substitucions, persones, referències i configuració  
-**Versió:** 18 de desembre de 2026<br>
+**Abast:** Accés, visió general, Secretaria acadèmica, matrícula, lliuraments i aprovació per a defensa, importacions CSV, tribunals, planificació, substitucions, persones, referències i configuració<br>
+**Versió:** 22 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu les tasques habituals del personal de gestió acadèmica que treballa amb OficinaTFE. Està adreçat als dos rols de gestió: l'**Administratiu** (`CLERK_PLAIN`) i l'**Administrador de gestió acadèmica** (`CLERK_ADMIN`). Les operacions que pot fer l'Administratiu també les pot fer l'Administrador de gestió acadèmica; les operacions reservades a l'Administrador es marquen de manera explícita al llarg del manual.
 
-> **Nota d'abast.** Aquesta primera versió cobreix la consulta i la gestió operativa de l'àmbit acadèmic: tasques de Secretaria acadèmica, inscripció, elegibilitat, matrícula, importacions CSV, tribunals, planificació de defenses, substitucions, directori, dades de referència i configuració. No inclou l'operativa de la gestió d'ofertes i sol·licituds (professorat), la confidencialitat ni la decisió d'incidències (Vicedegà), l'avaluació ni les operacions exclusives del superusuari; se n'expliquen només el lloc en el circuit i els límits que us afecten.
+> **Nota d'abast.** Aquest manual cobreix la consulta i la gestió operativa de l'àmbit acadèmic: tasques de Secretaria acadèmica, inscripció, elegibilitat, matrícula, lliuraments i aprovació per a defensa, importacions CSV, tribunals, planificació de defenses, substitucions, directori, dades de referència i configuració. També explica l'estat operatiu dels lliuraments, la caducitat de les matrícules per termini, el dossier i el registre d'accés. No inclou l'operativa de la gestió d'ofertes i sol·licituds (professorat), la revisió i aprovació dels lliuraments (director o tutor i Vicedegà), la confidencialitat ni la decisió d'incidències (Vicedegà), l'avaluació final del tribunal, l'administració d'esquemes d'avaluació (superusuari) ni les operacions exclusives del superusuari; se n'expliquen només el lloc en el circuit i els límits que us afecten.
 
 > **Sobre els rols.** L'Administratiu és el rol bàsic del perfil PAS. L'Administrador de gestió acadèmica és una responsabilitat opcional del mateix perfil PAS; afegeix capacitats de correcció, govern de persones, referències, substitucions i planificació avançada. El superusuari no forma part d'aquest manual.
 
@@ -22,11 +22,15 @@ Aquest manual descriu les tasques habituals del personal de gestió acadèmica q
 
 | # | Data | Canvi |
 |---|---|---|
+| 14 | 2026-12-22 | Substituït «Espai TFE» per «OficinaTFE» al títol del manual. |
+| 13 | 2026-12-22 | Convertit el diagrama de la Figura 2 en un diagrama de seqüència amb carrils per rol, en el mateix estil que la Figura 1. |
+| 12 | 2026-12-22 | Reordenat el diagrama del circuit ordinari per situar l'assignació de tribunal i la planificació just després de la matrícula. |
+| 11 | 2026-12-22 | Actualitzat el manual amb la Fase 3: estat del lliurament i la revisió al detall del treball, registre d'accés per a l'Administrador, terminis i caducitat automàtica de les matrícules, cancel·lació de cites i elegibilitat per a la convocatòria addicional, aprovació excepcional del Vicedegà, dossier i substitucions, nous avisos, recordatoris i glossari; afegides captures del bloc d'estat del lliurament i del registre d'accés, i renumerades les figures. |
 | 10 | 2026-12-18 | Explicats a l'apartat 7.1 els valors d'**Abast** (**Convocatòria** o **Matrícula única**) i **Disparador** (**Principal**, **Matrícula tardana**, **Convocatòria addicional** o **Substitució**), i les combinacions possibles. |
 | 9 | 2026-12-18 | Aclarit on es veu una tongada a la interfície: el detall de l'execució només mostra estat, recomptes i diagnòstics, mentre que **Tribunals** i **Defenses** mostren el resultat acumulat de la convocatòria sense agrupar per execució; afegida la pregunta freqüent corresponent. |
 | 8 | 2026-12-18 | Aclarit el vocabulari dels objectes de les execucions: el text explica amb «treballs» què assigna o planifica cada execució i reserva **Objectius** per a l'etiqueta de pantalla. |
 | 7 | 2026-12-18 | Revisada la terminologia d'execucions i tongades: l'execució és cada vegada que s'executa l'assignació o la planificació, i la tongada és el resultat que produeix; explicades les execucions successives, el caràcter additiu de les tongades de tribunals i el recàlcul de les defenses provisionals; renumerats els subapartats 3.3–3.7 com a 3.4–3.8. |
-| 6 | 2026-12-17 | Revisada la terminologia de matrícula: substituït el concepte intern «intent» per «matrícula» i «treball matriculat» en el text, els diagrames, les taules, el glossari i les etiquetes de pantalla afectades. |
+| 6 | 2026-12-17 | Revisada la terminologia de matrícula: substituït el terme intern anterior per «matrícula» i «treball matriculat» en el text, els diagrames, les taules, el glossari i les etiquetes de pantalla afectades. |
 | 5 | 2026-12-17 | Afegides set captures parcials de pantalles de gestió (Secretaria acadèmica, fets oficials, importacions CSV, tribunals, substitucions, planificació i disponibilitat) amb peus de figura. |
 | 4 | 2026-12-17 | Afegit el subapartat 3.2 amb els actors del procediment i les seves funcions; renumerats els subapartats 3.2–3.6 com a 3.3–3.7. |
 | 3 | 2026-12-17 | Afegit el capítol 3 amb el circuit principal, els estats del treball, els procediments secundaris (incidències, canvis de tribunal, matrícula tardana i addicional, correccions i cancel·lacions) i diagrames de flux; numeració de capítols actualitzada. |
@@ -49,7 +53,7 @@ Al llarg del manual trobareu tres marcadors visuals:
 
 <div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Operació reservada a l'<strong>Administrador de gestió acadèmica</strong> (i al superusuari, quan s'indica). L'Administratiu no la pot completar.</div>
 
-<div class="role-scope is-super"><span class="role-chip role-chip-super">Només superusuari</span> Operació reservada al superusuari. L'Administrador de gestió acadèmica la pot veure o consultar, però no modificar-la.</div>
+<div class="role-scope is-super"><span class="role-chip role-chip-super">Només superusuari</span> Operació reservada al superusuari. L'Administrador de gestió acadèmica no la pot completar; en les pantalles de consulta compartides pot veure la configuració, però no modificar-la. Els esquemes d'avaluació no són accessibles als rols de gestió.</div>
 
 Si l'aplicació mostra una acció però la rebutja amb un missatge de permisos, comproveu el rol del compte abans de repetir-la.
 
@@ -58,6 +62,9 @@ Si l'aplicació mostra una acció però la rebutja amb un missatge de permisos, 
 | Àmbit o operació | Disponibilitat |
 |---|---|
 | **Inici**, **Visió general del TFE**, **Secretaria acadèmica**, **Tribunals** i **Planificació** | <span class="role-chip role-chip-all">Tots dos</span> |
+| **Detall del treball**: bloc **Estat del lliurament i la revisió** | <span class="role-chip role-chip-all">Tots dos</span> |
+| **Registre d'accés al lliurament** | <span class="role-chip role-chip-admin">Només administrador</span> |
+| **Esquemes d'avaluació** | <span class="role-chip role-chip-super">Només superusuari</span> |
 | **Directori** i **Dades de referència**: consulta | <span class="role-chip role-chip-all">Tots dos</span> |
 | **Directori** i **Dades de referència**: creació i edició | <span class="role-chip role-chip-admin">Només administrador</span> |
 | **Substitucions de tribunals**, **Política de persones**, **Franges de defensa** i **Cua de sortida** | <span class="role-chip role-chip-admin">Només administrador</span> |
@@ -70,6 +77,8 @@ Les diferències més habituals dins de cada tasca són:
 - **Importacions CSV:** tots dos rols poden carregar i aplicar lots. El rebuig d'inscripcions dins d'un lot CSV és de només administrador, i les correccions sempre es fan pel detall del treball, no per CSV.
 - **Planificació:** tots dos rols poden sol·licitar execucions de la planificació de defenses, consultar-les, confirmar una defensa provisional, moure-la o cancel·lar-la. Confirmar el pla complet d'una execució, reprogramar una defensa confirmada i cancel·lar una defensa confirmada són de només administrador.
 - **Tribunals:** tots dos rols poden executar l'assignació i consultar-la. Les substitucions de tribunal són de només administrador.
+- **Lliuraments:** tots dos rols poden consultar el bloc **Estat del lliurament i la revisió** del detall del treball, però no tenen accés al contingut dels fitxers, les comprovacions, l'avaluació ni l'informe privat. Només l'Administrador de gestió acadèmica pot obrir el **Registre d'accés al lliurament**. Cap dels dos rols no pot revisar, avaluar ni aprovar un lliurament.
+- **Esquemes d'avaluació:** només el superusuari els pot crear, editar i activar. Els rols de gestió no hi tenen accés des de la interfície.
 
 ## 2. Accés, navegació i compte
 
@@ -103,7 +112,7 @@ Al menú lateral veieu les seccions següents:
 | **Configuració** | Consulta de política d'ofertes, retenció i signatura dels correus. | <span class="role-chip role-chip-admin">Només administrador</span> / <span class="role-chip role-chip-super">edició només superusuari</span> |
 | **Compte** | Resum del compte, contrasenya i seguretat. | <span class="role-chip role-chip-all">Tots dos</span> |
 
-El botó **Importacions CSV** no apareix al menú lateral: s'obre des de **Secretaria acadèmica**.
+El botó **Importacions CSV** no apareix al menú lateral: s'obre des de **Secretaria acadèmica**. El superusuari també veu **Esquemes d'avaluació** a les seccions d'administració; aquesta pantalla no és accessible per als dos rols de gestió.
 
 ### 2.3 Compte i seguretat
 
@@ -119,13 +128,13 @@ Per entendre cada pantalla cal tenir present qui fa cada part del circuit:
 
 | Rol o funció | Què fa en el circuit |
 |---|---|
-| **Professorat titular de l'oferta** | Director o tutor. Crea i publica l'oferta, decideix les sol·licituds, accepta l'acord automàticament en acceptar una sol·licitud i acompanya el treball. És el vostre interlocutor principal en sol·licituds, acord i inscripció. |
-| **Codirector i director extern** | Acompanyen la supervisió del treball. El codirector intern veu les ofertes i els treballs en mode de només lectura; el director extern i el codirector extern no tenen compte a l'aplicació i només reben els avisos que els corresponen. |
-| **Estudiantat** | Sol·licita ofertes, accepta o rebutja l'acord, completa la matrícula oficial al seu expedient acadèmic i fa el lliurament del treball quan arriba el moment. Els estats de la seva sol·licitud i del seu treball us ajuden a saber qui ha de fer el pas següent. |
+| **Professorat titular de l'oferta** | Director o tutor, i director o tutor actual del treball. Crea i publica l'oferta, decideix les sol·licituds, accepta l'acord automàticament en acceptar una sol·licitud, acompanya el treball i, quan arriba el lliurament, en fa les comprovacions, completa l'avaluació de la rúbrica i l'aprova per a defensa abans de la data límit. És el vostre interlocutor principal en sol·licituds, acord, inscripció i revisió del lliurament. |
+| **Codirector i director extern** | Acompanyen la supervisió del treball. El codirector intern veu les ofertes i els treballs en mode de només lectura i pot consultar i descarregar les versions del lliurament sense revisar-les ni aprovar-les; el director extern i el codirector extern no tenen compte a l'aplicació i només reben els avisos que els corresponen. |
+| **Estudiantat** | Sol·licita ofertes, accepta o rebutja l'acord, completa la matrícula oficial al seu expedient acadèmic i puja el lliurament del treball en versions immutables abans de la data límit. Els estats de la seva sol·licitud i del seu treball us ajuden a saber qui ha de fer el pas següent. |
 | **Secretaria acadèmica** | Confirma o rebutja la inscripció i registra els fets acadèmics oficials: elegibilitat, matrícula i correccions. Els dos rols de gestió operen aquestes tasques a l'aplicació segons el seu nivell de permisos. |
 | **Gestió acadèmica** | Manté les persones, les dades de referència, la disponibilitat del professorat, l'assignació de tribunals, la planificació de defenses i les substitucions. |
-| **Vicedegà** | Revisa la confidencialitat de les ofertes i decideix les incidències dels tribunals. No forma part de les tasques diàries d'inscripció, matrícula, persones o planificació. |
-| **Superusuari** | Gestiona els comptes i rols tècnics, la seguretat dels comptes, la configuració global i les operacions de manteniment. Les seves accions són límits que heu de conèixer quan una operació no és vostra. |
+| **Vicedegà** | Revisa la confidencialitat de les ofertes, decideix les incidències dels tribunals i pot aprovar excepcionalment un lliurament amb motiu i auditoria. També consulta el dossier i el registre d'accés per funcions de supervisió. No forma part de les tasques diàries d'inscripció, matrícula, persones o planificació. |
+| **Superusuari** | Gestiona els comptes i rols tècnics, la seguretat dels comptes, els esquemes d'avaluació (rúbriques del director o tutora), la configuració global i les operacions de manteniment. Les seves accions són límits que heu de conèixer quan una operació no és vostra. |
 
 ## 3. El procediment de cap a cap
 
@@ -139,11 +148,15 @@ El personal de gestió no fa totes les accions del circuit, però n'ha de conèi
 |---|---|---|
 | **Oferta** | Proposta de treball del professorat, amb títol, modalitat, titulacions, àmbits i direcció. Passa d'**Esborrany** a **Publicat** i, quan s'accepta una sol·licitud, a **Assignada**. Si demana confidencialitat, abans passa per **Revisió de confidencialitat**. | Professorat titular; Vicedegà si hi ha confidencialitat |
 | **Sol·licitud** | Interès d'un estudiant per una oferta publicada. Mentre és pendent, l'estudiant no pot sol·licitar-ne una altra. | Estudiantat i professorat titular |
-| **Treball** | Expedient individual que es crea quan s'accepta una sol·licitud. Concentra l'acord, la inscripció, la matrícula, el tribunal i la defensa. | Professorat, estudiantat, Secretaria acadèmica i Gestió acadèmica |
+| **Treball** | Expedient individual que es crea quan s'accepta una sol·licitud. Concentra l'acord, la inscripció, la matrícula, els lliuraments, el tribunal i la defensa. | Professorat, estudiantat, Secretaria acadèmica i Gestió acadèmica |
 | **Acord** | Acceptació de les condicions per la direcció o tutoria (automàtica en acceptar la sol·licitud) i per l'estudiantat. Sense totes dues parts no neix la tasca d'inscripció. | Professorat titular i estudiantat |
 | **Inscripció** | Confirmació oficial de la Secretaria acadèmica que el treball queda reconegut a l'expedient acadèmic. | Secretaria acadèmica |
 | **Elegibilitat** | Decisió permanent de la Secretaria acadèmica que permet matricular el treball en una convocatòria ordinària. | Secretaria acadèmica |
-| **Matrícula** | Registre oficial de l'estudiantat en una convocatòria. L'aplicació en conserva la matrícula per període i convocatòria. | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) |
+| **Matrícula de període** | Agrupa la matrícula d'un estudiant en un treball i període acadèmic. Pot contenir una matrícula ordinària o ordinària tardana i, si escau, una d'addicional. Només pot haver-hi una matrícula de període activa per estudiant. | Estudiantat (tràmit oficial), Secretaria acadèmica i Gestió acadèmica |
+| **Matrícula** | Registre oficial de l'estudiantat en una convocatòria. Cada matrícula ordinària, tardana o addicional correspon a una convocatòria dins la matrícula de període. | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) |
+| **Lliurament** | Conjunt de versions de la memòria i del material complementari presentades en una convocatòria. La versió activa és la que es revisa; les anteriors es conserven com a **Substituïda**. | Estudiantat (pujada) i director o tutor actual (revisió i aprovació) |
+| **Aprovació per a defensa** | Decisió del director o tutor actual que bloqueja el lliurament i deixa el treball **Autoritzat per a defensa**. També pot ser excepcional, amb motiu i auditoria, per part del Vicedegà. | Director o tutor actual; Vicedegà en la via excepcional |
+| **Dossier de defensa** | Projecció formada per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles. No inclou l'avaluació del director o tutora ni les comprovacions. | Tribunal actual; Vicedegà i coordinador de titulació en supervisió |
 | **Tribunal** | Conjunt estable de tres membres (**President**, **Primer vocal** i **Segon vocal**) assignat a un treball matriculat. | Gestió acadèmica |
 | **Cita de defensa** | Data, hora i aula d'una defensa; pot ser **Provisional** o **Confirmada**. Només la confirmada és ferma. | Gestió acadèmica |
 
@@ -153,16 +166,16 @@ Aquesta taula amplia la visió de rols del capítol 2 i recull el paper de cada 
 
 | Actor | Què és | Funcions en el procediment |
 |---|---|---|
-| **Professorat titular de l'oferta** | Director o tutor del treball, segons la modalitat. | Crea i publica l'oferta, decideix les sol·licituds, assumeix la seva part de l'acord en acceptar una sol·licitud i acompanya el treball. No confirma inscripcions ni matrícules. |
-| **Codirector** | Col·laborador de la direcció en modalitat A, intern o extern. | Acompanya el treball i rep els avisos que li corresponen. Si és intern, consulta ofertes i treballs en mode de només lectura; si és extern, no té compte a l'aplicació. No decideix sol·licituds ni edita l'oferta. |
+| **Professorat titular de l'oferta** | Director o tutor del treball, segons la modalitat, i director o tutor actual del lliurament. | Crea i publica l'oferta, decideix les sol·licituds, assumeix la seva part de l'acord en acceptar una sol·licitud, acompanya el treball i, quan arriba el lliurament, en fa les comprovacions, completa l'avaluació de la rúbrica i l'aprova per a defensa abans de la data límit. No confirma inscripcions ni matrícules. |
+| **Codirector** | Col·laborador de la direcció en modalitat A, intern o extern. | Acompanya el treball i rep els avisos que li corresponen. Si és intern, consulta ofertes i treballs en mode de només lectura i pot consultar i descarregar les versions del lliurament sense revisar-les ni aprovar-les; si és extern, no té compte a l'aplicació. No decideix sol·licituds ni edita l'oferta. |
 | **Director extern** | Direcció externa en modalitat B. | Acompanya el treball i consta a la supervisió, sense compte a l'aplicació; el tutor intern és el referent acadèmic i operatiu. |
-| **Estudiantat** | Persona que cursa el TFE. | Sol·licita ofertes, accepta o rebutja l'acord, completa la matrícula oficial al seu expedient acadèmic i fa el lliurament del treball. Només pot mantenir una sol·licitud activa i rep els avisos dels canvis d'estat. |
+| **Estudiantat** | Persona que cursa el TFE. | Sol·licita ofertes, accepta o rebutja l'acord, completa la matrícula oficial al seu expedient acadèmic i puja el lliurament del treball en versions immutables abans de la data límit. Només pot mantenir una sol·licitud activa i rep els avisos dels canvis d'estat. |
 | **Secretaria acadèmica** | Oficina que confirma els actes acadèmics formals. | Confirma o rebutja la inscripció, registra la decisió d'elegibilitat, registra la confirmació de la matrícula i conserva la referència externa de l'expedient. Les tasques de secretaria s'operen amb els rols de gestió segons el seu nivell de permisos; les correccions de fets ja registrats requereixen l'Administrador de gestió acadèmica. |
-| **Administratiu** (`CLERK_PLAIN`) | Rol bàsic del personal de gestió acadèmica. | Executa la gestió diària: consulta, inscripcions, elegibilitat inicial, matrícules, importacions CSV, assignació de tribunals, planificació i defensa provisional. No pot corregir fets registrats, gestionar persones o referències, accedir a substitucions o franges, confirmar plans complets ni consultar la configuració. |
-| **Administrador de gestió acadèmica** (`CLERK_ADMIN`) | Responsabilitat opcional del personal de gestió acadèmica. | Afegeix correccions, govern de persones i perfils, dades de referència, substitucions, franges de defensa, confirmació de plans complets, reprogramació o cancel·lació de defenses confirmades, cua de sortida i consulta de configuració. Té MFA obligatòria i no pot gestionar comptes d'altres administradors ni de superusuaris. |
+| **Administratiu** (`CLERK_PLAIN`) | Rol bàsic del personal de gestió acadèmica. | Executa la gestió diària: consulta, inscripcions, elegibilitat inicial, matrícules, importacions CSV, assignació de tribunals, planificació, defensa provisional i consulta de l'estat operatiu dels lliuraments. No pot corregir fets registrats, gestionar persones o referències, accedir a substitucions o franges, confirmar plans complets, consultar el registre d'accés ni la configuració. |
+| **Administrador de gestió acadèmica** (`CLERK_ADMIN`) | Responsabilitat opcional del personal de gestió acadèmica. | Afegeix correccions, govern de persones i perfils, dades de referència, substitucions, franges de defensa, confirmació de plans complets, reprogramació o cancel·lació de defenses confirmades, consulta del registre d'accés al lliurament, cua de sortida i consulta de configuració. Té MFA obligatòria i no pot gestionar comptes d'altres administradors ni de superusuaris. |
 | **Gestió acadèmica** | Funció administrativa àmplia que ordena el circuit. | Agrupa les tasques del personal de gestió: mantenir persones i referències, controlar la disponibilitat, assignar tribunals, planificar defenses, resoldre substitucions i corregir fets. L'operen l'Administratiu i l'Administrador segons els permisos de cada rol; no és un rol diferent. |
-| **Vicedegà** | Responsabilitat acadèmica sobre confidencialitat i incidències. | Revisa les sol·licituds de confidencialitat de les ofertes i decideix si accepta o descarta les incidències dels tribunals. No intervé en la inscripció, la matrícula, la gestió de persones ni la planificació diària. |
-| **Superusuari** | Compte tècnic amb privilegis complets. | Gestiona comptes i rols tècnics, la seguretat dels comptes (MFA i contrasenyes temporals), la configuració global i les operacions de manteniment. Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
+| **Vicedegà** | Responsabilitat acadèmica sobre confidencialitat, incidències i aprovació excepcional. | Revisa les sol·licituds de confidencialitat de les ofertes, decideix si accepta o descarta les incidències dels tribunals i pot aprovar excepcionalment un lliurament quan el director o tutor no hi pot intervenir, amb un motiu i registre d'auditoria. També pot consultar el dossier i el registre d'accés per funcions de supervisió. No intervé en la inscripció, la matrícula, la gestió de persones ni la planificació diària. |
+| **Superusuari** | Compte tècnic amb privilegis complets. | Gestiona comptes i rols tècnics, la seguretat dels comptes (MFA i contrasenyes temporals), els esquemes d'avaluació (rúbriques del director o tutora), la configuració global i les operacions de manteniment. Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
 | **OficinaTFE** | Aplicació que dona suport al circuit. | Registra estats i fets, aplica validacions i regles, crea tasques, calcula tribunals i planificació, envia avisos per la cua de sortida i conserva l'auditoria i l'historial. No pren decisions acadèmiques ni substitueix l'actuació de les persones. |
 | **Sistema d'Informació Acadèmica** | Sistema oficial de l'expedient acadèmic. | És la font de la matrícula oficial i de les dades de l'expedient; l'estudiantat hi completa el tràmit i la Secretaria acadèmica o la Gestió acadèmica en traslladen la confirmació a OficinaTFE. |
 
@@ -182,7 +195,7 @@ A les taules de la interfície, la columna **Objectius** indica quants treballs 
 
 **Planificació de defenses.** Cada execució parteix dels treballs sense cita i de les defenses **Provisional** vigents, i respecta les defenses **Confirmada** com a fixes. La **tongada de planificació** és el conjunt de defenses **Provisional** i diagnòstics resultant. Una execució nova torna a calcular el conjunt vigent de defenses provisionals: les que es mantenen a la mateixa franja i aula conserven la cita, les que canvien queden **Substituïdes** i es crea una cita provisional nova, i les **Confirmada** no es recalculen mai. L'historial d'una execució no s'edita ni es recalcula; cada nova execució genera una tongada nova.
 
-Només hi pot haver una execució de planificació **Pendent** o **En curs** alhora per convocatòria; mentre dura, no es poden fer canvis manuals de planificació ni sol·licitar-ne una altra.
+Només hi pot haver una execució de planificació **Pendent** o **En curs** alhora per convocatòria; mentre dura, no es poden fer canvis manuals de planificació ni sol·licitar-ne una altra. Els treballs amb estat **Caducat** no entren a les noves execucions d'assignació ni de planificació; si una matrícula caduca mentre una execució de planificació ja ha començat, l'execució descarta el treball amb un diagnòstic i no li crea cap defensa.
 
 **On es veu cada cosa.** La interfície separa el resum de les execucions del resultat acumulat de la convocatòria:
 
@@ -194,7 +207,7 @@ Per tant, la composició concreta d'una tongada no té una pantalla pròpia: es 
 
 ### 3.4 El circuit principal i els estats del treball
 
-El circuit ordinari té vuit fases. Es poden agrupar en tres blocs: origen (1 i 2), formalització acadèmica (3, 4 i 5) i assignació i defensa (6, 7 i 8). La taula següent indica qui fa cada pas i què desencadena.
+El circuit ordinari té nou fases. Es poden agrupar en tres blocs: origen (1 i 2), formalització acadèmica i revisió (3, 4, 5 i 6) i assignació i defensa (7, 8 i 9). La taula següent indica qui fa cada pas i què desencadena.
 
 | Fase | Qui hi intervé | Què passa i quina conseqüència té |
 |---|---|---|
@@ -202,12 +215,13 @@ El circuit ordinari té vuit fases. Es poden agrupar en tres blocs: origen (1 i 
 | **2. Sol·licitud i acord** | Estudiantat i professorat titular | L'estudiantat sol·licita l'oferta i el titular l'accepta o la rebutja. Acceptar-la crea el treball en esborrany, assigna l'oferta i tanca les altres sol·licituds pendents. L'estudiantat ha d'acceptar l'acord; si el rebutja, l'esborrany s'elimina i l'oferta torna a **Publicat**. Quan accepta, es crea la tasca d'inscripció. |
 | **3. Inscripció** | Secretaria acadèmica | La Secretaria acadèmica confirma o rebutja la inscripció a l'expedient. Confirmar-la deixa el treball **Inscrit** i obre el pas cap a l'elegibilitat i la matrícula; rebutjar-la cancel·la el treball, torna a publicar l'oferta i retorna la sol·licitud a pendent. |
 | **4. Elegibilitat** | Secretaria acadèmica | És una decisió permanent sobre el treball. Per matricular-se en una convocatòria ordinària, l'estudiantat necessita una decisió positiva vigent abans del tancament. L'Administrador de gestió acadèmica pot corregir-la mentre el treball no tingui cap matrícula. |
-| **5. Matrícula** | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) | La matrícula vincula el treball a una convocatòria i pot ser ordinària, ordinària tardana o addicional. La matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat. La matrícula confirmada és la que habilita el tribunal i la defensa. |
-| **6. Tribunal** | Gestió acadèmica | L'assignació de tribunals assigna **President**, **Primer vocal** i **Segon vocal** a cada treball matriculat de la convocatòria que encara no en tingui. Cada execució genera una tongada de tribunals additiva amb els tribunals assignats o reutilitzats; no modifica els tribunals ja actius. Els candidats han de complir les regles de la política (temps complet, no ser supervisors del treball, àmbits i titulacions, disponibilitat i capacitat de servei). En una convocatòria addicional es pot reutilitzar el tribunal de l'ordinària si tots els membres continuen sent vàlids. El tribunal no s'edita directament. |
-| **7. Planificació i cita** | Gestió acadèmica | Amb el patró de franges, les aules, els bloqueigs i la disponibilitat, cada execució de la planificació proposa defenses **Provisional** i genera una tongada de planificació. Les defenses **Confirmada** queden fixes. La confirmació individual o de tot el pla d'una execució les converteix en **Confirmada**, que és ferma i genera avisos. Una cita provisional es pot moure o cancel·lar; una confirmada només la pot reprogramar o cancel·lar l'Administrador de gestió acadèmica amb un motiu. |
-| **8. Defensa i tancament** | Estudiantat, tribunal i supervisió | La defensa es fa a la cita confirmada. Després de la defensa, el treball deixa de formar part de les llistes actives quan s'esgota la retenció configurada. L'avaluació i el resultat acadèmic queden fora de l'operativa d'aquest manual. |
+| **5. Matrícula** | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) | La matrícula vincula el treball a una convocatòria i pot ser ordinària, ordinària tardana o addicional. La matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat. La matrícula confirmada és la que habilita el tribunal, el lliurament i la defensa. |
+| **6. Lliurament i aprovació** | Estudiantat, director o tutor actual i, excepcionalment, Vicedegà | L'estudiantat puja una memòria PDF i, opcionalment, material complementari en versions immutables. El director o tutor actual registra les comprovacions de plagi i format, completa l'avaluació de la rúbrica, pot afegir un informe privat i aprova per a defensa abans de la data límit. L'aprovació bloqueja el lliurament i obre el **Dossier de defensa** al tribunal actual. Si el termini passa sense aprovació, la matrícula caduca, les cites es cancel·len i, si la convocatòria és ordinària, es registra l'elegibilitat per a la convocatòria addicional. |
+| **7. Tribunal** | Gestió acadèmica | L'assignació de tribunals assigna **President**, **Primer vocal** i **Segon vocal** a cada treball matriculat de la convocatòria que encara no en tingui. Cada execució genera una tongada de tribunals additiva amb els tribunals assignats o reutilitzats; no modifica els tribunals ja actius. Els candidats han de complir les regles de la política (temps complet, no ser supervisors del treball, àmbits i titulacions, disponibilitat i capacitat de servei). En una convocatòria addicional es pot reutilitzar el tribunal de l'ordinària si tots els membres continuen sent vàlids. El tribunal no s'edita directament. Un cop aprovat el lliurament, el tribunal actual accedeix al dossier; una substitució actualitza aquest accés. |
+| **8. Planificació i cita** | Gestió acadèmica | Amb el patró de franges, les aules, els bloqueigs i la disponibilitat, cada execució de la planificació proposa defenses **Provisional** i genera una tongada de planificació. Només són planificables els treballs amb matrícula en estat **Matriculat**, **En revisió** o **Autoritzat per a defensa**; els que estan en estat **Caducat** queden exclosos. Les defenses **Confirmada** queden fixes. La confirmació individual o de tot el pla d'una execució les converteix en **Confirmada**, que és ferma i genera avisos. Una cita provisional es pot moure o cancel·lar; una confirmada només la pot reprogramar o cancel·lar l'Administrador de gestió acadèmica amb un motiu. |
+| **9. Defensa i tancament** | Estudiantat, tribunal i supervisió | La defensa es fa a la cita confirmada. Després de la defensa, el treball deixa de formar part de les llistes actives quan s'esgota la retenció configurada. L'avaluació final del tribunal i el resultat acadèmic queden fora de l'operativa d'aquest manual. |
 
-La figura 1 resumeix el circuit des del punt de vista de les persones i de l'aplicació. Les fletxes representen accions registrades o fets; els avisos automàtics surten després del canvi d'estat i no substitueixen el registre.
+La figura 1 resumeix el circuit des del punt de vista de les persones i de l'aplicació. Les fletxes representen accions registrades o fets; els avisos automàtics surten després del canvi d'estat i no substitueixen el registre. La Gestió acadèmica pot assignar tribunal i planificar just després de la matrícula, abans que el lliurament estigui aprovat; si el termini passa sense aprovació, la matrícula caduca, les cites es cancel·len i el tribunal es conserva per a la convocatòria addicional. El diagrama mostra l'ordre habitual del circuit.
 
 ```mermaid
 sequenceDiagram
@@ -229,22 +243,26 @@ sequenceDiagram
   G->>A: Assigna el tribunal
   G->>A: Planifica i confirma la defensa
   A-->>E: Cita confirmada
+  E->>A: Puja el lliurament
+  A-->>P: Lliurament pendent de revisió
+  P->>A: Revisa i aprova per a defensa
+  A-->>G: Autoritzat per a defensa i dossier disponible
 ```
 
-<p class="diagram-caption"><strong>Figura 1.</strong> Circuit ordinari, de l'oferta a la cita de defensa confirmada. Les fletxes discontínues són respostes o avisos.</p>
+<p class="diagram-caption"><strong>Figura 1.</strong> Circuit ordinari, de l'oferta a la cita de defensa confirmada. Les fletxes discontínues són respostes o avisos. La Gestió acadèmica pot assignar tribunal i planificar just després de la matrícula, abans que el lliurament estigui aprovat; si el termini passa sense aprovació, la matrícula caduca, les cites es cancel·len i el tribunal es conserva per a la convocatòria addicional.</p>
 
-El treball té un estat visible que indica en quin punt és i per què algunes accions no estan disponibles. Els estats **Pendent de lliurament**, **En revisió** i **Autoritzat per a defensa** es mostren per completesa: el lliurament, la revisió i l'avaluació no formen part d'aquest manual, però determinen quan la Gestió acadèmica pot assignar tribunal i planificar.
+El treball té un estat visible que indica en quin punt és i per què algunes accions no estan disponibles. Els estats **En revisió** i **Autoritzat per a defensa** ja formen part de l'operativa descrita en aquest manual; l'avaluació final del tribunal continua fora d'abast.
 
 | Estat visible | Qui fa el pas següent | Què significa |
 |---|---|---|
 | **Acord de l'estudiant pendent** | Estudiantat | La sol·licitud s'ha acceptat i el professorat ja ha registrat la seva part de l'acord. Encara no arriba a Secretaria. |
 | **Pendent d'inscripció** | Secretaria acadèmica | L'estudiantat ha acceptat l'acord i s'ha creat la tasca d'inscripció. |
 | **Pendent de matrícula** | Estudiantat i Secretaria acadèmica o Gestió acadèmica | La inscripció està confirmada; falta completar la matrícula oficial i registrar-ne la confirmació. |
-| **Pendent de lliurament** | Estudiantat | La matrícula està confirmada i el treball entra al període de lliurament. |
-| **En revisió** | Procés de revisió | El treball s'ha lliurat i està en revisió; aquesta operativa no forma part d'aquest manual. |
-| **Autoritzat per a defensa** | Gestió acadèmica | La revisió s'ha superat; la Gestió acadèmica pot assignar el tribunal i planificar la defensa. |
+| **Pendent de lliurament** | Estudiantat | La matrícula està confirmada i falta pujar la memòria abans de la data límit de lliurament. |
+| **En revisió** | Director o tutor actual; Vicedegà en l'aprovació excepcional | Hi ha una versió activa del lliurament. El director o tutor actual ha de fer les comprovacions, completar l'avaluació i aprovar per a defensa abans del termini. Si el termini passa sense aprovació, la matrícula caduca. |
+| **Autoritzat per a defensa** | Gestió acadèmica | El lliurament s'ha aprovat abans del termini o per aprovació excepcional. El lliurament està bloquejat i el dossier és disponible per al tribunal actual; la Gestió acadèmica pot assignar el tribunal i planificar la defensa. |
 | **Defensat** | — | La defensa s'ha fet; el treball es manté visible a les llistes segons la retenció configurada. |
-| **Cancel·lat** | — | La inscripció s'ha rebutjat. El treball queda com a historial i l'oferta i la sol·licitud tornen al circuit. En el rebuig de l'estudiant, l'esborrany s'elimina i l'oferta torna a **Publicat**. |
+| **Tancat** | — | El treball ha acabat el circuit, s'ha cancel·lat o la matrícula ha caducat. Es conserva com a historial; la matrícula o el registre del treball poden mostrar **Caducat** i la indicació que va caducar abans de completar-se. |
 
 ### 3.5 Incidències i canvis de membres del tribunal
 
@@ -266,35 +284,72 @@ Tingueu presents aquests límits:
 La gestió operativa de la cua i del formulari és al capítol 8.
 
 ```mermaid
-flowchart LR
-  I["Incidència<br/>Vicedegà<br/>decideix"] --> S["Substitució<br/>revalidació<br/>de regles"]
-  E["Substitució<br/>excepcional<br/>Administrador"] --> S
-  S -->|Viable| OK["Completada<br/>nou tribunal<br/>i cita"]
-  S -->|No viable| P["Pendent<br/>cua de<br/>substitucions"]
-  P -->|Reintentar| S
-  P -->|Rebutjar| R["Rebutjada<br/>incidència<br/>descartada"]
+sequenceDiagram
+  autonumber
+  participant V as Vicedegà
+  participant G as Administrador de gestió acadèmica
+  participant A as Aplicació
+
+  alt Via d'incidència
+    V->>A: Accepta la incidència
+    Note over V,A: Si la descarta, queda Descartada<br/>i el professorat rep l'avís
+  else Via excepcional
+    G->>A: Ordena substitució excepcional
+  end
+  A->>A: Revalida tribunal, disponibilitat,<br/>titulacions, àmbits, capacitat,<br/>conflictes i cita
+  alt Substitució viable
+    A-->>V: Substitució completada
+    A-->>G: Nou tribunal i cita actualitzada
+  else Substitució no viable
+    A-->>G: Substitució pendent a la cua
+    loop Mentre quedi pendent
+      G->>A: Torna a provar o rebutja
+      alt Reintent viable
+        A-->>G: Substitució completada
+        A-->>V: Nou tribunal i cita actualitzada
+      else Encara no viable
+        A-->>G: Continua pendent
+      else Rebuig
+        A-->>G: Substitució rebutjada
+        A-->>V: Incidència vinculada descartada
+      end
+    end
+  end
 ```
 
-<p class="diagram-caption"><strong>Figura 2.</strong> Circuit d'una incidència o d'una substitució excepcional. La mateixa validació s'aplica a les dues vies; només canvia qui origina la substitució i qui decideix la incidència.</p>
+<p class="diagram-caption"><strong>Figura 2.</strong> Circuit d'una incidència o d'una substitució excepcional en carrils per rol. La mateixa validació de l'aplicació s'aplica a les dues vies; el Vicedegà decideix sobre la incidència i l'Administrador de gestió acadèmica gestiona la substitució pendent o la via excepcional.</p>
 
-### 3.6 Matrícula tardana i convocatòria addicional
+### 3.6 Matrícula de període, caducitat i convocatòria addicional
+
+Quan es confirma una matrícula, l'aplicació crea o reutilitza una **matrícula de període** per a l'estudiant, el treball i el període acadèmic. Una matrícula de període pot agrupar una matrícula ordinària o ordinària tardana i, si escau, una matrícula addicional del mateix període. Només hi pot haver una matrícula de període activa per estudiant a tota la Universitat: si l'estudiant en té una altra d'activa, la confirmació es rebutja amb el missatge **L'estudiant ja té una altra matrícula de període activa.** Una matrícula de període tancada, caducada o cancel·lada allibera el lloc.
 
 La matrícula ordinària és la ruta normal i vincula el treball a la convocatòria ordinària. Quan una matrícula no encaixa en la ruta ordinària, l'aplicació permet dos camins secundaris que no són intercanviables:
 
 - **Ordinària tardana.** És l'origen de matrícula que es registra quan la matrícula ordinària es fa fora del termini habitual. Requereix el **Motiu de la tardança** i la mateixa decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria. No crea una matrícula addicional.
-- **Addicional.** Requereix que la matrícula ordinària del mateix període hagi acabat i no concedeix elegibilitat nova. La matrícula addicional es registra a la convocatòria addicional corresponent; el tribunal es pot reutilitzar si tots els membres continuen sent vàlids i, si no, cal executar l'assignació per al treball i obtenir-ne una tongada nova. La planificació utilitza les franges i les aules de la convocatòria addicional i no toca les defenses confirmades de la convocatòria ordinària.
+- **Addicional.** Requereix que la matrícula ordinària del mateix període hagi acabat i que existeixi una matrícula de període activa; si no existeix, l'aplicació rebutja la matrícula addicional perquè falta una matrícula de període activa. No concedeix elegibilitat nova. La matrícula addicional es registra a la convocatòria addicional corresponent; el tribunal es pot reutilitzar si tots els membres continuen sent vàlids i, si no, cal executar l'assignació per al treball i obtenir-ne una tongada nova. La planificació utilitza les franges i les aules de la convocatòria addicional i no toca les defenses confirmades de la convocatòria ordinària.
 
-Per a la gestió diària, la diferència pràctica és important: una matrícula tardana continua sent una matrícula ordinària i no allibera el circuit addicional; una matrícula addicional crea una matrícula nova i obliga a comprovar si el tribunal existent és reutilitzable i si la convocatòria addicional ja té franges i aules. El registre de la matrícula es fa al capítol 5 i la planificació al capítol 9.
+**Data límit de lliurament i caducitat.** Cada convocatòria té una única **Data límit de lliurament** (a **Dades de referència**, **Termini de lliurament**). És el límit perquè l'estudiant pugui pujar el lliurament i perquè el director o tutor actual l'aprovi per a la defensa; no hi ha un termini separat d'aprovació. Quan una matrícula pendent de lliurament o en revisió arriba a la data límit sense autorització per a defensa:
+
+- la matrícula passa a **Caducat** (a les dades de matrícula i als registres del treball; l'estat visible del treball pot aparèixer com a **Tancat**);
+- qualsevol defensa **Provisional** o **Confirmada** d'aquella convocatòria es cancel·la immediatament, amb la data de cancel·lació i el motiu registrats;
+- el tribunal es conserva i es pot reutilitzar o substituir per a la convocatòria addicional;
+- si la matrícula és de la convocatòria ordinària, l'aplicació registra l'elegibilitat per a la convocatòria addicional amb la data exacta del termini, i l'estudiantat la veu al seu calendari;
+- si la matrícula és de la convocatòria addicional, no es genera cap elegibilitat nova;
+- un treball amb estat **Caducat** no és planificable i no es pot reactivar per la via ordinària de la matrícula.
+
+Un lliurament aprovat abans del termini deixa el treball **Autoritzat per a defensa** i no mostra la convocatòria addicional com a oportunitat. La cancel·lació manual d'una matrícula ordinària no genera per si sola una nova elegibilitat per a la convocatòria addicional; els valors d'elegibilitat que ja constaven es conserven. El Vicedegà pot aprovar excepcionalment un lliurament d'una matrícula en estat **En revisió** o **Caducat** sense cap altra matrícula posterior del mateix treball i període. Si la matrícula havia caducat, l'aplicació suprimeix l'elegibilitat addicional no exercida i reconcilia les defenses.
+
+Per a la gestió diària, la diferència pràctica és important: una matrícula tardana continua sent una matrícula ordinària i no allibera el circuit addicional; una matrícula addicional crea una matrícula nova dins de la mateixa matrícula de període i obliga a comprovar si el tribunal existent és reutilitzable i si la convocatòria addicional ja té franges i aules. El registre de la matrícula es fa al capítol 5 i la planificació al capítol 9.
 
 ```mermaid
 flowchart LR
   O["Matrícula ordinària<br/>o ordinària tardana"] -->|lliurament<br/>aprovat| D["Defensa a la<br/>convocatòria ordinària"]
-  O -->|matrícula ordinària acabada<br/>sense lliurament aprovat| AD["Matrícula addicional<br/>convocatòria addicional"]
+  O -->|matrícula ordinària<br/>caducada sense autorització| AD["Matrícula addicional<br/>convocatòria addicional"]
   AD --> T["Tribunal reutilitzat<br/>o tongada nova"]
   T --> P["Planificar amb franges<br/>i aules de l'addicional"]
 ```
 
-<p class="diagram-caption"><strong>Figura 3.</strong> Matrícula ordinària, ordinària tardana i addicional. La matrícula addicional només té sentit quan la matrícula ordinària del mateix període ha acabat; no concedeix elegibilitat nova.</p>
+<p class="diagram-caption"><strong>Figura 3.</strong> Matrícula ordinària, ordinària tardana i addicional. La matrícula addicional només té sentit quan la matrícula ordinària del mateix període ha acabat; la caducitat de la matrícula ordinària sense autorització activa l'elegibilitat per a la convocatòria addicional i no concedeix elegibilitat nova.</p>
 
 ### 3.7 Altres circuits que alteren la ruta ordinària
 
@@ -312,6 +367,8 @@ Aquests circuits no formen part de la ruta ordinària, però els heu de reconèi
 | **Diagnòstic de tribunal** | L'execució de l'assignació no ha pogut assignar tribunal a un treball perquè no hi ha prou candidats o no es compleix alguna regla. El treball queda sense tribunal; cal corregir la causa i tornar a executar l'assignació. | Gestió acadèmica (tots dos rols) | Capítol 7.2 |
 | **Diagnòstic de planificació** | L'execució de planificació ha acabat **No factible**, **Fallit** o **Resultat desconegut**. No hi ha un pla parcial per confirmar i les defenses ja vigents no es modifiquen; cal revisar franges, aules, bloqueigs, disponibilitat i límits. | Gestió acadèmica (tots dos rols) | Capítol 9.1 |
 | **Canvi d'una cita confirmada** | L'Administrador reprograma o cancel·la una defensa ferma amb un motiu; es crea una cita nova o queda cancel·lada, amb historial i avisos. No es pot fer mentre hi ha una execució de planificació activa. | Administrador de gestió acadèmica | Capítol 9.3 |
+| **Caducitat per termini de lliurament** | Si un treball amb matrícula en estat **Matriculat** o **En revisió** arriba a la data límit sense autorització per a defensa, l'aplicació el marca **Caducat**, cancel·la les defenses provisionals o confirmades, conserva el tribunal i, si la convocatòria és ordinària, registra l'elegibilitat per a la convocatòria addicional. El treball deixa de ser planificable. | Sistema (treballador automàtic); Vicedegà per a l'aprovació excepcional | Capítols 3.6 i 9.5 |
+| **Aprovació excepcional** | El Vicedegà aprova excepcionalment un lliurament d'una matrícula en estat **En revisió** o **Caducat** sense cap altra matrícula posterior, amb categoria i motiu obligatoris i auditoria. Pot registrar per excepció les comprovacions o l'avaluació que faltin i reutilitzar les vàlides. Si la matrícula havia caducat, suprimeix l'elegibilitat addicional no exercida i reconcilia les defenses. | Vicedegà | Capítol 4.6 |
 | **Desactivació d'una titulació** | Es cancel·len les sol·licituds pendents i els treballs no inscrits de la titulació, les ofertes tornen a esborrany i els dobles graus afectats també es desactiven. Reactivar la titulació no restaura res. | Administrador de gestió acadèmica | Capítol 13.2 |
 | **Bloqueig de sol·licituds d'oferta** | L'Administrador bloqueja la creació de sol·licituds noves d'un estudiant; les existents, els treballs en curs, l'acord i la inscripció continuen. L'estudiant no rep cap avís. | Administrador de gestió acadèmica | Capítol 12.1 |
 
@@ -361,10 +418,56 @@ Podeu obrir un treball des de **Visió general del TFE**, **Secretaria acadèmic
 - **Estat del treball** i el camí de tornada a la vista d'origen;
 - **Fets oficials d'aquest treball**, si teniu rol de gestió;
 - **Contingut del treball** i **Dades acadèmiques**;
-- **Registres** de la sol·licitud, l'acord, la inscripció, la matrícula, el tribunal i la defensa;
+- **Registres** de la sol·licitud, l'acord, la inscripció, la matrícula, el lliurament, el tribunal i la defensa;
+- **Estat del lliurament i la revisió**, si hi ha una matrícula, per als dos rols de gestió;
 - **Substitució excepcional**, només per a l'Administrador de gestió acadèmica quan hi ha un tribunal actiu i el treball no està tancat ni defensat.
 
 La resta del detall és de només lectura. Els canvis oficials es fan des de **Fets oficials d'aquest treball** o, quan correspongui, des de les pantalles de Secretaria acadèmica, planificació o substitucions.
+
+### 4.4 Estat del lliurament i la revisió
+
+> **Com funciona aquest bloc.** El detall del treball incorpora el bloc **Estat del lliurament i la revisió** perquè la Gestió acadèmica pugui consultar l'estat operatiu del lliurament sense accedir al contingut dels fitxers ni a la informació privada de la revisió. El bloc és de només lectura per als dos rols i no permet revisar, declarar comprovacions, avaluar ni aprovar el lliurament.
+
+El bloc mostra:
+
+- la convocatòria i l'estat de la matrícula;
+- l'**Estat** del lliurament: **Obert per al lliurament** o **Bloquejat després de l'aprovació**;
+- la **Versió activa** (per exemple, `v2`) o **Cap versió activa**;
+- la data de **Bloquejat** quan el lliurament ja està aprovat.
+
+Si encara no s'ha pujat cap lliurament per a la convocatòria actual, el bloc ho indica. No mostra la memòria ni el material complementari, les comprovacions de plagi i format, l'avaluació de la rúbrica, l'informe privat ni els motius d'una aprovació excepcional. Si necessiteu informació sobre el contingut acadèmic, adreceu-vos al director o tutor actual o al Vicedegà segons el circuit.
+
+<figure class="manual-figure manual-figure-wide">
+  <img src="assets/clerk/estat-lliurament.png" alt="Bloc Estat del lliurament i la revisió amb la convocatòria i l'estat de la matrícula, la versió activa i el botó Consulta el registre d'accés." />
+  <figcaption><strong>Figura 4.</strong> Bloc <strong>Estat del lliurament i la revisió</strong> al detall del treball: la convocatòria i l'estat de la matrícula, l'<strong>Estat</strong> del lliurament, la <strong>Versió activa</strong> i, per a l'Administrador de gestió acadèmica, el botó <strong>Consulta el registre d'accés</strong> quan hi ha una versió activa. Dades de demostració.</figcaption>
+</figure>
+
+### 4.5 Registre d'accés al lliurament
+
+> **Quan cal obrir el registre d'accés.** El registre és una eina d'auditoria de lectures i descàrregues sensibles. No és una eina per revisar el contingut del lliurament i no mostra fitxers, qualificacions ni informes privats. Només l'**Administrador de gestió acadèmica** hi pot accedir entre els dos rols d'aquest manual; l'Administratiu no veu el botó ni pot obrir la pàgina. El Vicedegà i el superusuari també hi tenen accés per funcions de supervisió; la coordinació de titulació pot consultar el dossier, però no aquest registre.
+
+Quan el treball té una versió activa, l'**Administrador de gestió acadèmica** veu el botó **Consulta el registre d'accés** al bloc **Estat del lliurament i la revisió**. El botó porta a **Registre d'accés al lliurament** (amb el sobretítol **Accés d'auditoria**), que mostra les lectures i descàrregues sensibles registrades per a aquella versió.
+
+La pàgina té dos filtres i una taula paginada:
+
+- **Tipus d'esdeveniment**: **Tots els tipus d'esdeveniment**, **Descàrrega de fitxer**, **Consulta de revisió**, **Consulta de revisió excepcional**, **Consulta del dossier** o **Descàrrega de fitxer del dossier**.
+- **Àmbit del rol**: **Tots els àmbits de rol**, **Estudiant propietari**, **Director o tutor actual**, **Codirector**, **Tribunal actual**, **Vice-deganat excepcional**, **Supervisió del vicedegà** o **Supervisió del coordinador de titulació**.
+- Columnes: **Data**, **Actor**, **Esdeveniment**, **Àmbit del rol**, **Estat de la versió**, **Fitxer**, **Concessió**, **Sol·licitud** i **Adreça IP**. Si l'actor s'ha suprimit, es mostra **Actor suprimit o del sistema**.
+
+El registre no mostra el contingut dels fitxers ni de l'informe privat, ni les comprovacions o l'avaluació. Els registres són append-only: no es poden modificar ni esborrar des de l'aplicació i no s'esborren automàticament. Cada consulta del registre també queda auditada. Si no hi ha cap esdeveniment, veureu **No s'ha registrat cap esdeveniment d'accés per a aquesta versió.**
+
+<figure class="manual-figure manual-figure-wide">
+  <img src="assets/clerk/registre-acces.png" alt="Registre d'accés al lliurament amb els filtres de tipus d'esdeveniment i àmbit del rol i una taula de lectures i descàrregues." />
+  <figcaption><strong>Figura 5.</strong> <strong>Registre d'accés al lliurament</strong>: filtres per tipus d'esdeveniment i àmbit del rol, i taula paginada amb data, actor, esdeveniment, estat de la versió, fitxer, concessió, sol·licitud i adreça IP. Dades de demostració.</figcaption>
+</figure>
+
+### 4.6 Aprovació excepcional del Vicedegà
+
+> **Quan apareix.** L'aprovació excepcional és una competència exclusiva del **Vicedegà** i no forma part de les accions de la Gestió acadèmica. Apareix quan una matrícula en estat **En revisió** o **Caducat**, amb una versió activa i sense cap altra matrícula posterior del mateix treball i període, necessita una aprovació per a defensa i el director o tutor no hi pot intervenir.
+
+El Vicedegà pot obrir l'**Aprovació excepcional** des de la icona d'aquesta acció a **Visió general del TFE** o des del botó del detall del treball. Ha d'indicar una **Categoria del motiu** (**Director o tutor no disponible**, **Conflicte d'interessos**, **Contingència administrativa** o **Altre**) i un **Motiu** de fins a 300 caràcters. Pot registrar per excepció les comprovacions o l'avaluació que faltin, o reutilitzar les que ja siguin vàlides, i pot afegir o reutilitzar un informe privat. No cal cap fitxer d'evidència.
+
+L'aprovació excepcional bloqueja el lliurament, el congela i el deixa **Autoritzat per a defensa**, amb els mateixos efectes sobre el dossier que l'aprovació normal. Si la matrícula havia caducat, l'aplicació elimina l'elegibilitat addicional no exercida, cancel·la les defenses residuals que hi pugui haver i deixa el treball de nou planificable amb el tribunal existent. L'excepció de termini, si escau, i el motiu queden auditats i no es poden desfer.
 
 ## 5. Secretaria acadèmica
 
@@ -416,7 +519,7 @@ Fins que la Secretaria acadèmica no enregistra el resultat, la inscripció cont
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/clerk/secretaria-tasques.png" alt="Tasques d'inscripció amb el bloc de descàrrega de fitxers de candidats i dues tasques pendents." />
-  <figcaption><strong>Figura 4.</strong> Pantalla de la Secretaria acadèmica: el bloc de descàrrega de candidats i la llista de tasques d'inscripció pendents. <strong>Completar tasca</strong> obre el calaix amb el resultat de la inscripció. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 6.</strong> Pantalla de la Secretaria acadèmica: el bloc de descàrrega de candidats i la llista de tasques d'inscripció pendents. <strong>Completar tasca</strong> obre el calaix amb el resultat de la inscripció. Dades de demostració.</figcaption>
 </figure>
 
 ### 5.3 Fets oficials d'aquest treball
@@ -427,7 +530,7 @@ Al detall d'un treball, el bloc **Fets oficials d'aquest treball** (amb el sobre
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/clerk/fets-oficials.png" alt="Bloc Fets oficials d'aquest treball amb les targetes de tasca d'inscripció, elegibilitat oficial i matrícula." />
-  <figcaption><strong>Figura 5.</strong> Bloc <strong>Fets oficials d'aquest treball</strong>: les targetes de tasca d'inscripció, elegibilitat i matrícula comparteixen el mateix registre oficial. Les accions de correcció són de només administrador. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 7.</strong> Bloc <strong>Fets oficials d'aquest treball</strong>: les targetes de tasca d'inscripció, elegibilitat i matrícula comparteixen el mateix registre oficial. Les accions de correcció són de només administrador. Dades de demostració.</figcaption>
 </figure>
 
 #### Tasca d'inscripció
@@ -445,12 +548,14 @@ Al detall d'un treball, el bloc **Fets oficials d'aquest treball** (amb el sobre
 
 - **Confirmar matrícula** <span class="role-chip role-chip-all">Tots dos</span>: seleccioneu el **Període**, la **Convocatòria**, l'**Origen de la matrícula** (**Ordinària**, **Ordinària tardana** o **Convocatòria addicional** segons el tipus de convocatòria), la **Data de matrícula** i la **Referència externa de l'expedient acadèmic**. Per a una matrícula ordinària tardana cal indicar el **Motiu de la tardança**.
 - En una convocatòria ordinària cal una decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria. Si falta, veureu **Cal una decisió d'elegibilitat positiva vigent abans del tancament de la convocatòria.** L'Administratiu ha de registrar primer l'elegibilitat o demanar-ho a un administrador.
+- En confirmar una matrícula ordinària o tardana, l'aplicació crea o reutilitza la **matrícula de període** de l'estudiant, el treball i el període. Si l'estudiant ja té una altra matrícula de període activa, l'operació es rebutja amb **L'estudiant ja té una altra matrícula de període activa.**
 - **Concedir elegibilitat i confirmar la matrícula** <span class="role-chip role-chip-admin">Només administrador</span>: casella de correcció que crea o substitueix la decisió d'elegibilitat permanent i registra la matrícula en una sola operació. Requereix el **Motiu de la correcció**.
-- **Cancel·lar matrícula** <span class="role-chip role-chip-admin">Només administrador</span>: cancel·la la matrícula activa del treball. Cal indicar el **Motiu de la cancel·lació**. La matrícula cancel·lada es conserva a l'historial i es pot reactivar amb una correcció posterior.
-- Una matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat.
+- **Cancel·lar matrícula** <span class="role-chip role-chip-admin">Només administrador</span>: cancel·la la matrícula activa del treball. Cal indicar el **Motiu de la cancel·lació**. La matrícula cancel·lada es conserva a l'historial i es pot reactivar amb una correcció posterior; les altres matrícules i la matrícula de període no s'esborren.
+- Una matrícula addicional no concedeix elegibilitat nova i requereix que la matrícula ordinària del mateix període hagi acabat i que existeixi una matrícula de període activa. Si no n'hi ha, no es pot confirmar la matrícula addicional perquè falta una matrícula de període activa.
+- Quan una matrícula ha caducat perquè ha arribat la data límit de lliurament sense aprovació, no es pot reactivar des de la matrícula. Només el Vicedegà el pot aprovar excepcionalment si es compleixen els requisits.
 - L'**Historial** del bloc mostra les decisions d'elegibilitat i les matrícules, amb dates, referències, substitucions i cancel·lacions.
 
-> **Ordre habitual dels fets.** El recorregut normal és: inscripció confirmada → elegibilitat positiva vigent → matrícula confirmada a la convocatòria. Si un treball matriculat a la convocatòria ordinària no arriba a lliurament, es pot obrir una matrícula addicional a la convocatòria addicional corresponent. Les correccions es fan sobre el fet existent: la inscripció només es pot corregir si encara no hi ha elegibilitat, matrícula, tribunal ni cita; l'elegibilitat només es pot corregir mentre el treball no tingui cap matrícula; i una matrícula cancel·lada es pot reactivar amb una correcció. Un cop hi ha matrícula, l'elegibilitat ja no es corregeix per la pantalla.
+> **Ordre habitual dels fets.** El recorregut normal és: inscripció confirmada → elegibilitat positiva vigent → matrícula confirmada a la convocatòria → lliurament i aprovació per a defensa. Si un treball matriculat a la convocatòria ordinària no arriba a l'aprovació abans de la data límit de lliurament, la matrícula caduca i es pot obrir una matrícula addicional a la convocatòria addicional corresponent. Les correccions es fan sobre el fet existent: la inscripció només es pot corregir si encara no hi ha elegibilitat, matrícula, tribunal ni cita; l'elegibilitat només es pot corregir mentre el treball no tingui cap matrícula; i una matrícula cancel·lada es pot reactivar amb una correcció. Un cop hi ha matrícula, l'elegibilitat ja no es corregeix per la pantalla.
 
 ### 5.4 Errors habituals de la Secretaria acadèmica
 
@@ -460,6 +565,7 @@ Al detall d'un treball, el bloc **Fets oficials d'aquest treball** (amb el sobre
 | No es pot corregir la inscripció. | La finestra de correcció és tancada perquè ja hi ha elegibilitat, matrícula, tribunal o cita, o no teniu rol d'administrador. | Comproveu les dades dependents; contacteu amb el superusuari si cal una intervenció extraordinària. |
 | No es pot registrar o corregir l'elegibilitat. | Ja hi ha una matrícula del treball en aquella convocatòria, la decisió vigent requereix un administrador o el treball no està inscrit. | Consulteu l'historial; demaneu la correcció a un administrador si escau. |
 | Cal una decisió d'elegibilitat positiva vigent. | La convocatòria ordinària no té una decisió positiva efectiva abans del tancament. | Registreu l'elegibilitat o demaneu a un administrador que la concedeixi amb la matrícula. |
+| No es pot confirmar la matrícula. | L'estudiant ja té una altra matrícula de període activa o falta una matrícula de període activa per a la convocatòria addicional. | Reviseu la matrícula de període de l'estudiant i l'estat de la matrícula ordinària. |
 | L'acció falla per versió desactualitzada. | Una altra persona ha canviat el registre. | Actualitzeu la pàgina i torneu-ho a provar. |
 | No teniu permís per fer aquesta acció. | L'operació és de només administrador o de només superusuari. | Comproveu el rol del compte o demaneu-ho a la persona amb el rol adequat. |
 
@@ -498,7 +604,7 @@ Els col·laboradors externs no tenen plantilla CSV: els ha de crear o editar l'A
 
 <figure class="manual-figure manual-figure-narrow">
   <img src="assets/clerk/importacions-lot.png" alt="Detall d'un lot CSV després de la simulació amb files vàlides i una fila invàlida." />
-  <figcaption><strong>Figura 6.</strong> Detall d'un lot després de la simulació: les files <strong>Vàlides</strong> es poden aplicar i les <strong>Invàlides</strong> queden a l'informe amb el diagnòstic. El lot encara no ha canviat cap dada. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 8.</strong> Detall d'un lot després de la simulació: les files <strong>Vàlides</strong> es poden aplicar i les <strong>Invàlides</strong> queden a l'informe amb el diagnòstic. El lot encara no ha canviat cap dada. Dades de demostració.</figcaption>
 </figure>
 
 Els lots es filtren per **Plantilla** i **Estat**. Els fitxers idèntics ja carregats reobren el lot existent. Un lot **Validat** pendent es pot descartar o aplicar; un cop aplicat, queda com a **Aplicat** i les accions d'aplicació i descart desapareixen.
@@ -567,14 +673,14 @@ El botó **Obrir planificació** porta a la pantalla **Planificació** de la con
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/clerk/tribunals.png" alt="Pantalla de Tribunals amb la convocatòria, les execucions de l'assignació i els tribunals actius." />
-  <figcaption><strong>Figura 7.</strong> Pantalla <strong>Tribunals</strong>: la convocatòria seleccionada, les execucions de l'assignació amb la tongada resultant i els tribunals actius amb els tres membres. <strong>Revisar</strong> obre el detall i la traça de regles. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 9.</strong> Pantalla <strong>Tribunals</strong>: la convocatòria seleccionada, les execucions de l'assignació amb la tongada resultant i els tribunals actius amb els tres membres. <strong>Revisar</strong> obre el detall i la traça de regles. Dades de demostració.</figcaption>
 </figure>
 
 ### 7.2 Si l'execució té diagnòstics
 
 Els diagnòstics expliquen per què un o més treballs no han pogut rebre tribunal o per què s'ha canviat un resultat. Revisiu les regles bloquejants i les dades de referència, disponibilitat, titulacions i àmbits implicats. No canvieu les dades per provar sense deixar constància del motiu; els canvis queden auditats.
 
-> **Com interpretar una tongada de tribunals.** Els treballs sense matrícula confirmada no entren a l'execució. L'estat **Completat** vol dir que l'execució ha assignat o reutilitzat tribunal per a tots els treballs i no ha deixat cap diagnòstic; **Parcial** vol dir que alguns treballs s'han resolt i altres han quedat amb diagnòstic; **Fallit** indica un error inesperat i **Pendent** o **En curs** que encara no ha acabat. Un treball pot quedar amb diagnòstic perquè el tribunal no compleix alguna regla o perquè no hi ha prou disponibilitat. Corregiu la causa (per exemple, una exclusió de disponibilitat) i torneu a executar l'assignació de tribunals: l'aplicació no modifica els tribunals ja actius, la nova execució només assigna tribunal als treballs que encara no en tenen i la tongada anterior es conserva a l'historial. Si no hi ha cap treball pendent, la nova execució queda registrada sense assignacions.
+> **Com interpretar una tongada de tribunals.** Els treballs sense matrícula confirmada o amb la matrícula en estat **Caducat** no entren a l'execució. L'estat **Completat** vol dir que l'execució ha assignat o reutilitzat tribunal per a tots els treballs i no ha deixat cap diagnòstic; **Parcial** vol dir que alguns treballs s'han resolt i altres han quedat amb diagnòstic; **Fallit** indica un error inesperat i **Pendent** o **En curs** que encara no ha acabat. Un treball pot quedar amb diagnòstic perquè el tribunal no compleix alguna regla o perquè no hi ha prou disponibilitat. Corregiu la causa (per exemple, una exclusió de disponibilitat) i torneu a executar l'assignació de tribunals: l'aplicació no modifica els tribunals ja actius, la nova execució només assigna tribunal als treballs que encara no en tenen i la tongada anterior es conserva a l'historial. Si no hi ha cap treball pendent, la nova execució queda registrada sense assignacions.
 
 ## 8. Substitucions de tribunals
 
@@ -601,7 +707,7 @@ La taula mostra el tribunal i la convocatòria, l'**Origen** (**Incidència** o 
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/clerk/substitucions.png" alt="Cua de Substitucions de tribunals amb dues substitucions pendents i les accions Tornar a provar i Rebutjar." />
-  <figcaption><strong>Figura 8.</strong> Cua de <strong>Substitucions de tribunals</strong>: origen, membre afectat, àmbit, mode, estat, diagnòstics i accions per reintentar o rebutjar una substitució pendent. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 10.</strong> Cua de <strong>Substitucions de tribunals</strong>: origen, membre afectat, àmbit, mode, estat, diagnòstics i accions per reintentar o rebutjar una substitució pendent. Dades de demostració.</figcaption>
 </figure>
 
 Per a una substitució **Pendent**:
@@ -609,7 +715,7 @@ Per a una substitució **Pendent**:
 1. **Tornar a provar** <span class="role-chip role-chip-admin">Només administrador</span>: revalida el tribunal i la disponibilitat actuals. Si el mode és **Mantenir franja i aula** i no hi ha cap franja fixa viable, podeu marcar **Permetre un moviment si no hi ha cap franja fixa disponible**. Si continua sent inviable, el calaix mostra els diagnòstics actualitzats i la substitució continua **Pendent**.
 2. **Rebutjar** <span class="role-chip role-chip-admin">Només administrador</span>: el rebuig és definitiu. Si la substitució prové d'una incidència, la incidència queda **Descartada** i el professorat que la va presentar rep un avís. Si és excepcional, no s'envia cap avís. Podeu afegir una **Nota (opcional)**.
 
-Quan una substitució es completa, el membre substituït, el nou tribunal i la direcció o tutoria interna reben l'avís; si la nova cita queda provisional, l'avís arriba en confirmar-se.
+Quan una substitució es completa, el membre substituït, el nou tribunal i la direcció o tutoria interna reben l'avís; si la nova cita queda provisional, l'avís arriba en confirmar-se. Si el lliurament del treball ja estava aprovat, la substitució també actualitza l'accés al **Dossier de defensa**: els membres sortints perden l'accés immediatament, els membres que continuen el conserven i els nous el reben. Els accessos queden registrats al registre d'accés amb la concessió associada.
 
 ### 8.3 Substitució excepcional
 
@@ -637,13 +743,13 @@ L'acció es crea i s'executa immediatament, sense una segona aprovació. Si no e
 
 Obriu **Planificació** i trieu la **Convocatòria**. El botó **Sol·licitar planificació** crea una execució nova per a tota la convocatòria. La taula **Execucions de planificació** mostra la data de creació, l'estat, les defenses assignades respecte dels treballs, els diagnòstics i l'acció **Revisar el pla**.
 
-El detall de l'execució mostra l'estat, les defenses assignades respecte del total de treballs, els diagnòstics i la política aplicada. Cada execució té la seva pròpia tongada de planificació: el conjunt de defenses **Provisional** que proposa, però el detall no les enumera. Les defenses resultants es consulten a la taula **Defenses**, que reuneix totes les defenses de la convocatòria sense agrupar-les per execució o tongada i també reflecteix els canvis manuals posteriors. Mentre una execució és **Pendent** o **En curs**, la pantalla s'actualitza automàticament. Si és **No factible**, **Fallit** o **Resultat desconegut**, consulteu els diagnòstics i les regles bloquejants abans de tornar a sol·licitar la planificació.
+El detall de l'execució mostra l'estat, les defenses assignades respecte del total de treballs, els diagnòstics i la política aplicada. Cada execució té la seva pròpia tongada de planificació: el conjunt de defenses **Provisional** que proposa, però el detall no les enumera. Les defenses resultants es consulten a la taula **Defenses**, que reuneix totes les defenses de la convocatòria sense agrupar-les per execució o tongada i també reflecteix els canvis manuals posteriors. La planificació només inclou treballs amb matrícula en estat **Matriculat**, **En revisió** o **Autoritzat per a defensa**; els que estan en estat **Caducat** no són objectiu de cap execució nova. Mentre una execució és **Pendent** o **En curs**, la pantalla s'actualitza automàticament. Si és **No factible**, **Fallit** o **Resultat desconegut**, consulteu els diagnòstics i les regles bloquejants abans de tornar a sol·licitar la planificació.
 
 > **Què passa quan torneu a executar la planificació.** Tornar a sol·licitar la planificació no recalcula la tongada històrica: crea una execució nova i una tongada nova. L'aplicació torna a planificar tots els treballs sense cita o amb defensa **Provisional**, respectant les **Confirmada** com a fixes. Les defenses provisionals que queden a la mateixa franja i aula conserven la cita; les que canvien queden **Substituïdes** i es crea una cita provisional nova; els treballs nous reben una cita provisional. Si l'execució acaba sense pla, les defenses vigents no es toquen. No hi ha cap acció per recalcular o editar una tongada de planificació històrica: per obtenir una tongada nova, torneu a executar la planificació, o mogueu, confirmeu o cancel·leu defensa per defensa a **Defenses**.
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/clerk/planificacio.png" alt="Pantalla de Planificació amb les execucions de planificació i la taula de defenses amb una cita provisional i una de confirmada." />
-  <figcaption><strong>Figura 9.</strong> Pantalla <strong>Planificació</strong>: execucions de planificació i taula <strong>Defenses</strong> amb una cita <strong>Provisional</strong> (confirmar, moure o cancel·lar) i una de <strong>Confirmada</strong> (reprogramar o cancel·lar). Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 11.</strong> Pantalla <strong>Planificació</strong>: execucions de planificació i taula <strong>Defenses</strong> amb una cita <strong>Provisional</strong> (confirmar, moure o cancel·lar) i una de <strong>Confirmada</strong> (reprogramar o cancel·lar). Dades de demostració.</figcaption>
 </figure>
 
 <div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Només l'Administrador de gestió acadèmica pot confirmar el pla complet d'una execució completada amb <strong>Confirmar el pla</strong>. La confirmació fa fermes totes les defenses provisionals de la tongada que encara són <strong>Provisional</strong>.</div>
@@ -680,6 +786,20 @@ Els canvis de planificació només es poden fer si no hi ha cap execució de pla
 <div class="role-scope is-admin"><span class="role-chip role-chip-admin">Només administrador</span> Només l'Administrador de gestió acadèmica pot confirmar el pla complet d'una execució completada.</div>
 
 Quan l'estat d'una execució és **Completat** i la seva tongada encara té defenses provisionals, el detall mostra **Reviseu les defenses provisionals i els diagnòstics abans de confirmar aquest pla.** i el botó **Confirmar el pla**. En confirmar-lo, totes les defenses provisionals de la tongada que encara són **Provisional** esdevenen fermes i es fixen per a planificacions posteriors. La confirmació torna a validar les regles i és atòmica: si una defensa ha quedat obsoleta o la franja és passada, no es confirma cap. Les defenses que ja són **Confirmada**, **Substituïda** o **Cancel·lada** no es toquen.
+
+### 9.5 Caducitat i defenses
+
+> **Què passa quan caduca una matrícula.** La caducitat no és una cancel·lació manual: l'aplicació la resol automàticament quan arriba la data límit de lliurament d'una convocatòria sense autorització per a defensa. No cal que cap persona cancel·li les defenses ni faci cap acció a **Defenses**; les defenses existents es tanquen amb la cancel·lació registrada i el tribunal es conserva per a la convocatòria addicional.
+
+Quan un treball amb matrícula en estat **Matriculat** o **En revisió** arriba a la data límit de lliurament sense aprovació:
+
+- la matrícula passa a **Caducat** i el treball deixa de ser planificable;
+- qualsevol defensa **Provisional** o **Confirmada** d'aquella convocatòria es cancel·la immediatament, conservant la data, el motiu i l'historial;
+- si una execució de planificació ja estava en curs, el treball deixa de ser objectiu i la planificació el descarta amb un diagnòstic (`ATTEMPT_NOT_SCHEDULABLE`) sense crear-li cap defensa;
+- les defenses provisionals o confirmades d'altres convocatòries no es toquen;
+- el tribunal es conserva i es pot reutilitzar o substituir per a la convocatòria addicional.
+
+Si el Vicedegà aprova excepcionalment el lliurament d'una matrícula caducada, l'aplicació elimina l'elegibilitat addicional no exercida, cancel·la qualsevol defensa residual i torna a deixar el treball planificable amb el tribunal existent. Les defenses cancel·lades no es restauren; si cal programar de nou la defensa, es crea una cita nova.
 
 ## 10. Franges de defensa
 
@@ -788,7 +908,7 @@ Per afegir una exclusió, seleccioneu **Afegeix una exclusió** i completeu el c
 
 <figure class="manual-figure manual-figure-narrow">
   <img src="assets/clerk/disponibilitat-exclusio.png" alt="Formulari Afegeix una exclusió de disponibilitat amb professor, període, convocatòria, categoria del motiu, factor de capacitat i nota privada." />
-  <figcaption><strong>Figura 10.</strong> Formulari <strong>Afegeix una exclusió de disponibilitat</strong>: professor, període o convocatòria, categoria del motiu, factor de capacitat i nota privada. El factor 0,00 exclou el professorat de les assignacions. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 12.</strong> Formulari <strong>Afegeix una exclusió de disponibilitat</strong>: professor, període o convocatòria, categoria del motiu, factor de capacitat i nota privada. El factor 0,00 exclou el professorat de les assignacions. Dades de demostració.</figcaption>
 </figure>
 
 Per a **Baixa** i **Any sabàtic**, si no s'indica factor, s'aplica 0,00; per a **Càrrega reduïda** i **Altres**, el factor és obligatori. Les exclusions solapades per al mateix professorat i període es rebutgen amb un missatge d'error.
@@ -797,7 +917,7 @@ Per cancel·lar una exclusió activa, seleccioneu **Cancel·la l'exclusió** i c
 
 ## 13. Dades de referència
 
-> **Com funcionen les dades de referència.** Són el vocabulari i el calendari compartits de tot l'aplicació. L'estructura bàsica és: **curs acadèmic** → **període acadèmic** → **convocatòries de defensa**; al costat hi ha les **titulacions** (simples o dobles graus), les **àrees de coneixement**, les **aules** i els **paràmetres** de cada convocatòria. Les ofertes, les sol·licituds, la matrícula, els tribunals i la planificació validen les seves dades contra aquesta referència. Per això un canvi aquí pot afectar molts expedients: desactivar una titulació cancela treballs no inscrits i sol·licituds pendents, i canviar dates o capacitats pot quedar bloquejat per defenses confirmades. Tots els canvis queden registrats a l'auditoria.
+> **Com funcionen les dades de referència.** Són el vocabulari i el calendari compartits de tot l'aplicació. L'estructura bàsica és: **curs acadèmic** → **període acadèmic** → **convocatòries de defensa**; al costat hi ha les **titulacions** (simples o dobles graus), les **àrees de coneixement**, les **aules** i els **paràmetres** de cada convocatòria. Les ofertes, les sol·licituds, la matrícula, els tribunals i la planificació validen les seves dades contra aquesta referència. Per això un canvi aquí pot afectar molts expedients: desactivar una titulació cancel·la treballs no inscrits i sol·licituds pendents, i canviar dates o capacitats pot quedar bloquejat per defenses confirmades. Tots els canvis queden registrats a l'auditoria.
 
 ### 13.1 Consultar i editar
 
@@ -813,6 +933,8 @@ Obriu **Dades de referència**. Les pestanyes són **Cursos acadèmics**, **Per�
 - **Àrees de coneixement**: codi, nom, descripció i estat. Són les àrees de referència del professorat i de la classificació d'ofertes.
 - **Aules**: codi, nom, **Defenses simultànies** (1 significa ús exclusiu) i estat.
 - **Convocatòries de defensa**: període acadèmic, codi, nom, tipus (**Ordinària** o **Addicional**), **Termini de lliurament**, **Inici de la defensa**, **Fi de la defensa**, **Límit de servei consecutiu K**, **Defenses simultànies màximes**, **Límit de temps del planificador (segons)**, **Termini d'incidències del tribunal (setmanes)** i estat.
+
+El **Termini de lliurament** és l'única data límit de la convocatòria: marca el final del termini perquè l'estudiant pugui pujar el lliurament i perquè el director o tutor actual l'aprovi normalment per a defensa. No hi ha un termini separat d'aprovació. Quan arriba aquesta data, les matrícules en estat **Matriculat** o **En revisió** que no tenen autorització passen a **Caducat**, es cancel·len les defenses i, si la convocatòria és ordinària, s'activa l'elegibilitat per a la convocatòria addicional.
 
 El **Termini d'incidències** es calcula en setmanes abans de l'inici del període de defensa: les incidències es tanquen a les 00:00 del dia resultant. Un valor 0 les tanca a l'inici del període de defensa.
 
@@ -870,6 +992,8 @@ A **Cua de sortida** podeu consultar els correus transaccionals pendents, en cur
 - **Posa a la cua un missatge de prova**: indiqueu el **Destinatari** i l'**Idioma del correu** i seleccioneu **Envia el correu de prova**.
 - Per als esdeveniments en estat **Fallit definitiu**, el botó **Reintenta** torna a posar l'esdeveniment a la cua. El **Motiu** mostra el darrer error.
 
+Entre els esdeveniments que podeu veure a la cua hi ha els nous avisos de lliurament: **Lliurament pendent de revisió**, **Lliurament aprovat per a la defensa**, **Dossier de defensa disponible**, **Data límit de lliurament superada**, **Recordatori de data límit de lliurament** i **Recordatori de revisió del lliurament**.
+
 La cua és una eina de diagnòstic i suport; no substituïu amb un correu de prova una acció que hàgiu de fer a l'aplicació.
 
 ## 16. Notificacions i comunicacions
@@ -890,6 +1014,14 @@ Aquestes són les fites habituals que generen avís:
 - **Cita de defensa confirmada, reprogramada o cancel·lada**: estudiant, tribunal i supervisió.
 - **Substitució de tribunal completada**: membre substituït, nou tribunal i direcció o tutoria interna; si la cita és provisional, l'avís arriba en confirmar-se.
 - **Incidència descartada o substitució vinculada rebutjada**: professorat que va informar de la incidència.
+- **Lliurament pujat o substituït**: director o tutor actual, amb el títol, la convocatòria, la versió i la data límit; no inclou comprovacions, avaluació ni informe privat.
+- **Recordatori de revisió del lliurament**: director o tutor actual, quan la versió activa porta 5 dies pendent de revisió o falten 2 dies per a la data límit.
+- **Recordatori de data límit de lliurament**: estudiant, 7 dies i 2 dies abans de la data límit.
+- **Lliurament aprovat per a la defensa**: estudiant; també s'usa en l'aprovació excepcional del Vicedegà.
+- **Dossier de defensa disponible**: membres del tribunal actual quan el lliurament s'aprova o quan el tribunal es constitueix després de l'aprovació.
+- **Data límit de lliurament superada**: estudiant, director o tutor actual i tribunal actual, consolidat en un sol avís per persona; si hi havia una cita, inclou la cancel·lació i no s'envia un avís separat de cancel·lació per la caducitat.
+
+Els recordatoris no s'escalen automàticament al Vicedegà ni a la Gestió acadèmica i no s'envien després del termini. No hi ha avís quan un lliurament es deixa sense aprovar perquè l'aplicació no té cap estat de «canvis sol·licitats» ni cap acció de rebuig.
 
 Els destinataris es resolen per persona: si una persona té diversos rols, rep un sol avís per estat. El correu del flux de treball no s'envia a qui ha fet l'acció.
 
@@ -909,7 +1041,11 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 | No puc aplicar un lot CSV. | El lot no és **Validat**, ja s'ha aplicat o conté una operació reservada a un altre rol. | Reviseu l'estat i els errors del lot; feu les correccions pel detall del treball. |
 | La inscripció d'una tasca no avança. | La tasca és **Completada**, **Fallida** o **Cancel·lada**, o el treball ja no és pendent d'inscripció. | Actualitzeu la pàgina i consulteu l'historial de la tasca i del treball. |
 | No puc confirmar o corregir una elegibilitat. | El treball ja té una matrícula, no hi ha una decisió vigent o l'operació requereix administrador. | Reviseu l'historial; demaneu la correcció a un administrador si escau. |
-| No puc confirmar la matrícula. | Falta una elegibilitat positiva vigent, la convocatòria o el període no és actiu, o el treball ja està matriculat en aquella convocatòria. | Completeu l'elegibilitat, reviseu la convocatòria o cancel·leu la matrícula si cal. |
+| No puc confirmar la matrícula. | Falta una elegibilitat positiva vigent, la convocatòria o el període no és actiu, el treball ja està matriculat en aquella convocatòria o l'estudiant té una altra matrícula de període activa. | Completeu l'elegibilitat, reviseu la convocatòria o la matrícula de període existent; cancel·leu la matrícula si cal. |
+| La matrícula ha caducat (**Caducat**) o el treball apareix com a **Tancat**. | Ha arribat la data límit de lliurament sense autorització per a defensa. Les defenses d'aquella convocatòria s'han cancel·lat i, si era ordinària, s'ha activat l'elegibilitat addicional. | No repetiu cap acció de matrícula ni de planificació. Reviseu les dates i el tribunal; el Vicedegà pot valorar l'aprovació excepcional si es compleixen els requisits. |
+| No puc planificar un treball. | El treball està **Tancat** o **Defensat**, la matrícula ha caducat o no té tribunal actiu. | Els treballs amb la matrícula caducada no són planificables. Comproveu l'estat de la matrícula i el tribunal; si hi ha hagut una aprovació excepcional, reconcilieu les defenses i torneu a planificar. |
+| No veig l'avaluació, les comprovacions o l'informe privat. | Són dades privades del director o tutor actual; la Gestió acadèmica només consulta l'estat operatiu. L'informe privat congelat només és visible per al tribunal actual dins del dossier. | No hi podeu accedir des dels rols de gestió. Adreceu-vos al director o tutor actual o al Vicedegà segons el circuit. |
+| No veig el **Registre d'accés al lliurament**. | El registre és exclusiu de l'Administrador de gestió acadèmica (i del Vicedegà i el superusuari); l'Administratiu no hi té accés. També pot faltar una versió activa. | Comproveu el rol o demaneu-ho a un administrador. |
 | La planificació dona **No factible**. | No hi ha cap pla que compleixi aules, franges, tribunals, disponibilitat i límits. | Reviseu els diagnòstics, les aules, les franges, la disponibilitat i les dades de referència. |
 | No puc reprogramar o cancel·lar una defensa confirmada. | Requereix Administrador de gestió acadèmica, o hi ha una execució de planificació pendent o en curs, o la franja és passada. | Demaneu-ho a un administrador o espereu que acabi l'execució. |
 | No puc bloquejar una franja d'aula. | La franja ja té una defensa confirmada o un bloqueig existent. | Trieu una altra franja o allibereu el bloqueig existent. |
@@ -922,8 +1058,11 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 |---|---|
 | Permisos, rols, MFA, contrasenyes temporals, comptes de gestió o superusuari | Superusuari |
 | Configuració, política d'ofertes, retenció o signatura dels correus | Superusuari |
-| Confidencialitat i decisió d'incidències de tribunal | Vicedegà |
+| Confidencialitat, decisió d'incidències de tribunal i aprovació excepcional d'un lliurament | Vicedegà |
 | Inscripció, matrícula o expedient acadèmic | Secretaria acadèmica |
+| Estat operatiu del lliurament o substitució d'un tribunal | Gestió acadèmica; si afecta la revisió o l'aprovació, el director o tutor actual o el Vicedegà |
+| Dossier de defensa | Tribunal actual; Vicedegà o coordinació de titulació en supervisió. La Gestió acadèmica no hi té accés. |
+| Esquemes d'avaluació (rúbriques del director o tutora) | Superusuari |
 | Errors d'accés o errors tècnics | Suport tècnic de la Universitat |
 | Dubtes sobre una substitució, una planificació o una referència | Superusuari o suport tècnic, segons si és una decisió de política o un error de funcionament |
 
@@ -942,7 +1081,7 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 - [ ] L'estudiant té una decisió d'elegibilitat positiva vigent abans del tancament, o un administrador la concedeix amb la matrícula.
 - [ ] L'origen de la matrícula correspon al tipus de convocatòria.
 - [ ] Per a una matrícula ordinària tardana, heu indicat el motiu.
-- [ ] Si és matrícula addicional, la matrícula ordinària del mateix període ha acabat.
+- [ ] Si és matrícula addicional, la matrícula ordinària del mateix període ha acabat i existeix una matrícula de període activa.
 
 ### 18.3 Abans d'aplicar un lot CSV
 
@@ -954,7 +1093,7 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 ### 18.4 Preguntes freqüents
 
 **Quina diferència hi ha entre l'Administratiu i l'Administrador de gestió acadèmica?**  
-L'Administratiu pot fer la gestió diària: consultar, completar inscripcions, registrar elegibilitat inicial, confirmar matrícules, importar lots, executar tribunals i planificació i gestionar defenses provisionals. L'Administrador de gestió acadèmica hi afegeix correccions, govern de persones i referències, substitucions, franges de defensa, cua de sortida i configuració de consulta.
+L'Administratiu pot fer la gestió diària: consultar, completar inscripcions, registrar elegibilitat inicial, confirmar matrícules, importar lots, executar tribunals i planificació, gestionar defenses provisionals i consultar l'estat operatiu dels lliuraments. L'Administrador de gestió acadèmica hi afegeix correccions, govern de persones i referències, substitucions, franges de defensa, consulta del registre d'accés al lliurament, cua de sortida i configuració de consulta.
 
 **Puc corregir una elegibilitat o una matrícula?**  
 Només l'Administrador de gestió acadèmica, des de **Fets oficials d'aquest treball**. Si el treball ja té una matrícula, la finestra de correcció de l'elegibilitat és tancada. Els lots CSV no fan correccions.
@@ -992,8 +1131,29 @@ Perquè els canvis de tribunal han de quedar traçats i han de complir les regle
 **Una exclusió de disponibilitat canvia una defensa ja programada?**  
 No. Les exclusions afecten les properes assignacions de tribunals i planificacions. Per canviar una defensa ja assignada o confirmada cal fer servir el circuit de substitució o de reprogramació corresponent.
 
-**Per què bloquejar les sol·licituds d'oferta d'un estudiant no atura el seu treball?**  
+**Per què bloquejar les sol·licituds d'oferta d'un estudiant no atura el seu treball?**<br>
 Perquè el bloqueig només impedeix crear sol·licituds noves. Les sol·licituds pendents, els treballs en curs, l'acord, la inscripció i la matrícula continuen el seu circuit normal.
+
+**Què és la matrícula de període?**<br>
+És el conjunt format per la matrícula d'un estudiant en un treball i un període acadèmic. Pot incloure una matrícula ordinària o ordinària tardana i, si escau, una d'addicional. Només pot haver-hi una matrícula de període activa per estudiant; una matrícula addicional requereix que aquesta matrícula de període existeixi i que la matrícula ordinària hagi acabat.
+
+**Qui revisa i aprova el lliurament?**<br>
+El director o tutor actual: director en modalitat A i tutor intern en modalitat B. La Gestió acadèmica i la Secretaria només consulten l'estat operatiu. En casos excepcionals, el Vicedegà pot aprovar-lo amb motiu i auditoria. Els codirectors interns tenen accés de només lectura als fitxers, sense revisió ni aprovació.
+
+**Què veig dels lliuraments des del detall del treball?**<br>
+Veieu el bloc **Estat del lliurament i la revisió**, amb la convocatòria i l'estat de la matrícula, l'**Estat** (**Obert per al lliurament** o **Bloquejat després de l'aprovació**), la **Versió activa** i la data de bloqueig. No veieu el contingut dels fitxers, les comprovacions, l'avaluació ni l'informe privat.
+
+**Quan puc obrir el registre d'accés al lliurament?**<br>
+Només l'Administrador de gestió acadèmica pot obrir-lo des del detall del treball quan hi ha una versió activa (també el Vicedegà i el superusuari per funcions de supervisió). L'Administratiu no hi té accés. El registre mostra lectures i descàrregues sensibles, no contingut de fitxers ni valoracions.
+
+**Què passa si arriba la data límit de lliurament sense aprovació?**<br>
+La matrícula passa a **Caducat**; qualsevol cita provisional o confirmada d'aquella convocatòria es cancel·la i el tribunal es conserva. Si la matrícula era de la convocatòria ordinària, l'estudiant queda elegible per a la convocatòria addicional; una matrícula de la convocatòria addicional que caduca no genera cap elegibilitat nova. El Vicedegà pot valorar l'aprovació excepcional si es compleixen els requisits.
+
+**Com afecta una substitució de tribunal al dossier?**<br>
+Si el lliurament ja està aprovat, el membre sortint perd l'accés al dossier immediatament, els membres que continuen el conserven i el nou membre el rep. L'historial de concessions i accessos es conserva.
+
+**Puc crear o modificar un esquema d'avaluació?**<br>
+No. L'administració dels esquemes d'avaluació i de les rúbriques del director o tutora és exclusiva del superusuari. Si cal un canvi o falta una rúbrica activa, contacteu amb el superusuari.
 
 ## 19. Glossari i estats
 
@@ -1017,8 +1177,22 @@ Perquè el bloqueig només impedeix crear sol·licituds noves. Les sol·licituds
 | **Secretaria acadèmica** | Oficina que confirma la inscripció i els actes acadèmics formals. |
 | **Gestió acadèmica** | Funció administrativa àmplia que inclou matrícula, expedients, títols i processos formals. |
 | **Inscripció** | Confirmació de la Secretaria acadèmica que el treball queda inscrit a l'expedient. |
-| **Matrícula** | Registre oficial de l'estudiant a una convocatòria de defensa. Un treball pot tenir una matrícula per període i convocatòria; la matrícula addicional no concedeix elegibilitat nova. |
+| **Matrícula de període** | Agrupa la matrícula d'un estudiant en un treball i un període acadèmic; pot contenir una matrícula ordinària o tardana i, si escau, una d'addicional. Només pot haver-hi una matrícula de període activa per estudiant. |
+| **Matrícula** | Registre oficial de l'estudiant a una convocatòria de defensa. Cada matrícula ordinària, tardana o addicional correspon a una convocatòria dins la matrícula de període; la matrícula addicional no concedeix elegibilitat nova. |
 | **Treball matriculat** | Treball que té una matrícula activa en una convocatòria de defensa. |
+| **Lliurament** | Conjunt de versions de la memòria i del material complementari presentades en una convocatòria. |
+| **Versió del lliurament** | Cada pujada immutable del lliurament. La vigent és **Activa**; les anteriors queden **Substituïda**. |
+| **Memòria** | Document PDF obligatori de cada versió del lliurament. |
+| **Material complementari** | Fitxer opcional `.zip`, `.tar.gz` o `.tgz` que acompanya la memòria. |
+| **Comprovació de plagi / format** | Declaracions afirmatives obligatòries del director o tutor actual per a la versió activa; no requereixen cap fitxer ni informe de suport. |
+| **Avaluació del director o tutora** | Aplicació privada de la rúbrica del director o tutora a la versió activa; es completa abans de l'aprovació i es congela amb ella. |
+| **Rúbrica** | Conjunt ponderat de dimensions d'avaluació. |
+| **Esquema d'avaluació** | Definició versionada de les rúbriques, els pesos i els criteris d'avaluació; l'administra exclusivament el superusuari. |
+| **Informe privat pel tribunal** | Text opcional del director o tutor actual visible només per al tribunal actual després de l'aprovació; queda congelat amb la versió aprovada. |
+| **Aprovació per a defensa** | Decisió del director o tutor actual que bloqueja el lliurament i deixa el treball **Autoritzat per a defensa**. |
+| **Aprovació excepcional** | Aprovació per a defensa feta pel Vicedegà amb categoria, motiu i auditoria quan el director o tutor no hi pot intervenir. |
+| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles per al tribunal actual. No inclou comprovacions ni avaluació del director o tutora. |
+| **Registre d'accés** | Registre append-only de lectures i descàrregues sensibles d'un lliurament o dossier; només el consulten l'Administrador de gestió acadèmica, el Vicedegà i el superusuari. |
 | **Elegibilitat** | Decisió permanent de la Secretaria acadèmica que permet matricular un treball en una convocatòria ordinària. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
 | **Substitució de tribunal** | Canvi d'un membre o del tribunal després d'una incidència o d'una decisió administrativa. |
@@ -1090,9 +1264,26 @@ Perquè el bloqueig només impedeix crear sol·licituds noves. Les sol·licituds
 | **Permeses** | L'estudiant pot crear sol·licituds d'oferta noves. |
 | **Bloquejades** | L'estudiant no pot crear sol·licituds d'oferta noves; les existents i els treballs en curs continuen. |
 
+### 19.7 Estats de les matrícules, dels lliuraments i de l'aprovació
+
+| Estat | Significat |
+|---|---|
+| **Matriculat** | Matrícula confirmada; l'estudiant encara no ha pujat cap versió del lliurament o la revisió està pendent d'iniciar-se. |
+| **En revisió** | Hi ha una versió activa; el director o tutor actual ha de revisar i aprovar el lliurament abans de la data límit. |
+| **Autoritzat per a defensa** | Lliurament aprovat abans del termini o per aprovació excepcional; el lliurament està bloquejat i el dossier és disponible per al tribunal actual. |
+| **Defensat** | La defensa s'ha realitzat. |
+| **Caducat** | La matrícula ha arribat a la data límit de lliurament sense autorització; el treball deixa de ser planificable i les seves cites es cancel·len. |
+| **Tancat** | Fase posterior tancada o treball cancel·lat. |
+| **Obert per al lliurament** | El lliurament admet versions o substitucions abans de l'aprovació i del termini. |
+| **Bloquejat després de l'aprovació** | El lliurament està congelat i no admet més versions. |
+| **Activa** / **Substituïda** | Versió vigent o versió anterior conservada a l'historial. |
+| **Completa** / **Incompleta** | Estat de les dues comprovacions obligatòries a la cua de revisió. |
+| **No iniciada** / **Esborrany** / **Completada** / **Congelada** | Estat de l'avaluació de la rúbrica; **Congelada** és immutable després de l'aprovació. |
+| **Present** / **Cap** | Si la versió té o no un informe privat. |
+
 ## 20. Comentaris sobre aquest esborrany
 
-Aquesta versió del manual de gestió acadèmica inclou la primera revisió de contingut. Els comentaris més útils són:
+Aquesta versió del manual de gestió acadèmica inclou la revisió de contingut feta el 22 de desembre de 2026, amb les novetats de la Fase 3 sobre lliuraments, caducitat, dossier i registre d'accés. Els comentaris més útils són:
 
 - passos que no coincideixen amb la pantalla;
 - operacions que falten o que no s'expliquen prou;

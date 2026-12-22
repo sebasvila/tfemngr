@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 21 | 2026-12-22 | Added the supervision manual for Vicedegà and degree coordinators, linked it from the index, and refreshed the index date. |
 | 20 | 2026-12-21 | Added the application size baseline record and linked it from the product sources and history index; refreshed the documentation index date. |
 | 19 | 2026-12-20 | Extended the UPCommons TFE manuscript-size study index entry to include the auxiliary-file size distribution. |
 | 18 | 2026-12-20 | Linked the UPCommons TFE manuscript-size study from the product references. |
@@ -30,7 +31,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-12-21</mark>
+**Last organized:** <mark class="revision">2026-12-22</mark>
 
 ## 1. Start here
 
@@ -49,6 +50,7 @@
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
 | Teacher user manual (Catalan, draft) | [Source](manuals/teacher.ca.md). Build with `PDF_FROM=markdown PDF_TEMPLATE=tools/docs/pdf-template-ca.html make pdf DOC=docs/manuals/teacher.ca.md OUT=build/pdf/manual-professorat.pdf`. |
+| <mark class="revision">Supervision manual for Vicedegà and degree coordinators (Catalan, draft)</mark> | <mark class="revision">[Source](manuals/supervision.ca.md). Build with `make pdf DOC=docs/manuals/supervision.ca.md`.</mark> |
 | Delivery record conventions | [Delivery documents](delivery/README.md) |
 | Release versioning and git tags | [Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md) |
 
@@ -81,7 +83,7 @@ The phase records are kept for traceability. They describe decisions and evidenc
 
 ## 3. Product sources and history
 
-- [Application size baseline (December 2026)](product/application-size-2026-12.md) — <mark class="revision">definitions and current code, API, schema, test, documentation, and delivery footprint measurements.</mark>
+- [Application size baseline (December 2026)](product/application-size-2026-12.md) — definitions and current code, API, schema, test, documentation, and delivery footprint measurements.
 - [UPCommons TFE manuscript-size study (December 2026)](product/manuscript-size-study-2026-12.md) — open-access EPSEM thesis manuscript and auxiliary file size distribution, and the recommended limits.
 - [Application requirements source snapshot](product/source/application.orig.md)
 - [User model source snapshot](product/source/user-model.orig.md)

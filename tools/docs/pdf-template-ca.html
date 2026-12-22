@@ -33,6 +33,15 @@ $endfor$
   }
 }
 
+@page blank {
+  @bottom-left {
+    content: none;
+  }
+  @bottom-right {
+    content: none;
+  }
+}
+
 .doc-cover {
   border-top: 8pt solid #005a9c;
   box-sizing: border-box;
@@ -108,6 +117,18 @@ $endfor$
   break-after: page;
   font-size: 8.4pt;
   padding-top: 0;
+}
+
+.doc-blank-page {
+  break-after: page;
+  break-before: page;
+  height: 1px;
+  page: blank;
+}
+
+.doc-manual > h2:first-of-type {
+  break-before: page;
+  page-break-before: always;
 }
 
 .doc-manual #TOC > ul {
@@ -209,11 +230,13 @@ figure.manual-figure figcaption {
   border-left-color: #005a9c;
 }
 
-.role-scope.is-admin {
+.role-scope.is-admin,
+.role-scope.is-vicedean {
   border-left-color: #a44a2a;
 }
 
-.role-scope.is-super {
+.role-scope.is-super,
+.role-scope.is-coordinator {
   border-left-color: #647078;
 }
 
@@ -237,13 +260,15 @@ figure.manual-figure figcaption {
   color: #00446f;
 }
 
-.role-chip-admin {
+.role-chip-admin,
+.role-chip-vicedean {
   background: #f4e3da;
   border-color: #a44a2a;
   color: #7a3420;
 }
 
-.role-chip-super {
+.role-chip-super,
+.role-chip-coordinator {
   background: #e8e2d5;
   border-color: #647078;
   color: #213841;
@@ -280,11 +305,14 @@ $endfor$
   </p>
 </header>
 
+<div class="doc-blank-page" aria-hidden="true"></div>
+
 $if(toc)$
 <nav id="TOC" role="doc-toc">
   <h2 id="toc-title">Índex</h2>
   $table-of-contents$
 </nav>
+<!--DOC_TOC_END-->
 $endif$
 
 $body$

@@ -186,7 +186,6 @@ CHROME_FLAGS=(
   --disable-dev-shm-usage
   --no-pdf-header-footer
   --user-data-dir="$TMPDIR_PDF/chromium"
-  --print-to-pdf="$OUTPUT"
 )
 
 if [ "$MERMAID_RENDER" -eq 1 ]; then
@@ -200,7 +199,99 @@ if [ "$(id -u)" -eq 0 ]; then
   CHROME_FLAGS+=(--no-sandbox)
 fi
 
-"$CHROMIUM_BIN" "${CHROME_FLAGS[@]}" "file://$HTML" >/dev/null 2>&1
+# Catalan manuals are paginated for double-sided printing: the cover occupies
+# its own sheet, the index starts on a new sheet, the introduction and revision
+# history occupy whole sheets, and the rest of the document follows
+# continuously. Render a probe first to measure the front matter, then insert
+# blank pages where parity requires them and render the final PDF.
+if [ "$TEMPLATE" = "$SCRIPT_DIR/pdf-template-ca.html" ]; then
+  command -v python3 >/dev/null 2>&1 ||
+    fail "python3 is required for manual pagination"
+  python3 -c 'import pypdf' >/dev/null 2>&1 ||
+    fail "pypdf is required for manual pagination; install it with python3 -m pip install pypdf"
+
+  PROBE="$TMPDIR_PDF/probe.pdf"
+  "$CHROMIUM_BIN" "${CHROME_FLAGS[@]}" --print-to-pdf="$PROBE" "file://$HTML" >/dev/null 2>&1
+  [ -s "$PROBE" ] || fail "Chromium did not produce a probe PDF"
+
+  python3 - "$PROBE" "$HTML" <<'PAGINATE'
+from pathlib import Path
+import sys
+
+from pypdf import PdfReader
+
+probe = Path(sys.argv[1])
+html_path = Path(sys.argv[2])
+reader = PdfReader(str(probe))
+pages = reader.pages
+
+
+def has_internal_link(page) -> bool:
+    annots = page.get("/Annots")
+    if not annots:
+        return False
+    for ref in annots:
+        try:
+            annot = ref.get_object()
+        except Exception:
+            continue
+        if annot.get("/Subtype") == "/Link" and annot.get("/Dest") is not None:
+            return True
+    return False
+
+
+if len(pages) < 4:
+    raise SystemExit("manual pagination: probe PDF is too short")
+
+# Template invariants: page 0 is the cover and page 1 is its blank verso;
+# the table of contents starts on page index 2.
+toc_start = 2
+toc_pages = 0
+while toc_start + toc_pages < len(pages) and has_internal_link(pages[toc_start + toc_pages]):
+    toc_pages += 1
+if toc_pages == 0:
+    raise SystemExit("manual pagination: could not identify the index pages")
+
+frontmatter_start = toc_start + toc_pages
+chapter_page = None
+for name, dest in reader.named_destinations.items():
+    if "1-com-llegir-aquest-manual" in name:
+        chapter_page = reader.get_destination_page_number(dest)
+        break
+if chapter_page is None:
+    for index in range(frontmatter_start, len(pages)):
+        text = pages[index].extract_text() or ""
+        if "1. Com llegir aquest manual" in text:
+            chapter_page = index
+            break
+if chapter_page is None:
+    raise SystemExit("manual pagination: could not locate the first chapter")
+
+frontmatter_pages = chapter_page - frontmatter_start
+if frontmatter_pages < 1:
+    raise SystemExit("manual pagination: could not measure the front matter")
+
+text = html_path.read_text(encoding="utf-8")
+for marker in ("<!--DOC_TOC_END-->", "<!--DOC_FRONTMATTER_END-->"):
+    if marker not in text:
+        raise SystemExit(f"manual pagination: missing marker {marker}")
+
+blank = '<div class="doc-blank-page" aria-hidden="true"></div>'
+replace_toc = blank if toc_pages % 2 == 1 else ""
+replace_frontmatter = blank if frontmatter_pages % 2 == 1 else ""
+text = text.replace("<!--DOC_TOC_END-->", replace_toc, 1)
+text = text.replace("<!--DOC_FRONTMATTER_END-->", replace_frontmatter, 1)
+html_path.write_text(text, encoding="utf-8")
+print(
+    f"Manual pagination: index={toc_pages} page(s), "
+    f"front matter={frontmatter_pages} page(s), "
+    f"blank after index={bool(replace_toc)}, "
+    f"blank after front matter={bool(replace_frontmatter)}"
+)
+PAGINATE
+fi
+
+"$CHROMIUM_BIN" "${CHROME_FLAGS[@]}" --print-to-pdf="$OUTPUT" "file://$HTML" >/dev/null 2>&1
 
 [ -s "$OUTPUT" ] || fail "Chromium did not produce a PDF at $OUTPUT"
 

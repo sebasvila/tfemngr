@@ -12,6 +12,11 @@ import {
 } from "../i18n/format";
 import { DEGREE_LEVEL_KEYS, statusKey } from "../i18n/labels";
 import { downloadDossierFile, getDossier } from "../features/dossier/api";
+import {
+  overviewHref,
+  overviewOriginFromSearch,
+  withOverviewOrigin,
+} from "../features/tfe/overviewContext";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -23,6 +28,14 @@ export function CommitteeDossierPage() {
   const { attemptId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const thesisId = searchParams.get("thesisId");
+  const overviewOrigin = overviewOriginFromSearch(searchParams);
+  const backHref = thesisId
+    ? overviewOrigin
+      ? withOverviewOrigin(`/theses/${thesisId}`, overviewOrigin)
+      : `/theses/${thesisId}`
+    : overviewOrigin
+      ? overviewHref(overviewOrigin)
+      : "/my-defence";
   const { t, locale } = useI18n();
   const query = useQuery({
     queryKey: ["dossier", attemptId],
@@ -40,7 +53,7 @@ export function CommitteeDossierPage() {
       <div className="link-row">
         <Link
           className="button button-small button-secondary"
-          to={thesisId ? `/theses/${thesisId}` : "/my-defence"}
+          to={backHref}
         >
           {thesisId
             ? t("p35.dossier.backToThesis")

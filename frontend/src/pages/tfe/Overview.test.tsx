@@ -270,6 +270,7 @@ describe("TFE overview", () => {
     const topicsTab = await screen.findByRole("tab", {
       name: /Open topics/,
     });
+    expect(topicsTab).toHaveAttribute("aria-selected", "true");
     expect(await within(topicsTab).findByText("2")).toBeInTheDocument();
     const thesesTab = await screen.findByRole("tab", { name: /Theses/ });
     expect(await within(thesesTab).findByText("1")).toBeInTheDocument();
@@ -297,6 +298,51 @@ describe("TFE overview", () => {
     ).toBeInTheDocument();
     expect(within(offer).getByText("Co-advisor: Co Teacher")).toBeInTheDocument();
     expect(offer.parentElement).toHaveClass("is-right");
+  });
+
+  it("initializes the overview tab from the URL and updates it when switching", async () => {
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", theses),
+      ]),
+    );
+
+    const { router } = renderRoute("/overview?tab=theses");
+
+    expect(
+      await screen.findByRole("tab", { name: /Theses/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(await screen.findByText("A. Student (GINF)")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /Open topics/ }));
+    expect(router.state.location.search).toBe("");
+    expect(
+      screen.getByRole("tab", { name: /Open topics/ }),
+    ).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.click(screen.getByRole("tab", { name: /Theses/ }));
+    expect(router.state.location.search).toBe("?tab=theses");
+    expect(await screen.findByText("A. Student (GINF)")).toBeInTheDocument();
+  });
+
+  it("falls back to the open topics tab for an unknown tab value", async () => {
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        listRoute("/api/v1/tfe-overview/topics", topics),
+        listRoute("/api/v1/tfe-overview/theses", theses),
+      ]),
+    );
+
+    renderRoute("/overview?tab=unknown");
+
+    expect(
+      await screen.findByRole("tab", { name: /Open topics/ }),
+    ).toHaveAttribute("aria-selected", "true");
+    expect(
+      screen.getByRole("tab", { name: /Theses/ }),
+    ).toHaveAttribute("aria-selected", "false");
+    expect(await screen.findByText("Secure telemetry")).toBeInTheDocument();
   });
 
   it("filters open topics by title, degree, and confidentiality", async () => {
@@ -464,7 +510,7 @@ describe("TFE overview", () => {
       within(table).getByRole("link", {
         name: "Open the thesis description for Reliable systems",
       }),
-    ).toHaveAttribute("href", "/theses/thesis-1?from=overview");
+    ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
     expect(
       within(table).queryByRole("link", { name: /Exceptional approval/ }),
     ).not.toBeInTheDocument();
@@ -497,13 +543,13 @@ describe("TFE overview", () => {
       }),
     ).toHaveAttribute(
       "href",
-      "/submission-versions/version-2/exceptional-approval",
+      "/submission-versions/version-2/exceptional-approval?from=overview&tab=theses",
     );
     expect(
       within(table).getByRole("link", {
         name: "Open the thesis description for [HV submission-review] Single-degree thesis",
       }),
-    ).toHaveAttribute("href", "/theses/thesis-1?from=overview");
+    ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
   });
 
   it("never shows the exceptional approval row action to non-vice-dean roles", async () => {

@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
@@ -17,6 +17,11 @@ import {
   useOverviewTopicsInfinite,
   useThesesInfinite,
 } from "../../features/tfe/queries";
+import {
+  overviewTabFromSearch,
+  withOverviewOrigin,
+  type OverviewTab,
+} from "../../features/tfe/overviewContext";
 import type {
   DefenceCallKind,
   OverviewConfidentialityFilter,
@@ -303,10 +308,21 @@ export function OverviewPage() {
   const { t } = useI18n();
   const { session } = useAuth();
   const isViceDean = Boolean(session?.user.roles.includes("VICEDEAN"));
-  const [tab, setTab] = useState<"topics" | "theses">("topics");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = overviewTabFromSearch(searchParams);
   const [topicFilters, setTopicFilters] = useState<Filters>(EMPTY_FILTERS);
   const [thesisFilters, setThesisFilters] = useState<Filters>(EMPTY_FILTERS);
   const [offerTopic, setOfferTopic] = useState<TopicOverview | null>(null);
+
+  function changeTab(next: OverviewTab) {
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === "theses") {
+      nextParams.set("tab", "theses");
+    } else {
+      nextParams.delete("tab");
+    }
+    setSearchParams(nextParams, { replace: true });
+  }
 
   const deferredTopicSearch = useDeferredValue(topicFilters.search.trim());
   const deferredThesisSearch = useDeferredValue(thesisFilters.search.trim());
@@ -436,7 +452,7 @@ export function OverviewPage() {
             id="tfe-overview"
             label={t("tfe.overview.tabsLabel")}
             value={tab}
-            onChange={setTab}
+            onChange={changeTab}
             items={[
               {
                 value: "topics",
@@ -711,7 +727,10 @@ export function OverviewPage() {
                               thesis.exceptional_approval_version_id ? (
                                 <Link
                                   className="overview-detail-link overview-exceptional-link"
-                                  to={`/submission-versions/${thesis.exceptional_approval_version_id}/exceptional-approval`}
+                                  to={withOverviewOrigin(
+                                    `/submission-versions/${thesis.exceptional_approval_version_id}/exceptional-approval`,
+                                    "theses",
+                                  )}
                                   aria-label={t(
                                     "p35.exceptional.actionFor",
                                     { title: thesis.title },
@@ -725,7 +744,10 @@ export function OverviewPage() {
                               ) : null}
                               <Link
                                 className="overview-detail-link"
-                                to={`/theses/${thesis.id}?from=overview`}
+                                to={withOverviewOrigin(
+                                  `/theses/${thesis.id}`,
+                                  "theses",
+                                )}
                                 aria-label={t("tfe.overview.openThesis", {
                                   title: thesis.title,
                                 })}

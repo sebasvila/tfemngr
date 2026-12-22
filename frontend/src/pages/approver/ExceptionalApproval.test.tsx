@@ -208,9 +208,16 @@ describe("exceptional Academic Administration approval", () => {
       ]),
     );
 
-    renderRoute("/submission-versions/version-1/exceptional-approval");
+    renderRoute(
+      "/submission-versions/version-1/exceptional-approval?from=overview&tab=theses",
+    );
 
     expect(await screen.findByText("Plagiarism declaration")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("link", { name: "Back to thesis" }),
+      ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses"),
+    );
     const plagiarismCard = screen
       .getByText("Plagiarism declaration")
       .closest("article") as HTMLElement;
@@ -403,6 +410,9 @@ describe("exceptional Academic Administration approval", () => {
     expect(screen.getByText("Expired")).toBeInTheDocument();
     expect(screen.getByText("Yes")).toBeInTheDocument();
     expect(screen.getByText("Exceptional approval recorded.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to thesis" }),
+    ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
   });
 
   it("shows a localized fallback when no original approver is recorded", async () => {

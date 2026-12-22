@@ -173,6 +173,12 @@ const overviewTopics = [
   },
 ];
 
+const overviewThesisDetail = makeThesis({
+  id: "overview-thesis-1",
+  student_person_id: "person-overview-student",
+  title: "Reliable systems",
+});
+
 const overviewTheses = [
   {
     id: "overview-thesis-1",
@@ -944,6 +950,7 @@ test("overview dense tables and mobile column reduction", async ({
     "/api/v1/tfe-overview/theses": list(overviewTheses),
   });
   await page.goto("/overview");
+  await expect(page).toHaveURL(/\/overview$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "TFE overview" }),
   ).toBeVisible();
@@ -969,6 +976,7 @@ test("overview dense tables and mobile column reduction", async ({
   await page.keyboard.press("Escape");
 
   await page.getByRole("tab", { name: /Theses/ }).click();
+  await expect(page).toHaveURL(/\/overview\?tab=theses$/);
   await expect(page.getByText("A. Student (GINF)")).toBeVisible();
   await expect(page.getByLabel("Status")).toBeVisible();
   await expect(page.getByLabel("Call and term")).toBeVisible();
@@ -991,20 +999,87 @@ test("overview dense tables and mobile column reduction", async ({
       page.locator(".overview-table-theses").getByText("Awaiting inscription"),
     ).toBeVisible();
   }
-  await expect(
-    page.getByRole("link", {
-      name: "Open the thesis description for Reliable systems",
-    }),
-  ).toBeVisible();
+  const thesisLink = page.getByRole("link", {
+    name: "Open the thesis description for Reliable systems",
+  });
+  await expect(thesisLink).toBeVisible();
+  await expect(thesisLink).toHaveAttribute(
+    "href",
+    "/theses/overview-thesis-1?from=overview&tab=theses",
+  );
   await expect(
     page.getByRole("link", {
       name: "Exceptional approval for Reliable systems",
     }),
   ).toHaveAttribute(
     "href",
-    "/submission-versions/version-2/exceptional-approval",
+    "/submission-versions/version-2/exceptional-approval?from=overview&tab=theses",
   );
   await capture(page, testInfo, "overview-theses");
+});
+
+test("overview Theses tab round trip and unknown fallback", async ({
+  page,
+}, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/tfe-overview/topics": list(overviewTopics),
+    "/api/v1/tfe-overview/theses": list(overviewTheses),
+    [`/api/v1/theses/${overviewThesisDetail.id}`]: overviewThesisDetail,
+  });
+  await page.goto("/overview?tab=unknown");
+  await expect(page.getByRole("tab", { name: /Open topics/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await capture(page, testInfo, "overview-unknown-tab");
+
+  await page.getByRole("tab", { name: /Theses/ }).click();
+  await expect(page).toHaveURL(/\/overview\?tab=theses$/);
+  const thesisLink = page.getByRole("link", {
+    name: "Open the thesis description for Reliable systems",
+  });
+  await expect(thesisLink).toHaveAttribute(
+    "href",
+    "/theses/overview-thesis-1?from=overview&tab=theses",
+  );
+  await thesisLink.click();
+
+  const backLink = page.getByRole("link", { name: "Back to TFE overview" });
+  await expect(backLink).toHaveAttribute("href", "/overview?tab=theses");
+  await expect(page).toHaveURL(
+    /\/theses\/overview-thesis-1\?from=overview&tab=theses$/,
+  );
+  await capture(page, testInfo, "overview-thesis-from-theses-tab");
+
+  await backLink.click();
+  await expect(page).toHaveURL(/\/overview\?tab=theses$/);
+  await expect(page.getByRole("tab", { name: /Theses/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByText("A. Student (GINF)")).toBeVisible();
+});
+
+test("overview Theses tab in Catalan", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN", "ca"), {
+    "/api/v1/tfe-overview/topics": list(overviewTopics),
+    "/api/v1/tfe-overview/theses": list(overviewTheses),
+    [`/api/v1/theses/${overviewThesisDetail.id}`]: overviewThesisDetail,
+  });
+  await page.goto("/overview?tab=theses");
+  await expect(page.getByRole("tab", { name: /Treballs/ })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByText("A. Student (GINF)")).toBeVisible();
+  await capture(page, testInfo, "overview-theses-ca");
+
+  await page
+    .getByRole("link", { name: "Obre la descripció del treball Reliable systems" })
+    .click();
+  await expect(
+    page.getByRole("link", { name: "Tornar a la visió general del TFE" }),
+  ).toHaveAttribute("href", "/overview?tab=theses");
 });
 
 test("committee and defence overview", async ({ page }, testInfo) => {

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { FileDownloadButton } from "../../components/FileDownloadButton";
@@ -20,6 +20,11 @@ import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
 import { statusKey } from "../../i18n/labels";
+import {
+  overviewHref,
+  overviewOriginFromSearch,
+  withOverviewOrigin,
+} from "../../features/tfe/overviewContext";
 import {
   ApprovalTextAreaField,
   CheckAcknowledgement,
@@ -58,6 +63,16 @@ type ExceptionalValidation = {
 
 export function ExceptionalApprovalPage() {
   const { versionId = "" } = useParams();
+  const [searchParams] = useSearchParams();
+  const overviewOrigin = overviewOriginFromSearch(searchParams);
+  const returnHref = (thesisId?: string) =>
+    thesisId
+      ? overviewOrigin
+        ? withOverviewOrigin(`/theses/${thesisId}`, overviewOrigin)
+        : `/theses/${thesisId}?from=overview`
+      : overviewOrigin
+        ? overviewHref(overviewOrigin)
+        : "/overview";
   const { t, locale } = useI18n();
   const queryClient = useQueryClient();
   const [error, setError] = useState<Error | null>(null);
@@ -298,11 +313,7 @@ export function ExceptionalApprovalPage() {
         <div className="link-row">
           <Link
             className="button button-small button-secondary"
-            to={
-              attemptQuery.data?.thesis_id
-                ? `/theses/${attemptQuery.data.thesis_id}?from=overview`
-                : "/overview"
-            }
+            to={returnHref(attemptQuery.data?.thesis_id)}
           >
             {t("p35.exceptional.backToThesis")}
           </Link>
@@ -380,7 +391,7 @@ export function ExceptionalApprovalPage() {
           error={reviewQuery.error as Error}
           message={t("p35.exceptional.loadFailed")}
         />
-        <Link className="button button-secondary" to="/overview">
+        <Link className="button button-secondary" to={returnHref()}>
           {t("p35.exceptional.backToThesis")}
         </Link>
       </div>
@@ -394,9 +405,7 @@ export function ExceptionalApprovalPage() {
     );
   }
 
-  const backHref = attemptQuery.data?.thesis_id
-    ? `/theses/${attemptQuery.data.thesis_id}?from=overview`
-    : "/overview";
+  const backHref = returnHref(attemptQuery.data?.thesis_id);
 
   return (
     <div className="page-stack exceptional-approval-page">

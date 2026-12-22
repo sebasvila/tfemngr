@@ -44,6 +44,28 @@ describe("thesis agreement screen", () => {
     ).toHaveAttribute("href", "/overview");
   });
 
+  it("returns to the Theses tab when opened from the Theses tab", async () => {
+    installTfe(vicedeanSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1?from=overview&tab=theses");
+
+    expect(
+      await screen.findByRole("link", { name: "Back to TFE overview" }),
+    ).toHaveAttribute("href", "/overview?tab=theses");
+  });
+
+  it("falls back to the default overview tab for an unknown tab value", async () => {
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1?from=overview&tab=unknown");
+
+    expect(
+      await screen.findByRole("link", { name: "Back to TFE overview" }),
+    ).toHaveAttribute("href", "/overview");
+  });
+
   it("returns to the committee and defence overview when opened there", async () => {
     installTfe(vicedeanSession, [
       route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),

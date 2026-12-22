@@ -21,6 +21,11 @@ import {
   acceptThesisAgreement,
   rejectThesis,
 } from "../../features/tfe/api";
+import {
+  overviewHref,
+  overviewOriginFromSearch,
+  withOverviewOrigin,
+} from "../../features/tfe/overviewContext";
 import { tfeKeys } from "../../features/tfe/queryKeys";
 import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
@@ -93,9 +98,11 @@ export function ThesisPage() {
       ["SUPERUSER", "CLERK_ADMIN", "VICEDEAN"].includes(role),
     ),
   );
+  const overviewOrigin = overviewOriginFromSearch(searchParams);
+  const withOverviewReturn = (path: string) =>
+    overviewOrigin ? withOverviewOrigin(path, overviewOrigin) : path;
   const cameFromAssigned = searchParams.get("from") === "assigned";
   const cameFromRegistrar = searchParams.get("from") === "registrar";
-  const cameFromOverview = searchParams.get("from") === "overview";
   const cameFromCommitteeDefence =
     searchParams.get("from") === "committee-defence";
   const cameFromCommittee = searchParams.get("from") === "committee";
@@ -363,8 +370,11 @@ export function ThesisPage() {
         href: `/theses/${thesis.id}/workspace`,
         labelKey: "tfe.thesis.backMyThesis" as const,
       }
-    : cameFromOverview
-      ? { href: "/overview", labelKey: "tfe.thesis.backOverview" as const }
+    : overviewOrigin
+      ? {
+          href: overviewHref(overviewOrigin),
+          labelKey: "tfe.thesis.backOverview" as const,
+        }
       : cameFromCommitteeDefence
         ? {
             href: "/committee-defence",
@@ -449,7 +459,9 @@ export function ThesisPage() {
           <div className="link-row">
             <Link
               className="button button-secondary"
-              to={`/submission-versions/${exceptionalVersionId}/exceptional-approval`}
+              to={withOverviewReturn(
+                `/submission-versions/${exceptionalVersionId}/exceptional-approval`,
+              )}
             >
               {t("p35.exceptional.action")}
             </Link>
@@ -459,7 +471,9 @@ export function ThesisPage() {
           <div className="link-row">
             <Link
               className="button button-secondary"
-              to={`/my-defence/dossier/${oversightDossierAttempt.id}?thesisId=${thesis.id}`}
+              to={withOverviewReturn(
+                `/my-defence/dossier/${oversightDossierAttempt.id}?thesisId=${thesis.id}`,
+              )}
               aria-label={t("p35.dossier.actionFor", {
                 title: thesis.title,
               })}
@@ -549,7 +563,9 @@ export function ThesisPage() {
             <div className="link-row">
               <Link
                 className="button button-secondary button-small"
-                to={`/submission-versions/${currentSubmission.active_version.id}/access-log?thesisId=${thesis.id}`}
+                to={withOverviewReturn(
+                  `/submission-versions/${currentSubmission.active_version.id}/access-log?thesisId=${thesis.id}`,
+                )}
                 aria-label={t("p35.oversight.accessLogFor", {
                   version: currentSubmission.active_version.version_number,
                 })}

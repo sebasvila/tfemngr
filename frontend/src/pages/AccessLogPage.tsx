@@ -10,6 +10,11 @@ import {
   type SubmissionAccessKind,
   type SubmissionAccessRoleScope,
 } from "../features/dossier/api";
+import {
+  overviewHref,
+  overviewOriginFromSearch,
+  withOverviewOrigin,
+} from "../features/tfe/overviewContext";
 import { Pagination, ResourceTable } from "./foundation/shared";
 
 const ACCESS_KINDS: readonly SubmissionAccessKind[] = [
@@ -34,6 +39,14 @@ export function AccessLogPage() {
   const { versionId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const thesisId = searchParams.get("thesisId");
+  const overviewOrigin = overviewOriginFromSearch(searchParams);
+  const backHref = thesisId
+    ? overviewOrigin
+      ? withOverviewOrigin(`/theses/${thesisId}`, overviewOrigin)
+      : `/theses/${thesisId}?from=overview`
+    : overviewOrigin
+      ? overviewHref(overviewOrigin)
+      : "/overview";
   const { t, locale } = useI18n();
   const [accessKind, setAccessKind] = useState<SubmissionAccessKind | "">("");
   const [roleScope, setRoleScope] = useState<SubmissionAccessRoleScope | "">("");
@@ -59,11 +72,7 @@ export function AccessLogPage() {
       <div className="link-row">
         <Link
           className="button button-small button-secondary"
-          to={
-            thesisId
-              ? `/theses/${thesisId}?from=overview`
-              : "/overview"
-          }
+          to={backHref}
         >
           {thesisId
             ? t("p35.accessLog.backToThesis")

@@ -418,6 +418,27 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     });
   });
 
+  it("preserves the overview tab on the access-log back link", async () => {
+    installFetchMock(
+      appRoutes(clerkAdminSession, [
+        route("GET", "/api/v1/submission-versions/version-1/access-log", () =>
+          jsonResponse({ items: [], total: 0, limit: 25, offset: 0 }),
+        ),
+      ]),
+    );
+
+    renderRoute(
+      "/submission-versions/version-1/access-log?thesisId=thesis-1&from=overview&tab=theses",
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Back to thesis" }),
+    ).toHaveAttribute(
+      "href",
+      "/theses/thesis-1?from=overview&tab=theses",
+    );
+  });
+
   it("shows the oversight dossier link after approval and returns to the thesis", async () => {
     const coordinatorSession = makeSession(
       makeUserForRole("DEGREE_COORDINATOR", {
@@ -455,14 +476,14 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       ]),
     );
 
-    renderRoute("/theses/thesis-1");
+    renderRoute("/theses/thesis-1?from=overview&tab=theses");
 
     const dossierLink = await screen.findByRole("link", {
       name: "Dossier for Reliable systems",
     });
     expect(dossierLink).toHaveAttribute(
       "href",
-      "/my-defence/dossier/attempt-1?thesisId=thesis-1",
+      "/my-defence/dossier/attempt-1?thesisId=thesis-1&from=overview&tab=theses",
     );
     fireEvent.click(dossierLink);
 
@@ -471,7 +492,10 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to thesis" }),
-    ).toHaveAttribute("href", "/theses/thesis-1");
+    ).toHaveAttribute(
+      "href",
+      "/theses/thesis-1?from=overview&tab=theses",
+    );
     expect(screen.getByText("Committee-private context")).toBeInTheDocument();
   });
 
@@ -539,7 +563,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       ]),
     );
 
-    renderRoute("/theses/thesis-1?from=overview");
+    renderRoute("/theses/thesis-1?from=overview&tab=theses");
 
     const panel = (
       await screen.findByRole("heading", { name: "Submission and review status" })
@@ -552,7 +576,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       await screen.findByRole("link", { name: "Exceptional approval" }),
     ).toHaveAttribute(
       "href",
-      "/submission-versions/version-2/exceptional-approval",
+      "/submission-versions/version-2/exceptional-approval?from=overview&tab=theses",
     );
     expect(
       screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
@@ -563,7 +587,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       }),
     ).toHaveAttribute(
       "href",
-      "/submission-versions/version-2/access-log?thesisId=thesis-1",
+      "/submission-versions/version-2/access-log?thesisId=thesis-1&from=overview&tab=theses",
     );
     expect(screen.queryByText("Hidden notice")).not.toBeInTheDocument();
     expect(screen.queryByText("9.00")).not.toBeInTheDocument();
@@ -650,7 +674,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       }),
     ).toHaveAttribute(
       "href",
-      "/submission-versions/version-1/access-log?thesisId=thesis-1",
+      "/submission-versions/version-1/access-log?thesisId=thesis-1&from=overview",
     );
     expect(
       screen.queryByRole("link", { name: "Exceptional approval" }),

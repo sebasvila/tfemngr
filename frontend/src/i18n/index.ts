@@ -3,6 +3,7 @@ export { useI18n } from "./I18nContext";
 export { storedLocale, translate } from "./translate";
 export {
   formatClock,
+  formatDecimal,
   formatSchoolDate,
   formatSchoolDateTime,
   formatSchoolTime,

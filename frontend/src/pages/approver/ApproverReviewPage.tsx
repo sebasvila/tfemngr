@@ -23,7 +23,7 @@ import {
 import { downloadSubmissionFile, getAttempt } from "../../features/submissions/api";
 import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
-import { formatSchoolDateTime } from "../../i18n/format";
+import { formatDecimal, formatSchoolDateTime } from "../../i18n/format";
 import { statusKey } from "../../i18n/labels";
 import {
   ApprovalTextAreaField,
@@ -118,11 +118,13 @@ export function ApproverReviewPage() {
   useEffect(() => {
     const next: Record<string, string> = {};
     for (const row of dimensions) {
-      next[row.dimension_id] = row.score ?? "";
+      next[row.dimension_id] = row.score
+        ? formatDecimal(row.score, locale, 2)
+        : "";
     }
     setScores(next);
     setScoreErrors({});
-  }, [versionId, evaluationReference, schemeReference, dimensions]);
+  }, [versionId, evaluationReference, schemeReference, dimensions, locale]);
 
   useEffect(() => {
     const next: Record<string, string> = {};
@@ -514,7 +516,7 @@ export function ApproverReviewPage() {
           {review.evaluation?.score ? (
             <div>
               <dt>{t("p35.approver.evaluationScore")}</dt>
-              <dd>{review.evaluation.score}</dd>
+              <dd>{formatDecimal(review.evaluation.score, locale, 2)}</dd>
             </div>
           ) : null}
         </dl>
@@ -674,7 +676,7 @@ export function ApproverReviewPage() {
           {review.evaluation?.score ? (
             <p className="panel-note-copy">
               <strong>{t("p35.approver.evaluationScore")}:</strong>{" "}
-              {review.evaluation.score}
+              {formatDecimal(review.evaluation.score, locale, 2)}
             </p>
           ) : null}
           {canEditEvaluation && dimensions.length > 0 ? (

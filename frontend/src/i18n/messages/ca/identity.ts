@@ -611,6 +611,13 @@ export const identity = {
   "people.policy.reasonCategory": "Categoria del motiu",
   "people.policy.capacity": "Factor de capacitat",
   "people.policy.capacityPlaceholder": "0,00 – 1,00",
+  "people.policy.capacityRequired":
+      "Introduïu un factor de capacitat per a la càrrega reduïda o altres exclusions.",
+  "people.policy.capacityFormat":
+      "Introduïu un factor de capacitat numèric entre 0,00 i 1,00.",
+  "people.policy.capacityRange":
+      "Utilitzeu un factor de capacitat entre 0,00 i 1,00.",
+  "people.policy.capacityDecimals": "Utilitzeu com a màxim dos decimals.",
   "people.policy.privateNote": "Nota privada",
   "people.policy.status": "Estat",
   "people.policy.actions": "Accions",

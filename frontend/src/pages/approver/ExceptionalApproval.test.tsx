@@ -366,7 +366,7 @@ describe("exceptional Academic Administration approval", () => {
     fireEvent.click(formatCheckbox);
     expect(plagiarismCheckbox).not.toHaveAttribute("aria-invalid");
     expect(formatCheckbox).not.toHaveAttribute("aria-invalid");
-    fireEvent.change(analysisInput, { target: { value: "8.50" } });
+    fireEvent.change(analysisInput, { target: { value: "8,50" } });
     expect(analysisInput).not.toHaveAttribute("aria-invalid");
     expect(fieldError(analysisInput)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Approve exceptionally" }));
@@ -614,6 +614,83 @@ describe("exceptional Academic Administration approval", () => {
       evaluation: null,
       private_notice: null,
     });
+  });
+
+  it("formats reusable evaluation scores with the Catalan decimal separator", async () => {
+    const catalanSession = {
+      ...vicedeanSession,
+      user: { ...vicedeanSession.user, locale: "ca" as const },
+    };
+    const reusableEvaluation = {
+      id: "evaluation-1",
+      submission_version_id: "version-1",
+      evaluation_scheme_id: "scheme-active",
+      scheme_level: "UNDERGRADUATE",
+      scheme_version_number: 1,
+      rubric_id: "rubric-1",
+      status: "COMPLETED",
+      dimensions: [
+        {
+          dimension_id: "dimension-1",
+          position: 1,
+          title: "Analysis",
+          description: "Analyse the problem",
+          weight_percent: 100,
+          score: "8.00",
+        },
+      ],
+      score: "8.00",
+      created_by_user_id: "user-teacher",
+      updated_by_user_id: "user-teacher",
+      completed_by_user_id: "user-teacher",
+      frozen_by_user_id: null,
+      exceptional_approval_id: null,
+      version: 2,
+      completed_at: "2026-12-02T10:00:00Z",
+      frozen_at: null,
+      created_at: "2026-12-02T10:00:00Z",
+      updated_at: "2026-12-02T10:00:00Z",
+    };
+    installFetchMock(
+      appRoutes(catalanSession, [
+        listRoute("/api/v1/me/committees"),
+        listRoute("/api/v1/topic-requests"),
+        listRoute("/api/v1/confidentiality-requests"),
+        listRoute("/api/v1/committee-issues"),
+        route(
+          "GET",
+          "/api/v1/submission-versions/version-1/exceptional-review",
+          () =>
+            jsonResponse({
+              attempt_id: "attempt-1",
+              attempt_status: "UNDER_REVIEW",
+              attempt_version: 4,
+              submission_id: "submission-1",
+              version,
+              submission_deadline: "2099-12-01T10:00:00Z",
+              deadline_override: false,
+              checks: [],
+              missing_check_types: [],
+              evaluation: reusableEvaluation,
+              evaluation_reusable: true,
+              private_notice: null,
+              private_notice_reusable: true,
+              original_approver_teacher_id: "teacher-1",
+              original_approver_display_name: "Terry Teacher",
+              can_approve: true,
+            }),
+        ),
+        route("GET", "/api/v1/attempts/attempt-1", () =>
+          jsonResponse({ ...attempt(), status: "UNDER_REVIEW", version: 4 }),
+        ),
+        route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis())),
+      ]),
+    );
+
+    renderRoute("/submission-versions/version-1/exceptional-approval");
+    await screen.findByText(/Avaluació vàlida existent/);
+    expect(screen.getAllByText(/8,00/).length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/8\.00/)).not.toBeInTheDocument();
   });
 
   it("is hidden from non-vice-dean roles at the route guard", async () => {

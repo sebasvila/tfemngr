@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { TranslationKey } from "../../i18n/resources";
 import type { SubmissionCheckType } from "../../features/reviews/api";
 import { useI18n } from "../../i18n";
+import { formatDecimal } from "../../i18n/format";
 import {
   CHECK_NOTES_MAX_CHARS,
   type RubricRow,
@@ -207,7 +208,7 @@ export function CheckDeclarationCard({
 }
 
 export function ReadOnlyRubricRow({ row }: { row: RubricRow }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   return (
     <div className="rubric-row">
       <div className="rubric-copy">
@@ -222,7 +223,9 @@ export function ReadOnlyRubricRow({ row }: { row: RubricRow }) {
         </div>
         <span className="cell-subtitle">{row.description}</span>
       </div>
-      <strong>{row.score ?? "—"}</strong>
+      <strong>
+        {row.score ? formatDecimal(row.score, locale, 2) : "—"}
+      </strong>
     </div>
   );
 }

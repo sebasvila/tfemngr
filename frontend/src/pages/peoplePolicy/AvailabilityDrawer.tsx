@@ -6,7 +6,9 @@ import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { createTeacherAvailability } from "../../features/peoplePolicy/api";
+import { parseDecimalInput, type DecimalFailure } from "../../forms/decimal";
 import { useI18n } from "../../i18n";
+import type { TranslationKey } from "../../i18n/resources";
 import { findAvailabilityConflict } from "./availabilityOverlap";
 import { REASON_OPTIONS, reasonKey, type TeacherAvailabilityReason } from "./options";
 
@@ -15,6 +17,43 @@ type Term = components["schemas"]["TermRead"];
 type DefenceCall = components["schemas"]["DefenceCallRead"];
 type AvailabilityExclusion =
   components["schemas"]["TeacherAvailabilityExclusionRead"];
+
+function requiresCapacity(reason: TeacherAvailabilityReason): boolean {
+  return reason === "REDUCED_LOAD" || reason === "OTHER";
+}
+
+const CAPACITY_ERROR_KEYS: Record<DecimalFailure, TranslationKey> = {
+  required: "people.policy.capacityRequired",
+  format: "people.policy.capacityFormat",
+  decimals: "people.policy.capacityDecimals",
+  range: "people.policy.capacityRange",
+};
+
+function capacityErrorKey(
+  raw: string,
+  reason: TeacherAvailabilityReason,
+  requireIfMissing: boolean,
+): TranslationKey | null {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return requireIfMissing && requiresCapacity(reason)
+      ? "people.policy.capacityRequired"
+      : null;
+  }
+  const parsed = parseDecimalInput(raw);
+  if (!parsed.ok) return CAPACITY_ERROR_KEYS[parsed.error];
+  if (parsed.value < 0 || parsed.value > 1) {
+    return "people.policy.capacityRange";
+  }
+  return null;
+}
+
+function normalizedCapacity(raw: string): string | undefined {
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const parsed = parseDecimalInput(trimmed);
+  return parsed.ok ? parsed.normalized : undefined;
+}
 
 export function AvailabilityDrawer({
   teachers,
@@ -37,6 +76,7 @@ export function AvailabilityDrawer({
   const [callId, setCallId] = useState("");
   const [reason, setReason] = useState<TeacherAvailabilityReason>("LEAVE");
   const [capacity, setCapacity] = useState("");
+  const [capacityError, setCapacityError] = useState<string | null>(null);
   const [privateNote, setPrivateNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -56,9 +96,20 @@ export function AvailabilityDrawer({
       item.term_id === termId,
   );
 
+  function capacityMessage(
+    raw: string,
+    nextReason: TeacherAvailabilityReason,
+    requireIfMissing = false,
+  ): string | null {
+    const key = capacityErrorKey(raw, nextReason, requireIfMissing);
+    return key ? t(key) : null;
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!teacherId || !termId || conflict) return;
+    const nextCapacityError = capacityMessage(capacity, reason, true);
+    setCapacityError(nextCapacityError);
+    if (!teacherId || !termId || conflict || nextCapacityError) return;
     setBusy(true);
     setError(null);
     try {
@@ -67,7 +118,7 @@ export function AvailabilityDrawer({
         term_id: termId,
         defence_call_id: callId || undefined,
         reason_category: reason,
-        capacity_factor: capacity ? Number(capacity) : undefined,
+        capacity_factor: normalizedCapacity(capacity),
         private_note: privateNote.trim() || undefined,
       });
       await onSaved();
@@ -176,9 +227,13 @@ export function AvailabilityDrawer({
         <span>{t("people.policy.reasonCategory")}</span>
         <select
           value={reason}
-          onChange={(event) =>
-            setReason(event.target.value as TeacherAvailabilityReason)
-          }
+          onChange={(event) => {
+            const nextReason = event.target.value as TeacherAvailabilityReason;
+            setReason(nextReason);
+            if (capacityError) {
+              setCapacityError(capacityMessage(capacity, nextReason));
+            }
+          }}
         >
           {REASON_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>
@@ -190,14 +245,38 @@ export function AvailabilityDrawer({
       <label>
         <span>{t("people.policy.capacity")}</span>
         <input
-          type="number"
-          min={0}
-          max={1}
-          step={0.01}
+          id="availability-capacity"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          aria-label={t("people.policy.capacity")}
+          aria-invalid={capacityError ? true : undefined}
+          aria-describedby={
+            capacityError ? "availability-capacity-error" : undefined
+          }
           value={capacity}
-          onChange={(event) => setCapacity(event.target.value)}
+          onChange={(event) => {
+            const value = event.target.value;
+            setCapacity(value);
+            setCapacityError(capacityMessage(value, reason));
+          }}
+          onBlur={(event) => {
+            const value = event.target.value;
+            if (value.trim()) {
+              setCapacityError(capacityMessage(value, reason));
+            }
+          }}
           placeholder={t("people.policy.capacityPlaceholder")}
         />
+        {capacityError ? (
+          <span
+            className="field-error"
+            id="availability-capacity-error"
+            role="alert"
+          >
+            {capacityError}
+          </span>
+        ) : null}
       </label>
       <label>
         <span>{t("people.policy.privateNote")}</span>

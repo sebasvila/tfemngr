@@ -139,9 +139,9 @@ describe("people policy", () => {
     document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
   });
 
-  function installRoutes() {
+  function installRoutes(userSession = session) {
     installFetchMock(
-      appRoutes(session, [
+      appRoutes(userSession, [
         route("GET", "/api/v1/students", () => jsonResponse(list([student]))),
         route("GET", "/api/v1/teachers", () =>
           jsonResponse(list(teachers)),
@@ -360,5 +360,121 @@ describe("people policy", () => {
       await screen.findByText(/already has an active availability exclusion/),
     ).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("accepts comma and dot capacity factors and validates them inline", async () => {
+    installRoutes();
+    renderRoute("/admin/people-policy?tab=availability");
+
+    const addButton = await screen.findByRole("button", {
+      name: "Add exclusion",
+    });
+    await waitFor(() => expect(addButton).toBeEnabled());
+    fireEvent.click(addButton);
+    const drawer = await screen.findByRole("dialog");
+    fireEvent.change(within(drawer).getByLabelText("Teacher"), {
+      target: { value: "teacher-1" },
+    });
+    fireEvent.change(within(drawer).getByLabelText("Term"), {
+      target: { value: "term-1" },
+    });
+    fireEvent.change(within(drawer).getByLabelText("Reason category"), {
+      target: { value: "REDUCED_LOAD" },
+    });
+    const capacity = within(drawer).getByLabelText("Capacity factor");
+    expect(capacity).toHaveAttribute("type", "text");
+    expect(capacity).toHaveAttribute("inputmode", "decimal");
+
+    fireEvent.change(capacity, { target: { value: "1,5" } });
+    expect(capacity).toHaveAttribute("aria-invalid", "true");
+    expect(
+      within(drawer).getByText(
+        "Use a capacity factor between 0.00 and 1.00.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.change(capacity, { target: { value: "0,505" } });
+    expect(within(drawer).getByText("Use at most two decimals.")).toBeInTheDocument();
+    fireEvent.change(capacity, { target: { value: "0,5.2" } });
+    expect(
+      within(drawer).getByText(
+        "Enter a numeric capacity factor between 0.00 and 1.00.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(capacity, { target: { value: "" } });
+    expect(capacity).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Add exclusion" }),
+    );
+    expect(
+      within(drawer).getByText(
+        "Enter a capacity factor for reduced load or other exclusions.",
+      ),
+    ).toBeInTheDocument();
+    expect(createdBody).toBeNull();
+
+    fireEvent.change(capacity, { target: { value: "0,50" } });
+    expect(capacity).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Add exclusion" }),
+    );
+
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        teacher_id: "teacher-1",
+        term_id: "term-1",
+        reason_category: "REDUCED_LOAD",
+        capacity_factor: "0.50",
+      }),
+    );
+  });
+
+  it("accepts dot entry and displays localized capacity values in Catalan", async () => {
+    const catalanSession = {
+      ...session,
+      user: { ...session.user, locale: "ca" as const },
+    };
+    availabilityItems = [{ ...availability, capacity_factor: "0.50" }];
+    window.localStorage.setItem("tfemngr.locale", "ca");
+    installRoutes(catalanSession);
+    renderRoute("/admin/people-policy?tab=availability");
+
+    expect(await screen.findByText("0,50")).toBeInTheDocument();
+    const addButton = await screen.findByRole("button", {
+      name: "Afegeix una exclusió",
+    });
+    await waitFor(() => expect(addButton).toBeEnabled());
+    fireEvent.click(addButton);
+    const drawer = await screen.findByRole("dialog");
+    fireEvent.change(within(drawer).getByLabelText("Professor"), {
+      target: { value: "teacher-1" },
+    });
+    fireEvent.change(within(drawer).getByLabelText("Període acadèmic"), {
+      target: { value: "term-1" },
+    });
+    fireEvent.change(within(drawer).getByLabelText("Categoria del motiu"), {
+      target: { value: "OTHER" },
+    });
+    const capacity = within(drawer).getByLabelText("Factor de capacitat");
+    fireEvent.change(capacity, { target: { value: "1,2" } });
+    expect(
+      within(drawer).getByText(
+        "Utilitzeu un factor de capacitat entre 0,00 i 1,00.",
+      ),
+    ).toBeInTheDocument();
+    fireEvent.change(capacity, { target: { value: "0.5" } });
+    expect(capacity).not.toHaveAttribute("aria-invalid");
+    fireEvent.click(
+      within(drawer).getByRole("button", { name: "Afegeix una exclusió" }),
+    );
+
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        teacher_id: "teacher-1",
+        term_id: "term-1",
+        reason_category: "OTHER",
+        capacity_factor: "0.5",
+      }),
+    );
   });
 });

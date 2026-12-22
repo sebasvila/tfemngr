@@ -606,6 +606,13 @@ export const identity = {
   "people.policy.reasonCategory": "Reason category",
   "people.policy.capacity": "Capacity factor",
   "people.policy.capacityPlaceholder": "0.00 – 1.00",
+  "people.policy.capacityRequired":
+      "Enter a capacity factor for reduced load or other exclusions.",
+  "people.policy.capacityFormat":
+      "Enter a numeric capacity factor between 0.00 and 1.00.",
+  "people.policy.capacityRange":
+      "Use a capacity factor between 0.00 and 1.00.",
+  "people.policy.capacityDecimals": "Use at most two decimals.",
   "people.policy.privateNote": "Private note",
   "people.policy.status": "Status",
   "people.policy.actions": "Actions",

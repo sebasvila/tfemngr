@@ -47,3 +47,18 @@ export function formatSchoolTime(value: string, locale: Locale): string {
     timeZone: SCHOOL_TIMEZONE,
   }).format(new Date(value));
 }
+
+export function formatDecimal(
+  value: string | number,
+  locale: Locale,
+  fractionDigits = 2,
+): string {
+  const numeric =
+    typeof value === "number" ? value : Number.parseFloat(value);
+  if (!Number.isFinite(numeric)) return String(value);
+  return new Intl.NumberFormat(intlLocale(locale), {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+    useGrouping: false,
+  }).format(numeric);
+}

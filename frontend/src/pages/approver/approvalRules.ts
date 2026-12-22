@@ -5,6 +5,10 @@ import type {
   EvaluationSchemeRead,
   SubmissionCheckType,
 } from "../../features/reviews/api";
+import {
+  parseDecimalInput,
+  type DecimalFailure,
+} from "../../forms/decimal";
 
 export const CHECK_NOTES_MAX_CHARS = 300;
 export const EXCEPTIONAL_REASON_MAX_CHARS = 300;
@@ -57,24 +61,19 @@ export function rowsFromEvaluation(
   );
 }
 
-export type ScoreFailure = "required" | "format" | "decimals" | "range";
+export type ScoreFailure = DecimalFailure;
 
 export type ScoreValidation =
   | { ok: true; value: number; normalized: string }
   | { ok: false; error: ScoreFailure };
 
-const SCORE_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
-
 export function validateScore(raw: string): ScoreValidation {
-  const trimmed = raw.trim();
-  if (!trimmed) return { ok: false, error: "required" };
-  if (!SCORE_PATTERN.test(trimmed)) return { ok: false, error: "format" };
-  const decimalPart = trimmed.split(".")[1] ?? "";
-  if (decimalPart.length > 2) return { ok: false, error: "decimals" };
-  const parsed = Number(trimmed);
-  if (!Number.isFinite(parsed)) return { ok: false, error: "format" };
-  if (parsed < 0 || parsed > 10) return { ok: false, error: "range" };
-  return { ok: true, value: parsed, normalized: trimmed };
+  const parsed = parseDecimalInput(raw);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  if (parsed.value < 0 || parsed.value > 10) {
+    return { ok: false, error: "range" };
+  }
+  return { ok: true, value: parsed.value, normalized: parsed.normalized };
 }
 
 export function scoreInputError(raw: string): ScoreFailure | null {

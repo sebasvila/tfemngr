@@ -554,7 +554,12 @@ describe("approver review queue and review workspace", () => {
     expect(fieldError(analysisInput)).toBe(
       "Enter a numeric score between 0.00 and 10.00.",
     );
-    fireEvent.change(analysisInput, { target: { value: "8.50" } });
+    fireEvent.change(analysisInput, { target: { value: "8,5.2" } });
+    expect(analysisInput).toHaveAttribute("aria-invalid", "true");
+    expect(fieldError(analysisInput)).toBe(
+      "Enter a numeric score between 0.00 and 10.00.",
+    );
+    fireEvent.change(analysisInput, { target: { value: "8,50" } });
     expect(analysisInput).not.toHaveAttribute("aria-invalid");
     expect(fieldError(analysisInput)).toBeNull();
     fireEvent.change(writingInput, { target: { value: "7.25" } });
@@ -757,5 +762,81 @@ describe("approver review queue and review workspace", () => {
     expect(notice).toHaveClass("readonly-note");
     expect(document.querySelector("textarea")).toBeNull();
     expect(screen.queryByLabelText("Notice text")).not.toBeInTheDocument();
+  });
+
+  it("formats prefilled scores with the Catalan decimal separator", async () => {
+    const catalanSession = {
+      ...teacherSession,
+      user: { ...teacherSession.user, locale: "ca" as const },
+    };
+    const evaluation = {
+      id: "evaluation-1",
+      submission_version_id: "version-1",
+      evaluation_scheme_id: "scheme-active",
+      scheme_level: "UNDERGRADUATE",
+      scheme_version_number: 1,
+      rubric_id: "rubric-1",
+      status: "DRAFT",
+      dimensions: [
+        {
+          dimension_id: "dimension-1",
+          position: 1,
+          title: "Analysis",
+          description: "Analyse the problem",
+          weight_percent: 100,
+          score: "8.50",
+        },
+      ],
+      score: "7.50",
+      created_by_user_id: "user-teacher",
+      updated_by_user_id: "user-teacher",
+      completed_by_user_id: null,
+      frozen_by_user_id: null,
+      exceptional_approval_id: null,
+      version: 1,
+      completed_at: null,
+      frozen_at: null,
+      created_at: "2026-12-02T10:00:00Z",
+      updated_at: "2026-12-02T10:00:00Z",
+    };
+    installFetchMock(
+      appRoutes(catalanSession, [
+        listRoute("/api/v1/me/committees"),
+        listRoute("/api/v1/topic-requests"),
+        route("GET", "/api/v1/submission-versions/version-1/review", () =>
+          jsonResponse({
+            attempt_id: "attempt-1",
+            submission_id: "submission-1",
+            attempt_status: "UNDER_REVIEW",
+            submission_status: "OPEN",
+            submission_deadline: "2027-05-01T10:00:00Z",
+            version,
+            checks: [],
+            evaluation,
+            private_notice: null,
+            can_edit: true,
+            can_approve: false,
+          }),
+        ),
+        route("GET", "/api/v1/attempts/attempt-1", () =>
+          jsonResponse({
+            id: "attempt-1",
+            thesis_id: "thesis-1",
+            version: 1,
+            status: "UNDER_REVIEW",
+          }),
+        ),
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(approvalBase("Approved thesis")),
+        ),
+      ]),
+    );
+
+    renderRoute("/approver/submissions/version-1");
+    const input = await screen.findByLabelText(/Analysis/);
+    expect(input).toHaveValue("8,50");
+    expect(screen.getAllByText("7,50").length).toBeGreaterThan(0);
+    expect(screen.queryByText("8.50")).not.toBeInTheDocument();
+    expect(screen.queryByText("7.50")).not.toBeInTheDocument();
   });
 });

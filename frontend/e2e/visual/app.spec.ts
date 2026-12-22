@@ -1001,7 +1001,58 @@ test("people policy tabs and availability drawer", async ({ page }, testInfo) =>
   await expect(
     page.getByRole("heading", { name: "Add availability exclusion" }),
   ).toBeVisible();
+  await page.getByLabel("Reason category").selectOption("REDUCED_LOAD");
+  const capacity = page.getByLabel("Capacity factor");
+  await expect(capacity).toHaveAttribute("type", "text");
+  await expect(capacity).toHaveAttribute("inputmode", "decimal");
+  await capacity.fill("1,5");
+  await expect(
+    page.getByText("Use a capacity factor between 0.00 and 1.00.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(capacity).toHaveAttribute("aria-invalid", "true");
+  await capacity.fill("0,50");
+  await expect(capacity).not.toHaveAttribute("aria-invalid", "true");
   await capture(page, testInfo, "people-policy-availability");
+});
+
+test("people policy availability in Catalan", async ({ page }, testInfo) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("tfemngr.locale", "ca");
+  });
+  await installApi(page, sessionFor("CLERK_ADMIN", "ca"), {
+    "/api/v1/students": list([policyStudent]),
+    "/api/v1/teachers": list([policyTeacher]),
+    "/api/v1/terms": list([policyTerm]),
+    "/api/v1/defence-calls": list([policyCall]),
+    "/api/v1/students/student-policy/topic-request-access": policyTopicRequestAccess,
+    "/api/v1/teacher-availability-exclusions": list([
+      { ...policyAvailability, term_id: "other-term", capacity_factor: "0.50" },
+    ]),
+  });
+  await page.goto("/admin/people-policy?tab=availability");
+  await expect(page.getByText("0,50")).toBeVisible();
+  await page.getByRole("button", { name: "Afegeix una exclusió" }).click();
+  const drawer = page.getByRole("dialog");
+  await expect(
+    drawer.getByRole("heading", {
+      name: "Afegeix una exclusió de disponibilitat",
+    }),
+  ).toBeVisible();
+  await drawer.getByLabel("Professor").selectOption("teacher-policy");
+  await drawer.getByLabel("Període acadèmic").selectOption("term-policy");
+  await drawer.getByLabel("Categoria del motiu").selectOption("OTHER");
+  const capacity = drawer.getByLabel("Factor de capacitat");
+  await capacity.fill("1,2");
+  await expect(
+    drawer.getByText("Utilitzeu un factor de capacitat entre 0,00 i 1,00.", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await capacity.fill("0.5");
+  await expect(capacity).not.toHaveAttribute("aria-invalid", "true");
+  await capture(page, testInfo, "people-policy-availability-ca");
 });
 
 test("overview dense tables and mobile column reduction", async ({
@@ -3187,7 +3238,8 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
   ).toBeVisible();
   await analysisScore.fill("");
   await expect(analysisScore).not.toHaveAttribute("aria-invalid", "true");
-  await analysisScore.fill("8.50");
+  await analysisScore.fill("8,50");
+  await expect(analysisScore).toHaveValue("8,50");
   await expect(
     page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
   ).toHaveCount(0);
@@ -3561,7 +3613,8 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
   ).toBeVisible();
   await analysisScore.fill("");
   await expect(analysisScore).not.toHaveAttribute("aria-invalid", "true");
-  await analysisScore.fill("8.50");
+  await analysisScore.fill("8,50");
+  await expect(analysisScore).toHaveValue("8,50");
   await expect(
     page.getByText("Use a score between 0.00 and 10.00.", { exact: true }),
   ).toHaveCount(0);

@@ -18,7 +18,7 @@ import {
 import { downloadSubmissionFile, getAttempt } from "../../features/submissions/api";
 import { useThesis } from "../../features/tfe/queries";
 import { useI18n } from "../../i18n";
-import { formatSchoolDateTime } from "../../i18n/format";
+import { formatDecimal, formatSchoolDateTime } from "../../i18n/format";
 import { statusKey } from "../../i18n/labels";
 import {
   overviewHref,
@@ -134,11 +134,19 @@ export function ExceptionalApprovalPage() {
   useEffect(() => {
     const next: Record<string, string> = {};
     for (const row of dimensions) {
-      next[row.dimension_id] = row.score ?? "";
+      next[row.dimension_id] = row.score
+        ? formatDecimal(row.score, locale, 2)
+        : "";
     }
     setScores(next);
     setScoreErrors({});
-  }, [versionId, review?.evaluation?.version, schemeDetailQuery.data?.id, dimensions]);
+  }, [
+    versionId,
+    review?.evaluation?.version,
+    schemeDetailQuery.data?.id,
+    dimensions,
+    locale,
+  ]);
 
   useEffect(() => {
     setPrivateNotice(review?.private_notice?.content ?? "");
@@ -595,7 +603,9 @@ export function ExceptionalApprovalPage() {
               <h2>{t("p35.exceptional.reusableEvaluation")}</h2>
               <p className="panel-note-copy">
                 {t("p35.approver.evaluationScore")}:{" "}
-                {review.evaluation.score ?? "—"}
+                {review.evaluation.score
+                  ? formatDecimal(review.evaluation.score, locale, 2)
+                  : "—"}
               </p>
             </div>
           </div>

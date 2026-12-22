@@ -19,7 +19,7 @@ import {
   updateTeacherAvailability,
 } from "../features/peoplePolicy/api";
 import { useI18n } from "../i18n";
-import { formatSchoolDateTime } from "../i18n/format";
+import { formatDecimal, formatSchoolDateTime } from "../i18n/format";
 import { AvailabilityDrawer } from "./peoplePolicy/AvailabilityDrawer";
 import {
   ACCESS_OPTIONS,
@@ -464,7 +464,7 @@ export function PeoplePolicyPage() {
                           {t(reasonKey(item.reason_category))}
                         </td>
                         <td data-label={t("people.policy.capacity")}>
-                          {item.capacity_factor}
+                          {formatDecimal(item.capacity_factor, locale, 2)}
                         </td>
                         <td data-label={t("people.policy.status")}>
                           {item.status === "ACTIVE"

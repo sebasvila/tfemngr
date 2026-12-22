@@ -36,6 +36,8 @@
         --requirement-weight: 600;
         --requirement-line-height: 1.35;
         --requirement-gap: .35rem;
+        --requirement-required: var(--accent);
+        --requirement-optional: var(--muted);
       }
 
       * { box-sizing: border-box; }
@@ -136,7 +138,7 @@
       }
       .field-requirement {
         margin: 0;
-        color: var(--muted);
+        color: var(--requirement-optional);
         font-family: var(--sans);
         font-size: var(--requirement-size);
         font-weight: var(--requirement-weight);
@@ -145,6 +147,8 @@
         text-transform: lowercase;
         white-space: nowrap;
       }
+      .field-requirement.is-required { color: var(--requirement-required); }
+      .field-requirement.is-optional { color: var(--requirement-optional); }
       .control {
         width: 100%; min-height: 42px; padding: 8px 10px;
         border: 1px solid var(--line-strong); border-radius: 4px;
@@ -235,7 +239,7 @@
         background: var(--surface-2); color: var(--ink-3);
         font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
       }
-      .state-card .state-tag.is-required { border-color: #e4c8bd; background: var(--clay-soft); color: var(--clay); }
+      .state-card .state-tag.is-required { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
       .state-card .state-tag.is-optional { border-color: var(--line); background: var(--surface-2); color: var(--muted); }
       .state-card .control { margin-bottom: 5px; }
       .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -308,7 +312,8 @@
           <p class="lede">
             A text-first scheme for marking mandatory and optional fields across
             every editable form with as little visual weight as possible. The marker
-            is a small muted word beside the label — never a red square, asterisk,
+            is a small word beside the label with a quiet two-tone cue — accent blue
+            for required, neutral grey for optional — never a red square, asterisk,
             coloured dot, or badge chip. All-required and all-optional forms replace
             repetition with one quiet line.
           </p>
@@ -322,7 +327,8 @@
           <p>
             <strong>Normative words:</strong> <code>required</code> / <code>optional</code>
             (English) and <code>obligatori</code> / <code>opcional</code> (Catalan).
-            The words carry the state; colour and shape do not.
+            The words carry the state; the quiet blue/grey colour cue supplements them
+            and is never the only signal.
           </p>
         </aside>
       </section>
@@ -334,10 +340,11 @@
             <h2>The scheme at a glance</h2>
           </div>
           <p>
-            Keep the label as the primary visual object. Add one lowercase word in
-            the existing muted ink at 11 px, weight 600, with no border, fill,
-            padding, icon, or reserved badge slot. It wraps with the label on narrow
-            screens instead of creating a separate element.
+            Keep the label as the primary visual object. Add one lowercase word at
+            11 px, weight 600, with a quiet two-tone cue: accent blue for
+            <code>required</code> and neutral muted grey for <code>optional</code>.
+            No border, fill, padding, icon, or reserved badge slot. It wraps with the
+            label on narrow screens instead of creating a separate element.
           </p>
         </div>
 
@@ -353,14 +360,14 @@
               <div class="field">
                 <label class="field-label" for="spec-email">
                   <span>Email address</span>
-                  <span class="field-requirement">required</span>
+                  <span class="field-requirement is-required">required</span>
                 </label>
                 <input class="control" id="spec-email" type="email" value="ada@example.com" />
               </div>
               <div class="field">
                 <label class="field-label" for="spec-login">
                   <span>Corporate user ID</span>
-                  <span class="field-requirement">optional</span>
+                  <span class="field-requirement is-optional">optional</span>
                 </label>
                 <input class="control" id="spec-login" type="text" placeholder="Derived from the corporate email" />
                 <p class="field-help">Leave blank to derive a unique corporate user ID from the email.</p>
@@ -368,7 +375,7 @@
               <div class="field">
                 <label class="field-label" for="spec-profile">
                   <span>Profile type</span>
-                  <span class="field-requirement">required</span>
+                  <span class="field-requirement is-required">required</span>
                 </label>
                 <select class="control" id="spec-profile">
                   <option>Teacher</option>
@@ -386,16 +393,17 @@
 
           <div class="specimen-card">
             <span class="example-label">Rendering contract</span>
-            <h4>One quiet word, no decoration</h4>
+            <h4>One quiet word, subtle colour cue</h4>
             <ul class="callout-list">
-              <li><strong>Text only:</strong> <code>required</code> / <code>optional</code> stays lowercase and subdued; no border, background, pill, icon, or red square.</li>
-              <li><strong>Label remains primary:</strong> the suffix is 11 px / 600 in <code>--muted</code>, baseline-aligned after a <code>0.35rem</code> gap.</li>
+              <li><strong>Text first, colour second:</strong> <code>required</code> stays lowercase in accent blue (<code>--accent</code>); <code>optional</code> stays lowercase in neutral grey (<code>--muted</code>). No border, background, pill, icon, or red square.</li>
+              <li><strong>Label remains primary:</strong> the suffix is 11 px / 600, baseline-aligned after a <code>0.35rem</code> gap.</li>
               <li><strong>No legend:</strong> the words are self-explanatory and already localized, so no symbol key is needed.</li>
-              <li><strong>No error collision:</strong> red stays reserved for invalid state and field errors; requirement state never uses error colour.</li>
+              <li><strong>No error collision:</strong> red stays reserved for invalid state and field errors; required uses institutional blue, not error red.</li>
+              <li><strong>Colour-blind safe:</strong> blue versus neutral grey avoids a red/green pairing, both contrast ratios pass AA on the surface (7.0:1 required, 5.0:1 optional), and the words remain the primary signal.</li>
               <li><strong>Wrap safely:</strong> label and suffix share a flex-wrap line; the suffix stays <code>white-space: nowrap</code> and never overflows at 390 px.</li>
             </ul>
             <p class="note-bar">
-              <strong>Catalan pair:</strong> <span class="field-label"><span>Correu electrònic</span><span class="field-requirement">obligatori</span></span> · <span class="field-label"><span>Identificador corporatiu</span><span class="field-requirement">opcional</span></span>
+              <strong>Catalan pair:</strong> <span class="field-label"><span>Correu electrònic</span><span class="field-requirement is-required">obligatori</span></span> · <span class="field-label"><span>Identificador corporatiu</span><span class="field-requirement is-optional">opcional</span></span>
             </p>
           </div>
         </div>
@@ -413,8 +421,8 @@
             <h4>No symbol to learn</h4>
             <p>
               A red square or bare asterisk needs a legend and invites “is this an
-              error?” confusion. Explicit words work for every user and every
-              language without a key.
+              error?” confusion. Explicit words plus a blue/grey cue work for every
+              user and every language without a key.
             </p>
           </article>
           <article class="callout">
@@ -524,7 +532,7 @@
               <tr>
                 <th scope="row">Help, condition, and error</th>
                 <td>The suffix belongs only to the label/legend. Help stays below in muted text; errors stay below in existing error colour with <code>aria-invalid</code> and <code>aria-describedby</code>. Never put requirement state in placeholders or error copy.</td>
-                <td>Capacity factor value outside 0–1: suffix remains muted; red border/error appears only for the invalid value.</td>
+                <td>Capacity factor value outside 0–1: the suffix keeps its required blue; red border/error appears only for the invalid value.</td>
               </tr>
               <tr>
                 <th scope="row">Read-only or disabled value</th>
@@ -629,7 +637,7 @@
               <p class="demo-caption">The dialog has one editable field; its optional state is explicit without a form note.</p>
               <div class="form-stack">
                 <div class="field">
-                  <label class="field-label" for="dismiss-reason"><span>Reason</span><span class="field-requirement">optional</span></label>
+                  <label class="field-label" for="dismiss-reason"><span>Reason</span><span class="field-requirement is-optional">optional</span></label>
                   <textarea class="control" id="dismiss-reason" rows="3"></textarea>
                 </div>
                 <div class="form-actions">
@@ -645,7 +653,7 @@
               <span class="state-tag is-optional">Conditional · optional state</span>
               <h4>Availability capacity · Leave / Sabbatical</h4>
               <div class="field">
-                <label class="field-label" for="cap-optional"><span>Capacity factor</span><span class="field-requirement">optional</span></label>
+                <label class="field-label" for="cap-optional"><span>Capacity factor</span><span class="field-requirement is-optional">optional</span></label>
                 <input class="control" id="cap-optional" type="text" inputmode="decimal" placeholder="0,00 – 1,00" />
                 <p class="field-help">Leave blank for leave or sabbatical; the default is 0,00.</p>
               </div>
@@ -654,7 +662,7 @@
               <span class="state-tag is-required">Conditional · required state</span>
               <h4>Availability capacity · Reduced load / Other</h4>
               <div class="field">
-                <label class="field-label" for="cap-required"><span>Capacity factor</span><span class="field-requirement">required</span></label>
+                <label class="field-label" for="cap-required"><span>Capacity factor</span><span class="field-requirement is-required">required</span></label>
                 <input class="control" id="cap-required" type="text" inputmode="decimal" placeholder="0,00 – 1,00" />
                 <p class="field-help">Required for reduced load and other exclusions.</p>
               </div>
@@ -666,7 +674,7 @@
               <span class="state-tag is-optional">Conditional · action changes</span>
               <h4>Move provisional appointment</h4>
               <div class="field">
-                <label class="field-label" for="sched-move"><span>Reason</span><span class="field-requirement">optional</span></label>
+                <label class="field-label" for="sched-move"><span>Reason</span><span class="field-requirement is-optional">optional</span></label>
                 <textarea class="control" id="sched-move" rows="2"></textarea>
               </div>
             </article>
@@ -674,7 +682,7 @@
               <span class="state-tag is-required">Conditional · action changes</span>
               <h4>Reschedule or cancel appointment</h4>
               <div class="field">
-                <label class="field-label" for="sched-required"><span>Reason</span><span class="field-requirement">required</span></label>
+                <label class="field-label" for="sched-required"><span>Reason</span><span class="field-requirement is-required">required</span></label>
                 <textarea class="control" id="sched-required" rows="2"></textarea>
               </div>
             </article>
@@ -684,7 +692,7 @@
             <article class="demo-panel">
               <span class="example-label">Required grouped choice</span>
               <fieldset class="choice-group">
-                <legend><span class="legend-line"><span>Offered degrees</span><span class="field-requirement">required</span></span></legend>
+                <legend><span class="legend-line"><span>Offered degrees</span><span class="field-requirement is-required">required</span></span></legend>
                 <div class="checkbox-grid">
                   <label class="checkbox-row"><input type="checkbox" checked /><span><strong>GINF</strong><small>Computer Engineering</small></span></label>
                   <label class="checkbox-row"><input type="checkbox" /><span><strong>MINF</strong><small>Computer Engineering (Master)</small></span></label>
@@ -697,7 +705,7 @@
             <article class="demo-panel">
               <span class="example-label">Optional grouped choice</span>
               <fieldset class="choice-group">
-                <legend><span class="legend-line"><span>Knowledge areas</span><span class="field-requirement">optional</span></span></legend>
+                <legend><span class="legend-line"><span>Knowledge areas</span><span class="field-requirement is-optional">optional</span></span></legend>
                 <div class="checkbox-grid">
                   <label class="checkbox-row"><input type="checkbox" checked /><span>CS</span></label>
                   <label class="checkbox-row"><input type="checkbox" /><span>IS</span></label>
@@ -711,7 +719,7 @@
             <article class="demo-panel">
               <span class="example-label">Conditional grouped choice</span>
               <fieldset class="choice-group">
-                <legend><span class="legend-line"><span>Degree scope</span><span class="field-requirement">required</span></span></legend>
+                <legend><span class="legend-line"><span>Degree scope</span><span class="field-requirement is-required">required</span></span></legend>
                 <div class="checkbox-grid">
                   <label class="checkbox-row"><input type="checkbox" checked /><span>GINF</span></label>
                   <label class="checkbox-row"><input type="checkbox" /><span>MINF</span></label>
@@ -734,7 +742,7 @@
                 <label class="checkbox-row">
                   <input type="checkbox" />
                   <span>
-                    <span class="field-label"><span>I confirm the plagiarism check found no issue.</span><span class="field-requirement">required</span></span>
+                    <span class="field-label"><span>I confirm the plagiarism check found no issue.</span><span class="field-requirement is-required">required</span></span>
                     <small>Required acknowledgement before saving.</small>
                   </span>
                 </label>
@@ -747,10 +755,10 @@
               <span class="example-label">Error state keeps error colour for errors only</span>
               <h3>Capacity factor</h3>
               <div class="field">
-                <label class="field-label" for="cap-error"><span>Capacity factor</span><span class="field-requirement">required</span></label>
+                <label class="field-label" for="cap-error"><span>Capacity factor</span><span class="field-requirement is-required">required</span></label>
                 <input class="control" id="cap-error" type="text" inputmode="decimal" value="1,5" aria-invalid="true" aria-describedby="cap-error-message" />
                 <p class="field-error" id="cap-error-message">Use a capacity factor between 0,00 and 1,00.</p>
-                <p class="field-help">The requirement word stays muted; the invalid value alone owns the red border and error message.</p>
+                <p class="field-help">The requirement word keeps its blue required cue; the invalid value alone owns the red border and error message.</p>
               </div>
             </article>
 
@@ -780,15 +788,15 @@
             <article class="demo-panel">
               <div class="form-stack">
                 <div class="field">
-                  <label class="field-label" for="mobile-email"><span>Correu electrònic</span><span class="field-requirement">obligatori</span></label>
+                  <label class="field-label" for="mobile-email"><span>Correu electrònic</span><span class="field-requirement is-required">obligatori</span></label>
                   <input class="control" id="mobile-email" type="email" />
                 </div>
                 <div class="field">
-                  <label class="field-label" for="mobile-login"><span>Identificador corporatiu</span><span class="field-requirement">opcional</span></label>
+                  <label class="field-label" for="mobile-login"><span>Identificador corporatiu</span><span class="field-requirement is-optional">opcional</span></label>
                   <input class="control" id="mobile-login" type="text" />
                 </div>
                 <div class="field">
-                  <label class="field-label" for="mobile-profile"><span>Tipus de perfil</span><span class="field-requirement">obligatori</span></label>
+                  <label class="field-label" for="mobile-profile"><span>Tipus de perfil</span><span class="field-requirement is-required">obligatori</span></label>
                   <select class="control" id="mobile-profile"><option>Professor</option></select>
                 </div>
                 <div class="form-actions">
@@ -825,12 +833,12 @@
               </tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Element</th><td><code>span.field-requirement</code> inside the label or legend</td><td>Never a separate loose icon, badge, border, or colour swatch.</td></tr>
+              <tr><th scope="row">Element</th><td><code>span.field-requirement.is-required</code> / <code>.is-optional</code> inside the label or legend</td><td>Never a separate loose icon, badge, border, or colour swatch.</td></tr>
               <tr><th scope="row">Words</th><td><code>required</code> / <code>optional</code>; <code>obligatori</code> / <code>opcional</code></td><td>Visible text is localized; visual lowercase via CSS; no parenthetical copy.</td></tr>
               <tr><th scope="row">Type</th><td><code>.6875rem</code> (11 px), weight 600, line-height 1.35, letter-spacing .01em</td><td>Uses existing sans stack and 11 px minimum interface size.</td></tr>
-              <tr><th scope="row">Colour</th><td><code>--muted</code></td><td>No red, accent, background, border, or status fill. Error colour stays reserved for errors.</td></tr>
+              <tr><th scope="row">Colour cue</th><td><code>required</code>: <code>--accent</code> (#005a9c, 7.0:1 on <code>--surface</code>); <code>optional</code>: <code>--muted</code> (#647078, 5.0:1 on <code>--surface</code>)</td><td>Quiet blue/grey two-tone hierarchy; no red/green pairing, background, border, or status fill. Wording remains the primary signal; error red stays reserved for errors.</td></tr>
               <tr><th scope="row">Spacing</th><td><code>0.35rem</code> baseline gap</td><td>Label row uses flex-wrap; suffix is <code>white-space: nowrap</code> and wraps as a unit.</td></tr>
-              <tr><th scope="row">Form-level note</th><td>Same muted 11 px / 600 line above the form fields</td><td>Only for all-required (2+ fields) or all-optional (2+ fields) forms; no marker on each field.</td></tr>
+              <tr><th scope="row">Form-level note</th><td>Neutral muted 11 px / 600 line above the form fields (not a field marker)</td><td>Only for all-required (2+ fields) or all-optional (2+ fields) forms; no marker on each field.</td></tr>
               <tr><th scope="row">Programmatic required</th><td>Native <code>required</code>; <code>aria-required="true"</code> where custom; conditional fields update both</td><td>Marker and programmatic state always change together; optional fields never set required/aria-required.</td></tr>
               <tr><th scope="row">Help &amp; errors</th><td><code>aria-describedby</code> for help and error; <code>aria-invalid</code> for invalid controls</td><td>Marker stays in the label/legend; it never disappears into placeholder text or error copy.</td></tr>
               <tr><th scope="row">Grouped choices</th><td>Marker in <code>legend</code>; group error below the grid; no native required on every checkbox</td><td>At-least-one validation is explicit; a required radio group also carries native/ARIA required.</td></tr>
@@ -846,7 +854,7 @@
 <span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"field"</span><span class="c-tag">&gt;</span>
   <span class="c-tag">&lt;label</span> <span class="c-attr">class</span>=<span class="c-value">"field-label"</span> <span class="c-attr">for</span>=<span class="c-value">"login-id"</span><span class="c-tag">&gt;</span>
     <span class="c-tag">&lt;span&gt;</span>Corporate user ID<span class="c-tag">&lt;/span&gt;</span>
-    <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement"</span><span class="c-tag">&gt;</span>optional<span class="c-tag">&lt;/span&gt;</span>
+    <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement is-optional"</span><span class="c-tag">&gt;</span>optional<span class="c-tag">&lt;/span&gt;</span>
   <span class="c-tag">&lt;/label&gt;</span>
   <span class="c-tag">&lt;input</span> <span class="c-attr">class</span>=<span class="c-value">"control"</span> <span class="c-attr">id</span>=<span class="c-value">"login-id"</span>
          <span class="c-attr">aria-describedby</span>=<span class="c-value">"login-id-help"</span><span class="c-tag"> /&gt;</span>
@@ -858,7 +866,7 @@
 <span class="c-comment">&lt;!-- Required field --&gt;</span>
 <span class="c-tag">&lt;label</span> <span class="c-attr">class</span>=<span class="c-value">"field-label"</span> <span class="c-attr">for</span>=<span class="c-value">"email"</span><span class="c-tag">&gt;</span>
   <span class="c-tag">&lt;span&gt;</span>Email address<span class="c-tag">&lt;/span&gt;</span>
-  <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement"</span><span class="c-tag">&gt;</span>required<span class="c-tag">&lt;/span&gt;</span>
+  <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement is-required"</span><span class="c-tag">&gt;</span>required<span class="c-tag">&lt;/span&gt;</span>
 <span class="c-tag">&lt;/label&gt;</span>
 <span class="c-tag">&lt;input</span> <span class="c-attr">class</span>=<span class="c-value">"control"</span> <span class="c-attr">id</span>=<span class="c-value">"email"</span> <span class="c-attr">type</span>=<span class="c-value">"email"</span> <span class="c-attr">required</span><span class="c-tag"> /&gt;</span>
 
@@ -867,7 +875,7 @@
   <span class="c-tag">&lt;legend&gt;</span>
     <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"legend-line"</span><span class="c-tag">&gt;</span>
       <span class="c-tag">&lt;span&gt;</span>Offered degrees<span class="c-tag">&lt;/span&gt;</span>
-      <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement"</span><span class="c-tag">&gt;</span>required<span class="c-tag">&lt;/span&gt;</span>
+      <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement is-required"</span><span class="c-tag">&gt;</span>required<span class="c-tag">&lt;/span&gt;</span>
     <span class="c-tag">&lt;/span&gt;</span>
   <span class="c-tag">&lt;/legend&gt;</span>
   <span class="c-comment">&lt;!-- checkboxes; custom at-least-one validation --&gt;</span>
@@ -889,7 +897,7 @@
 
 .field-requirement {
   margin: 0;
-  color: var(--muted);
+  color: var(--requirement-optional);
   font-family: var(--sans);
   font-size: var(--requirement-size); <span class="c-comment">/* .6875rem / 11px */</span>
   font-weight: var(--requirement-weight); <span class="c-comment">/* 600 */</span>
@@ -898,6 +906,8 @@
   text-transform: lowercase;
   white-space: nowrap;
 }
+.field-requirement.is-required { color: var(--requirement-required); }
+.field-requirement.is-optional { color: var(--requirement-optional); }
 
 <span class="c-comment">/* All-required / all-optional form note */</span>
 .form-requirement-note {
@@ -908,12 +918,13 @@
   line-height: 1.45;
 }
 
+<span class="c-comment">/* :root tokens: required = --accent; optional = --muted. */</span>
 <span class="c-comment">/* No border, background, padding, icon, or red. */</span></code></pre>
           </article>
         </div>
 
         <div class="note-bar">
-          <strong>Accessibility contract.</strong> Keep the visible requirement word inside the label or legend so it contributes to the accessible name; set native <code>required</code> on standard controls and <code>aria-required="true"</code> on custom/conditional controls. For grouped checkboxes, put the word in the legend and validate at least one choice with an error connected through <code>aria-describedby</code>; do not set native <code>required</code> on every checkbox. Use <code>aria-invalid</code> only for invalid values and keep the existing red error treatment separate from the muted requirement word.
+          <strong>Accessibility contract.</strong> Keep the visible requirement word inside the label or legend so it contributes to the accessible name; set native <code>required</code> on standard controls and <code>aria-required="true"</code> on custom/conditional controls. For grouped checkboxes, put the word in the legend and validate at least one choice with an error connected through <code>aria-describedby</code>; do not set native <code>required</code> on every checkbox. Use <code>aria-invalid</code> only for invalid values and keep the existing red error treatment separate from the blue/grey requirement cue.
         </div>
       </section>
 
@@ -1002,7 +1013,8 @@
           </div>
           <p>
             This proposal is intentionally conservative: it reduces the existing
-            marker to typography and collapses repetitive cases into a single line.
+            marker to typography, adds a quiet blue/grey colour cue that never
+            replaces the words, and collapses repetitive cases into a single line.
             The following points need owner confirmation before a migration is
             scheduled.
           </p>

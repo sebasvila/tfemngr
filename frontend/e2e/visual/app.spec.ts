@@ -1455,6 +1455,11 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("heading", { name: workspaceThesis.title }),
   ).toBeVisible();
+  const approvalStamp = page.locator(".stamp-list li", {
+    hasText: "Approval for defence",
+  });
+  await expect(approvalStamp).toHaveCount(1);
+  await expect(approvalStamp).toContainText("Not reached");
   await capture(page, testInfo, "my-thesis-detail");
 });
 
@@ -1648,7 +1653,233 @@ test("my thesis additional-call history", async ({ page }, testInfo) => {
 
   await page.getByRole("tab", { name: "Detail" }).click();
   await expect(page.getByText("Additional defence appointment")).toBeVisible();
+  const approvalStamps = page.locator(".stamp-list li", {
+    hasText: "Approval for defence",
+  });
+  await expect(approvalStamps).toHaveCount(2);
+  await expect(approvalStamps.nth(0)).toContainText("Not reached");
+  await expect(approvalStamps.nth(1)).toContainText("Not reached");
   await capture(page, testInfo, "my-thesis-additional-call-detail");
+});
+
+test("thesis approval for defence stamps", async ({ page }, testInfo) => {
+  const agreement = {
+    id: "agreement-1",
+    student_accepted_at: "2026-11-05T09:00:00Z",
+    approver_accepted_at: "2026-11-04T09:00:00Z",
+    student_accepted_by_user_id: "user-student",
+    approver_accepted_by_user_id: "user-teacher",
+    student_accepted_thesis_version: 1,
+    approver_accepted_thesis_version: 1,
+    version: 2,
+  };
+  const committee = {
+    id: "committee-1",
+    status: "ACTIVE" as const,
+    created_at: "2026-11-21T10:00:00Z",
+    members: [
+      {
+        member_id: "member-president",
+        teacher_id: "teacher-president",
+        display_name: "President Teacher",
+        role: "PRESIDENT",
+      },
+      {
+        member_id: "member-first",
+        teacher_id: "teacher-first",
+        display_name: "First Vocal Teacher",
+        role: "FIRST_VOCAL",
+      },
+      {
+        member_id: "member-second",
+        teacher_id: "teacher-second",
+        display_name: "Second Vocal Teacher",
+        role: "SECOND_VOCAL",
+      },
+    ],
+  };
+  const ordinaryAppointment = {
+    id: "appointment-normal",
+    state: "CONFIRMED" as const,
+    slot_date: "2026-12-21",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_code: "HV-R1",
+    room_name: "Room 1",
+    call_code: "HV-ORD",
+    call_name: "Ordinary call",
+    confirmed_at: "2026-12-15T10:00:00Z",
+    cancelled_at: null,
+    cancel_reason: null,
+    superseded_by_id: null,
+  };
+  const ordinaryApprovedAttempt = {
+    id: "attempt-normal",
+    term_enrolment_id: "term-enrolment-normal",
+    call_id: "call-1",
+    call_code: "HV-ORD",
+    call_name: "Ordinary call",
+    call_kind: "ORDINARY" as const,
+    status: "APPROVED_FOR_DEFENCE" as const,
+    enrolment_source: "ORDINARY" as const,
+    enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+    additional_call_eligible_at: null,
+    cancellation_reason: null,
+    submitted_at: "2026-12-01T10:00:00Z",
+    approved_at: "2026-12-02T10:10:00Z",
+    appointments: [ordinaryAppointment],
+  };
+  const normalThesis = makeThesis({
+    id: "thesis-approval-normal",
+    status: "INSCRIBED",
+    visible_state: "APPROVED_FOR_DEFENCE",
+    registrar_confirmed_at: "2026-11-12T10:00:00Z",
+    registrar_reference: "HV-INSC-001",
+    agreement,
+    committee,
+    enrolment: {
+      attempt_id: "attempt-normal",
+      status: "APPROVED_FOR_DEFENCE",
+      source: "ORDINARY",
+      enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+      call_code: "HV-ORD",
+      call_name: "Ordinary call",
+    },
+    defence: {
+      id: "appointment-normal",
+      state: "CONFIRMED",
+      slot_date: "2026-12-21",
+      start_time: "09:00:00",
+      end_time: "10:00:00",
+      room_code: "HV-R1",
+      room_name: "Room 1",
+      call_code: "HV-ORD",
+      call_name: "Ordinary call",
+      confirmed_at: "2026-12-15T10:00:00Z",
+    },
+    attempts: [ordinaryApprovedAttempt],
+  });
+  const exceptionalThesis = makeThesis({
+    ...normalThesis,
+    id: "thesis-approval-exceptional",
+    enrolment: {
+      ...normalThesis.enrolment!,
+      attempt_id: "attempt-exceptional",
+    },
+    defence: {
+      ...normalThesis.defence!,
+      id: "appointment-exceptional",
+    },
+    attempts: [
+      {
+        ...ordinaryApprovedAttempt,
+        id: "attempt-exceptional",
+        term_enrolment_id: "term-enrolment-exceptional",
+        expired_at: "2026-12-06T22:59:00Z",
+        expiry_reason: "SUBMISSION_DEADLINE_PASSED",
+        approved_at: "2026-12-08T10:10:00Z",
+        appointments: [
+          { ...ordinaryAppointment, id: "appointment-exceptional" },
+        ],
+      },
+    ],
+  });
+  const additionalAppointment = {
+    ...ordinaryAppointment,
+    id: "appointment-additional",
+    slot_date: "2027-01-21",
+    call_code: "HV-ADD",
+    call_name: "Additional call",
+    confirmed_at: "2027-01-15T10:00:00Z",
+  };
+  const additionalThesis = makeThesis({
+    ...normalThesis,
+    id: "thesis-approval-additional",
+    enrolment: {
+      attempt_id: "attempt-additional",
+      status: "APPROVED_FOR_DEFENCE",
+      source: "ADDITIONAL",
+      enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+      call_code: "HV-ADD",
+      call_name: "Additional call",
+    },
+    defence: {
+      id: "appointment-additional",
+      state: "CONFIRMED",
+      slot_date: "2027-01-21",
+      start_time: "09:00:00",
+      end_time: "10:00:00",
+      room_code: "HV-R1",
+      room_name: "Room 1",
+      call_code: "HV-ADD",
+      call_name: "Additional call",
+      confirmed_at: "2027-01-15T10:00:00Z",
+    },
+    attempts: [
+      {
+        ...ordinaryApprovedAttempt,
+        id: "attempt-ordinary",
+        term_enrolment_id: "term-enrolment-ordinary",
+        status: "EXPIRED",
+        submitted_at: null,
+        approved_at: null,
+        additional_call_eligible_at: "2026-12-06T22:59:00Z",
+        appointments: [],
+      },
+      {
+        ...ordinaryApprovedAttempt,
+        id: "attempt-additional",
+        term_enrolment_id: "term-enrolment-additional",
+        call_id: "call-add",
+        call_code: "HV-ADD",
+        call_name: "Additional call",
+        call_kind: "ADDITIONAL",
+        enrolment_source: "ADDITIONAL",
+        enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+        submitted_at: "2027-01-10T10:00:00Z",
+        approved_at: "2027-01-12T10:10:00Z",
+        appointments: [additionalAppointment],
+      },
+    ],
+  });
+  await installApi(page, sessionFor("TEACHER"), {
+    [`/api/v1/theses/${normalThesis.id}`]: normalThesis,
+    [`/api/v1/theses/${exceptionalThesis.id}`]: exceptionalThesis,
+    [`/api/v1/theses/${additionalThesis.id}`]: additionalThesis,
+  });
+
+  const approvalStamps = page.locator(".stamp-list li", {
+    hasText: "Approval for defence",
+  });
+
+  await page.goto(`/theses/${normalThesis.id}`);
+  await expect(approvalStamps).toHaveCount(1);
+  await expect(approvalStamps.first()).toContainText(
+    "The submission for call HV-ORD was approved for defence.",
+  );
+  await expect(approvalStamps.first()).toContainText("2 Dec 2026, 11:10");
+  await expect(
+    page.getByText("Advisor or tutor acceptance", { exact: true }),
+  ).toBeVisible();
+  await capture(page, testInfo, "thesis-approval-normal");
+
+  await page.goto(`/theses/${exceptionalThesis.id}`);
+  await expect(approvalStamps).toHaveCount(1);
+  await expect(approvalStamps.first()).toContainText(
+    "The submission for call HV-ORD was approved for defence.",
+  );
+  await expect(approvalStamps.first()).toContainText("8 Dec 2026, 11:10");
+  await expect(approvalStamps.first()).not.toContainText("Not reached");
+  await capture(page, testInfo, "thesis-approval-exceptional");
+
+  await page.goto(`/theses/${additionalThesis.id}`);
+  await expect(approvalStamps).toHaveCount(2);
+  await expect(approvalStamps.nth(0)).toContainText("Not reached");
+  await expect(approvalStamps.nth(1)).toContainText(
+    "The submission for call HV-ADD was approved for defence.",
+  );
+  await expect(approvalStamps.nth(1)).toContainText("12 Jan 2027, 11:10");
+  await capture(page, testInfo, "thesis-approval-additional");
 });
 
 test("confidentiality queue", async ({ page }, testInfo) => {

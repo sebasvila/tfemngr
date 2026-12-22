@@ -48,9 +48,10 @@ function cleanReason(value: string | null | undefined, fallback: string): string
 }
 
 /**
- * The registration stamps in their real order: request, approval, student
- * acceptance, inscription, then the per-call enrolment and defence history.
- * The current committee and submission remain current-state stamps.
+ * The registration stamps in display order: request, advisor/tutor
+ * acceptance, student acceptance, Registrar inscription, per-call enrolment,
+ * committee, per-call defence appointments, submission, and per-call
+ * approval-for-defence history.
  */
 export function ThesisStampList({ thesis }: { thesis: Thesis }) {
   const { t, locale } = useI18n();
@@ -235,6 +236,63 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
         }
     : null;
 
+  const approvalForDefenceStamp = (attempt: Attempt): Stamp => {
+    const approved =
+      Boolean(attempt.approved_at) ||
+      attempt.status === "APPROVED_FOR_DEFENCE" ||
+      attempt.status === "DEFENDED" ||
+      attempt.status === "CLOSED";
+    if (approved) {
+      return {
+        key: `approval-for-defence-${attempt.id}`,
+        titleKey: "tfe.thesis.stampApprovalForDefence",
+        noteKey: "tfe.thesis.stampApprovalForDefenceNote",
+        noteVars: { call: attempt.call_code },
+        when:
+          formatDate(attempt.approved_at) ?? t("tfe.thesis.stampRecorded"),
+        tone: "done",
+      };
+    }
+    if (attempt.status === "UNDER_REVIEW") {
+      return {
+        key: `approval-for-defence-${attempt.id}`,
+        titleKey: "tfe.thesis.stampApprovalForDefence",
+        noteKey: "tfe.thesis.stampApprovalForDefenceWaiting",
+        when: pending,
+        tone: "waiting",
+      };
+    }
+    return {
+      key: `approval-for-defence-${attempt.id}`,
+      titleKey: "tfe.thesis.stampApprovalForDefence",
+      noteKey: "tfe.thesis.stampLaterPhase",
+      when: null,
+      tone: "absent",
+    };
+  };
+
+  const ordinaryApprovalForDefence: Stamp = ordinaryAttempt
+    ? approvalForDefenceStamp(ordinaryAttempt)
+    : {
+        key: "approval-for-defence-ordinary-missing",
+        titleKey: "tfe.thesis.stampApprovalForDefence",
+        noteKey: "tfe.thesis.stampLaterPhase",
+        when: null,
+        tone: "absent",
+      };
+
+  const additionalApprovalForDefence: Stamp | null = showAdditional
+    ? additionalAttempt
+      ? approvalForDefenceStamp(additionalAttempt)
+      : {
+          key: "approval-for-defence-additional-missing",
+          titleKey: "tfe.thesis.stampApprovalForDefence",
+          noteKey: "tfe.thesis.stampLaterPhase",
+          when: null,
+          tone: "absent",
+        }
+    : null;
+
   const stamps: Stamp[] = [
     {
       key: "request",
@@ -355,6 +413,8 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
           when: null,
           tone: "absent",
         },
+    ordinaryApprovalForDefence,
+    ...(additionalApprovalForDefence ? [additionalApprovalForDefence] : []),
   ];
 
   return (

@@ -59,6 +59,24 @@ describe("translation label maps", () => {
     expect(catalan["tfe.thesis.noteApprovedForDefence"]).toContain(
       "autoritzat per a defensa",
     );
+    expect(english["tfe.thesis.stampApproval"]).toBe(
+      "Advisor or tutor acceptance",
+    );
+    expect(catalan["tfe.thesis.stampApproval"]).toBe(
+      "Acceptació del director o tutor",
+    );
+    expect(english["tfe.thesis.stampApprovalForDefence"]).toBe(
+      "Approval for defence",
+    );
+    expect(catalan["tfe.thesis.stampApprovalForDefence"]).toBe(
+      "Aprovació per a la defensa",
+    );
+    expect(english["tfe.thesis.stampApprovalForDefenceNote"]).toContain(
+      "{{call}}",
+    );
+    expect(catalan["tfe.thesis.stampApprovalForDefenceNote"]).toContain(
+      "{{call}}",
+    );
     expect(english["nav.committeeService"]).toBe("Committee participation");
     expect(english["p27.home.staffTitle"]).toBe("Committee participation");
     expect(english["tfe.thesis.backCommitteeService"]).toBe(

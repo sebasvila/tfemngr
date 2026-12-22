@@ -113,7 +113,13 @@ function makeScheduledThesis(
   return {
     ...scheduled,
     attempts: [
-      { ...attempt, submitted_at: "2026-12-01T10:00:00Z" },
+      {
+        ...attempt,
+        submitted_at: "2026-12-01T10:00:00Z",
+        ...(attemptStatus === "APPROVED_FOR_DEFENCE"
+          ? { approved_at: "2026-12-02T10:10:00Z" }
+          : {}),
+      },
       ...(scheduled.attempts ?? []).slice(1),
     ],
   };
@@ -413,6 +419,10 @@ describe("student My thesis workspace", () => {
         "Confirmed for 21 Dec 2026, 09:00–10:00 in Human fixture room 1.",
       ),
     ).toBeInTheDocument();
+    const approvalStamp = screen
+      .getByText("Approval for defence")
+      .closest("li") as HTMLElement;
+    expect(within(approvalStamp).getByText("Not reached")).toBeInTheDocument();
   });
 
   it("moves to defence preparation once the review approves it", async () => {
@@ -449,6 +459,17 @@ describe("student My thesis workspace", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("1 Dec 2026, 11:00")).toBeInTheDocument();
     expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();
+    const approvalStamp = screen
+      .getByText("Approval for defence")
+      .closest("li") as HTMLElement;
+    expect(
+      within(approvalStamp).getByText(
+        "The submission for call HV-ORD was approved for defence.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(approvalStamp).getByText("2 Dec 2026, 11:10"),
+    ).toBeInTheDocument();
   });
 
   it("shows ordinary and additional call history without replacing the current academic facts", async () => {
@@ -623,6 +644,12 @@ describe("student My thesis workspace", () => {
     expect(screen.getByText("Additional enrolment")).toBeInTheDocument();
     expect(screen.getByText("Ordinary defence appointment")).toBeInTheDocument();
     expect(screen.getByText("Additional defence appointment")).toBeInTheDocument();
+    const approvalStamps = screen
+      .getAllByText("Approval for defence")
+      .map((element) => element.closest("li") as HTMLElement);
+    expect(approvalStamps).toHaveLength(2);
+    expect(within(approvalStamps[0]).getByText("Not reached")).toBeInTheDocument();
+    expect(within(approvalStamps[1]).getByText("Not reached")).toBeInTheDocument();
     expect(screen.getByText("The attempt was cancelled.")).toBeInTheDocument();
     expect(
       screen.getByText("The defence appointment was cancelled."),

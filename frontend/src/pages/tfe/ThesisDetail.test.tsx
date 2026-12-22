@@ -12,6 +12,26 @@ import {
   vicedeanSession,
 } from "./testSupport";
 
+function attemptWith(overrides: Record<string, unknown> = {}) {
+  return {
+    id: "attempt-1",
+    term_enrolment_id: "term-enrolment-1",
+    call_id: "call-1",
+    call_code: "HV-ORD",
+    call_name: "Human fixture ordinary call",
+    call_kind: "ORDINARY" as const,
+    status: "APPROVED_FOR_DEFENCE" as const,
+    enrolment_source: "ORDINARY" as const,
+    enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+    additional_call_eligible_at: null,
+    cancellation_reason: null,
+    submitted_at: "2026-12-01T10:00:00Z",
+    approved_at: "2026-12-02T10:10:00Z",
+    appointments: [],
+    ...overrides,
+  };
+}
+
 describe("thesis agreement screen", () => {
   it("returns to the overview when opened from the overview", async () => {
     installTfe(teacherSession, [
@@ -117,6 +137,10 @@ describe("thesis agreement screen", () => {
     expect(screen.getByText("Advisor or tutor acceptance")).toBeInTheDocument();
     expect(screen.getByText("Student acceptance")).toBeInTheDocument();
     expect(screen.getByText("Registered stamps")).toBeInTheDocument();
+    const approvalStamp = screen
+      .getByText("Approval for defence")
+      .closest("li") as HTMLElement;
+    expect(within(approvalStamp).getByText("Not reached")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Accept agreement" }));
     expect(await screen.findByText("Acceptance recorded.")).toBeInTheDocument();
   });
@@ -433,6 +457,222 @@ describe("thesis agreement screen", () => {
     expect(
       within(stamp as HTMLElement).queryByText("30 Nov 2026, 11:00"),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows approval for defence with its approval timestamp", async () => {
+    const approvedThesis = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "APPROVED_FOR_DEFENCE" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith()],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(approvedThesis),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText(
+      "The submission for call HV-ORD was approved for defence.",
+    );
+    const stamp = stampNote.closest("li") as HTMLElement;
+    expect(within(stamp).getByText("Approval for defence")).toBeInTheDocument();
+    expect(within(stamp).getByText("2 Dec 2026, 11:10")).toBeInTheDocument();
+    expect(within(stamp).queryByText("Not reached")).not.toBeInTheDocument();
+    expect(screen.getByText("Advisor or tutor acceptance")).toBeInTheDocument();
+  });
+
+  it("shows approval for defence after exceptional approval", async () => {
+    const exceptionallyApproved = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "APPROVED_FOR_DEFENCE" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [
+        attemptWith({
+          expired_at: "2026-12-06T22:59:00Z",
+          expiry_reason: "SUBMISSION_DEADLINE_PASSED",
+          approved_at: "2026-12-08T10:10:00Z",
+        }),
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(exceptionallyApproved),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText(
+      "The submission for call HV-ORD was approved for defence.",
+    );
+    const stamp = stampNote.closest("li") as HTMLElement;
+    expect(within(stamp).getByText("Approval for defence")).toBeInTheDocument();
+    expect(within(stamp).getByText("8 Dec 2026, 11:10")).toBeInTheDocument();
+    expect(within(stamp).queryByText("Not reached")).not.toBeInTheDocument();
+  });
+
+  it("renders the approval for defence stamp in Catalan", async () => {
+    const catalanTeacherSession = {
+      ...teacherSession,
+      user: { ...teacherSession.user, locale: "ca" as const },
+    };
+    const approvedThesis = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "APPROVED_FOR_DEFENCE" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith()],
+    };
+    installTfe(catalanTeacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(approvedThesis),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText(
+      "El lliurament de la convocatòria HV-ORD s'ha aprovat per a la defensa.",
+    );
+    const stamp = stampNote.closest("li") as HTMLElement;
+    expect(
+      within(stamp).getByText("Aprovació per a la defensa"),
+    ).toBeInTheDocument();
+    expect(
+      within(stamp).getByText("2 de des. 2026, 11:10"),
+    ).toBeInTheDocument();
+    expect(within(stamp).queryByText("No assolit")).not.toBeInTheDocument();
+  });
+
+  it("keeps a recorded fallback when approved data lacks a timestamp", async () => {
+    const legacyApproved = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "APPROVED_FOR_DEFENCE" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith({ approved_at: null })],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(legacyApproved),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText(
+      "The submission for call HV-ORD was approved for defence.",
+    );
+    const stamp = stampNote.closest("li") as HTMLElement;
+    expect(within(stamp).getByText("Recorded")).toBeInTheDocument();
+    expect(within(stamp).queryByText("Not reached")).not.toBeInTheDocument();
+  });
+
+  it("marks approval for defence as pending while under review", async () => {
+    const underReview = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [
+        attemptWith({ status: "UNDER_REVIEW", approved_at: null }),
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(underReview)),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const stampNote = await screen.findByText(
+      "Waiting for approval for defence.",
+    );
+    const stamp = stampNote.closest("li") as HTMLElement;
+    expect(within(stamp).getByText("Approval for defence")).toBeInTheDocument();
+    expect(within(stamp).getByText("Pending")).toBeInTheDocument();
+    expect(within(stamp).queryByText("Not reached")).not.toBeInTheDocument();
+  });
+
+  it("shows ordinary and additional approval for defence stamps", async () => {
+    const additionalApproved = {
+      ...thesis,
+      enrolment: {
+        attempt_id: "attempt-additional",
+        status: "APPROVED_FOR_DEFENCE" as const,
+        source: "ADDITIONAL" as const,
+        enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+        call_code: "HV-ADD",
+        call_name: "Human fixture additional call",
+      },
+      attempts: [
+        attemptWith({
+          id: "attempt-ordinary",
+          call_code: "HV-ORD",
+          call_name: "Human fixture ordinary call",
+          status: "EXPIRED",
+          additional_call_eligible_at: "2026-12-06T22:59:00Z",
+          approved_at: null,
+        }),
+        attemptWith({
+          id: "attempt-additional",
+          term_enrolment_id: "term-enrolment-2",
+          call_id: "call-add",
+          call_code: "HV-ADD",
+          call_name: "Human fixture additional call",
+          call_kind: "ADDITIONAL",
+          enrolment_source: "ADDITIONAL",
+          enrolment_confirmed_at: "2026-12-02T10:00:00Z",
+          submitted_at: "2026-12-10T10:00:00Z",
+          approved_at: "2026-12-12T10:00:00Z",
+        }),
+      ],
+    };
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(additionalApproved),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    await screen.findByText(
+      "The submission for call HV-ADD was approved for defence.",
+    );
+    const stamps = screen
+      .getAllByText("Approval for defence")
+      .map((element) => element.closest("li") as HTMLElement);
+    expect(stamps).toHaveLength(2);
+    expect(within(stamps[0]).getByText("Not reached")).toBeInTheDocument();
+    expect(
+      within(stamps[1]).getByText(
+        "The submission for call HV-ADD was approved for defence.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(stamps[1]).getByText("12 Dec 2026, 11:00")).toBeInTheDocument();
   });
 
   it("shows the full cancellation reason to staff", async () => {

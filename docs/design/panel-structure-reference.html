@@ -298,6 +298,14 @@
       .state-copy p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
       .state-demo .button { align-self: center; }
 
+      .lead-demo .panel-heading { margin-bottom: 10px; }
+      .demo-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+      .demo-tab { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 10px; font-weight: 700; }
+      .demo-tab.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
+      .demo-table { width: 100%; border-collapse: collapse; font-size: 10px; }
+      .demo-table th, .demo-table td { padding: 7px 8px; border-top: 1px solid var(--line); text-align: left; }
+      .demo-table thead th { border-top: 0; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      .demo-table td { color: var(--ink-3); }
       .embedded-demo { padding: 16px; }
       .embedded-demo .panel { padding: 15px 16px; }
       .embedded-card { display: grid; gap: 7px; margin-top: 11px; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
@@ -1005,7 +1013,7 @@
             <h3>Documented exceptions</h3>
             <ul>
               <li><strong>Single label:</strong> on a standard content panel, a lone heading is the <strong>Panel title</strong> (<code>h2</code>); kicker is optional and never a standalone title. Existing kicker-only utility panels are migration debt, not a new exception.</li>
-              <li><strong>Exception panels (section 08):</strong> Identity panel, Dashboard task card, Home status card, and Embedded card have named deviations from the standard anatomy, documented with rendered examples.</li>
+              <li><strong>Exception panels (section 08):</strong> Identity panel, Dashboard task card, Home status card, Embedded card, Lead panel, and Titleless wrapper panel have named deviations from the standard anatomy, documented with rendered examples.</li>
               <li><strong>Non-panel surfaces:</strong> drawers, dialogs, auth cards, inline notices and section labels are not panels and keep their own surface heading rules.</li>
               <li><strong>Nested content blocks:</strong> rubric headers and other nested block titles use the panel-subheading hierarchy, not Panel title typography.</li>
               <li>Exceptions are explicit and local: do not use them as precedent for new panels or add further page-specific overrides.</li>
@@ -1221,6 +1229,100 @@
               </div>
             </div>
           </article>
+
+          <article class="exception-card">
+            <div class="exception-head">
+              <h3>Lead panel</h3>
+              <span class="exception-id">E5 · Page-surface exception</span>
+            </div>
+            <p class="exception-summary">
+              Top-of-page panel for a list or workspace whose page title is already
+              the top-bar <code>h1</code>. It uses a Panel kicker and lede as the
+              surface introduction instead of repeating the page title as a Panel
+              title.
+            </p>
+            <div class="exception-demo lead-demo">
+              <section class="panel" aria-labelledby="exception-lead-kicker">
+                <div class="panel-heading">
+                  <div class="panel-heading-text">
+                    <p class="panel-kicker" id="exception-lead-kicker">TFE overview</p>
+                    <p class="panel-note-copy">Current theses and published topics across the academic calls you can oversee.</p>
+                  </div>
+                </div>
+                <div class="demo-tabs">
+                  <span class="demo-tab is-active">Open topics</span>
+                  <span class="demo-tab">Theses</span>
+                </div>
+              </section>
+            </div>
+            <div class="exception-rules">
+              <div>
+                <h4>Rules not applied</h4>
+                <ul>
+                  <li>No <strong>Panel title</strong> <code>h2</code>; adding one would repeat the top-bar page title.</li>
+                  <li>The <strong>Panel kicker</strong> is the surface label and carries the accessible name, not a heading.</li>
+                  <li>No separate <strong>Panel body</strong>/footnote split; tabs, filters and tables follow directly.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>Rules still required</h4>
+                <ul>
+                  <li>Panel surface, padding, border and radius tokens.</li>
+                  <li>Standard <strong>Panel heading</strong> layout and kicker typography; description uses <code>.panel-note-copy</code>.</li>
+                  <li>Page title remains the sole <code>h1</code>; table/tab content keeps its own structure.</li>
+                </ul>
+              </div>
+            </div>
+            <p class="exception-summary" style="margin: 12px 0 0;">
+              Current examples: <code>/overview</code>, <code>/topics</code> (student catalogue and teacher topics), <code>/requests</code>, and <code>/committee-defence</code>.
+            </p>
+          </article>
+
+          <article class="exception-card">
+            <div class="exception-head">
+              <h3>Titleless wrapper panel</h3>
+              <span class="exception-id">E6 · Container exception</span>
+            </div>
+            <p class="exception-summary">
+              A surface wrapper around a table, tab content or feedback message where
+              the surrounding heading or table header already provides context. It
+              has no Panel heading or content title to standardize.
+            </p>
+            <div class="exception-demo">
+              <section class="panel" aria-label="Committee issues table wrapper">
+                <table class="demo-table">
+                  <thead>
+                    <tr><th>Committee</th><th>Member</th><th>Status</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Reliable systems</td><td>T. Teacher</td><td>Pending</td></tr>
+                    <tr><td>Secure telemetry</td><td>M. Puig</td><td>Accepted</td></tr>
+                  </tbody>
+                </table>
+              </section>
+            </div>
+            <div class="exception-rules">
+              <div>
+                <h4>Rules not applied</h4>
+                <ul>
+                  <li>No <strong>Panel heading</strong>, kicker, title, description or heading actions.</li>
+                  <li>No invented content title solely to satisfy the anatomy.</li>
+                  <li>No <strong>Panel body</strong>/footnote structural requirements.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>Rules still required</h4>
+                <ul>
+                  <li>Panel surface, padding, border and radius tokens; no extra nested panel border.</li>
+                  <li>Accessible context from the enclosing tab/region, table headers or feedback copy; never an unlabeled landmark.</li>
+                  <li>Content tables, lists, forms and <strong>Panel messages</strong> keep their own component rules.</li>
+                </ul>
+              </div>
+            </div>
+            <p class="exception-summary" style="margin: 12px 0 0;">
+              Current examples: the table panels on <code>/committee-review</code> and <code>/committee-replacements</code>, the availability action panel on <code>/people-policy</code>, and the not-available message panel on exceptional approval.
+            </p>
+          </article>
         </div>
 
         <article class="scope-card">
@@ -1236,7 +1338,7 @@
             <li><strong>Inline notices</strong><code>ReplacementStatusNotice</code> and similar embedded notice blocks keep their compact <code>h3</code>.</li>
             <li><strong>Section labels</strong>Home section lines and the system strip use small uppercase sans labels, not serif Panel titles.</li>
             <li><strong>Nested block headings</strong>Rubric headers and content-group headings use the Panel subheading hierarchy.</li>
-            <li><strong>Legacy kicker-only panels</strong>A single label on a standard panel is a Panel title; existing kicker-only utility panels are migration debt, not a permitted new exception.</li>
+            <li><strong>Legacy kicker-only panels</strong>A single label on a standard content panel is a Panel title; existing kicker-only utility panels (Thesis state/facts/stamps, My thesis process/dates/supervision) are migration debt, not a permitted new exception. Lead panels (E5) use a kicker by design because the page title already exists in the top bar.</li>
           </ul>
         </article>
       </section>
@@ -1244,7 +1346,7 @@
 
     <footer class="footer shell">
       <strong>Status:</strong> Design reference artifact created 22 December 2026 for bugs-002 item 16.
-      It defines normative element names, the shared panel rendering contract derived from the post-item-11 dossier first panel, and the named exception panels in section 08.
+      It defines normative element names, the shared panel rendering contract derived from the post-item-11 dossier first panel, and the named exception panels E1–E6 in section 08.
       No production code is changed by this artifact.
     </footer>
   </body>

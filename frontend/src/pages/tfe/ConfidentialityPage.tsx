@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { decideConfidentialityRequest } from "../../features/tfe/api";
@@ -95,7 +96,7 @@ function ConfidentialityDecisionDrawer({
       </dl>
       <p className="plain-list">{request.justification}</p>
       <label>
-        <span>{t("tfe.confidentiality.note")}</span>
+        <FieldLabel label={t("tfe.confidentiality.note")} requirement="optional" />
         <textarea value={note} onChange={(event) => setNote(event.target.value)} />
       </label>
     </Drawer>

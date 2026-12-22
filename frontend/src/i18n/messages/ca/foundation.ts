@@ -86,7 +86,7 @@ export const foundation = {
   "reference.area.code": "Codi",
   "reference.area.name": "Nom",
   "reference.area.descriptionField": "Descripció",
-  "reference.area.descriptionPlaceholder": "Descripció opcional",
+  "reference.area.descriptionPlaceholder": "Descripció",
   "reference.area.column": "Àrea de coneixement",
   "reference.area.descriptionColumn": "Descripció",
   "reference.call.title": "Convocatòries de defensa",
@@ -113,10 +113,10 @@ export const foundation = {
       "Nombre màxim de franges consecutives per a un membre del tribunal. Deixeu-ho buit per utilitzar el valor predeterminat de la política.",
   "reference.call.maxSimultaneousDefences": "Defenses simultànies màximes",
   "reference.call.maxSimultaneousHelp":
-      "Límit opcional de defenses simultànies per a tota la convocatòria. Deixeu-ho buit per utilitzar només els límits de les aules.",
+      "Límit de defenses simultànies per a tota la convocatòria. Deixeu-ho buit per utilitzar només els límits de les aules.",
   "reference.call.solverTimeLimit": "Límit de temps del planificador (segons)",
   "reference.call.solverTimeHelp":
-      "Substitució opcional del límit de temps de CP-SAT per a aquesta convocatòria.",
+      "Substitució del límit de temps de CP-SAT per a aquesta convocatòria.",
   "reference.call.issueCutoffWeeks": "Termini d'incidències del tribunal (setmanes)",
   "reference.call.issueCutoffWeeksHelp":
       "Les incidències del tribunal es tanquen a les 00:00 del dia que fa aquestes setmanes que comença el període de defensa. 0 les tanca a l'inici del període.",
@@ -251,6 +251,8 @@ export const foundation = {
   "slots.selectPlaceholder": "Seleccioneu una aula",
   "slots.blackoutDate": "Data del bloqueig",
   "slots.slotsForRoom": "Franges de {{room}}",
+  "slots.slotsForRoomHelp":
+      "Seleccioneu com a mínim una franja per utilitzar Bloqueja les franges seleccionades; no cal per bloquejar tot el dia o totes les dates.",
   "slots.selectRoom": "Seleccioneu una aula per veure quines franges ja estan bloquejades.",
   "slots.blocked": "Bloquejada",
   "slots.blockSelected": "Bloqueja les franges seleccionades",

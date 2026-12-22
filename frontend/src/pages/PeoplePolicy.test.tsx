@@ -219,15 +219,15 @@ describe("people policy", () => {
       await screen.findByRole("option", { name: /Student, Ada/ }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("combobox", { name: "Topic requests" }),
+      screen.getByRole("combobox", { name: /^Topic requests\b/ }),
     ).toHaveValue("ALLOWED");
     expect(screen.queryByText("Version")).not.toBeInTheDocument();
     expect(screen.getAllByText(/Initial access/).length).toBeGreaterThan(0);
     expect(screen.getByText("Administrator")).toBeInTheDocument();
-    expect(screen.getByLabelText("Reason")).toHaveValue("");
+    expect(screen.getByLabelText(/^Reason\b/)).toHaveValue("");
 
     const accessSelect = screen.getByRole("combobox", {
-      name: "Topic requests",
+      name: /^Topic requests\b/,
     });
     fireEvent.change(accessSelect, {
       target: { value: "BLOCKED" },
@@ -236,7 +236,7 @@ describe("people policy", () => {
     expect(
       await screen.findByText("Saved access: Allowed"),
     ).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Reason"), {
+    fireEvent.change(screen.getByLabelText(/^Reason\b/), {
       target: { value: "Blocked topic requests" },
     });
     expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
@@ -268,10 +268,10 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText("Teacher"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
       target: { value: "teacher-1" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Term"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Term\b/), {
       target: { value: "term-1" },
     });
     fireEvent.click(
@@ -331,10 +331,10 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText("Teacher"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
       target: { value: "teacher-1" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Term"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Term\b/), {
       target: { value: "term-1" },
     });
 
@@ -345,7 +345,7 @@ describe("people policy", () => {
       within(drawer).getByRole("button", { name: "Add exclusion" }),
     ).toBeDisabled();
 
-    fireEvent.change(within(drawer).getByLabelText("Teacher"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
       target: { value: "teacher-2" },
     });
     expect(
@@ -372,16 +372,37 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText("Teacher"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
       target: { value: "teacher-1" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Term"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Term\b/), {
       target: { value: "term-1" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Reason category"), {
+    const reasonCategory = within(drawer).getByLabelText(
+      /^Reason category\b/,
+    );
+    const capacity = within(drawer).getByLabelText(/^Capacity factor\b/);
+    const capacityMarker = () =>
+      capacity.closest("label")?.querySelector(".field-requirement");
+    expect(capacityMarker()).toHaveClass("is-optional");
+    expect(capacityMarker()).toHaveTextContent("Optional");
+    expect(capacity).not.toHaveAttribute("aria-required");
+    expect(capacity).toHaveAttribute(
+      "aria-describedby",
+      expect.stringContaining("availability-capacity-help"),
+    );
+    expect(
+      within(drawer).getByText(
+        "Leave blank for leave or sabbatical; required for reduced load and other exclusions.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(reasonCategory, {
       target: { value: "REDUCED_LOAD" },
     });
-    const capacity = within(drawer).getByLabelText("Capacity factor");
+    expect(capacityMarker()).toHaveClass("is-required");
+    expect(capacityMarker()).toHaveTextContent("Required");
+    expect(capacity).toHaveAttribute("aria-required", "true");
     expect(capacity).toHaveAttribute("type", "text");
     expect(capacity).toHaveAttribute("inputmode", "decimal");
 
@@ -412,6 +433,19 @@ describe("people policy", () => {
       ),
     ).toBeInTheDocument();
     expect(createdBody).toBeNull();
+
+    fireEvent.change(reasonCategory, { target: { value: "LEAVE" } });
+    expect(capacityMarker()).toHaveClass("is-optional");
+    expect(capacity).not.toHaveAttribute("aria-required");
+    expect(capacity).not.toHaveAttribute("aria-invalid");
+    expect(
+      within(drawer).queryByText(
+        "Enter a capacity factor for reduced load or other exclusions.",
+      ),
+    ).not.toBeInTheDocument();
+    fireEvent.change(reasonCategory, {
+      target: { value: "REDUCED_LOAD" },
+    });
 
     fireEvent.change(capacity, { target: { value: "0,50" } });
     expect(capacity).not.toHaveAttribute("aria-invalid");
@@ -446,16 +480,16 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText("Professor"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Professor\b/), {
       target: { value: "teacher-1" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Període acadèmic"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Període acadèmic\b/), {
       target: { value: "term-1" },
     });
-    fireEvent.change(within(drawer).getByLabelText("Categoria del motiu"), {
+    fireEvent.change(within(drawer).getByLabelText(/^Categoria del motiu\b/), {
       target: { value: "OTHER" },
     });
-    const capacity = within(drawer).getByLabelText("Factor de capacitat");
+    const capacity = within(drawer).getByLabelText(/^Factor de capacitat\b/);
     fireEvent.change(capacity, { target: { value: "1,2" } });
     expect(
       within(drawer).getByText(

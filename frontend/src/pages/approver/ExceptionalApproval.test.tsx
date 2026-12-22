@@ -248,18 +248,18 @@ describe("exceptional Academic Administration approval", () => {
     expect(within(facts).getByText("Terry Teacher")).toBeInTheDocument();
     expect(within(facts).queryByText("teacher-1")).not.toBeInTheDocument();
     expect(within(facts).queryByText("Attempt status")).not.toBeInTheDocument();
-    expect(screen.getByText("All required")).toBeInTheDocument();
+    expect(screen.queryByText("All required")).not.toBeInTheDocument();
     expect(screen.getAllByText("Required").length).toBeGreaterThanOrEqual(3);
     expect(screen.getAllByText("Optional").length).toBeGreaterThanOrEqual(3);
     expect(
-      screen.getByLabelText("Notes · Plagiarism declaration"),
+      screen.getByLabelText(/^Notes · Plagiarism declaration/),
     ).toHaveAttribute("maxLength", "300");
-    expect(screen.getByLabelText("Notes · Format declaration")).toHaveAttribute(
+    expect(screen.getByLabelText(/^Notes · Format declaration/)).toHaveAttribute(
       "maxLength",
       "300",
     );
-    expect(screen.getByLabelText("Reason")).toHaveAttribute("maxLength", "300");
-    expect(screen.getByRole("textbox", { name: "Notice text" })).toHaveAttribute(
+    expect(screen.getByLabelText(/^Reason ·/)).toHaveAttribute("maxLength", "300");
+    expect(screen.getByRole("textbox", { name: /^Notice text/ })).toHaveAttribute(
       "maxLength",
       "2500",
     );
@@ -286,21 +286,21 @@ describe("exceptional Academic Administration approval", () => {
     expect(formatCheckbox).toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Reason category"), {
+    fireEvent.change(screen.getByLabelText(/^Reason category\b/), {
       target: { value: "CONFLICT_OF_INTEREST" },
     });
-    fireEvent.change(screen.getByLabelText("Reason"), {
+    fireEvent.change(screen.getByLabelText(/^Reason ·/), {
       target: { value: "  Approver declared a conflict  " },
     });
     fireEvent.change(
-      screen.getByLabelText("Notes · Plagiarism declaration"),
+      screen.getByLabelText(/^Notes · Plagiarism declaration/),
       { target: { value: "Checked manually" } },
     );
-    fireEvent.change(screen.getByLabelText("Notes · Format declaration"), {
+    fireEvent.change(screen.getByLabelText(/^Notes · Format declaration/), {
       target: { value: "Format checked" },
     });
-    const analysisInput = screen.getByLabelText("Analysis Score (0.00–10.00)");
-    const writingInput = screen.getByLabelText("Writing Score (0.00–10.00)");
+    const analysisInput = screen.getByLabelText(/^Analysis Score \(0\.00–10\.00\)/);
+    const writingInput = screen.getByLabelText(/^Writing Score \(0\.00–10\.00\)/);
     const fieldError = (input: HTMLElement) => {
       const errorId = input.getAttribute("aria-describedby");
       return errorId ? document.getElementById(errorId)?.textContent : null;
@@ -332,7 +332,7 @@ describe("exceptional Academic Administration approval", () => {
       screen.queryByText("Enter a score from 0.00 to 10.00."),
     ).not.toBeInTheDocument();
     fireEvent.change(writingInput, { target: { value: "7.25" } });
-    fireEvent.change(screen.getByRole("textbox", { name: "Notice text" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /^Notice text/ }), {
       target: { value: "Context for the committee" },
     });
 
@@ -583,13 +583,13 @@ describe("exceptional Academic Administration approval", () => {
     expect(within(formatCard).queryByText("Passed")).not.toBeInTheDocument();
     expect(screen.queryAllByRole("spinbutton")).toHaveLength(0);
 
-    fireEvent.change(screen.getByLabelText("Reason category"), {
+    fireEvent.change(screen.getByLabelText(/^Reason category\b/), {
       target: { value: "ADMINISTRATIVE_CONTINGENCY" },
     });
-    fireEvent.change(screen.getByLabelText("Reason"), {
+    fireEvent.change(screen.getByLabelText(/^Reason ·/), {
       target: { value: "Administrative delay" },
     });
-    fireEvent.change(screen.getByLabelText("Notes · Format declaration"), {
+    fireEvent.change(screen.getByLabelText(/^Notes · Format declaration/), {
       target: { value: "Format verified" },
     });
     fireEvent.click(

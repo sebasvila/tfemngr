@@ -104,10 +104,10 @@ describe("Outbox administration", () => {
     await waitFor(() => expect(retried).toBe(true));
     expect(await screen.findByText(/returned to the queue/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText("Recipient"), {
+    fireEvent.change(screen.getByLabelText(/^Recipient\b/), {
       target: { value: "test-recipient@example.com" },
     });
-    fireEvent.change(screen.getByLabelText("Email language"), { target: { value: "en" } });
+    fireEvent.change(screen.getByLabelText(/^Email language\b/), { target: { value: "en" } });
     fireEvent.click(screen.getByRole("button", { name: "Queue test email" }));
 
     await waitFor(() => {

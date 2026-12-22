@@ -7,6 +7,7 @@ import { isSuperuser, useAuth } from "../../auth/session";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../../components/ReplacementStatusNotice";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -621,8 +622,9 @@ export function ThesisPage() {
             {thesis.title} · {thesis.committee?.status}
           </p>
           <label>
-            {t("p27.review.scope")}
+            <FieldLabel label={t("p27.review.scope")} requirement="required" />
             <select
+              aria-required="true"
               value={replacementScope}
               onChange={(event) => {
                 setReplacementScope(event.target.value as ReplacementScope);
@@ -639,7 +641,10 @@ export function ThesisPage() {
           </label>
           {replacementScope === "SINGLE_MEMBER" ? (
             <label>
-              {t("p27.committees.replacedMember")}
+              <FieldLabel
+                label={t("p27.committees.replacedMember")}
+                requirement="required"
+              />
               <select
                 value={replacementMemberId}
                 onChange={(event) => {
@@ -660,7 +665,10 @@ export function ThesisPage() {
           {replacementScope === "SINGLE_MEMBER" ? (
             <>
               <label>
-                {t("p27.committees.requestedTeacher")}
+                <FieldLabel
+                  label={t("p27.committees.requestedTeacher")}
+                  requirement="optional"
+                />
                 <select
                   value={requestedTeacherId}
                   onChange={(event) =>
@@ -708,7 +716,10 @@ export function ThesisPage() {
             </label>
           ) : null}
           <label>
-            {t("p27.committees.exceptionalReason")}
+            <FieldLabel
+              label={t("p27.committees.exceptionalReason")}
+              requirement="required"
+            />
             <textarea
               value={replacementReason}
               onChange={(event) => setReplacementReason(event.target.value)}

@@ -6,6 +6,7 @@ import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowActions } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -298,8 +299,9 @@ export function RegistrarImportsPage() {
           <form className="form-stack" onSubmit={submitUpload}>
             <div className="form-grid">
               <label>
-                <span>{t("tfe.imports.template")}</span>
+                <FieldLabel label={t("tfe.imports.template")} requirement="required" />
                 <select
+                  aria-required="true"
                   value={uploadTemplateId}
                   onChange={(event) => setUploadTemplateId(event.target.value)}
                 >
@@ -333,11 +335,12 @@ export function RegistrarImportsPage() {
             </div>
 
             <label>
-              <span>{t("tfe.imports.file")}</span>
+              <FieldLabel label={t("tfe.imports.file")} requirement="required" />
               <input
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,text/csv"
+                aria-required="true"
                 onChange={(event) => {
                   setFile(event.target.files?.[0] ?? null);
                   setPageError(null);

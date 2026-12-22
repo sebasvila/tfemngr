@@ -4,6 +4,7 @@ import { type FormEvent, useState } from "react";
 import type { components } from "../../api/schema";
 import { isSuperuser, useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { LocalizedError } from "../../errors";
 import {
   getDefendedRetentionSetting,
@@ -169,7 +170,7 @@ export function SettingsPage() {
             {editable ? (
               <form className="form-stack" onSubmit={(event) => void submit(event)}>
                 <label>
-                  <span>{t("tfe.settings.terms")}</span>
+                  <FieldLabel label={t("tfe.settings.terms")} requirement="required" />
                   <input
                     type="number"
                     min={1}
@@ -210,7 +211,7 @@ export function SettingsPage() {
           editable ? (
             <form className="form-stack" onSubmit={(event) => void saveSignature(event)}>
               <label>
-                <span>{t("tfe.settings.signatureCa")}</span>
+                <FieldLabel label={t("tfe.settings.signatureCa")} requirement="optional" />
                 <textarea
                   value={caValue}
                   maxLength={maxLength}
@@ -225,7 +226,7 @@ export function SettingsPage() {
                 </small>
               </label>
               <label>
-                <span>{t("tfe.settings.signatureEn")}</span>
+                <FieldLabel label={t("tfe.settings.signatureEn")} requirement="optional" />
                 <textarea
                   value={enValue}
                   maxLength={maxLength}
@@ -314,7 +315,7 @@ export function SettingsPage() {
                 onSubmit={(event) => void saveRetention(event)}
               >
                 <label>
-                  <span>{t("tfe.settings.retentionDays")}</span>
+                  <FieldLabel label={t("tfe.settings.retentionDays")} requirement="required" />
                   <input
                     type="number"
                     min={0}

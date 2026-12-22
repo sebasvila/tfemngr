@@ -344,7 +344,7 @@ describe("student topic catalogue", () => {
     await waitFor(() => expect(newTopic).toBeEnabled());
     fireEvent.click(newTopic);
     const dialog = await screen.findByRole("dialog", { name: "Create topic" });
-    fireEvent.change(within(dialog).getByRole("textbox", { name: "Title" }), {
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Title\b/ }), {
       target: { value: "New reliable systems" },
     });
     fireEvent.change(within(dialog).getByRole("textbox", { name: /Abstract/ }), {

@@ -80,6 +80,8 @@ export const p27 = {
   "p27.scheduling.selectSlot": "Select a slot",
   "p27.scheduling.slotRequired": "Select a target slot.",
   "p27.scheduling.reason": "Reason",
+  "p27.scheduling.reasonHelp":
+    "Optional when moving a provisional appointment; required for rescheduling or cancelling.",
   "p27.scheduling.reasonRequired": "A reason is required for this change.",
   "p27.scheduling.submit": "Apply change",
   "p27.scheduling.confirmAppointmentTitle": "Confirm this appointment?",
@@ -145,7 +147,7 @@ export const p27 = {
   "p27.committees.exceptionalFailed":
     "We couldn't start the exceptional replacement. Review the committee and try again.",
   "p27.committees.replacedMember": "Member to replace",
-  "p27.committees.requestedTeacher": "Requested teacher (optional)",
+  "p27.committees.requestedTeacher": "Requested teacher",
   "p27.committees.noRequestedTeacher": "No preference",
   "p27.committees.candidatesHelp":
     "Only teachers who currently meet the committee rules for this role are listed.",
@@ -195,7 +197,7 @@ export const p27 = {
   "p27.review.dismissTitle": "Dismiss this issue?",
   "p27.review.dismissDescription":
     "Dismissal is final and the teacher will be notified. You cannot file another issue for this committee participation.",
-  "p27.review.dismissReason": "Reason (optional)",
+  "p27.review.dismissReason": "Reason",
   "p27.review.dismissedNotice":
     "Issue dismissed; the teacher was notified.",
   "p27.review.dismissFailed":
@@ -293,6 +295,7 @@ export const p27 = {
   "p27.replacements.orderEmpty":
     "No thesis with an active committee matches.",
   "p27.replacements.orderSelectThesis": "Select a thesis to continue.",
+  "p27.replacements.orderGroupLabel": "Thesis selection",
   "p27.replacements.orderContinue": "Continue",
   "p27.replacements.orderLoadFailed":
     "We couldn't load the theses available for replacement. Refresh and try again.",
@@ -317,7 +320,7 @@ export const p27 = {
   "p27.replacements.rejectTitle": "Reject this replacement",
   "p27.replacements.rejectDescription":
     "Rejection is final. If the replacement came from an issue, the issue will be dismissed and the teacher notified.",
-  "p27.replacements.rejectReason": "Note (optional)",
+  "p27.replacements.rejectReason": "Note",
   "p27.replacements.rejectFailed":
     "We couldn't reject the replacement. Refresh and try again.",
   "p27.replacements.rejectedNotice": "Replacement rejected.",

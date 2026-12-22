@@ -11,6 +11,7 @@ import type { components } from "../api/schema";
 import { isSuperuser, isTeacher, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
+import { FieldLabel } from "../components/FieldRequirement";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
 import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
@@ -407,11 +408,12 @@ export function MyDefencePage() {
             })}
           </p>
           <label>
-            {t("p27.committees.issueReason")}
+            <FieldLabel label={t("p27.committees.issueReason")} requirement="required" />
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               required
+              aria-required="true"
             />
           </label>
           <ActionFeedback

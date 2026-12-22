@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useAcademicYears } from "../../features/tfe/queries";
 import {
@@ -307,7 +308,7 @@ export function RegistrarActionsPanel({
                 {t("tfe.registrar.actions.uninscriptionHelp")}
               </p>
               <label>
-                <span>{t("tfe.registrar.actions.uninscriptionReason")}</span>
+                <FieldLabel label={t("tfe.registrar.actions.uninscriptionReason")} requirement="required" />
                 <input
                   value={uninscriptionReason}
                   onChange={(event) => setUninscriptionReason(event.target.value)}
@@ -344,8 +345,9 @@ export function RegistrarActionsPanel({
           {canShowEligibilityForm ? (
           <form className="registrar-action-form" onSubmit={(event) => void submitEligibility(event)}>
             <label>
-              <span>{t("tfe.registrar.actions.result")}</span>
+              <FieldLabel label={t("tfe.registrar.actions.result")} requirement="required" />
               <select
+                aria-required="true"
                 value={result}
                 onChange={(event) => setResult(event.target.value as EligibilityResult)}
               >
@@ -356,8 +358,9 @@ export function RegistrarActionsPanel({
             {result === "NOT_ELIGIBLE" ? (
               <>
                 <label>
-                  <span>{t("tfe.registrar.actions.reasonCode")}</span>
+                  <FieldLabel label={t("tfe.registrar.actions.reasonCode")} requirement="required" />
                   <select
+                    aria-required="true"
                     value={reasonCode}
                     onChange={(event) => setReasonCode(event.target.value)}
                   >
@@ -369,17 +372,27 @@ export function RegistrarActionsPanel({
                   </select>
                 </label>
                 <label>
-                  <span>{t("tfe.registrar.actions.reasonText")}</span>
+                  <FieldLabel
+                    label={t("tfe.registrar.actions.reasonText")}
+                    requirement={
+                      reasonCode === "OTHER" ? "required" : "optional"
+                    }
+                  />
                   <input
                     value={reasonText}
                     onChange={(event) => setReasonText(event.target.value)}
                     required={reasonCode === "OTHER"}
+                    aria-required={reasonCode === "OTHER" ? true : undefined}
+                    aria-describedby="registrar-reason-text-help"
                   />
+                  <span className="field-help" id="registrar-reason-text-help">
+                    {t("tfe.registrar.actions.reasonTextHelp")}
+                  </span>
                 </label>
               </>
             ) : null}
             <label>
-              <span>{t("tfe.registrar.externalReference")}</span>
+              <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
               <input
                 value={eligibilityReference}
                 onChange={(event) => setEligibilityReference(event.target.value)}
@@ -387,7 +400,7 @@ export function RegistrarActionsPanel({
               />
             </label>
             <label>
-              <span>{t("tfe.registrar.actions.decidedOn")}</span>
+              <FieldLabel label={t("tfe.registrar.actions.decidedOn")} requirement="required" />
               <input
                 type="date"
                 value={decidedOn}
@@ -397,7 +410,7 @@ export function RegistrarActionsPanel({
             </label>
             {currentEligibility ? (
               <label>
-                <span>{t("tfe.registrar.actions.correctionReason")}</span>
+                <FieldLabel label={t("tfe.registrar.actions.correctionReason")} requirement="required" />
                 <input
                   value={eligibilityCorrectionReason}
                   onChange={(event) => setEligibilityCorrectionReason(event.target.value)}
@@ -432,8 +445,9 @@ export function RegistrarActionsPanel({
           ) : null}
           <form className="registrar-action-form" onSubmit={(event) => void submitEnrolment(event)}>
             <label>
-              <span>{t("tfe.registrar.actions.term")}</span>
+              <FieldLabel label={t("tfe.registrar.actions.term")} requirement="required" />
               <select
+                aria-required="true"
                 value={effectiveTermId}
                 onChange={(event) => {
                   setTermId(event.target.value);
@@ -448,8 +462,8 @@ export function RegistrarActionsPanel({
               </select>
             </label>
             <label>
-              <span>{t("tfe.registrar.actions.call")}</span>
-              <select value={effectiveCallId} onChange={(event) => setCallId(event.target.value)}>
+              <FieldLabel label={t("tfe.registrar.actions.call")} requirement="required" />
+              <select aria-required="true" value={effectiveCallId} onChange={(event) => setCallId(event.target.value)}>
                 {termCalls.map((call) => (
                   <option key={call.id} value={call.id}>
                     {call.code} — {call.name}
@@ -458,8 +472,9 @@ export function RegistrarActionsPanel({
               </select>
             </label>
             <label>
-              <span>{t("tfe.registrar.actions.enrolmentSource")}</span>
+              <FieldLabel label={t("tfe.registrar.actions.enrolmentSource")} requirement="required" />
               <select
+                aria-required="true"
                 value={source}
                 onChange={(event) => setSource(event.target.value as EnrolmentSource)}
               >
@@ -474,7 +489,7 @@ export function RegistrarActionsPanel({
               </select>
             </label>
             <label>
-              <span>{t("tfe.registrar.actions.enrolledOn")}</span>
+              <FieldLabel label={t("tfe.registrar.actions.enrolledOn")} requirement="required" />
               <input
                 type="date"
                 value={enrolledOn}
@@ -483,7 +498,7 @@ export function RegistrarActionsPanel({
               />
             </label>
             <label>
-              <span>{t("tfe.registrar.externalReference")}</span>
+              <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
               <input
                 value={enrolmentReference}
                 onChange={(event) => setEnrolmentReference(event.target.value)}
@@ -492,7 +507,7 @@ export function RegistrarActionsPanel({
             </label>
             {source === "LATE_ORDINARY" ? (
               <label>
-                <span>{t("tfe.registrar.actions.lateReason")}</span>
+                <FieldLabel label={t("tfe.registrar.actions.lateReason")} requirement="required" />
                 <input
                   value={lateReason}
                   onChange={(event) => setLateReason(event.target.value)}
@@ -508,10 +523,14 @@ export function RegistrarActionsPanel({
                     <input
                       type="checkbox"
                       checked={grantEligibility}
+                      aria-required="true"
                       onChange={(event) => setGrantEligibility(event.target.checked)}
                     />
                     <span>
-                      {t("tfe.registrar.actions.grantEligibility")}
+                      <FieldLabel
+                        label={t("tfe.registrar.actions.grantEligibility")}
+                        requirement="required"
+                      />
                       <small>{t("tfe.registrar.actions.grantEligibilityHelp")}</small>
                     </span>
                   </label>
@@ -520,7 +539,7 @@ export function RegistrarActionsPanel({
             ) : null}
             {currentAttempt?.status === "CANCELLED" || grantEligibility ? (
               <label>
-                <span>{t("tfe.registrar.actions.correctionReason")}</span>
+                <FieldLabel label={t("tfe.registrar.actions.correctionReason")} requirement="required" />
                 <input
                   value={enrolmentCorrectionReason}
                   onChange={(event) => setEnrolmentCorrectionReason(event.target.value)}
@@ -541,7 +560,7 @@ export function RegistrarActionsPanel({
           {activeAttempt ? (
             <form className="registrar-action-form" onSubmit={(event) => void submitCancel(event)}>
               <label>
-                <span>{t("tfe.registrar.actions.cancelReason")}</span>
+                <FieldLabel label={t("tfe.registrar.actions.cancelReason")} requirement="required" />
                 <input
                   value={cancelReason}
                   onChange={(event) => setCancelReason(event.target.value)}

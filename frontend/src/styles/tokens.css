@@ -63,6 +63,12 @@
   --panel-title-weight: 600;
   --panel-title-letter-spacing: -.035em;
   --panel-heading-gap: 14px;
+  --requirement-size: .6875rem;
+  --requirement-weight: 600;
+  --requirement-line-height: 1.35;
+  --requirement-gap: .35rem;
+  --requirement-required: var(--accent);
+  --requirement-optional: var(--muted);
   font-family: var(--sans);
   color: var(--ink);
   background: var(--paper);

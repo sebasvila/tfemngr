@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useRef, useState } from "react";
 
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { FileDownloadButton } from "../../components/FileDownloadButton";
 import { LocalizedError } from "../../errors";
 import { useI18n } from "../../i18n";
@@ -276,10 +277,14 @@ export function SubmissionPanel({
             </p>
           </div>
           <label>
-            <span>{t("p35.submission.manuscript")}</span>
+            <FieldLabel
+              label={t("p35.submission.manuscript")}
+              requirement="required"
+            />
             <input
               type="file"
               accept=".pdf,application/pdf"
+              aria-required="true"
               onChange={(event) => {
                 setManuscript(event.target.files?.[0] ?? null);
                 idempotencyKey.current = newIdempotencyKey();
@@ -288,7 +293,10 @@ export function SubmissionPanel({
             <span className="field-help">{t("p35.submission.manuscriptHelp")}</span>
           </label>
           <label>
-            <span>{t("p35.submission.auxiliary")}</span>
+            <FieldLabel
+              label={t("p35.submission.auxiliary")}
+              requirement="optional"
+            />
             <input
               type="file"
               accept=".zip,.tar.gz,.tgz,application/zip,application/gzip"

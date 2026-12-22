@@ -209,7 +209,7 @@ describe("slots administration", () => {
     fireEvent.click(
       screen.getByRole("checkbox", { name: /10:00–11:00/ }),
     );
-    fireEvent.change(screen.getByLabelText("Reason"), {
+    fireEvent.change(screen.getByLabelText(/^Reason\b/), {
       target: { value: "Maintenance" },
     });
     fireEvent.click(
@@ -251,7 +251,7 @@ describe("slots administration", () => {
     renderRoute("/admin/slots");
 
     await screen.findByText("1 of 3 defence dates excluded.");
-    fireEvent.change(screen.getByLabelText("Reason"), {
+    fireEvent.change(screen.getByLabelText(/^Reason\b/), {
       target: { value: "Deep clean" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Block all day" }));
@@ -291,7 +291,7 @@ describe("slots administration", () => {
     renderRoute("/admin/slots");
 
     await screen.findByText("1 of 3 defence dates excluded.");
-    fireEvent.change(screen.getByLabelText("Reason"), {
+    fireEvent.change(screen.getByLabelText(/^Reason\b/), {
       target: { value: "Works" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Block all dates" }));
@@ -366,7 +366,7 @@ describe("slots administration", () => {
 
     await screen.findByText("1 of 3 defence dates excluded.");
     const slotLength = screen.getByRole("spinbutton", {
-      name: "Slot length (minutes)",
+      name: /^Slot length \(minutes\)/,
     });
     fireEvent.change(slotLength, { target: { value: "45" } });
 

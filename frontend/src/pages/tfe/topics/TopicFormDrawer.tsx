@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../../components/Drawer";
+import { FieldLabel } from "../../../components/FieldRequirement";
 import { MarkdownText } from "../../../components/MarkdownText";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
@@ -134,7 +135,7 @@ export function TopicFormDrawer({
         <ProblemAlert error={error} message={t("tfe.form.saveFailed")} />
       ) : null}
       <label>
-        <span>{t("tfe.form.title")}</span>
+        <FieldLabel label={t("tfe.form.title")} requirement="required" />
         <input
           value={values.title}
           onChange={(event) => setField("title", event.target.value)}
@@ -142,7 +143,7 @@ export function TopicFormDrawer({
         />
       </label>
       <label>
-        <span>{t("tfe.form.abstract")}</span>
+        <FieldLabel label={t("tfe.form.abstract")} requirement="required" />
         <textarea
           value={values.abstract}
           onChange={(event) => setField("abstract", event.target.value)}
@@ -160,8 +161,9 @@ export function TopicFormDrawer({
       ) : null}
       <div className="form-grid">
         <label>
-          <span>{t("tfe.form.modality")}</span>
+          <FieldLabel label={t("tfe.form.modality")} requirement="required" />
           <select
+            aria-required="true"
             value={values.modality}
             onChange={(event) =>
               setField(
@@ -175,7 +177,7 @@ export function TopicFormDrawer({
           </select>
         </label>
         <label>
-          <span>{t("tfe.form.mainArea")}</span>
+          <FieldLabel label={t("tfe.form.mainArea")} requirement="required" />
           <select
             value={values.main_area_id}
             onChange={(event) =>
@@ -191,7 +193,7 @@ export function TopicFormDrawer({
           </select>
         </label>
         <label>
-          <span>{t("tfe.form.secondaryArea")}</span>
+          <FieldLabel label={t("tfe.form.secondaryArea")} requirement="optional" />
           <select
             value={values.secondary_area_id}
             onChange={(event) =>
@@ -211,7 +213,7 @@ export function TopicFormDrawer({
         className="checkbox-panel"
         aria-describedby={degreeError ? "topic-degrees-error" : undefined}
       >
-        <legend>{t("tfe.form.degrees")}</legend>
+        <legend><FieldLabel label={t("tfe.form.degrees")} requirement="required" /></legend>
         <div className="checkbox-grid">
           {options.degrees.map((degree) => (
             <label className="checkbox-row" key={degree.id}>
@@ -236,7 +238,7 @@ export function TopicFormDrawer({
       </fieldset>
       {values.modality === "A" ? (
         <label>
-          <span>{t("tfe.form.coadvisor")}</span>
+          <FieldLabel label={t("tfe.form.coadvisor")} requirement="optional" />
           <select
             value={
               values.coadvisor_teacher_id
@@ -284,7 +286,7 @@ export function TopicFormDrawer({
         </label>
       ) : (
         <label>
-          <span>{t("tfe.form.externalAdvisor")}</span>
+          <FieldLabel label={t("tfe.form.externalAdvisor")} requirement="required" />
           <select
             value={values.external_advisor_id}
             onChange={(event) =>

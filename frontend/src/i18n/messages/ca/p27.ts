@@ -80,6 +80,8 @@ export const p27 = {
   "p27.scheduling.selectSlot": "Trieu una franja",
   "p27.scheduling.slotRequired": "Trieu una franja de destí.",
   "p27.scheduling.reason": "Motiu",
+  "p27.scheduling.reasonHelp":
+    "Opcional en moure una defensa provisional; obligatori per reprogramar-la o cancel·lar-la.",
   "p27.scheduling.reasonRequired": "Aquest canvi requereix un motiu.",
   "p27.scheduling.submit": "Aplicar el canvi",
   "p27.scheduling.confirmAppointmentTitle": "Confirmar aquesta defensa?",
@@ -146,7 +148,7 @@ export const p27 = {
   "p27.committees.exceptionalFailed":
     "No s'ha pogut iniciar la substitució excepcional. Reviseu el tribunal i torneu-ho a provar.",
   "p27.committees.replacedMember": "Membre a substituir",
-  "p27.committees.requestedTeacher": "Professorat sol·licitat (opcional)",
+  "p27.committees.requestedTeacher": "Professorat sol·licitat",
   "p27.committees.noRequestedTeacher": "Sense preferència",
   "p27.committees.candidatesHelp":
     "Només es mostren els docents que compleixen actualment les regles del tribunal per a aquest rol.",
@@ -196,7 +198,7 @@ export const p27 = {
   "p27.review.dismissTitle": "Descartar aquesta incidència?",
   "p27.review.dismissDescription":
     "El descart és definitiu i el professorat rebrà una notificació. Aquesta participació no podrà presentar una altra incidència.",
-  "p27.review.dismissReason": "Motiu (opcional)",
+  "p27.review.dismissReason": "Motiu",
   "p27.review.dismissedNotice":
     "Incidència descartada; el professorat ha estat notificat.",
   "p27.review.dismissFailed":
@@ -295,6 +297,7 @@ export const p27 = {
   "p27.replacements.orderEmpty":
     "Cap treball amb un tribunal actiu coincideix.",
   "p27.replacements.orderSelectThesis": "Seleccioneu un treball per continuar.",
+  "p27.replacements.orderGroupLabel": "Selecció del treball",
   "p27.replacements.orderContinue": "Continuar",
   "p27.replacements.orderLoadFailed":
     "No s'han pogut carregar els treballs disponibles per a la substitució. Actualitzeu la pàgina i torneu-ho a provar.",
@@ -319,7 +322,7 @@ export const p27 = {
   "p27.replacements.rejectTitle": "Rebutjar la substitució",
   "p27.replacements.rejectDescription":
     "El rebuig és definitiu. Si la substitució prové d'una incidència, la incidència es descartarà i el professorat rebrà una notificació.",
-  "p27.replacements.rejectReason": "Nota (opcional)",
+  "p27.replacements.rejectReason": "Nota",
   "p27.replacements.rejectFailed":
     "No s'ha pogut rebutjar la substitució. Actualitzeu la pàgina i torneu-ho a provar.",
   "p27.replacements.rejectedNotice": "Substitució rebutjada.",

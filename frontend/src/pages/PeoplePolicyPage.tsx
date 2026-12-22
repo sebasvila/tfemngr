@@ -5,6 +5,7 @@ import { useSearchParams } from "react-router-dom";
 import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { FieldLabel } from "../components/FieldRequirement";
 import { Tabs } from "../components/Tabs";
 import { tabPanelProps } from "../components/tabIds";
 import { LocalizedError } from "../errors";
@@ -254,8 +255,9 @@ export function PeoplePolicyPage() {
             ) : null}
             <div className="form-stack">
               <label>
-                <span>{t("people.policy.student")}</span>
+                <FieldLabel label={t("people.policy.student")} requirement="required" />
                 <select
+                  aria-required="true"
                   value={effectiveStudentId}
                   onChange={(event) => setStudentId(event.target.value)}
                 >
@@ -311,8 +313,9 @@ export function PeoplePolicyPage() {
                     onSubmit={submitTopicRequestAccess}
                   >
                     <label>
-                      <span>{t("people.policy.accessField")}</span>
+                      <FieldLabel label={t("people.policy.accessField")} requirement="required" />
                       <select
+                        aria-required="true"
                         value={accessStatus}
                         onChange={(event) =>
                           setAccessDraft(
@@ -335,7 +338,7 @@ export function PeoplePolicyPage() {
                       </p>
                     ) : null}
                     <label>
-                      <span>{t("people.policy.reason")}</span>
+                      <FieldLabel label={t("people.policy.reason")} requirement="required" />
                       <textarea
                         rows={3}
                         value={reason}

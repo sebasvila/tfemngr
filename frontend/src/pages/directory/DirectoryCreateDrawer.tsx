@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
@@ -236,7 +237,7 @@ export function DirectoryCreateDrawer({
           </p>
           <div className="form-grid">
             <label>
-              <span>{t("adminUsers.firstName")}</span>
+              <FieldLabel label={t("adminUsers.firstName")} requirement="required" />
               <input
                 required
                 value={firstName}
@@ -244,7 +245,7 @@ export function DirectoryCreateDrawer({
               />
             </label>
             <label>
-              <span>{t("adminUsers.lastName")}</span>
+              <FieldLabel label={t("adminUsers.lastName")} requirement="required" />
               <input
                 required
                 value={lastName}
@@ -252,7 +253,7 @@ export function DirectoryCreateDrawer({
               />
             </label>
             <label className="field-span">
-              <span>{t("adminUsers.email")}</span>
+              <FieldLabel label={t("adminUsers.email")} requirement="required" />
               <input
                 required
                 type="email"
@@ -261,7 +262,7 @@ export function DirectoryCreateDrawer({
               />
             </label>
             <label>
-              <span>{t("adminUsers.idCardNumber")}</span>
+              <FieldLabel label={t("adminUsers.idCardNumber")} requirement="optional" />
               <input
                 value={idCard}
                 onChange={(event) => setIdCard(event.target.value)}
@@ -269,7 +270,7 @@ export function DirectoryCreateDrawer({
             </label>
             {relationship !== "EXTERNAL" ? (
               <label>
-                <span>{t("directory.loginId")}</span>
+                <FieldLabel label={t("directory.loginId")} requirement="optional" />
                 <input
                   value={loginId}
                   placeholder={t("directory.loginIdAuto")}
@@ -293,9 +294,10 @@ export function DirectoryCreateDrawer({
             {t("directory.sectionProfile")}
           </p>
           <label>
-            <span>{t("directory.profileKind")}</span>
+            <FieldLabel label={t("directory.profileKind")} requirement="required" />
             <select
               value={relationship}
+              aria-required="true"
               onChange={(event) => {
                 setRelationship(
                   event.target.value as PersonRelationship,
@@ -317,21 +319,21 @@ export function DirectoryCreateDrawer({
           {relationship === "STAFF" ? (
             <div className="form-grid">
               <label>
-                <span>{t("people.staff.position")}</span>
+                <FieldLabel label={t("people.staff.position")} requirement="optional" />
                 <input
                   value={staffPosition}
                   onChange={(event) => setStaffPosition(event.target.value)}
                 />
               </label>
               <label>
-                <span>{t("people.staff.unit")}</span>
+                <FieldLabel label={t("people.staff.unit")} requirement="optional" />
                 <input
                   value={staffUnit}
                   onChange={(event) => setStaffUnit(event.target.value)}
                 />
               </label>
               <label>
-                <span>{t("people.staff.employeeId")}</span>
+                <FieldLabel label={t("people.staff.employeeId")} requirement="optional" />
                 <input
                   value={staffEmployeeId}
                   onChange={(event) =>
@@ -353,7 +355,7 @@ export function DirectoryCreateDrawer({
                 <span>{t("people.teacher.fullTime")}</span>
               </label>
               <fieldset className="checkbox-panel field-span">
-                <legend>{t("people.teacher.areas")}</legend>
+                <legend><FieldLabel label={t("people.teacher.areas")} requirement="optional" /></legend>
                 <div className="checkbox-grid">
                   {areas.map((area) => (
                     <label className="checkbox-row" key={area.id}>
@@ -374,7 +376,7 @@ export function DirectoryCreateDrawer({
                 </div>
               </fieldset>
               <fieldset className="checkbox-panel field-span">
-                <legend>{t("people.teacher.degrees")}</legend>
+                <legend><FieldLabel label={t("people.teacher.degrees")} requirement="optional" /></legend>
                 <div className="checkbox-grid">
                   {singleDegrees.map((degree) => (
                     <label className="checkbox-row" key={degree.id}>
@@ -400,14 +402,14 @@ export function DirectoryCreateDrawer({
           {relationship === "STUDENT" ? (
             <>
               <label>
-                <span>{t("people.student.registrar")}</span>
+                <FieldLabel label={t("people.student.registrar")} requirement="optional" />
                 <input
                   value={registrar}
                   onChange={(event) => setRegistrar(event.target.value)}
                 />
               </label>
               <label>
-                <span>{t("people.student.degree")}</span>
+                <FieldLabel label={t("people.student.degree")} requirement="required" />
                 <select
                   required
                   value={studentDegree}
@@ -431,7 +433,7 @@ export function DirectoryCreateDrawer({
           {relationship === "EXTERNAL" ? (
             <>
               <label>
-                <span>{t("people.external.organisation")}</span>
+                <FieldLabel label={t("people.external.organisation")} requirement="required" />
                 <input
                   required
                   value={organisation}
@@ -439,7 +441,7 @@ export function DirectoryCreateDrawer({
                 />
               </label>
               <label>
-                <span>{t("people.external.notes")}</span>
+                <FieldLabel label={t("people.external.notes")} requirement="optional" />
                 <textarea
                   rows={3}
                   value={notes}
@@ -461,7 +463,7 @@ export function DirectoryCreateDrawer({
           </p>
           {responsibilityOptions.length > 0 ? (
             <fieldset className="checkbox-panel field-span">
-              <legend>{t("directory.responsibilities")}</legend>
+              <legend><FieldLabel label={t("directory.responsibilities")} requirement="optional" /></legend>
               <label className="checkbox-row">
                 <input
                   type="radio"
@@ -487,8 +489,15 @@ export function DirectoryCreateDrawer({
                   </label>
                   {option.value === "DEGREE_COORDINATOR" &&
                   selectedRoles.includes(option.value) ? (
-                    <fieldset className="role-editor">
-                      <legend>{t("adminUsers.degreeScope")}</legend>
+                    <fieldset
+                      className="role-editor"
+                      aria-describedby={
+                        creationScopeMissing
+                          ? "create-degree-scope-error"
+                          : undefined
+                      }
+                    >
+                      <legend><FieldLabel label={t("adminUsers.degreeScope")} requirement="required" /></legend>
                       {degrees.map((degree) => (
                         <label className="checkbox-row" key={degree.id}>
                           <input
@@ -517,7 +526,11 @@ export function DirectoryCreateDrawer({
                         </label>
                       ))}
                       {creationScopeMissing ? (
-                        <span className="field-error" role="alert">
+                        <span
+                          className="field-error"
+                          role="alert"
+                          id="create-degree-scope-error"
+                        >
                           {t("directory.roleScopeRequired")}
                         </span>
                       ) : null}

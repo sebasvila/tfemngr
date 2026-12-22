@@ -1144,6 +1144,48 @@ describe("thesis agreement screen", () => {
   });
 
 
+  it("swaps the conditional registrar reason marker and keeps its help wired", async () => {
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const card = (
+      await screen.findByRole("heading", { name: "Official eligibility" })
+    ).closest("article") as HTMLElement;
+    const scope = within(card);
+    const result = scope.getByLabelText(/^Result\b/);
+    expect(result).toBeRequired();
+    expect(
+      result.closest("label")?.querySelector(".field-requirement"),
+    ).toHaveTextContent("Required");
+
+    fireEvent.change(result, { target: { value: "NOT_ELIGIBLE" } });
+    const reasonCode = scope.getByLabelText(/^Reason code\b/);
+    expect(reasonCode).toBeRequired();
+    const reasonText = scope
+      .getAllByLabelText(/^Reason\b/)
+      .find((element) => element.tagName === "INPUT") as HTMLInputElement;
+    const reasonMarker = () =>
+      reasonText.closest("label")?.querySelector(".field-requirement");
+    expect(reasonMarker()).toHaveClass("is-optional");
+    expect(reasonText).not.toBeRequired();
+    expect(reasonText).toHaveAttribute(
+      "aria-describedby",
+      "registrar-reason-text-help",
+    );
+    expect(
+      scope.getByText(
+        "Required when the reason code is OTHER; optional otherwise.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.change(reasonCode, { target: { value: "OTHER" } });
+    expect(reasonMarker()).toHaveClass("is-required");
+    expect(reasonText).toBeRequired();
+    expect(reasonText).toHaveAttribute("aria-required", "true");
+  });
+
   it("renders registrar eligibility history without an invalid date", async () => {
     installTfe(clerkAdminSession, [
       route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
@@ -1249,7 +1291,7 @@ describe("thesis agreement screen", () => {
     expect(card).not.toBeNull();
     const scope = within(card as HTMLElement);
 
-    fireEvent.change(scope.getByLabelText("Inscription correction reason"), {
+    fireEvent.change(scope.getByLabelText(/^Inscription correction reason\b/), {
       target: { value: "The inscription was recorded against the wrong thesis." },
     });
     fireEvent.click(scope.getByRole("button", { name: "Correct inscription" }));
@@ -1324,11 +1366,15 @@ describe("thesis agreement screen", () => {
       ),
     ).toBeInTheDocument();
     const grant = scope.getByRole("checkbox");
+    expect(grant).toHaveAttribute("aria-required", "true");
+    expect(
+      grant.closest("label")?.querySelector(".field-requirement"),
+    ).toHaveTextContent("Required");
     fireEvent.click(grant);
-    fireEvent.change(scope.getByLabelText("External academic record reference"), {
+    fireEvent.change(scope.getByLabelText(/^External academic record reference\b/), {
       target: { value: "ENR-GRANT-1" },
     });
-    fireEvent.change(scope.getByLabelText("Correction reason"), {
+    fireEvent.change(scope.getByLabelText(/^Correction reason\b/), {
       target: { value: "The Registrar's Office confirmed the enrolment and eligibility." },
     });
     fireEvent.click(scope.getByRole("button", { name: "Confirm enrolment" }));

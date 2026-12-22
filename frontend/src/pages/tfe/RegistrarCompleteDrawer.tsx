@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { completeRegistrarTask } from "../../features/tfe/api";
@@ -108,8 +109,9 @@ export function RegistrarCompleteDrawer({
         </div>
       </dl>
       <label>
-        <span>{t("tfe.registrar.outcome")}</span>
+        <FieldLabel label={t("tfe.registrar.outcome")} requirement="required" />
         <select
+          aria-required="true"
           value={outcome}
           onChange={(event) => setOutcome(event.target.value as RegistrarOutcome)}
         >
@@ -118,7 +120,7 @@ export function RegistrarCompleteDrawer({
         </select>
       </label>
       <label>
-        <span>{t("tfe.registrar.academicYear")}</span>
+        <FieldLabel label={t("tfe.registrar.academicYear")} requirement="required" />
         <select
           value={academicYearId}
           onChange={(event) => setAcademicYearId(event.target.value)}
@@ -133,7 +135,7 @@ export function RegistrarCompleteDrawer({
         </select>
       </label>
       <label>
-        <span>{t("tfe.registrar.externalReference")}</span>
+        <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
         <input
           value={externalReference}
           onChange={(event) => setExternalReference(event.target.value)}
@@ -142,8 +144,9 @@ export function RegistrarCompleteDrawer({
       </label>
       {outcome === "REJECTED" ? (
         <label>
-          <span>{t("tfe.registrar.rejectionReason")}</span>
+          <FieldLabel label={t("tfe.registrar.rejectionReason")} requirement="required" />
           <select
+            aria-required="true"
             value={rejectionReason}
             onChange={(event) =>
               setRejectionReason(event.target.value as RegistrarRejectionReason)
@@ -158,12 +161,20 @@ export function RegistrarCompleteDrawer({
         </label>
       ) : null}
       <label>
-        <span>{t("tfe.registrar.notes")}</span>
+        <FieldLabel
+          label={t("tfe.registrar.notes")}
+          requirement={outcome === "REJECTED" ? "required" : "optional"}
+        />
         <textarea
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           required={outcome === "REJECTED"}
+          aria-required={outcome === "REJECTED" ? true : undefined}
+          aria-describedby="registrar-notes-help"
         />
+        <span className="field-help" id="registrar-notes-help">
+          {t("tfe.registrar.notesHelp")}
+        </span>
       </label>
     </Drawer>
   );

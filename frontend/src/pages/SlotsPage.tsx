@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { ApiRequestError } from "../api/client";
 import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FieldLabel } from "../components/FieldRequirement";
 import { CountChip } from "../components/CountChip";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { LocalizedError } from "../errors";
@@ -582,7 +583,7 @@ export function SlotsPage() {
         <form className="form-stack" onSubmit={submitPattern}>
           <div className="form-grid form-grid-compact">
             <label>
-              <span>{t("slots.startTime")}</span>
+              <FieldLabel label={t("slots.startTime")} requirement="required" />
               <input
                 type="time"
                 value={startTime}
@@ -595,7 +596,7 @@ export function SlotsPage() {
               />
             </label>
             <label>
-              <span>{t("slots.endTime")}</span>
+              <FieldLabel label={t("slots.endTime")} requirement="required" />
               <input
                 type="time"
                 value={endTime}
@@ -608,7 +609,7 @@ export function SlotsPage() {
               />
             </label>
             <label>
-              <span>{t("slots.slotSize")}</span>
+              <FieldLabel label={t("slots.slotSize")} requirement="required" />
               <input
                 type="number"
                 min={1}
@@ -638,7 +639,7 @@ export function SlotsPage() {
             <p className="field-help">{t("slots.patternInvalidHelp")}</p>
           )}
           <fieldset className="checkbox-panel">
-            <legend>{t("slots.defenceDates")}</legend>
+            <legend><FieldLabel label={t("slots.defenceDates")} requirement="optional" /></legend>
             <div className="checkbox-panel-head">
               <p className="field-help">
                 {t("slots.excludedCount", {
@@ -754,7 +755,7 @@ export function SlotsPage() {
           <form className="form-stack" onSubmit={(event) => void saveBlackout(event)}>
             <div className="form-grid">
               <label>
-                <span>{t("slots.room")}</span>
+                <FieldLabel label={t("slots.room")} requirement="required" />
                 <select
                   value={roomId}
                   onChange={(event) => setRoomId(event.target.value)}
@@ -769,7 +770,7 @@ export function SlotsPage() {
                 </select>
               </label>
               <label>
-                <span>{t("slots.reason")}</span>
+                <FieldLabel label={t("slots.reason")} requirement="required" />
                 <input
                   type="text"
                   value={reason}
@@ -780,7 +781,7 @@ export function SlotsPage() {
               </label>
             </div>
             <fieldset className="checkbox-panel">
-              <legend>{t("slots.blackoutDate")}</legend>
+              <legend><FieldLabel label={t("slots.blackoutDate")} requirement="required" /></legend>
               <div className="button-row">
                 {activeDates.map((date) => (
                   <button
@@ -799,10 +800,19 @@ export function SlotsPage() {
                 ))}
               </div>
             </fieldset>
-            <fieldset className="checkbox-panel">
+            <fieldset
+              className="checkbox-panel"
+              aria-describedby="slots-for-room-help"
+            >
               <legend>
-                {t("slots.slotsForRoom", { room: selectedRoomLabel })}
+                <FieldLabel
+                  label={t("slots.slotsForRoom", { room: selectedRoomLabel })}
+                  requirement="optional"
+                />
               </legend>
+              <p className="field-help" id="slots-for-room-help">
+                {t("slots.slotsForRoomHelp")}
+              </p>
               {!roomId ? (
                 <p className="field-help">{t("slots.selectRoom")}</p>
               ) : null}

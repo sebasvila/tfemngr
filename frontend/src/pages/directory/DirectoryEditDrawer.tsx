@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { isStaleVersionError } from "../../api/client";
 import type { Role } from "../../auth/session";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
@@ -663,29 +664,32 @@ export function DirectoryEditDrawer({
           </p>
           <div className="form-grid">
             <label>
-              <span>{t("adminUsers.firstName")}</span>
+              <FieldLabel label={t("adminUsers.firstName")} requirement="required" />
               <input
+                aria-required="true"
                 value={editFirstName}
                 onChange={(event) => setEditFirstName(event.target.value)}
               />
             </label>
             <label>
-              <span>{t("adminUsers.lastName")}</span>
+              <FieldLabel label={t("adminUsers.lastName")} requirement="required" />
               <input
+                aria-required="true"
                 value={editLastName}
                 onChange={(event) => setEditLastName(event.target.value)}
               />
             </label>
             <label className="field-span">
-              <span>{t("adminUsers.email")}</span>
+              <FieldLabel label={t("adminUsers.email")} requirement="required" />
               <input
                 type="email"
+                aria-required="true"
                 value={editEmail}
                 onChange={(event) => setEditEmail(event.target.value)}
               />
             </label>
             <label>
-              <span>{t("adminUsers.idCardNumber")}</span>
+              <FieldLabel label={t("adminUsers.idCardNumber")} requirement="optional" />
               <input
                 value={editIdCard}
                 onChange={(event) => setEditIdCard(event.target.value)}
@@ -722,7 +726,7 @@ export function DirectoryEditDrawer({
               <legend>{t("directory.relationship.STAFF")}</legend>
               <div className="form-grid">
                 <label>
-                  <span>{t("people.staff.position")}</span>
+                  <FieldLabel label={t("people.staff.position")} requirement="optional" />
                   <input
                     value={editStaffPosition}
                     onChange={(event) =>
@@ -731,14 +735,14 @@ export function DirectoryEditDrawer({
                   />
                 </label>
                 <label>
-                  <span>{t("people.staff.unit")}</span>
+                  <FieldLabel label={t("people.staff.unit")} requirement="optional" />
                   <input
                     value={editStaffUnit}
                     onChange={(event) => setEditStaffUnit(event.target.value)}
                   />
                 </label>
                 <label>
-                  <span>{t("people.staff.employeeId")}</span>
+                  <FieldLabel label={t("people.staff.employeeId")} requirement="optional" />
                   <input
                     value={editStaffEmployeeId}
                     onChange={(event) =>
@@ -762,7 +766,7 @@ export function DirectoryEditDrawer({
                 <span>{t("people.teacher.fullTime")}</span>
               </label>
               <fieldset className="checkbox-panel">
-                <legend>{t("people.teacher.areas")}</legend>
+                <legend><FieldLabel label={t("people.teacher.areas")} requirement="optional" /></legend>
                 <div className="checkbox-grid">
                   {areas.map((area) => (
                     <label className="checkbox-row" key={area.id}>
@@ -783,7 +787,7 @@ export function DirectoryEditDrawer({
                 </div>
               </fieldset>
               <fieldset className="checkbox-panel">
-                <legend>{t("people.teacher.degrees")}</legend>
+                <legend><FieldLabel label={t("people.teacher.degrees")} requirement="optional" /></legend>
                 <div className="checkbox-grid">
                   {singleDegrees.map((degree) => (
                     <label className="checkbox-row" key={degree.id}>
@@ -810,15 +814,16 @@ export function DirectoryEditDrawer({
             <fieldset className="role-editor">
               <legend>{t("directory.relationship.STUDENT")}</legend>
               <label>
-                <span>{t("people.student.registrar")}</span>
+                <FieldLabel label={t("people.student.registrar")} requirement="optional" />
                 <input
                   value={editRegistrar}
                   onChange={(event) => setEditRegistrar(event.target.value)}
                 />
               </label>
               <label>
-                <span>{t("people.student.degree")}</span>
+                <FieldLabel label={t("people.student.degree")} requirement="required" />
                 <select
+                  aria-required="true"
                   value={editStudentDegree}
                   onChange={(event) =>
                     setEditStudentDegree(event.target.value)
@@ -842,8 +847,9 @@ export function DirectoryEditDrawer({
             <fieldset className="role-editor">
               <legend>{t("directory.relationship.EXTERNAL")}</legend>
               <label>
-                <span>{t("people.external.organisation")}</span>
+                <FieldLabel label={t("people.external.organisation")} requirement="required" />
                 <input
+                  aria-required="true"
                   value={editOrganisation}
                   onChange={(event) =>
                     setEditOrganisation(event.target.value)
@@ -851,7 +857,7 @@ export function DirectoryEditDrawer({
                 />
               </label>
               <label>
-                <span>{t("people.external.notes")}</span>
+                <FieldLabel label={t("people.external.notes")} requirement="optional" />
                 <textarea
                   rows={3}
                   value={editNotes}
@@ -870,8 +876,9 @@ export function DirectoryEditDrawer({
                   })}
                 </legend>
                 <label>
-                  <span>{t("directory.profileKind")}</span>
+                  <FieldLabel label={t("directory.profileKind")} requirement="required" />
                   <select
+                    aria-required="true"
                     value={addKind}
                     onChange={(event) =>
                       setAddKind(
@@ -888,8 +895,9 @@ export function DirectoryEditDrawer({
                 </label>
                 {addKind === "STUDENT" ? (
                   <label>
-                    <span>{t("people.student.degree")}</span>
+                    <FieldLabel label={t("people.student.degree")} requirement="required" />
                     <select
+                      aria-required="true"
                       value={addStudentDegree}
                       onChange={(event) =>
                         setAddStudentDegree(event.target.value)
@@ -915,8 +923,9 @@ export function DirectoryEditDrawer({
                 ) : null}
                 {addKind === "EXTERNAL" ? (
                   <label>
-                    <span>{t("people.external.organisation")}</span>
+                    <FieldLabel label={t("people.external.organisation")} requirement="required" />
                     <input
+                      aria-required="true"
                       value={addOrganisation}
                       onChange={(event) =>
                         setAddOrganisation(event.target.value)
@@ -971,7 +980,16 @@ export function DirectoryEditDrawer({
           ) : (
             editRoleGroups.map((group) => (
               <fieldset className="role-editor" key={group.kind}>
-                <legend>{t(RELATIONSHIP_KEYS[group.kind])}</legend>
+                <legend>
+                  {group.locked || !group.active || group.options.length === 0 ? (
+                    t(RELATIONSHIP_KEYS[group.kind])
+                  ) : (
+                    <FieldLabel
+                      label={t(RELATIONSHIP_KEYS[group.kind])}
+                      requirement="optional"
+                    />
+                  )}
+                </legend>
                 {group.locked ? (
                   <div className="role-lock">
                     <span className="role-tag">
@@ -1026,8 +1044,15 @@ export function DirectoryEditDrawer({
                 {group.kind === "TEACHER" &&
                 group.active &&
                 editRoles.includes("DEGREE_COORDINATOR") ? (
-                  <fieldset className="role-editor">
-                    <legend>{t("adminUsers.degreeScope")}</legend>
+                  <fieldset
+                    className="role-editor"
+                    aria-describedby={
+                      roleScopeMissing()
+                        ? "edit-degree-scope-error"
+                        : undefined
+                    }
+                  >
+                    <legend><FieldLabel label={t("adminUsers.degreeScope")} requirement="required" /></legend>
                     {degrees.map((degree) => (
                       <label className="checkbox-row" key={degree.id}>
                         <input
@@ -1046,7 +1071,11 @@ export function DirectoryEditDrawer({
                       </label>
                     ))}
                     {roleScopeMissing() ? (
-                      <span className="field-error" role="alert">
+                      <span
+                        className="field-error"
+                        role="alert"
+                        id="edit-degree-scope-error"
+                      >
                         {t("directory.roleScopeRequired")}
                       </span>
                     ) : null}

@@ -101,15 +101,21 @@ function schedulingConsoleRoute(
 function baseRoutes(
   session: ReturnType<typeof clerkSession>,
   extra: ReturnType<typeof route>[] = [],
+  appointmentValue = appointment,
 ) {
   return appRoutes(session, [
     ...extra,
-    schedulingConsoleRoute(),
+    schedulingConsoleRoute(appointmentValue),
     route("GET", "/api/v1/defence-calls", () =>
       jsonResponse({ items: [call], total: 1, limit: 100, offset: 0 }),
     ),
     route("GET", "/api/v1/defence-calls/call-1/appointments", () =>
-      jsonResponse({ items: [appointment], total: 1, limit: 100, offset: 0 }),
+      jsonResponse({
+        items: [appointmentValue],
+        total: 1,
+        limit: 100,
+        offset: 0,
+      }),
     ),
     route("GET", "/api/v1/defence-calls/call-1/scheduling-runs", () =>
       jsonResponse({ items: [], total: 0, limit: 50, offset: 0 }),
@@ -166,6 +172,17 @@ describe("appointment candidate target slots", () => {
     expect(
       within(dialog).getByText(/3 Dec 2026 10:00/),
     ).toBeInTheDocument();
+    const reason = within(dialog).getByLabelText(/^Reason\b/);
+    expect(reason).toBeRequired();
+    expect(
+      reason.closest("label")?.querySelector(".field-requirement"),
+    ).toHaveClass("is-required");
+    expect(
+      within(dialog).getByText(
+        "Optional when moving a provisional appointment; required for rescheduling or cancelling.",
+      ),
+    ).toBeInTheDocument();
+    expect(reason).toHaveAttribute("aria-describedby", "scheduling-reason-help");
     fireEvent.change(within(dialog).getByRole("combobox"), {
       target: { value: "slot-2" },
     });
@@ -183,6 +200,34 @@ describe("appointment candidate target slots", () => {
     expect(
       await screen.findByText("The appointment was rescheduled."),
     ).toBeInTheDocument();
+  });
+
+  it("marks the scheduling reason optional for move and required for cancel", async () => {
+    const provisional = { ...appointment, state: "PROVISIONAL" };
+    installFetchMock(baseRoutes(clerkSession(), [], provisional));
+    renderRoute("/scheduling");
+
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Move" }));
+    const moveDialog = await screen.findByRole("dialog");
+    const moveReason = within(moveDialog).getByLabelText(/^Reason\b/);
+    expect(
+      moveReason.closest("label")?.querySelector(".field-requirement"),
+    ).toHaveClass("is-optional");
+    expect(moveReason).not.toBeRequired();
+    expect(moveReason).not.toHaveAttribute("aria-required");
+    fireEvent.click(
+      within(moveDialog).getByRole("button", { name: "Cancel" }),
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    const cancelDialog = await screen.findByRole("dialog");
+    const cancelReason = within(cancelDialog).getByLabelText(/^Reason\b/);
+    expect(
+      cancelReason.closest("label")?.querySelector(".field-requirement"),
+    ).toHaveClass("is-required");
+    expect(cancelReason).toBeRequired();
+    expect(cancelReason).toHaveAttribute("aria-required", "true");
   });
 
   it("shows an empty candidate state without a slot selector", async () => {

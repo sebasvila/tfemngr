@@ -6,6 +6,7 @@ import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
+import { FieldLabel } from "../components/FieldRequirement";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -504,7 +505,10 @@ export function CommitteeReplacementsPage() {
               ) : null}
               {action.kind === "reject" ? (
                 <label>
-                  {t("p27.replacements.rejectReason")}
+                  <FieldLabel
+                    label={t("p27.replacements.rejectReason")}
+                    requirement="optional"
+                  />
                   <textarea
                     value={rejectReason}
                     onChange={(event) => setRejectReason(event.target.value)}
@@ -584,11 +588,19 @@ export function CommitteeReplacementsPage() {
               {t("p27.replacements.orderEmpty")}
             </p>
           ) : (
-            <div
-              className="order-thesis-list"
-              role="radiogroup"
-              aria-label={t("p27.replacements.orderTitle")}
-            >
+            <>
+              <FieldLabel
+                id="order-thesis-group-label"
+                label={t("p27.replacements.orderGroupLabel")}
+                requirement="required"
+              />
+              <div
+                className="order-thesis-list"
+                role="radiogroup"
+                aria-labelledby="order-thesis-group-label"
+                aria-required="true"
+                aria-describedby={orderError ? "order-thesis-error" : undefined}
+              >
               {orderTheses.map((thesis) => (
                 <label key={thesis.id} className="order-thesis-option">
                   <input
@@ -620,10 +632,11 @@ export function CommitteeReplacementsPage() {
                   </span>
                 </label>
               ))}
-            </div>
+              </div>
+            </>
           )}
           {orderError ? (
-            <p className="inline-error" role="alert">
+            <p className="inline-error" role="alert" id="order-thesis-error">
               {orderError}
             </p>
           ) : null}

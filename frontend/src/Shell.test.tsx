@@ -885,7 +885,7 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     await tabTo(user, isInputNamed("code"));
     await user.keyboard("KBD");
     await user.tab();
-    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+    expect(document.activeElement).toBe(screen.getByLabelText(/^Name\b/));
     await user.keyboard("Keyboard degree");
     await tabTo(user, isInputNamed("tfe_credits"));
     await user.keyboard("12");

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { FieldLabel } from "../../components/FieldRequirement";
 import { useDialogFocus } from "../../components/useDialogFocus";
 import { useI18n } from "../../i18n";
 import {
@@ -168,8 +169,10 @@ export function DirectoryAccountDialogs({
           onConfirm={onConfirmDisable}
         >
           <label>
-            <span>{t("directory.disableReason")}</span>
+            <FieldLabel label={t("directory.disableReason")} requirement="required" />
             <select
+              required
+              aria-required="true"
               value={disableReason}
               onChange={(event) =>
                 onDisableReasonChange(event.target.value as DisabledReason)

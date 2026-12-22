@@ -37,6 +37,34 @@
   margin-bottom: 0;
 }
 
+.field-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem var(--requirement-gap);
+  min-width: 0;
+}
+
+.field-requirement {
+  margin: 0;
+  color: var(--requirement-optional);
+  font-family: var(--sans);
+  font-size: var(--requirement-size);
+  font-weight: var(--requirement-weight);
+  letter-spacing: .01em;
+  line-height: var(--requirement-line-height);
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+.field-requirement.is-required {
+  color: var(--requirement-required);
+}
+
+.field-requirement.is-optional {
+  color: var(--requirement-optional);
+}
+
 .status-badge {
   flex: none;
 }

@@ -3,6 +3,7 @@ import { type FormEvent, useId, useState } from "react";
 
 import { isStaleVersionError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { FieldLabel } from "../components/FieldRequirement";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { LocalizedError } from "../errors";
 import {
@@ -178,8 +179,9 @@ function SchemeDraftEditor({
     <form className="form-stack" onSubmit={(event) => void saveDraft(event)}>
       {error ? <ProblemAlert error={error} message={errorMessage} /> : null}
       <label>
-        <span>{t("p33.schemes.rubricTitle")}</span>
+        <FieldLabel label={t("p33.schemes.rubricTitle")} requirement="required" />
         <input
+          aria-required="true"
           value={title}
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
@@ -195,8 +197,12 @@ function SchemeDraftEditor({
             >
               <div className="scheme-draft-dimension-head">
                 <label>
-                  <span>{t("p33.schemes.dimensionTitle", { number: index + 1 })}</span>
+                  <FieldLabel
+                    label={t("p33.schemes.dimensionTitle", { number: index + 1 })}
+                    requirement="required"
+                  />
                   <input
+                    aria-required="true"
                     value={item.title}
                     maxLength={200}
                     onChange={(event) =>
@@ -205,9 +211,13 @@ function SchemeDraftEditor({
                   />
                 </label>
                 <label>
-                  <span>{t("p33.schemes.dimensionWeight")}</span>
+                  <FieldLabel
+                    label={t("p33.schemes.dimensionWeight")}
+                    requirement="required"
+                  />
                   <input
                     type="number"
+                    aria-required="true"
                     min={1}
                     max={100}
                     value={item.weightPercent}
@@ -220,8 +230,12 @@ function SchemeDraftEditor({
                 </label>
               </div>
               <label>
-                <span>{t("p33.schemes.dimensionDescription")}</span>
+                <FieldLabel
+                  label={t("p33.schemes.dimensionDescription")}
+                  requirement="required"
+                />
                 <textarea
+                  aria-required="true"
                   value={item.description}
                   onChange={(event) =>
                     updateDimension(index, { description: event.target.value })
@@ -496,8 +510,9 @@ export function EvaluationSchemesPage() {
         ) : null}
         <form className="form-stack" onSubmit={(event) => void createDraft(event)}>
           <label>
-            <span>{t("p33.schemes.level")}</span>
+            <FieldLabel label={t("p33.schemes.level")} requirement="required" />
             <select
+              aria-required="true"
               value={level}
               onChange={(event) => {
                 setLevel(event.target.value as DegreeLevel);
@@ -509,7 +524,7 @@ export function EvaluationSchemesPage() {
             </select>
           </label>
           <label>
-            <span>{t("p33.schemes.source")}</span>
+            <FieldLabel label={t("p33.schemes.source")} requirement="optional" />
             <select
               value={sourceId}
               onChange={(event) => setSourceId(event.target.value)}

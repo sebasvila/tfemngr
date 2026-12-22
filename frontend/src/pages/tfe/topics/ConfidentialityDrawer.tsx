@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../../components/Drawer";
+import { FieldLabel } from "../../../components/FieldRequirement";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
 import { createConfidentialityRequest } from "../../../features/tfe/api";
@@ -82,8 +83,9 @@ export function ConfidentialityDrawer({
         />
       ) : null}
       <label>
-        <span>{t("tfe.confidentiality.reason")}</span>
+        <FieldLabel label={t("tfe.confidentiality.reason")} requirement="required" />
         <select
+          aria-required="true"
           value={reason}
           onChange={(event) =>
             setReason(event.target.value as ConfidentialityReason)
@@ -97,7 +99,7 @@ export function ConfidentialityDrawer({
         </select>
       </label>
       <label>
-        <span>{t("tfe.confidentiality.justification")}</span>
+        <FieldLabel label={t("tfe.confidentiality.justification")} requirement="required" />
         <textarea
           value={justification}
           onChange={(event) => setJustification(event.target.value)}

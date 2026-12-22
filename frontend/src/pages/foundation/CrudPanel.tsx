@@ -4,6 +4,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { isStaleVersionError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useI18n } from "../../i18n";
 import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
@@ -36,7 +37,10 @@ export type FieldConfig = {
     | "textarea"
     | "checkbox"
     | "checkboxes";
-  required?: boolean;
+  required?: boolean | ((values: FormValues, mode: "create" | "edit") => boolean);
+  requirement?:
+    | FieldRequirementKind
+    | ((values: FormValues, mode: "create" | "edit") => FieldRequirementKind);
   min?: number;
   max?: number;
   placeholder?: string;
@@ -270,6 +274,18 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
       : Boolean(field.disabled);
   }
 
+  function fieldRequired(field: FieldConfig): boolean {
+    return typeof field.required === "function"
+      ? field.required(values, mode)
+      : Boolean(field.required);
+  }
+
+  function fieldRequirement(field: FieldConfig, required = fieldRequired(field)): FieldRequirementKind {
+    if (typeof field.requirement === "function") return field.requirement(values, mode);
+    if (field.requirement) return field.requirement;
+    return required ? "required" : "optional";
+  }
+
   return (
     <div className="admin-grid admin-grid-single">
       <article className="panel panel-wide">
@@ -442,26 +458,41 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
           <p className="drawer-section-title">{config.title}</p>
           <div className="form-grid">
             {visibleFields.map((field) => {
+              const required = fieldRequired(field);
+              const requirement = fieldRequirement(field, required);
               if (field.type === "checkbox") {
                 return (
                   <label className="checkbox-row field-span" key={field.name}>
                     <input
                       type="checkbox"
                       name={field.name}
-                      aria-label={field.label}
                       checked={asBoolean(values, field.name)}
+                      aria-required={requirement === "required" ? true : undefined}
                       disabled={fieldDisabled(field)}
                       onChange={(event) => setField(field.name, event.target.checked)}
                     />
-                    <span>{field.label}</span>
+                    <span>
+                      <FieldLabel
+                        label={field.label}
+                        requirement={requirement === "required" ? "required" : undefined}
+                      />
+                    </span>
                   </label>
                 );
               }
               if (field.type === "checkboxes") {
                 const options = optionsFor(field);
                 return (
-                  <fieldset className="checkbox-panel field-span" key={field.name}>
-                    <legend>{field.label}</legend>
+                  <fieldset
+                    className="checkbox-panel field-span"
+                    key={field.name}
+                    aria-describedby={
+                      field.help ? `${field.name}-help` : undefined
+                    }
+                  >
+                    <legend>
+                      <FieldLabel label={field.label} requirement={requirement} />
+                    </legend>
                     {options.length === 0 ? (
                       <p className="muted">{t("crud.noOptions")}</p>
                     ) : (
@@ -488,7 +519,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                         ))}
                       </div>
                     )}
-                    {field.help ? <p className="field-help">{field.help}</p> : null}
+                    {field.help ? (
+                      <p className="field-help" id={`${field.name}-help`}>
+                        {field.help}
+                      </p>
+                    ) : null}
                   </fieldset>
                 );
               }
@@ -497,17 +532,17 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                 const options = optionsFor(field);
                 return (
                   <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
-                    <span>{field.label}</span>
+                    <FieldLabel label={field.label} requirement={requirement} />
                     <select
                       name={field.name}
-                      aria-label={field.label}
-                      required={field.required}
+                      aria-required={required ? true : undefined}
+                      required={required}
                       value={selected}
                       disabled={fieldDisabled(field)}
                       onChange={(event) => setField(field.name, event.target.value)}
                     >
                       <option value="">
-                        {field.required ? t("common.select") : t("common.none")}
+                        {required ? t("common.select") : t("common.none")}
                       </option>
                       {options.map((option) => (
                         <option value={option.value} key={option.value}>
@@ -522,11 +557,11 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
               if (field.type === "textarea") {
                 return (
                   <label className="field-span" key={field.name}>
-                    <span>{field.label}</span>
+                    <FieldLabel label={field.label} requirement={requirement} />
                     <textarea
                       name={field.name}
-                      aria-label={field.label}
-                      required={field.required}
+                      aria-required={required ? true : undefined}
+                      required={required}
                       rows={field.rows ?? 3}
                       placeholder={field.placeholder}
                       disabled={fieldDisabled(field)}
@@ -539,12 +574,12 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
               }
               return (
                 <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
-                  <span>{field.label}</span>
+                  <FieldLabel label={field.label} requirement={requirement} />
                   <input
                     type={field.type}
                     name={field.name}
-                    aria-label={field.label}
-                    required={field.required}
+                    aria-required={required ? true : undefined}
+                    required={required}
                     min={field.min}
                     max={field.max}
                     placeholder={field.placeholder}

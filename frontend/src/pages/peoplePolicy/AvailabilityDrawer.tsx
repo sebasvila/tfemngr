@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import { ApiRequestError } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
+import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { createTeacherAvailability } from "../../features/peoplePolicy/api";
@@ -95,6 +96,9 @@ export function AvailabilityDrawer({
       item.teacher_id === teacherId &&
       item.term_id === termId,
   );
+  const capacityRequirement: FieldRequirementKind = requiresCapacity(reason)
+    ? "required"
+    : "optional";
 
   function capacityMessage(
     raw: string,
@@ -176,7 +180,7 @@ export function AvailabilityDrawer({
         />
       ) : null}
       <label>
-        <span>{t("people.policy.teacher")}</span>
+        <FieldLabel label={t("people.policy.teacher")} requirement="required" />
         <select
           value={teacherId}
           onChange={(event) => setTeacherId(event.target.value)}
@@ -191,7 +195,7 @@ export function AvailabilityDrawer({
         </select>
       </label>
       <label>
-        <span>{t("people.policy.term")}</span>
+        <FieldLabel label={t("people.policy.term")} requirement="required" />
         <select
           value={termId}
           onChange={(event) => {
@@ -209,7 +213,7 @@ export function AvailabilityDrawer({
         </select>
       </label>
       <label>
-        <span>{t("people.policy.call")}</span>
+        <FieldLabel label={t("people.policy.call")} requirement="optional" />
         <select
           value={callId}
           onChange={(event) => setCallId(event.target.value)}
@@ -224,8 +228,10 @@ export function AvailabilityDrawer({
         </select>
       </label>
       <label>
-        <span>{t("people.policy.reasonCategory")}</span>
+        <FieldLabel label={t("people.policy.reasonCategory")} requirement="required" />
         <select
+          required
+          aria-required="true"
           value={reason}
           onChange={(event) => {
             const nextReason = event.target.value as TeacherAvailabilityReason;
@@ -243,16 +249,21 @@ export function AvailabilityDrawer({
         </select>
       </label>
       <label>
-        <span>{t("people.policy.capacity")}</span>
+        <FieldLabel
+          label={t("people.policy.capacity")}
+          requirement={capacityRequirement}
+        />
         <input
           id="availability-capacity"
           type="text"
           inputMode="decimal"
           autoComplete="off"
-          aria-label={t("people.policy.capacity")}
+          aria-required={capacityRequirement === "required" ? true : undefined}
           aria-invalid={capacityError ? true : undefined}
           aria-describedby={
-            capacityError ? "availability-capacity-error" : undefined
+            capacityError
+              ? "availability-capacity-error availability-capacity-help"
+              : "availability-capacity-help"
           }
           value={capacity}
           onChange={(event) => {
@@ -277,9 +288,12 @@ export function AvailabilityDrawer({
             {capacityError}
           </span>
         ) : null}
+        <span className="field-help" id="availability-capacity-help">
+          {t("people.policy.capacityHelp")}
+        </span>
       </label>
       <label>
-        <span>{t("people.policy.privateNote")}</span>
+        <FieldLabel label={t("people.policy.privateNote")} requirement="optional" />
         <textarea
           rows={3}
           value={privateNote}

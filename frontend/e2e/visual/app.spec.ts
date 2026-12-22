@@ -925,6 +925,12 @@ test("slots administration form", async ({ page }, testInfo) => {
           .length,
     );
   expect(patternColumns).toBe(testInfo.project.name === "mobile" ? 1 : 3);
+  await expect(
+    page.locator(".field-requirement.is-required").first(),
+  ).toHaveCSS("text-transform", "lowercase");
+  await expect(
+    page.locator(".field-requirement.is-optional").first(),
+  ).toBeVisible();
   await page.getByLabel("Reason").fill("Maintenance");
   await page.getByRole("button", { name: "Block all day" }).click();
   const dayDialog = page.getByRole("alertdialog");
@@ -1001,8 +1007,15 @@ test("people policy tabs and availability drawer", async ({ page }, testInfo) =>
   await expect(
     page.getByRole("heading", { name: "Add availability exclusion" }),
   ).toBeVisible();
-  await page.getByLabel("Reason category").selectOption("REDUCED_LOAD");
   const capacity = page.getByLabel("Capacity factor");
+  await expect(
+    capacity.locator("xpath=..").locator(".field-requirement"),
+  ).toHaveClass(/is-optional/);
+  await page.getByLabel("Reason category").selectOption("REDUCED_LOAD");
+  await expect(
+    capacity.locator("xpath=..").locator(".field-requirement"),
+  ).toHaveClass(/is-required/);
+  await expect(capacity).toHaveAttribute("aria-required", "true");
   await expect(capacity).toHaveAttribute("type", "text");
   await expect(capacity).toHaveAttribute("inputmode", "decimal");
   await capacity.fill("1,5");
@@ -1044,6 +1057,14 @@ test("people policy availability in Catalan", async ({ page }, testInfo) => {
   await drawer.getByLabel("Període acadèmic").selectOption("term-policy");
   await drawer.getByLabel("Categoria del motiu").selectOption("OTHER");
   const capacity = drawer.getByLabel("Factor de capacitat");
+  const catalanRequired = capacity
+    .locator("xpath=..")
+    .locator(".field-requirement.is-required");
+  await expect(catalanRequired).toHaveText("Obligatori");
+  await expect(catalanRequired).toHaveCSS("text-transform", "lowercase");
+  await expect(
+    drawer.locator(".field-requirement.is-optional").first(),
+  ).toHaveText("Opcional");
   await capacity.fill("1,2");
   await expect(
     drawer.getByText("Utilitzeu un factor de capacitat entre 0,00 i 1,00.", {
@@ -1379,6 +1400,14 @@ test("topics and the lazy topic drawer", async ({ page }, testInfo) => {
 
   await page.getByRole("button", { name: "New topic" }).click();
   await expect(page.getByRole("dialog", { name: "Create topic" })).toBeVisible();
+  const topicRequired = page
+    .locator(".drawer .field-requirement.is-required")
+    .first();
+  await expect(topicRequired).toHaveCSS("text-transform", "lowercase");
+  await expect(topicRequired).toHaveCSS("color", "rgb(0, 90, 156)");
+  await expect(
+    page.locator(".drawer legend .field-requirement.is-required"),
+  ).toHaveCount(1);
   await capture(page, testInfo, "topics-create-drawer");
 });
 
@@ -1393,7 +1422,14 @@ test("directory and the lazy create drawer", async ({ page }, testInfo) => {
   await capture(page, testInfo, "directory");
 
   await page.getByRole("button", { name: "Add person" }).click();
-  await expect(page.getByRole("dialog", { name: "Add person" })).toBeVisible();
+  const createDialog = page.getByRole("dialog", { name: "Add person" });
+  await expect(createDialog).toBeVisible();
+  await expect(
+    createDialog.locator(".field-requirement.is-required").first(),
+  ).toHaveCSS("text-transform", "lowercase");
+  await expect(
+    createDialog.locator(".field-requirement.is-optional").first(),
+  ).toHaveCSS("color", "rgb(100, 112, 120)");
   await capture(page, testInfo, "directory-create-drawer");
 });
 
@@ -2781,6 +2817,14 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
     }),
   ).toBeVisible();
   await expect(orderDialog.getByText("Secure telemetry")).toBeVisible();
+  await expect(
+    orderDialog.getByRole("radiogroup", { name: /Thesis selection\s+Required/i }),
+  ).toHaveAttribute("aria-required", "true");
+  await expect(
+    orderDialog.locator("legend .field-requirement, .field-label .field-requirement").filter({
+      hasText: /Required/i,
+    }),
+  ).not.toHaveCount(0);
   await capture(page, testInfo, "committee-replacements-order");
 });
 
@@ -2989,6 +3033,15 @@ test("student submission upload and history surface", async ({
   ).toBeVisible();
   await expect(
     page.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
+  ).toBeVisible();
+  await expect(
+    page.locator(".submission-panel .field-requirement.is-required"),
+  ).toHaveText("Required");
+  await expect(
+    page.locator(".submission-panel .field-requirement.is-optional"),
+  ).toHaveText("Optional");
+  await expect(
+    page.getByText("A .zip, .tar.gz, or .tgz file."),
   ).toBeVisible();
   await capture(page, testInfo, "student-submission");
 });
@@ -3204,15 +3257,18 @@ test("approver queue and review surface", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("heading", { level: 2, name: "Advisor rubric evaluation" }),
   ).toBeVisible();
-  await expect(page.getByText("Both required")).toBeVisible();
+  await expect(page.getByText("Both required")).toHaveCount(0);
   await expect(page.locator(".review-check-card .status-badge")).toHaveCount(0);
   await expect(page.getByText("No issue found", { exact: true })).toHaveCount(0);
   await expect(page.getByText("Passed", { exact: true })).toHaveCount(0);
   await expect(
-    page.locator(".approval-field-label .req-tag").first(),
+    page.locator(".review-check-card .field-requirement.is-required"),
+  ).toHaveCount(2);
+  await expect(
+    page.locator(".approval-score-input .field-requirement.is-required").first(),
   ).toHaveCSS("text-transform", "lowercase");
   await expect(
-    page.locator(".approval-field-label .opt-tag").first(),
+    page.locator(".approval-field .field-requirement.is-optional").first(),
   ).toHaveCSS("text-transform", "lowercase");
   await expect(
     page.getByRole("textbox", { name: "Notice text" }),
@@ -3556,12 +3612,15 @@ test("VICEDEAN exceptional approval surface", async ({ page }, testInfo) => {
     page.getByText("01a29a5f-d54a-73c5-b603-502d4c7d9c81"),
   ).toHaveCount(0);
   await expect(facts.locator("div").first()).toHaveCSS("display", "flex");
-  await expect(page.getByText("All required")).toBeVisible();
+  await expect(page.getByText("All required")).toHaveCount(0);
   await expect(page.locator(".review-check-card .status-badge")).toHaveCount(0);
   await expect(page.getByText("Passed", { exact: true })).toHaveCount(0);
   await expect(
+    page.locator(".review-check-card .field-requirement.is-required"),
+  ).toHaveCount(1);
+  await expect(
     page
-      .locator(".review-check-card .req-tag, .review-check-card .opt-tag")
+      .locator(".review-check-card .field-requirement")
       .first(),
   ).toHaveCSS("text-transform", "lowercase");
   await expect(
@@ -3752,6 +3811,17 @@ test("evaluation scheme detail surface", async ({ page }, testInfo) => {
       }),
     ).toHaveAttribute("aria-current", "page");
   }
+  const schemeRequired = page
+    .locator(".field-requirement.is-required")
+    .first();
+  await expect(schemeRequired).toBeVisible();
+  await expect(schemeRequired).toHaveCSS("text-transform", "lowercase");
+  await expect(
+    page.getByRole("combobox", { name: /^Degree level Required$/ }),
+  ).toHaveAttribute("aria-required", "true");
+  await expect(
+    page.getByRole("combobox", { name: /^Copy from scheme Optional$/ }),
+  ).not.toHaveAttribute("aria-required");
   await capture(page, testInfo, "evaluation-scheme-detail");
 });
 

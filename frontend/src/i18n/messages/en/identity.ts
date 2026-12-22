@@ -192,7 +192,7 @@ export const identity = {
   "directory.relationship.STUDENT": "Student",
   "directory.relationship.EXTERNAL": "External collaborator",
   "directory.relationship.STAFF": "Staff",
-  "directory.loginId": "Corporate user ID (optional)",
+  "directory.loginId": "Corporate user ID",
   "directory.loginIdAuto": "Derived from the corporate email",
   "directory.loginIdHelp": "Leave blank to derive a unique corporate user ID from the email.",
   "directory.responsibilities": "Access & responsibilities",
@@ -335,7 +335,7 @@ export const identity = {
   "adminUsers.loginId": "Corporate user ID",
   "adminUsers.firstName": "First name",
   "adminUsers.lastName": "Surname",
-  "adminUsers.idCardNumber": "ID-card number (optional)",
+  "adminUsers.idCardNumber": "ID-card number",
   "adminUsers.degreeScope": "Degree scope",
   "adminUsers.email": "Email address",
   "adminUsers.displayName": "Display name",
@@ -507,6 +507,8 @@ export const identity = {
   "field.sequence": "Sequence",
   "field.kind": "Kind",
   "field.role": "Role",
+  "form.required": "Required",
+  "form.optional": "Optional",
   "fieldError.withLabel": "{{field}}: {{message}}",
   "fieldError.required": "This field is required.",
   "fieldError.requiredCannotClear": "This field is required and cannot be cleared.",
@@ -606,6 +608,8 @@ export const identity = {
   "people.policy.reasonCategory": "Reason category",
   "people.policy.capacity": "Capacity factor",
   "people.policy.capacityPlaceholder": "0.00 – 1.00",
+  "people.policy.capacityHelp":
+      "Leave blank for leave or sabbatical; required for reduced load and other exclusions.",
   "people.policy.capacityRequired":
       "Enter a capacity factor for reduced load or other exclusions.",
   "people.policy.capacityFormat":

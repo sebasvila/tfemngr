@@ -131,6 +131,33 @@ describe("Identity screens", () => {
     expect(await screen.findByLabelText("Current password")).toBeInTheDocument();
   });
 
+  it("keeps login, recovery, and token forms unmarked while retaining required controls", async () => {
+    installFetchMock(appRoutes(null, []));
+
+    const login = renderRoute("/login");
+    expect(await screen.findByLabelText("User ID")).toBeRequired();
+    expect(screen.getByLabelText("Password")).toBeRequired();
+    expect(login.container.querySelector(".field-requirement")).toBeNull();
+    login.unmount();
+
+    const forgot = renderRoute("/forgot-password");
+    expect(await screen.findByLabelText("Corporate user ID or email")).toBeRequired();
+    expect(forgot.container.querySelector(".field-requirement")).toBeNull();
+    forgot.unmount();
+
+    const activate = renderRoute("/activate?token=single-use-token");
+    const token = await screen.findByLabelText("Single-use token");
+    expect(token).toBeRequired();
+    expect(screen.getByLabelText("New password")).toBeRequired();
+    expect(screen.getByLabelText("Repeat new password")).toBeRequired();
+    expect(activate.container.querySelector(".field-requirement")).toBeNull();
+    activate.unmount();
+
+    const reset = renderRoute("/reset-password?token=single-use-token");
+    expect(await screen.findByLabelText("Single-use token")).toBeRequired();
+    expect(reset.container.querySelector(".field-requirement")).toBeNull();
+  });
+
   it("sends required MFA setup to a dedicated three-step flow", async () => {
     let enabledCode = "";
     installFetchMock(
@@ -724,7 +751,7 @@ describe("Identity screens", () => {
     fireEvent.click(within(editDialog).getByRole("tab", { name: "Profiles" }));
 
     const addDegree = await within(editDialog).findByRole("combobox", { name: /Degree/ });
-    expect(addDegree).not.toBeRequired();
+    expect(addDegree).toBeRequired();
     expect(
       within(editDialog).getByText("Select a degree to add a Student profile."),
     ).toBeInTheDocument();
@@ -765,7 +792,7 @@ describe("Identity screens", () => {
     expect(await screen.findByRole("heading", { name: "People & access" })).toBeInTheDocument();
     expect(screen.getByLabelText("Profile")).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "All profiles" })).toBeInTheDocument();
-    expect(screen.queryByLabelText("First name")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^First name\b/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Add person" }));
     expect(await screen.findByRole("tab", { name: "Identity" })).toBeInTheDocument();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
@@ -774,14 +801,14 @@ describe("Identity screens", () => {
       "Responsibilities",
     ]);
     await waitFor(() => expect(document.body.style.overflow).toBe("hidden"));
-    fireEvent.change(await screen.findByLabelText("First name"), { target: { value: "New" } });
-    fireEvent.change(screen.getByLabelText("Surname"), { target: { value: "Person" } });
-    fireEvent.change(screen.getByLabelText("Email address"), {
+    fireEvent.change(await screen.findByLabelText(/^First name\b/), { target: { value: "New" } });
+    fireEvent.change(screen.getByLabelText(/^Surname\b/), { target: { value: "Person" } });
+    fireEvent.change(screen.getByLabelText(/^Email address\b/), {
       target: { value: "new@example.com" },
     });
     const createDialog = screen.getByRole("dialog", { name: "Add person" });
     fireEvent.click(within(createDialog).getByRole("tab", { name: "Profile" }));
-    expect(await within(createDialog).findByLabelText("Profile type")).toBeInTheDocument();
+    expect(await within(createDialog).findByLabelText(/^Profile type\b/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("tab", { name: "Responsibilities" }));
     expect(await screen.findByText("Optional responsibilities")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create person" }));

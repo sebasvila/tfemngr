@@ -432,14 +432,10 @@
 .approval-checkbox small.field-error { color: var(--error); font-weight: 650; }
 .approval-checkbox.is-invalid { border-color: #d9aab1; background: var(--error-bg); }
 .approval-field { display: grid; gap: 5px; color: var(--ink); font-size: .73rem; font-weight: 700; }
-.approval-field-label { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--ink); font-size: .73rem; font-weight: 700; }
 .approval-field input, .approval-field select, .approval-field textarea { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 500; }
 .approval-field textarea { min-height: 64px; resize: vertical; line-height: 1.5; }
 .approval-field input:focus, .approval-field select:focus, .approval-field textarea:focus { border-color: var(--accent); }
 .approval-field input[aria-invalid="true"], .approval-field select[aria-invalid="true"], .approval-field textarea[aria-invalid="true"], .approval-score-input input[aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }
-.req-tag, .opt-tag { display: inline-flex; align-items: center; min-height: 16px; padding: 0 4px; border-radius: 3px; font-size: .6875rem; font-weight: 600; letter-spacing: 0; line-height: 1.2; text-transform: lowercase; white-space: nowrap; }
-.req-tag { border: 1px solid #dcc78e; background: var(--pending-bg); color: var(--pending); }
-.opt-tag { border: 1px solid var(--line); background: var(--surface-2); color: var(--muted); }
 .readonly-label { margin: 0; color: var(--muted); font-size: .6875rem; font-weight: var(--weight-strong); letter-spacing: .06em; text-transform: uppercase; }
 .readonly-note { margin: 0; padding: 10px 12px; border: 1px solid var(--line); border-left: 2px solid var(--line-strong); border-radius: 4px; background: var(--surface-2); color: var(--ink-3); font-size: .78rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .approval-readonly { display: grid; gap: 4px; }
@@ -459,6 +455,7 @@
 .approval-rubric-title small { color: var(--muted); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
 .rubric-copy .cell-subtitle { display: block; margin: 0; line-height: 1.55; }
 .approval-score-input { display: grid; gap: 4px; align-content: start; }
+.approval-score-input .field-label { color: var(--ink); font-size: .73rem; font-weight: 700; }
 .approval-score-input input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 600; }
 .approval-score-input input:focus { border-color: var(--accent); }
 .scheme-rubric { display: grid; gap: 16px; }

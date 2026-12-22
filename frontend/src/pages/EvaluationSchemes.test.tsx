@@ -186,7 +186,7 @@ describe("evaluation scheme administration", () => {
     });
     fireEvent.click(openDraft);
 
-    const weightInputs = await screen.findAllByLabelText("Weight (%)");
+    const weightInputs = await screen.findAllByLabelText(/^Weight \(%\)/);
     fireEvent.change(weightInputs[0], { target: { value: "40" } });
     expect(
       await screen.findByText("Weights must total exactly 100%."),
@@ -195,7 +195,7 @@ describe("evaluation scheme administration", () => {
     expect(save).toBeDisabled();
     fireEvent.change(weightInputs[1], { target: { value: "60" } });
     expect(await screen.findByText("Weights total 100%.")).toBeInTheDocument();
-    const titleInput = screen.getByLabelText("Rubric title");
+    const titleInput = screen.getByLabelText(/^Rubric title\b/);
     fireEvent.change(titleInput, { target: { value: "Updated rubric" } });
     expect(save).not.toBeDisabled();
     fireEvent.click(save);
@@ -254,9 +254,9 @@ describe("evaluation scheme administration", () => {
       ]),
     );
     renderRoute("/admin/evaluation-schemes");
-    const levelSelect = await screen.findByLabelText("Degree level");
+    const levelSelect = await screen.findByLabelText(/^Degree level\b/);
     fireEvent.change(levelSelect, { target: { value: "MASTER" } });
-    const sourceSelect = screen.getByLabelText("Copy from scheme");
+    const sourceSelect = screen.getByLabelText(/^Copy from scheme\b/);
     fireEvent.change(sourceSelect, { target: { value: source.id } });
     fireEvent.click(screen.getByRole("button", { name: "Create draft" }));
     await waitFor(() => expect(createBody).not.toBeNull());

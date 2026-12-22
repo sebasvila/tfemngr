@@ -103,16 +103,32 @@ describe("stylesheet structure", () => {
     );
   });
 
-  it("keeps requirement tags lowercase and subdued", () => {
+  it("uses quiet inline required/optional markers with a two-tone cue", () => {
+    const tokens = readFileSync(`${directory}/tokens.css`, "utf8");
+    expect(tokens).toContain("--requirement-size: .6875rem;");
+    expect(tokens).toContain("--requirement-weight: 600;");
+    expect(tokens).toContain("--requirement-line-height: 1.35;");
+    expect(tokens).toContain("--requirement-gap: .35rem;");
+    expect(tokens).toContain("--requirement-required: var(--accent);");
+    expect(tokens).toContain("--requirement-optional: var(--muted);");
+
+    const components = readFileSync(`${directory}/components.css`, "utf8");
+    expect(components).toMatch(
+      /\.field-label \{[^}]*display: inline-flex;[^}]*flex-wrap: wrap;[^}]*align-items: baseline;/s,
+    );
+    expect(components).toMatch(
+      /\.field-requirement \{[^}]*font-size: var\(--requirement-size\);[^}]*font-weight: var\(--requirement-weight\);[^}]*text-transform: lowercase;/s,
+    );
+    expect(components).toContain(
+      ".field-requirement.is-required {\n  color: var(--requirement-required);\n}",
+    );
+    expect(components).toContain(
+      ".field-requirement.is-optional {\n  color: var(--requirement-optional);\n}",
+    );
+
     const features = readFileSync(`${directory}/features.css`, "utf8");
-    const tagRule = features.match(/\.req-tag, \.opt-tag \{([^}]*)\}/);
-    expect(tagRule).not.toBeNull();
-    expect(tagRule?.[1]).toContain("text-transform: lowercase;");
-    expect(tagRule?.[1]).toContain("font-size: .6875rem;");
-    expect(tagRule?.[1]).toContain("font-weight: 600;");
-    expect(tagRule?.[1]).toContain("letter-spacing: 0;");
-    expect(tagRule?.[1]).toContain("min-height: 16px;");
-    expect(tagRule?.[1]).not.toContain("text-transform: uppercase;");
+    expect(features).not.toContain(".req-tag");
+    expect(features).not.toContain(".opt-tag");
   });
 
   it("uses one canonical panel title rule and keeps documented exceptions", () => {

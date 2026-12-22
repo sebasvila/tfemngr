@@ -557,7 +557,6 @@ export function ApproverReviewPage() {
             <h2 id="review-checks-title">{t("p35.approver.checksTitle")}</h2>
             <p className="panel-note-copy">{t("p35.approver.checksDescription")}</p>
           </div>
-          <span className="req-tag">{t("p35.approver.checksRequired")}</span>
         </div>
         <div className="review-check-grid">
           {REQUIRED_CHECKS.map(({ checkType, outcome }) => {

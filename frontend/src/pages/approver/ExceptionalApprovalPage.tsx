@@ -25,12 +25,12 @@ import {
   overviewOriginFromSearch,
   withOverviewOrigin,
 } from "../../features/tfe/overviewContext";
+import { FieldLabel } from "../../components/FieldRequirement";
 import {
   ApprovalTextAreaField,
   CheckAcknowledgement,
   CheckDeclarationCard,
   CheckNotesField,
-  FieldLabel,
   ReadOnlyNote,
   ReadOnlyRubricRow,
   RubricScoreRow,
@@ -547,7 +547,6 @@ export function ExceptionalApprovalPage() {
                 {t("p35.exceptional.missingChecksDescription")}
               </p>
             </div>
-            <span className="req-tag">{t("p35.common.allRequired")}</span>
           </div>
           <div className="review-check-grid">
             {(review.missing_check_types ?? []).map((checkType) => {
@@ -706,7 +705,8 @@ export function ExceptionalApprovalPage() {
                 requirement="required"
               />
               <select
-                aria-label={t("p35.exceptional.reasonCategory")}
+                required
+                aria-required="true"
                 value={reasonCategory}
                 onChange={(event) =>
                   setReasonCategory(

@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
+import { FieldLabel } from "../components/FieldRequirement";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -361,7 +362,10 @@ export function CommitteeReviewPage() {
             {dismissTarget.thesis_title} · {dismissTarget.call_name}
           </p>
           <label>
-            {t("p27.review.dismissReason")}
+            <FieldLabel
+              label={t("p27.review.dismissReason")}
+              requirement="optional"
+            />
             <textarea
               value={dismissReason}
               onChange={(event) => setDismissReason(event.target.value)}

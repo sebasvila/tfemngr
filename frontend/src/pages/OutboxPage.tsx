@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { FieldLabel } from "../components/FieldRequirement";
 import { TitleWithCount } from "../components/TitleWithCount";
 import { LocalizedError } from "../errors";
 import {
@@ -143,7 +144,7 @@ export function OutboxPage() {
           <p className="panel-note-copy">{t("outbox.testDescription")}</p>
           <form className="form-stack" onSubmit={(event) => void queueTestEmail(event)}>
             <label>
-              <span>{t("outbox.recipient")}</span>
+              <FieldLabel label={t("outbox.recipient")} requirement="required" />
               <input
                 type="email"
                 required
@@ -153,8 +154,9 @@ export function OutboxPage() {
               />
             </label>
             <label>
-              <span>{t("outbox.emailLanguage")}</span>
+              <FieldLabel label={t("outbox.emailLanguage")} requirement="required" />
               <select
+                aria-required="true"
                 value={emailLocale}
                 onChange={(event) => setEmailLocale(event.target.value as EmailLocale)}
               >

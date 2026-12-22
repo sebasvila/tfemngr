@@ -121,12 +121,12 @@ describe("Foundation administration screens", () => {
     expect(screen.queryByLabelText("Code")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     const createDialog = await screen.findByRole("dialog", { name: "Create Degree" });
-    fireEvent.change(within(createDialog).getByLabelText("Code"), { target: { value: "MENG" } });
-    fireEvent.change(within(createDialog).getByLabelText("Name"), {
+    fireEvent.change(within(createDialog).getByLabelText(/^Code\b/), { target: { value: "MENG" } });
+    fireEvent.change(within(createDialog).getByLabelText(/^Name\b/), {
       target: { value: "Master of Engineering" },
     });
-    fireEvent.change(within(createDialog).getByLabelText("Level"), { target: { value: "MASTER" } });
-    fireEvent.change(within(createDialog).getByLabelText("TFE credits"), { target: { value: "15" } });
+    fireEvent.change(within(createDialog).getByLabelText(/^Level\b/), { target: { value: "MASTER" } });
+    fireEvent.change(within(createDialog).getByLabelText(/^TFE credits\b/), { target: { value: "15" } });
     fireEvent.click(within(createDialog).getByRole("button", { name: "Create" }));
 
     await waitFor(() => {
@@ -237,7 +237,7 @@ describe("Foundation administration screens", () => {
     // The Status field of the edit form reaches the same consequences.
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const editDialog = await screen.findByRole("dialog", { name: "Edit Degree" });
-    fireEvent.change(within(editDialog).getByLabelText("Status"), {
+    fireEvent.change(within(editDialog).getByLabelText(/^Status\b/), {
       target: { value: "DISABLED" },
     });
     fireEvent.click(within(editDialog).getByRole("button", { name: "Save changes" }));
@@ -270,13 +270,13 @@ describe("Foundation administration screens", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Create" }));
     const createDialog = await screen.findByRole("dialog", { name: "Create Degree" });
 
-    fireEvent.change(within(createDialog).getByLabelText("Type"), {
+    fireEvent.change(within(createDialog).getByLabelText(/^Type\b/), {
       target: { value: "DOUBLE" },
     });
     expect(within(createDialog).getByRole("checkbox", { name: /GINF/ })).toBeInTheDocument();
     expect(within(createDialog).queryByRole("checkbox", { name: /MENG/ })).not.toBeInTheDocument();
 
-    fireEvent.change(within(createDialog).getByLabelText("Level"), {
+    fireEvent.change(within(createDialog).getByLabelText(/^Level\b/), {
       target: { value: "MASTER" },
     });
     expect(within(createDialog).queryByRole("checkbox", { name: /GINF/ })).not.toBeInTheDocument();
@@ -329,16 +329,16 @@ describe("Foundation administration screens", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Add person" }));
     const dialog = await screen.findByRole("dialog");
     fireEvent.click(within(dialog).getByRole("tab", { name: "Identity" }));
-    fireEvent.change(within(dialog).getByLabelText("First name"), { target: { value: "Elena" } });
-    fireEvent.change(within(dialog).getByLabelText("Surname"), { target: { value: "Bosch" } });
-    fireEvent.change(within(dialog).getByLabelText("Email address"), {
+    fireEvent.change(within(dialog).getByLabelText(/^First name\b/), { target: { value: "Elena" } });
+    fireEvent.change(within(dialog).getByLabelText(/^Surname\b/), { target: { value: "Bosch" } });
+    fireEvent.change(within(dialog).getByLabelText(/^Email address\b/), {
       target: { value: "advisor@example.com" },
     });
     fireEvent.click(within(dialog).getByRole("tab", { name: "Profile" }));
-    fireEvent.change(within(dialog).getByLabelText("Profile type"), {
+    fireEvent.change(within(dialog).getByLabelText(/^Profile type\b/), {
       target: { value: "EXTERNAL" },
     });
-    fireEvent.change(within(dialog).getByLabelText("Organisation"), {
+    fireEvent.change(within(dialog).getByLabelText(/^Organisation\b/), {
       target: { value: "External Labs" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Create person" }));

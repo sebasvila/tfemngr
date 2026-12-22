@@ -395,17 +395,17 @@ describe("approver review queue and review workspace", () => {
     expect(await screen.findByText("1. Analysis")).toBeInTheDocument();
     expect(screen.getByText("2. Writing")).toBeInTheDocument();
     expect(screen.queryByText(/request changes/i)).not.toBeInTheDocument();
-    expect(screen.getByText("Both required")).toBeInTheDocument();
+    expect(screen.queryByText("Both required")).not.toBeInTheDocument();
     expect(screen.getAllByText("Required").length).toBeGreaterThanOrEqual(2);
     expect(screen.getAllByText("Optional").length).toBeGreaterThanOrEqual(3);
     expect(
-      screen.getByLabelText("Notes · Plagiarism declaration"),
+      screen.getByLabelText(/^Notes · Plagiarism declaration/),
     ).toHaveAttribute("maxLength", "300");
-    expect(screen.getByLabelText("Notes · Format declaration")).toHaveAttribute(
+    expect(screen.getByLabelText(/^Notes · Format declaration/)).toHaveAttribute(
       "maxLength",
       "300",
     );
-    expect(screen.getByRole("textbox", { name: "Notice text" })).toHaveAttribute(
+    expect(screen.getByRole("textbox", { name: /^Notice text/ })).toHaveAttribute(
       "maxLength",
       "2500",
     );
@@ -455,7 +455,7 @@ describe("approver review queue and review workspace", () => {
     expect(plagiarismCheckbox).not.toBeChecked();
     expect(formatCheckbox).not.toBeChecked();
     fireEvent.change(
-      screen.getByLabelText("Notes · Plagiarism declaration"),
+      screen.getByLabelText(/^Notes · Plagiarism declaration/),
       { target: { value: "Checked against repository" } },
     );
     fireEvent.click(
@@ -514,10 +514,8 @@ describe("approver review queue and review workspace", () => {
       expected_version: null,
     });
 
-    const analysisInput = screen.getByLabelText(
-      "Analysis Score (0.00–10.00)",
-    );
-    const writingInput = screen.getByLabelText("Writing Score (0.00–10.00)");
+    const analysisInput = screen.getByLabelText(/^Analysis Score \(0\.00–10\.00\)/);
+    const writingInput = screen.getByLabelText(/^Writing Score \(0\.00–10\.00\)/);
     const fieldError = (input: HTMLElement) => {
       const errorId = input.getAttribute("aria-describedby");
       return errorId ? document.getElementById(errorId)?.textContent : null;
@@ -581,9 +579,7 @@ describe("approver review queue and review workspace", () => {
     expect(await screen.findByText("Evaluation draft saved.")).toBeInTheDocument();
     await waitFor(() => expect(reviewLoads).toBeGreaterThanOrEqual(2));
 
-    const writingAfterReload = screen.getByLabelText(
-      "Writing Score (0.00–10.00)",
-    );
+    const writingAfterReload = screen.getByLabelText(/^Writing Score \(0\.00–10\.00\)/);
     fireEvent.change(writingAfterReload, { target: { value: "" } });
     fireEvent.click(screen.getByRole("button", { name: "Submit evaluation" }));
     expect(
@@ -612,7 +608,7 @@ describe("approver review queue and review workspace", () => {
       .closest("dl") as HTMLElement;
     expect(within(updatedFacts).getByText("8.00")).toBeInTheDocument();
 
-    fireEvent.change(screen.getByRole("textbox", { name: "Notice text" }), {
+    fireEvent.change(screen.getByRole("textbox", { name: /^Notice text/ }), {
       target: { value: "Committee context" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save notice" }));
@@ -751,7 +747,7 @@ describe("approver review queue and review workspace", () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(
-      screen.queryByLabelText("Analysis Score (0.00–10.00)"),
+      screen.queryByLabelText(/^Analysis Score \(0\.00–10\.00\)/),
     ).not.toBeInTheDocument();
     const rubricRow = screen
       .getByText("1. Analysis")

@@ -86,7 +86,7 @@ describe("P3.5 bilingual catalogues", () => {
     expect(catalan["p35.common.kind.AUXILIARY"]).toBe("Material complementari");
     expect(catalan["p35.submission.manuscript"]).toBe("Memòria (PDF)");
     expect(catalan["p35.submission.auxiliary"]).toBe(
-      "Material complementari (opcional)",
+      "Material complementari",
     );
     expect(catalan["field.manuscript"]).toBe("Memòria");
     expect(catalan["field.auxiliary"]).toBe("Material complementari");
@@ -135,10 +135,10 @@ describe("P3.5 bilingual catalogues", () => {
   });
 
   it("publishes the approval field limits and required/optional markers", () => {
-    expect(english["p35.common.required"]).toBe("Required");
-    expect(english["p35.common.optional"]).toBe("Optional");
-    expect(catalan["p35.common.required"]).toBe("Obligatori");
-    expect(catalan["p35.common.optional"]).toBe("Opcional");
+    expect(english["form.required"]).toBe("Required");
+    expect(english["form.optional"]).toBe("Optional");
+    expect(catalan["form.required"]).toBe("Obligatori");
+    expect(catalan["form.optional"]).toBe("Opcional");
     expect(english["p35.approver.notesHelp"]).toContain("300");
     expect(catalan["p35.approver.notesHelp"]).toContain("300");
     expect(english["p35.exceptional.reasonHelp"]).toContain("300");
@@ -147,6 +147,44 @@ describe("P3.5 bilingual catalogues", () => {
     expect(catalan["p35.approver.noticeDescription"]).toContain("2.500");
     expect(english["p35.approver.noticeHelp"]).toContain("2,500");
     expect(catalan["p35.approver.noticeHelp"]).toContain("2.500");
+  });
+
+  it("keeps requirement state in field markers instead of labels and help", () => {
+    expect("p35.common.required" in englishP35).toBe(false);
+    expect("p35.common.optional" in catalanP35).toBe(false);
+    expect("p35.common.allRequired" in englishP35).toBe(false);
+    expect("p35.common.allRequired" in catalanP35).toBe(false);
+    expect("p35.approver.checksRequired" in englishP35).toBe(false);
+    expect("p35.approver.checksRequired" in catalanP35).toBe(false);
+
+    const cleanedKeys = [
+      "p35.submission.description",
+      "p35.submission.uploadDescription",
+      "p35.submission.manuscriptHelp",
+      "p35.submission.auxiliaryHelp",
+      "p35.approver.noticeDescription",
+      "p35.exceptional.description",
+      "p35.exceptional.missingChecksDescription",
+    ] as const;
+    for (const key of cleanedKeys) {
+      expect(english[key]).not.toMatch(/\b(optional|required|mandatory)\b/i);
+      expect(catalan[key]).not.toMatch(/\b(opcional|obligatori)\b/i);
+    }
+    expect(english["p35.submission.auxiliary"]).toBe("Auxiliary file");
+    expect(catalan["p35.submission.auxiliary"]).toBe(
+      "Material complementari",
+    );
+    expect(english["reference.area.descriptionPlaceholder"]).toBe(
+      "Description",
+    );
+    expect(catalan["reference.area.descriptionPlaceholder"]).toBe("Descripció");
+
+    for (const catalogue of [english, catalan]) {
+      const parenthetical = Object.entries(catalogue).filter(([, value]) =>
+        /\((?:optional|opcional)\)/i.test(value),
+      );
+      expect(parenthetical).toEqual([]);
+    }
   });
 
   it("keeps the page title separate from panel headings", () => {

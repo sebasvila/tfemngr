@@ -1,44 +1,16 @@
 import type { ReactNode } from "react";
 
-import type { TranslationKey } from "../../i18n/resources";
 import type { SubmissionCheckType } from "../../features/reviews/api";
+import {
+  FieldLabel,
+  type FieldRequirementKind as Requirement,
+} from "../../components/FieldRequirement";
 import { useI18n } from "../../i18n";
 import { formatDecimal } from "../../i18n/format";
 import {
   CHECK_NOTES_MAX_CHARS,
   type RubricRow,
 } from "./approvalRules";
-
-type Requirement = "required" | "optional";
-
-const REQUIREMENT_KEYS: Record<Requirement, TranslationKey> = {
-  required: "p35.common.required",
-  optional: "p35.common.optional",
-};
-
-export function RequirementTag({ kind }: { kind: Requirement }) {
-  const { t } = useI18n();
-  return (
-    <span className={kind === "required" ? "req-tag" : "opt-tag"}>
-      {t(REQUIREMENT_KEYS[kind])}
-    </span>
-  );
-}
-
-export function FieldLabel({
-  label,
-  requirement,
-}: {
-  label: string;
-  requirement?: Requirement;
-}) {
-  return (
-    <span className="approval-field-label">
-      {label}
-      {requirement ? <RequirementTag kind={requirement} /> : null}
-    </span>
-  );
-}
 
 type TextAreaFieldProps = {
   id?: string;
@@ -71,6 +43,7 @@ export function ApprovalTextAreaField({
   error,
   errorId,
 }: TextAreaFieldProps) {
+  const { t } = useI18n();
   return (
     <label className="approval-field" htmlFor={id}>
       <FieldLabel label={label} requirement={requirement} />
@@ -79,7 +52,13 @@ export function ApprovalTextAreaField({
         rows={rows}
         maxLength={maxLength}
         disabled={disabled}
-        aria-label={ariaLabel}
+        required={requirement === "required"}
+        aria-required={requirement === "required" ? true : undefined}
+        aria-label={
+          ariaLabel
+            ? `${ariaLabel} · ${t(`form.${requirement}`)}`
+            : undefined
+        }
         aria-invalid={error ? true : undefined}
         aria-describedby={error && errorId ? errorId : undefined}
         placeholder={placeholder}
@@ -172,12 +151,16 @@ export function CheckAcknowledgement({
         type="checkbox"
         checked={checked}
         disabled={disabled}
+        aria-required="true"
         aria-invalid={error ? true : undefined}
-        aria-describedby={error && errorId ? errorId : undefined}
+        aria-describedby={errorId}
         onChange={(event) => onChange(event.target.checked)}
       />
       <span>
-        <strong>{t(`p35.common.ack.${checkType}`)}</strong>
+        <FieldLabel
+          label={<strong>{t(`p35.common.ack.${checkType}`)}</strong>}
+          requirement="required"
+        />
         <small
           id={errorId}
           className={error ? "field-error" : "field-help"}
@@ -263,17 +246,19 @@ export function RubricScoreRow({
         <span className="cell-subtitle">{row.description}</span>
       </div>
       <div className="approval-score-input">
-        <label className="approval-field-label" htmlFor={inputId}>
-          {t("p35.approver.score")}
-          <RequirementTag kind="required" />
-        </label>
+        <FieldLabel
+          label={t("p35.approver.score")}
+          requirement="required"
+          htmlFor={inputId}
+        />
         <input
           id={inputId}
           type="text"
           inputMode="decimal"
           autoComplete="off"
           disabled={disabled}
-          aria-label={`${row.title} ${t("p35.approver.score")}`}
+          aria-required="true"
+          aria-label={`${row.title} ${t("p35.approver.score")} · ${t("form.required")}`}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           value={value}

@@ -83,7 +83,7 @@ export const foundation = {
   "reference.area.code": "Code",
   "reference.area.name": "Name",
   "reference.area.descriptionField": "Description",
-  "reference.area.descriptionPlaceholder": "Optional description",
+  "reference.area.descriptionPlaceholder": "Description",
   "reference.area.column": "Knowledge area",
   "reference.area.descriptionColumn": "Description",
   "reference.call.title": "Defence calls",
@@ -110,10 +110,10 @@ export const foundation = {
       "Maximum consecutive slots for a committee member. Leave empty to use the scheduling policy default.",
   "reference.call.maxSimultaneousDefences": "Maximum simultaneous defences",
   "reference.call.maxSimultaneousHelp":
-      "Optional call-wide cap on simultaneous defences. Leave empty to use room limits only.",
+      "Call-wide cap on simultaneous defences. Leave empty to use room limits only.",
   "reference.call.solverTimeLimit": "Solver time limit (seconds)",
   "reference.call.solverTimeHelp":
-      "Optional CP-SAT time limit override for this call.",
+      "CP-SAT time limit override for this call.",
   "reference.call.issueCutoffWeeks": "Committee issue cutoff (weeks)",
   "reference.call.issueCutoffWeeksHelp":
       "Committee issues close at 00:00 on the date this many weeks before the defence period starts. 0 closes at the start of the defence period.",
@@ -247,6 +247,8 @@ export const foundation = {
   "slots.selectPlaceholder": "Select a room",
   "slots.blackoutDate": "Blackout date",
   "slots.slotsForRoom": "Slots for {{room}}",
+  "slots.slotsForRoomHelp":
+      "Select at least one slot to use Block selected slots; not needed for Block all day or Block all dates.",
   "slots.selectRoom": "Select a room to see which slots are already blocked.",
   "slots.blocked": "Blocked",
   "slots.blockSelected": "Block selected slots",

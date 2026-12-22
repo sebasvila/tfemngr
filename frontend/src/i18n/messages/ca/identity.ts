@@ -194,7 +194,7 @@ export const identity = {
   "directory.relationship.STUDENT": "Estudiantat",
   "directory.relationship.EXTERNAL": "Col·laborador extern",
   "directory.relationship.STAFF": "PAS",
-  "directory.loginId": "Identificador corporatiu (opcional)",
+  "directory.loginId": "Identificador corporatiu",
   "directory.loginIdAuto": "Derivat del correu corporatiu",
   "directory.loginIdHelp": "Deixeu-ho buit per derivar un identificador corporatiu únic del correu.",
   "directory.responsibilities": "Accés i responsabilitats",
@@ -336,7 +336,7 @@ export const identity = {
   "adminUsers.loginId": "Identificador corporatiu",
   "adminUsers.firstName": "Nom",
   "adminUsers.lastName": "Cognoms",
-  "adminUsers.idCardNumber": "Número de document (opcional)",
+  "adminUsers.idCardNumber": "Número de document",
   "adminUsers.degreeScope": "Àmbit de titulació",
   "adminUsers.email": "Adreça de correu",
   "adminUsers.displayName": "Nom visible",
@@ -512,6 +512,8 @@ export const identity = {
   "field.sequence": "Seqüència",
   "field.kind": "Tipus",
   "field.role": "Rol",
+  "form.required": "Obligatori",
+  "form.optional": "Opcional",
   "fieldError.withLabel": "{{field}}: {{message}}",
   "fieldError.required": "Aquest camp és obligatori.",
   "fieldError.requiredCannotClear": "Aquest camp és obligatori i no es pot buidar.",
@@ -611,6 +613,8 @@ export const identity = {
   "people.policy.reasonCategory": "Categoria del motiu",
   "people.policy.capacity": "Factor de capacitat",
   "people.policy.capacityPlaceholder": "0,00 – 1,00",
+  "people.policy.capacityHelp":
+      "Deixeu-ho buit per a baixa o any sabàtic; obligatori per a càrrega reduïda i altres exclusions.",
   "people.policy.capacityRequired":
       "Introduïu un factor de capacitat per a la càrrega reduïda o altres exclusions.",
   "people.policy.capacityFormat":

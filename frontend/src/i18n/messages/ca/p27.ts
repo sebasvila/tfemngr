@@ -367,7 +367,6 @@ export const p27 = {
   "p27.myDefence.availabilityTitle": "Exclusions de disponibilitat aprovades",
   "p27.myDefence.availabilityDescription":
     "Exclusions aprovades vigents que afecten l'assignació de tribunals i la planificació de defenses. Les exclusions cancel·lades i passades no es mostren.",
-  "p27.myDefence.availabilityEmpty": "No teniu cap exclusió de disponibilitat aprovada vigent.",
   "p27.myDefence.availabilityScope": "Àmbit",
   "p27.myDefence.availabilityLoadFailed":
     "No s'han pogut carregar les exclusions de disponibilitat.",

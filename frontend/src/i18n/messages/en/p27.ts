@@ -364,7 +364,6 @@ export const p27 = {
   "p27.myDefence.availabilityTitle": "Approved availability exclusions",
   "p27.myDefence.availabilityDescription":
     "Current approved exclusions that affect committee assignment and defence scheduling. Cancelled and past exclusions are not shown.",
-  "p27.myDefence.availabilityEmpty": "No current approved exclusions.",
   "p27.myDefence.availabilityScope": "Scope",
   "p27.myDefence.availabilityLoadFailed":
     "Your availability exclusions could not be loaded.",

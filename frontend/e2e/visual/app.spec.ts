@@ -2099,10 +2099,32 @@ test("committee participation and availability exclusions", async ({ page }, tes
   await expect(
     page.getByRole("heading", { name: "Approved availability exclusions" }),
   ).toBeVisible();
+  const availabilityLine = page
+    .getByRole("heading", { name: "Approved availability exclusions" })
+    .locator("xpath=ancestor::div[contains(@class, 'title-with-count')]");
+  await expect(availabilityLine.locator(".count-chip")).toHaveText("2");
   await expect(page.getByText("Reliable systems")).toBeVisible();
   await expect(page.getByText("Closes 17 Nov 2026")).toBeVisible();
   await expect(page.getByText("Medical leave.")).toBeVisible();
   await capture(page, testInfo, "committee-service");
+});
+
+test("committee participation without availability exclusions", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/me/committees": list([p27MyCommittee]),
+    "/api/v1/me/teacher-availability-exclusions": list(),
+  });
+  await page.goto("/my-defence");
+  await expect(
+    page.getByRole("heading", { name: "Active committee memberships" }),
+  ).toBeVisible();
+  await expect(page.getByText("Reliable systems")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Approved availability exclusions" }),
+  ).toHaveCount(0);
+  await expect(page.getByText("Availability")).toHaveCount(0);
+  await expect(page.getByText("No current approved exclusions.")).toHaveCount(0);
+  await capture(page, testInfo, "committee-service-no-availability");
 });
 
 test("committee issue queue", async ({ page }, testInfo) => {

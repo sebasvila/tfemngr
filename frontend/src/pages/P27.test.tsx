@@ -825,6 +825,182 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       screen.getByText("Committee replacement: Completed").closest("td"),
     ).toHaveAttribute("data-label", "Committee");
+    expect(
+      screen.queryByRole("heading", {
+        name: "Approved availability exclusions",
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Availability")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/Current approved exclusions/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("No current approved exclusions."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows multiple approved availability exclusions with their count", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () =>
+          jsonResponse({
+            items: [
+              {
+                id: "availability-1",
+                term_code: "T1",
+                defence_call_code: null,
+                reason_category: "LEAVE",
+                capacity_factor: "0.00",
+                private_note: "Medical leave.",
+              },
+              {
+                id: "availability-2",
+                term_code: "T1",
+                defence_call_code: "HV-ORD",
+                reason_category: "REDUCED_LOAD",
+                capacity_factor: "0.50",
+                private_note: null,
+              },
+            ],
+            total: 2,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+      ]),
+    );
+    renderRoute("/my-defence");
+    const availabilityHeading = await screen.findByRole("heading", {
+      name: "Approved availability exclusions",
+    });
+    const availabilityLine = availabilityHeading.closest(
+      ".title-with-count",
+    ) as HTMLElement;
+    expect(within(availabilityLine).getByText("2")).toHaveClass("count-chip");
+    expect(screen.getByText("Whole term")).toBeInTheDocument();
+    expect(screen.getByText("HV-ORD")).toBeInTheDocument();
+    expect(screen.getByText("Leave")).toBeInTheDocument();
+    expect(screen.getByText("Reduced load")).toBeInTheDocument();
+    expect(screen.getByText("0%")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+    expect(screen.getByText("Medical leave.")).toBeInTheDocument();
+  });
+
+  it("shows availability load failures without rendering an empty panel", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({
+            items: [committee],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () =>
+          jsonResponse(
+            {
+              type: "urn:tfemngr:problem:internal",
+              title: "Internal Server Error",
+              status: 500,
+              detail: "Availability lookup failed.",
+              instance: "/api/v1/me/teacher-availability-exclusions",
+              code: "INTERNAL_ERROR",
+              trace_id: "trace-availability",
+              errors: [],
+            },
+            500,
+          ),
+        ),
+      ]),
+    );
+    renderRoute("/my-defence");
+    expect(
+      await screen.findByText(
+        "Your availability exclusions could not be loaded.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", {
+        name: "Approved availability exclusions",
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Availability")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("No current approved exclusions."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("hides availability exclusions from non-teaching staff", async () => {
+    const session = makeSession(
+      makeUserForRole("SUPERUSER", {
+        id: "user-superuser",
+        email: "superuser@example.com",
+        display_name: "Super User",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    let availabilityRequested = false;
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () => {
+          availabilityRequested = true;
+          return jsonResponse({
+            items: [
+              {
+                id: "availability-1",
+                term_code: "T1",
+                defence_call_code: null,
+                reason_category: "LEAVE",
+                capacity_factor: "0.00",
+                private_note: "Medical leave.",
+              },
+            ],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          });
+        }),
+      ]),
+    );
+    renderRoute("/my-defence");
+    expect(
+      await screen.findByRole("heading", {
+        name: "Active committee memberships",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", {
+        name: "Approved availability exclusions",
+      }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Availability")).not.toBeInTheDocument();
+    expect(availabilityRequested).toBe(false);
   });
 
   it("does not expose my-defence to students", async () => {

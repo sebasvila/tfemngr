@@ -305,16 +305,21 @@ export function MyDefencePage() {
         />
       </section>
 
-      {teacher ? (
+      {teacher && availabilityError ? (
+        <ProblemAlert
+          error={availabilityError}
+          message={t("p27.myDefence.availabilityLoadFailed")}
+        />
+      ) : null}
+
+      {teacher && !availabilityError && availability.length > 0 ? (
         <section className="panel">
           <div className="panel-heading">
             <div>
               <p className="panel-kicker">
                 {t("p27.myDefence.availabilityKicker")}
               </p>
-              <TitleWithCount
-                count={availability.length > 0 ? availability.length : undefined}
-              >
+              <TitleWithCount count={availability.length}>
                 <h2>{t("p27.myDefence.availabilityTitle")}</h2>
               </TitleWithCount>
             </div>
@@ -322,56 +327,40 @@ export function MyDefencePage() {
           <p className="panel-note-copy">
             {t("p27.myDefence.availabilityDescription")}
           </p>
-
-          {availabilityError ? (
-            <ProblemAlert
-              error={availabilityError}
-              message={t("p27.myDefence.availabilityLoadFailed")}
-            />
-          ) : availabilityQuery.isLoading ? (
-            <p className="loading-line" role="status">
-              {t("common.loading")}
-            </p>
-          ) : availability.length === 0 ? (
-            <p className="panel-note-copy">
-              {t("p27.myDefence.availabilityEmpty")}
-            </p>
-          ) : (
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>{t("p27.myDefence.availabilityScope")}</th>
-                    <th>{t("p27.myDefence.availabilityReason")}</th>
-                    <th>{t("p27.myDefence.availabilityCapacity")}</th>
-                    <th>{t("p27.myDefence.availabilityNote")}</th>
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>{t("p27.myDefence.availabilityScope")}</th>
+                  <th>{t("p27.myDefence.availabilityReason")}</th>
+                  <th>{t("p27.myDefence.availabilityCapacity")}</th>
+                  <th>{t("p27.myDefence.availabilityNote")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {availability.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <strong>{item.term_code}</strong>
+                      <span className="cell-subtitle">
+                        {item.defence_call_code ??
+                          t("p27.myDefence.availabilityWholeTerm")}
+                      </span>
+                    </td>
+                    <td data-label={t("p27.myDefence.availabilityReason")}>
+                      {t(reasonKey(item.reason_category))}
+                    </td>
+                    <td data-label={t("p27.myDefence.availabilityCapacity")}>
+                      {capacityPercent(item.capacity_factor)}
+                    </td>
+                    <td data-label={t("p27.myDefence.availabilityNote")}>
+                      {item.private_note ?? "—"}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {availability.map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        <strong>{item.term_code}</strong>
-                        <span className="cell-subtitle">
-                          {item.defence_call_code ??
-                            t("p27.myDefence.availabilityWholeTerm")}
-                        </span>
-                      </td>
-                      <td data-label={t("p27.myDefence.availabilityReason")}>
-                        {t(reasonKey(item.reason_category))}
-                      </td>
-                      <td data-label={t("p27.myDefence.availabilityCapacity")}>
-                        {capacityPercent(item.capacity_factor)}
-                      </td>
-                      <td data-label={t("p27.myDefence.availabilityNote")}>
-                        {item.private_note ?? "—"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ) : null}
 

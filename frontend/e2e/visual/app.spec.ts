@@ -210,6 +210,7 @@ const overviewTheses = [
     confidentiality_status: null,
     embargo_months: null,
     exceptional_approval_version_id: "version-2",
+    dossier_attempt_id: "overview-attempt-1",
     updated_at: "2026-11-05T10:00:00Z",
   },
 ];
@@ -1014,6 +1015,12 @@ test("overview dense tables and mobile column reduction", async ({
   ).toHaveAttribute(
     "href",
     "/submission-versions/version-2/exceptional-approval?from=overview&tab=theses",
+  );
+  await expect(
+    page.getByRole("link", { name: "Dossier for Reliable systems" }),
+  ).toHaveAttribute(
+    "href",
+    "/my-defence/dossier/overview-attempt-1?from=overview&tab=theses",
   );
   await capture(page, testInfo, "overview-theses");
 });

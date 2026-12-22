@@ -12,11 +12,15 @@ from backend.modules.audit.service import record_audit
 from backend.modules.committees.models import Committee, CommitteeMember
 from backend.modules.dossier.models import SubmissionAccessGrant
 from backend.modules.enrolment.models import ThesisAttempt
+from backend.modules.identity.context import Actor
+from backend.modules.identity.roles import Permission, Role
 from backend.modules.submissions import lifecycle as submission_lifecycle
 from backend.modules.submissions.models import SubmissionVersion
+from backend.modules.theses.models import Thesis
 from backend.shared.domain import (
     AccessGrantRevocationReason,
     CommitteeStatus,
+    SubmissionAccessRoleScope,
     SubmissionStatus,
     SubmissionVersionStatus,
 )
@@ -30,6 +34,24 @@ def active_committee_for_attempt(session: Session, attempt_id: str) -> Committee
             Committee.status == CommitteeStatus.ACTIVE.value,
         )
     )
+
+
+def dossier_oversight_scope(
+    actor: Actor,
+    thesis: Thesis,
+) -> SubmissionAccessRoleScope | None:
+    """Return the read-only oversight scope available to the actor for a thesis."""
+
+    if Permission.SUBMISSION_DOSSIER_READ not in actor.permissions:
+        return None
+    if Role.VICEDEAN in actor.roles:
+        return SubmissionAccessRoleScope.VICEDEAN_OVERSIGHT
+    if Role.DEGREE_COORDINATOR in actor.roles and actor.has_scoped_role(
+        Role.DEGREE_COORDINATOR,
+        thesis.degree_id,
+    ):
+        return SubmissionAccessRoleScope.DEGREE_COORDINATOR_OVERSIGHT
+    return None
 
 
 def committee_members(session: Session, committee_id: str) -> list[CommitteeMember]:
@@ -220,6 +242,7 @@ __all__ = [
     "active_grant_for_teacher",
     "approved_submission_version",
     "committee_members",
+    "dossier_oversight_scope",
     "revoke_removed_grants_for_replacement",
     "sync_grants_for_committee",
 ]

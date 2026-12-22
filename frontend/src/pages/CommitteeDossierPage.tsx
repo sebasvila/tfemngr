@@ -57,7 +57,9 @@ export function CommitteeDossierPage() {
         >
           {thesisId
             ? t("p35.dossier.backToThesis")
-            : t("p35.dossier.backToCommittees")}
+            : overviewOrigin
+              ? t("tfe.thesis.backOverview")
+              : t("p35.dossier.backToCommittees")}
         </Link>
       </div>
 

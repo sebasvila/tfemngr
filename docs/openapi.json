@@ -16522,6 +16522,17 @@
             "title": "Degree Codes",
             "type": "array"
           },
+          "dossier_attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dossier Attempt Id"
+          },
           "embargo_months": {
             "anyOf": [
               {

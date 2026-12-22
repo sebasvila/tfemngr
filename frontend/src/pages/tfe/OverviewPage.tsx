@@ -304,10 +304,23 @@ function ExceptionalApprovalIcon() {
   );
 }
 
+function DossierIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 6h6l2 2h8v10H4z" />
+      <path d="M8 12h8M8 15h5" />
+    </svg>
+  );
+}
+
 export function OverviewPage() {
   const { t } = useI18n();
   const { session } = useAuth();
   const isViceDean = Boolean(session?.user.roles.includes("VICEDEAN"));
+  const isCoordinator = Boolean(
+    session?.user.roles.includes("DEGREE_COORDINATOR"),
+  );
+  const canOpenDossier = isViceDean || isCoordinator;
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = overviewTabFromSearch(searchParams);
   const [topicFilters, setTopicFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -437,6 +450,19 @@ export function OverviewPage() {
   const hasExceptionalActions =
     isViceDean &&
     theses.some((thesis) => Boolean(thesis.exceptional_approval_version_id));
+  const maxExtraActions = theses.reduce((maximum, thesis) => {
+    const extra =
+      (isViceDean && thesis.exceptional_approval_version_id ? 1 : 0) +
+      (canOpenDossier && thesis.dossier_attempt_id ? 1 : 0);
+    return Math.max(maximum, extra);
+  }, 0);
+  const thesisTableActionClasses = [
+    hasExceptionalActions ? "has-exceptional-actions" : "",
+    maxExtraActions > 0 ? "has-extra-actions" : "",
+    maxExtraActions > 1 ? "has-many-actions" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="page-stack">
@@ -609,7 +635,9 @@ export function OverviewPage() {
                 <div className="overview-table-wrap">
                   <table
                     className={`data-table overview-table overview-table-theses${
-                      hasExceptionalActions ? " has-exceptional-actions" : ""
+                      thesisTableActionClasses
+                        ? ` ${thesisTableActionClasses}`
+                        : ""
                     }`}
                   >
                     <thead>
@@ -740,6 +768,23 @@ export function OverviewPage() {
                                   })}
                                 >
                                   <ExceptionalApprovalIcon />
+                                </Link>
+                              ) : null}
+                              {canOpenDossier && thesis.dossier_attempt_id ? (
+                                <Link
+                                  className="overview-detail-link overview-dossier-link"
+                                  to={withOverviewOrigin(
+                                    `/my-defence/dossier/${thesis.dossier_attempt_id}`,
+                                    "theses",
+                                  )}
+                                  aria-label={t("p35.dossier.actionFor", {
+                                    title: thesis.title,
+                                  })}
+                                  title={t("p35.dossier.actionFor", {
+                                    title: thesis.title,
+                                  })}
+                                >
+                                  <DossierIcon />
                                 </Link>
                               ) : null}
                               <Link

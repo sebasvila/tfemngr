@@ -499,6 +499,34 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     expect(screen.getByText("Committee-private context")).toBeInTheDocument();
   });
 
+  it("returns directly to the overview Theses tab from an overview dossier link", async () => {
+    const coordinatorSession = makeSession(
+      makeUserForRole("DEGREE_COORDINATOR", {
+        roles: ["TEACHER", "DEGREE_COORDINATOR"],
+      }),
+    );
+    installFetchMock(
+      appRoutes(coordinatorSession, [
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse(dossier),
+        ),
+        listRoute("/api/v1/confidentiality-requests"),
+        listRoute("/api/v1/committee-issues"),
+        listRoute("/api/v1/me/committees"),
+        listRoute("/api/v1/topic-requests"),
+      ]),
+    );
+
+    renderRoute("/my-defence/dossier/attempt-1?from=overview&tab=theses");
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Defence dossier" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to TFE overview" }),
+    ).toHaveAttribute("href", "/overview?tab=theses");
+  });
+
   it("keeps the access log route restricted to its readers", async () => {
     const clerkPlain = makeSession(makeUserForRole("CLERK_PLAIN"));
     installFetchMock(appRoutes(clerkPlain, []));

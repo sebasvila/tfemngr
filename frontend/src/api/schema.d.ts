@@ -8583,6 +8583,8 @@ export interface components {
             defence: components["schemas"]["ThesisDefenceRead"] | null;
             /** Degree Codes */
             degree_codes: string[];
+            /** Dossier Attempt Id */
+            dossier_attempt_id?: string | null;
             /** Embargo Months */
             embargo_months: number | null;
             /** Exceptional Approval Version Id */

@@ -17,6 +17,7 @@ from backend.modules.dossier.grants import (
     active_committee_for_attempt,
     approved_submission_version,
     committee_members,
+    dossier_oversight_scope,
 )
 from backend.modules.dossier.models import SubmissionAccessGrant, SubmissionAccessLog
 from backend.modules.dossier.schemas import (
@@ -223,9 +224,10 @@ class DossierService:
             thesis = session.get(Thesis, attempt.thesis_id)
             if thesis is None:
                 raise _problem(404, ErrorCode.NOT_FOUND, "The thesis does not exist.")
-            if not actor.has_scoped_role(Role.DEGREE_COORDINATOR, thesis.degree_id):
+            scope = dossier_oversight_scope(actor, thesis)
+            if scope is None:
                 raise _problem(403, ErrorCode.NOT_AUTHORIZED, "You cannot access this dossier.")
-            return SubmissionAccessRoleScope.DEGREE_COORDINATOR_OVERSIGHT
+            return scope
         return None
 
     def _authorize(

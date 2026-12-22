@@ -116,6 +116,7 @@ type ThesisRow = {
   term_name?: string;
   academic_year_code?: string;
   exceptional_approval_version_id?: string | null;
+  dossier_attempt_id?: string | null;
 };
 
 function filteredTopicsRoute(rows: TopicRow[]) {
@@ -515,6 +516,106 @@ describe("TFE overview", () => {
       within(table).queryByRole("link", { name: /Exceptional approval/ }),
     ).not.toBeInTheDocument();
     expect(table).not.toHaveClass("has-exceptional-actions");
+    expect(
+      within(table).queryByRole("link", { name: /^Dossier for/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the direct dossier row action with overview context", async () => {
+    const eligibleThesis = {
+      ...theses[0],
+      title: "Reliable systems",
+      status: "INSCRIBED" as const,
+      visible_state: "APPROVED_FOR_DEFENCE" as const,
+      exceptional_approval_version_id: "version-2",
+      dossier_attempt_id: "attempt-1",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([eligibleThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(table).toHaveClass("has-exceptional-actions");
+    expect(table).toHaveClass("has-extra-actions");
+    expect(table).toHaveClass("has-many-actions");
+    expect(
+      within(table).getByRole("link", {
+        name: "Dossier for Reliable systems",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/my-defence/dossier/attempt-1?from=overview&tab=theses",
+    );
+    expect(
+      within(table).getByRole("link", {
+        name: "Exceptional approval for Reliable systems",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByRole("link", {
+        name: "Open the thesis description for Reliable systems",
+      }),
+    ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
+  });
+
+  it("shows the dossier row action to an in-scope degree coordinator", async () => {
+    const approvedThesis = {
+      ...theses[0],
+      status: "INSCRIBED" as const,
+      visible_state: "APPROVED_FOR_DEFENCE" as const,
+      dossier_attempt_id: "attempt-1",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["DEGREE_COORDINATOR", "TEACHER"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([approvedThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(table).toHaveClass("has-extra-actions");
+    expect(table).not.toHaveClass("has-many-actions");
+    expect(
+      within(table).getByRole("link", {
+        name: "Dossier for Reliable systems",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/my-defence/dossier/attempt-1?from=overview&tab=theses",
+    );
+  });
+
+  it("hides the dossier row action from roles without dossier oversight", async () => {
+    const thesisWithTarget = {
+      ...theses[0],
+      status: "INSCRIBED" as const,
+      visible_state: "APPROVED_FOR_DEFENCE" as const,
+      dossier_attempt_id: "attempt-1",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["CLERK_PLAIN"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([thesisWithTarget]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(
+      within(table).queryByRole("link", { name: /^Dossier for/ }),
+    ).not.toBeInTheDocument();
+    expect(table).not.toHaveClass("has-extra-actions");
   });
 
   it("shows the exceptional approval row action to the vice-dean", async () => {

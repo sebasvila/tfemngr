@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from fastapi import FastAPI
-from sqlalchemy import select
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
 
+from backend.modules.committees.models import Committee
 from backend.modules.dossier.models import SubmissionAccessLog
 from backend.modules.identity.roles import Role
 from backend.modules.reference.models import Degree
@@ -12,6 +14,7 @@ from backend.modules.theses.models import ThesisSupervisor
 from backend.platform.db import Database
 from backend.shared.domain import (
     CommitteeMemberRole,
+    CommitteeStatus,
     SubmissionAccessKind,
     SubmissionAccessRoleScope,
     ThesisSupervisorRole,
@@ -405,3 +408,127 @@ def test_vicedean_and_degree_coordinator_dossier_oversight_by_scope(
         ]
         assert all(row.access_grant_id is None for row in logs)
         assert "current_committee" not in by_scope
+
+
+def test_overview_exposes_dossier_attempt_target_for_authorized_oversight(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, _headers, _secret = superuser_client
+    world = create_review_world(database, prefix="P39OD")
+    committee_teachers = make_committee_teachers(database, "p39od")
+    committee_id = add_committee(
+        database,
+        attempt_id=world.attempt_id,
+        term_id=world.submission.world.term1_id,
+        call_id=world.ordinary_call_id,
+        members=[
+            (item["teacher_id"], CommitteeMemberRole(item["role"])) for item in committee_teachers
+        ],
+    )
+    version = prepare_review_ready(
+        app,
+        world,
+        database,
+        notice="P39 overview dossier notice",
+    )
+
+    vice_email = "p39od.vice@example.com"
+    coordinator_email = "p39od.coordinator@example.com"
+    other_coordinator_email = "p39od.othercoordinator@example.com"
+    clerk_email = "p39od.clerk@example.com"
+    create_account(database, email=vice_email, password=PASSWORD, roles=(Role.VICEDEAN,))
+    create_account(
+        database,
+        email=coordinator_email,
+        password=PASSWORD,
+        roles=(Role.TEACHER, Role.DEGREE_COORDINATOR),
+    )
+    create_account(
+        database,
+        email=other_coordinator_email,
+        password=PASSWORD,
+        roles=(Role.TEACHER, Role.DEGREE_COORDINATOR),
+    )
+    create_account(
+        database,
+        email=clerk_email,
+        password=PASSWORD,
+        roles=(Role.CLERK_PLAIN,),
+    )
+    set_role_scopes(
+        database,
+        email=coordinator_email,
+        role=Role.DEGREE_COORDINATOR,
+        degree_ids=(world.degree_id,),
+    )
+    with database.write_session() as session:
+        other_degree = Degree(
+            code="P39OD-OTHER",
+            name="Other overview degree",
+            level="UNDERGRADUATE",
+            kind="SINGLE",
+            tfe_credits=12,
+            status="ACTIVE",
+        )
+        session.add(other_degree)
+        session.flush()
+        other_degree_id = other_degree.id
+    set_role_scopes(
+        database,
+        email=other_coordinator_email,
+        role=Role.DEGREE_COORDINATOR,
+        degree_ids=(other_degree_id,),
+    )
+
+    def overview_item_from_client(client: TestClient) -> dict[str, object] | None:
+        response = client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
+        assert response.status_code == 200, response.text
+        return next(
+            (item for item in response.json()["items"] if item["id"] == world.thesis_id),
+            None,
+        )
+
+    def overview_item(email: str | None) -> dict[str, object] | None:
+        if email is None:
+            return overview_item_from_client(admin_client)
+        with logged_in_client(app, email, PASSWORD) as client:
+            return overview_item_from_client(client)
+
+    def visible_overview_item(email: str | None) -> dict[str, object]:
+        item = overview_item(email)
+        assert item is not None
+        return item
+
+    assert visible_overview_item(vice_email)["dossier_attempt_id"] is None
+    assert visible_overview_item(coordinator_email)["dossier_attempt_id"] is None
+    assert overview_item(other_coordinator_email) is None
+    assert visible_overview_item(clerk_email)["dossier_attempt_id"] is None
+    assert visible_overview_item(None)["dossier_attempt_id"] is None
+
+    approve_normally(app, database, world, version["id"])
+    with database.read_session() as session:
+        logs_before_listing = session.scalar(select(func.count()).select_from(SubmissionAccessLog))
+
+    assert visible_overview_item(vice_email)["dossier_attempt_id"] == world.attempt_id
+    assert visible_overview_item(coordinator_email)["dossier_attempt_id"] == world.attempt_id
+    assert overview_item(other_coordinator_email) is None
+    assert visible_overview_item(clerk_email)["dossier_attempt_id"] is None
+    assert visible_overview_item(None)["dossier_attempt_id"] is None
+
+    with database.read_session() as session:
+        logs_after_listing = session.scalar(select(func.count()).select_from(SubmissionAccessLog))
+    assert logs_after_listing == logs_before_listing
+
+    with database.write_session() as session:
+        committee = session.get(Committee, committee_id)
+        assert committee is not None
+        committee.status = CommitteeStatus.SUPERSEDED.value
+        session.flush()
+
+    assert visible_overview_item(vice_email)["dossier_attempt_id"] is None
+    assert visible_overview_item(coordinator_email)["dossier_attempt_id"] is None

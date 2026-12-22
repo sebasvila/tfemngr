@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from backend.modules.admin import repository as admin_repository
 from backend.modules.audit.service import record_audit
 from backend.modules.committees.models import Committee, CommitteeMember
+from backend.modules.dossier.grants import dossier_oversight_scope
 from backend.modules.enrolment.models import ACTIVE_ATTEMPT_STATUSES, ThesisAttempt
 from backend.modules.identity.context import Actor, RequestContext
 from backend.modules.identity.models import User
@@ -1957,6 +1958,55 @@ class ThesisService:
                 eligible_versions[thesis_id] = version.id
         return eligible_versions
 
+    def _dossier_overview_targets(
+        self,
+        session: Session,
+        actor: Actor,
+        theses: list[Thesis],
+        context: ThesisOverviewContext,
+    ) -> dict[str, str]:
+        """Return approved-dossier target attempt IDs for authorized oversight readers."""
+
+        if Permission.SUBMISSION_DOSSIER_READ not in actor.permissions:
+            return {}
+        if Role.VICEDEAN not in actor.roles and Role.DEGREE_COORDINATOR not in actor.roles:
+            return {}
+        candidates: dict[str, ThesisAttempt] = {}
+        for thesis in theses:
+            if dossier_oversight_scope(actor, thesis) is None:
+                continue
+            attempt = context.attempts.get(thesis.id)
+            if attempt is None or attempt.id not in context.committees:
+                continue
+            candidates[thesis.id] = attempt
+        if not candidates:
+            return {}
+        attempt_ids = [attempt.id for attempt in candidates.values()]
+        submissions_by_attempt = {
+            submission.attempt_id: submission
+            for submission in session.scalars(
+                select(Submission).where(Submission.attempt_id.in_(attempt_ids))
+            ).all()
+        }
+        submission_ids = [submission.id for submission in submissions_by_attempt.values()]
+        if not submission_ids:
+            return {}
+        approved_submission_ids = set(
+            session.scalars(
+                select(SubmissionVersion.submission_id).where(
+                    SubmissionVersion.submission_id.in_(submission_ids),
+                    SubmissionVersion.status == SubmissionVersionStatus.ACTIVE.value,
+                    SubmissionVersion.approved_at.is_not(None),
+                )
+            ).all()
+        )
+        targets: dict[str, str] = {}
+        for thesis_id, attempt in candidates.items():
+            submission = submissions_by_attempt.get(attempt.id)
+            if submission is not None and submission.id in approved_submission_ids:
+                targets[thesis_id] = attempt.id
+        return targets
+
     def list_overview(
         self,
         actor: Actor,
@@ -2030,6 +2080,12 @@ class ThesisService:
                     rows,
                     context,
                 )
+            dossier_targets = self._dossier_overview_targets(
+                session,
+                actor,
+                rows,
+                context,
+            )
             today = self._today()
             items: list[ThesisOverviewRead] = []
             for thesis in rows:
@@ -2194,6 +2250,7 @@ class ThesisService:
                             confidentiality.window_months if confidentiality is not None else None
                         ),
                         exceptional_approval_version_id=exceptional_versions.get(thesis.id),
+                        dossier_attempt_id=dossier_targets.get(thesis.id),
                         updated_at=thesis.updated_at,
                     )
                 )

@@ -262,14 +262,64 @@
       .mini-card ul { display: grid; gap: 6px; margin: 0; padding-left: 17px; }
       .mini-card p:last-child { margin-bottom: 0; }
 
+      .exception-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+      .exception-card { min-width: 0; padding: 20px 21px; border: 1px solid var(--line); border-top: 3px solid var(--clay); border-radius: 8px; background: var(--surface); }
+      .exception-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+      .exception-head h3 { margin: 0; font-size: 20px; }
+      .exception-id { display: inline-flex; align-items: center; min-height: 20px; padding: 0 7px; border: 1px solid #e4c8bd; border-radius: 3px; background: var(--clay-soft); color: var(--clay); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      .exception-summary { margin-bottom: 12px; font-size: 12px; line-height: 1.6; }
+      .exception-demo { margin-bottom: 13px; padding: 14px; border: 1px dashed var(--line-strong); border-radius: 6px; background: var(--surface-2); }
+      .exception-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .exception-rules > div { padding: 10px 11px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
+      .exception-rules h4 { margin: 0 0 5px; color: var(--muted); font-family: var(--sans); font-size: 9px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      .exception-rules ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 10px; line-height: 1.5; }
+      .exception-rules li { position: relative; padding-left: 11px; }
+      .exception-rules li::before { content: ""; position: absolute; top: .55em; left: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--line-strong); }
+
+      /* Exception demonstrations */
+      .identity-demo .identity-head { display: flex; align-items: center; gap: 11px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+      .identity-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: 10px; font-weight: 800; }
+      .identity-copy { flex: 1; min-width: 0; }
+      .identity-copy .panel-kicker { margin-bottom: 3px; }
+      .identity-copy h2 { margin: 0; color: var(--ink); font-family: var(--serif); font-size: var(--panel-title-size); font-weight: var(--panel-title-weight); letter-spacing: var(--panel-title-letter-spacing); line-height: var(--panel-title-line-height); }
+      .identity-copy p { margin: 3px 0 0; font-size: 11px; }
+      .demo-status { display: inline-flex; align-items: center; min-height: 19px; padding: 0 6px; border: 1px solid #b9d8c3; border-radius: 4px; background: var(--ok-bg); color: var(--ok); font-size: 9px; font-weight: 700; white-space: nowrap; }
+
+      .task-demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 15px 16px; border: 1px solid var(--line-strong); border-left: 4px solid var(--accent); border-radius: 5px; background: var(--surface); box-shadow: 0 10px 28px rgb(19 37 44 / 8%); }
+      .task-kicker { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 9px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+      .task-scope { padding: 2px 4px; border: 1px solid var(--line); border-radius: 3px; background: var(--surface-2); color: var(--ink-3); font-size: 8px; letter-spacing: .06em; }
+      .task-demo h3 { margin: 5px 0 4px; color: var(--ink); font-family: var(--serif); font-size: 1.42rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.08; }
+      .task-demo p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .task-side { display: grid; justify-items: end; gap: 7px; }
+
+      .state-demo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 15px 16px; border: 1px solid var(--line); border-left: 2px solid var(--ok); border-radius: 5px; background: var(--surface-2); }
+      .state-icon { display: grid; place-items: center; width: 26px; height: 26px; border: 1px solid #b9d8c3; border-radius: 50%; background: var(--ok-bg); color: var(--ok); font-size: 12px; font-weight: 800; }
+      .state-copy h2 { margin: 0 0 3px; color: var(--ink); font-family: var(--serif); font-size: 1.25rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.08; }
+      .state-copy p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.5; }
+      .state-demo .button { align-self: center; }
+
+      .embedded-demo { padding: 16px; }
+      .embedded-demo .panel { padding: 15px 16px; }
+      .embedded-card { display: grid; gap: 7px; margin-top: 11px; padding: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); }
+      .embedded-card h3 { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 1.05rem; font-weight: 600; letter-spacing: -.03em; line-height: 1.12; }
+      .embedded-card p { margin: 0; font-size: 10px; line-height: 1.5; }
+
+      .scope-card { margin-top: 18px; padding: 20px 21px; border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: 8px; background: rgb(255 253 248 / 72%); }
+      .scope-card h3 { margin-bottom: 6px; font-size: 20px; }
+      .scope-card > p { max-width: 820px; margin-bottom: 13px; font-size: 12px; line-height: 1.6; }
+      .scope-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+      .scope-list li { padding: 11px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--ink-3); font-size: 11px; line-height: 1.5; }
+      .scope-list strong { display: block; color: var(--ink); }
+
       .footer { padding: 22px 0 42px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.65; }
       .footer strong { color: var(--ink-3); }
 
       @media (max-width: 900px) {
         .hero, .anatomy-grid, .responsive-grid { grid-template-columns: 1fr; }
-        .code-grid, .patterns-grid { grid-template-columns: 1fr; }
+        .code-grid, .patterns-grid, .exception-grid { grid-template-columns: 1fr; }
         .rules-grid { grid-template-columns: 1fr; }
         .accessibility-grid { grid-template-columns: 1fr; }
+        .scope-list { grid-template-columns: 1fr; }
       }
       @media (max-width: 760px) {
         .panel { padding: 16px 14px; }
@@ -916,9 +966,11 @@
             <h2>Rules, exceptions and accessibility</h2>
           </div>
           <p>
-            The standard is strict for panel content titles. Documented exceptions are
-            limited to non-panel surfaces and a small number of label-only utility
-            panels; they must not spawn new one-off title overrides.
+            The standard is strict for standard content panels. A panel with one
+            heading label uses that label as the <strong>Panel title</strong>, not as
+            a kicker. Named exception panels and out-of-scope surfaces are detailed
+            and rendered in section 08; they must not become precedent for ordinary
+            panels.
           </p>
         </div>
 
@@ -952,11 +1004,11 @@
           <article class="rule-card exceptions">
             <h3>Documented exceptions</h3>
             <ul>
-              <li><strong>Label-only utility panel:</strong> compact panels whose only label is a <strong>Panel kicker</strong> (for example state, facts or stamps panels) have no content title; they keep the kicker as their label and remain outside the <strong>Panel title</strong> rule.</li>
-              <li><strong>Non-panel surfaces:</strong> drawer, dialog and auth-card headings are not panels and keep their own surface heading rules.</li>
-              <li><strong>Section labels:</strong> small uppercase sans labels such as the home section line and system strip are section labels, not serif Panel titles.</li>
+              <li><strong>Single label:</strong> on a standard content panel, a lone heading is the <strong>Panel title</strong> (<code>h2</code>); kicker is optional and never a standalone title. Existing kicker-only utility panels are migration debt, not a new exception.</li>
+              <li><strong>Exception panels (section 08):</strong> Identity panel, Dashboard task card, Home status card, and Embedded card have named deviations from the standard anatomy, documented with rendered examples.</li>
+              <li><strong>Non-panel surfaces:</strong> drawers, dialogs, auth cards, inline notices and section labels are not panels and keep their own surface heading rules.</li>
               <li><strong>Nested content blocks:</strong> rubric headers and other nested block titles use the panel-subheading hierarchy, not Panel title typography.</li>
-              <li><strong>Custom identity header:</strong> the account summary may keep its avatar/identity layout, but its content title uses the same Panel title token and rhythm.</li>
+              <li>Exceptions are explicit and local: do not use them as precedent for new panels or add further page-specific overrides.</li>
             </ul>
           </article>
         </div>
@@ -965,7 +1017,7 @@
           <article class="mini-card">
             <h3>Accessibility contract</h3>
             <ul>
-              <li>The <strong>Panel</strong> is a <code>section</code> (or <code>article</code> when the panel is a self-contained record) with <code>aria-labelledby</code> pointing to the <strong>Panel title</strong> id; label-only utility panels point to the kicker id.</li>
+              <li>The <strong>Panel</strong> is a <code>section</code> (or <code>article</code> when the panel is a self-contained record) with <code>aria-labelledby</code> pointing to the <strong>Panel title</strong> id. A single heading label is a <strong>Panel title</strong>; if a legacy kicker-only panel remains during migration, its kicker id supplies the accessible name until it is promoted.</li>
               <li>Page title is the top-bar <code>h1</code>; <strong>Panel title</strong> is <code>h2</code>; nested groups use <code>h3</code>, then <code>h4</code> without skipping levels.</li>
               <li>Kickers, descriptions and counts are non-heading text. Heading actions have accessible names; icon-only controls include an accessible label and tooltip.</li>
               <li>Focus uses the shared 3 px ring with 3 px offset. Titles and descriptions wrap without horizontal scrolling; actions remain keyboard reachable and touch targets are 44 px on mobile.</li>
@@ -976,18 +1028,223 @@
             <h3>Migration target · bugs-002 item 16</h3>
             <ul>
               <li>Make the shared <code>.panel-heading h2</code> / <code>.panel-title</code> rule the single source of truth in <code>components.css</code>; expose the reference values as tokens.</li>
-              <li>Remove local overrides: <code>.thesis-detail .panel h2</code>, <code>.security-card .panel-heading h2</code> margin override, <code>.home-state-copy h2</code>, <code>.home-task-card h3</code>, <code>.scheme-rubric-title</code>, <code>.my-thesis-next-action h3</code>, <code>.my-thesis-committee-defence .panel-heading h3</code>, and <code>.registrar-actions-panel h2</code>.</li>
+              <li>Remove local overrides for standard panels: <code>.thesis-detail .panel h2</code>, <code>.security-card .panel-heading h2</code> and its margin override, <code>.scheme-rubric-title</code>, <code>.my-thesis-next-action h3</code>, <code>.my-thesis-committee-defence .panel-heading h3</code>, and <code>.registrar-actions-panel h2</code>. Retain only the named exception panel styles in section 08.</li>
               <li>Wrap bare panel content titles in <code>.panel-heading</code> and convert panel-level <code>h3</code> titles to <code>h2</code>; leave nested subheadings as <code>h3</code>/<code>h4</code>.</li>
               <li>Add stylesheet invariants, accessibility/heading tests, and desktop/mobile visual checks across representative pages; update the frontend style guide and terminology register.</li>
             </ul>
           </article>
         </div>
       </section>
+
+      <section class="section" id="exceptions">
+        <div class="section-head">
+          <div>
+            <span class="section-number">08</span>
+            <h2>Exception panels</h2>
+          </div>
+          <p>
+            These panels are explicitly outside the standard Panel anatomy. Each has
+            a named exception type, a rendered example, the rules that do not apply,
+            and the rules that still hold. They are not templates for new panels.
+          </p>
+        </div>
+
+        <div class="exception-grid">
+          <article class="exception-card">
+            <div class="exception-head">
+              <h3>Identity panel</h3>
+              <span class="exception-id">E1 · Structure exception</span>
+            </div>
+            <p class="exception-summary">
+              Account summary panel with an avatar and identity header. It keeps the
+              shared Panel surface and title typography, but uses a custom identity
+              header instead of the standard Panel heading stack.
+            </p>
+            <div class="exception-demo identity-demo">
+              <article class="panel" aria-labelledby="exception-identity-title">
+                <div class="identity-head">
+                  <span class="identity-avatar" aria-hidden="true">AD</span>
+                  <div class="identity-copy">
+                    <p class="panel-kicker">Account</p>
+                    <h2 id="exception-identity-title">Ada Student</h2>
+                    <p>ada.student@example.com</p>
+                  </div>
+                  <span class="demo-status">Active</span>
+                </div>
+              </article>
+            </div>
+            <div class="exception-rules">
+              <div>
+                <h4>Rules not applied</h4>
+                <ul>
+                  <li>No <strong>Panel heading</strong> wrapper or standard heading row.</li>
+                  <li>No <strong>Panel kicker</strong> + <strong>Panel title</strong> stack; avatar precedes the kicker.</li>
+                  <li>No <strong>Panel description</strong> or heading actions slot.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>Rules still required</h4>
+                <ul>
+                  <li>Panel surface, padding, border and radius tokens.</li>
+                  <li>Content title still uses <strong>Panel title</strong> typography and is an <code>h2</code>.</li>
+                  <li><code>article.panel</code> remains labelled by the title id; no local title-size override.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="exception-card">
+            <div class="exception-head">
+              <h3>Dashboard task card</h3>
+              <span class="exception-id">E2 · Non-panel card exception</span>
+            </div>
+            <p class="exception-summary">
+              Home-page actionable task card. It is a clickable dashboard card, not a
+              standard content panel, and uses its own status/action grid and compact
+              serif card title.
+            </p>
+            <div class="exception-demo">
+              <article class="task-demo">
+                <div>
+                  <div class="task-kicker"><span>Submission review</span><span class="task-scope">Teacher</span></div>
+                  <h3>Review submission</h3>
+                  <p>Reliable systems · Ada Student · 1 submission waiting</p>
+                </div>
+                <div class="task-side">
+                  <span class="demo-status" style="border-color:#dcc78e;background:var(--pending-bg);color:var(--pending);">Pending</span>
+                  <button class="button button-small" type="button">Review</button>
+                </div>
+              </article>
+            </div>
+            <div class="exception-rules">
+              <div>
+                <h4>Rules not applied</h4>
+                <ul>
+                  <li>No <code>.panel</code> surface, padding, radius or shadow rules.</li>
+                  <li>No <strong>Panel heading</strong>, <strong>Panel kicker</strong> or <strong>Panel body</strong> structure.</li>
+                  <li>Card title is <code>h3</code> at <strong>1.42rem</strong>, not an <code>h2</code> Panel title.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>Rules still required</h4>
+                <ul>
+                  <li>Shared colour/status/button tokens and focus ring.</li>
+                  <li>Heading level follows the surrounding home section; accessible action label.</li>
+                  <li>Custom accent border and shadow are local to this dashboard card only.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="exception-card">
+            <div class="exception-head">
+              <h3>Home status card</h3>
+              <span class="exception-id">E3 · Status-card exception</span>
+            </div>
+            <p class="exception-summary">
+              Home-page context/status card. It reuses the Panel surface but replaces
+              the standard heading/body anatomy with an icon, compact status copy and
+              an inline action.
+            </p>
+            <div class="exception-demo">
+              <section class="state-demo" aria-labelledby="exception-state-title">
+                <span class="state-icon" aria-hidden="true">✓</span>
+                <div class="state-copy">
+                  <h2 id="exception-state-title">No pending actions</h2>
+                  <p>Your topics and reviews are up to date.</p>
+                </div>
+                <button class="button button-small button-secondary" type="button">Open topics</button>
+              </section>
+            </div>
+            <div class="exception-rules">
+              <div>
+                <h4>Rules not applied</h4>
+                <ul>
+                  <li>No <strong>Panel heading</strong>, <strong>Panel body</strong> or <strong>Panel footnote</strong> slots.</li>
+                  <li>No kicker/description/heading-actions composition.</li>
+                  <li>Compact status title uses <code>1.25rem</code>; custom icon grid layout.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>Rules still required</h4>
+                <ul>
+                  <li>Reuses <code>.panel</code> surface, padding, border and radius tokens.</li>
+                  <li>Title is an accessible <code>h2</code>; action uses shared button sizing and focus ring.</li>
+                  <li>Stacks cleanly on mobile with no horizontal overflow.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="exception-card">
+            <div class="exception-head">
+              <h3>Embedded card</h3>
+              <span class="exception-id">E4 · Nested-content exception</span>
+            </div>
+            <p class="exception-summary">
+              A content card nested inside a standard Panel body (for example a check
+              declaration, rubric draft dimension, replacement card or registrar
+              action card). It uses the subheading hierarchy and a compact inset
+              surface, never the Panel landmark or heading anatomy.
+            </p>
+            <div class="exception-demo embedded-demo">
+              <section class="panel" aria-labelledby="exception-embedded-panel-title">
+                <div class="panel-heading">
+                  <div class="panel-heading-text">
+                    <h2 class="panel-title" id="exception-embedded-panel-title">Review submission</h2>
+                  </div>
+                </div>
+                <div class="panel-body">
+                  <div class="embedded-card">
+                    <h3>Plagiarism declaration</h3>
+                    <p>I confirm the plagiarism check found no issue.</p>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <div class="exception-rules">
+              <div>
+                <h4>Rules not applied</h4>
+                <ul>
+                  <li>Not a separate <strong>Panel</strong> landmark or <code>.panel</code> wrapper.</li>
+                  <li>No <strong>Panel heading</strong>, kicker, description or footnote.</li>
+                  <li>Compact <code>surface-2</code> inset card with <code>h3</code> subheading.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>Rules still required</h4>
+                <ul>
+                  <li>Nested heading remains <code>h3</code> under the containing Panel's <code>h2</code>.</li>
+                  <li>Shared tokens, focus ring, wrapping and form control sizing.</li>
+                  <li>Use the containing Panel's 14 px heading gap; do not create a panel-inside-panel border stack.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <article class="scope-card">
+          <h3>Not panels: out-of-scope surface headings</h3>
+          <p>
+            The following surfaces use their own heading rules and are not exception
+            panels. Do not migrate them to the Panel anatomy or use their heading sizes
+            as a justification for page-specific panel overrides.
+          </p>
+          <ul class="scope-list">
+            <li><strong>Drawer / dialog headings</strong><code>.drawer-head h2</code> and confirm dialog titles keep their surface-level scale and spacing.</li>
+            <li><strong>Auth cards</strong>Login, password, MFA and account security cards use their own auth-card headings.</li>
+            <li><strong>Inline notices</strong><code>ReplacementStatusNotice</code> and similar embedded notice blocks keep their compact <code>h3</code>.</li>
+            <li><strong>Section labels</strong>Home section lines and the system strip use small uppercase sans labels, not serif Panel titles.</li>
+            <li><strong>Nested block headings</strong>Rubric headers and content-group headings use the Panel subheading hierarchy.</li>
+            <li><strong>Legacy kicker-only panels</strong>A single label on a standard panel is a Panel title; existing kicker-only utility panels are migration debt, not a permitted new exception.</li>
+          </ul>
+        </article>
+      </section>
     </main>
 
     <footer class="footer shell">
       <strong>Status:</strong> Design reference artifact created 22 December 2026 for bugs-002 item 16.
-      It defines normative element names and the shared panel rendering contract derived from the post-item-11 dossier first panel.
+      It defines normative element names, the shared panel rendering contract derived from the post-item-11 dossier first panel, and the named exception panels in section 08.
       No production code is changed by this artifact.
     </footer>
   </body>

@@ -8575,6 +8575,8 @@ export interface components {
         ThesisOverviewRead: {
             /** Academic Year Code */
             academic_year_code?: string | null;
+            /** Access Log Version Id */
+            access_log_version_id?: string | null;
             /** Approver Accepted At */
             approver_accepted_at?: string | null;
             call_kind?: components["schemas"]["DefenceCallKind"] | null;

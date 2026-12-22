@@ -1320,4 +1320,260 @@ describe("thesis agreement screen", () => {
     );
   });
 
+
+  it("renders locked operational submission state in Academic facts", async () => {
+    const operationalThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "APPROVED_FOR_DEFENCE" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "APPROVED_FOR_DEFENCE" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [
+        attemptWith({
+          status: "APPROVED_FOR_DEFENCE",
+          approved_at: "2026-12-02T10:10:00Z",
+        }),
+      ],
+    };
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(operationalThesis),
+      ),
+      route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+        jsonResponse({
+          id: "submission-1",
+          attempt_id: "attempt-1",
+          status: "LOCKED",
+          locked_at: "2026-12-02T10:10:00Z",
+          version: 3,
+          active_version: {
+            id: "version-3",
+            submission_id: "submission-1",
+            version_number: 3,
+            status: "ACTIVE",
+            uploaded_by_user_id: "user-student",
+            created_at: "2026-12-01T10:00:00Z",
+            superseded_at: null,
+            approved_at: "2026-12-02T10:10:00Z",
+            files: [],
+          },
+          version_count: 3,
+          created_at: "2026-12-01T10:00:00Z",
+          updated_at: "2026-12-02T10:10:00Z",
+        }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(
+      await within(facts).findByText("Locked after approval"),
+    ).toBeInTheDocument();
+    expect(within(facts).getByText("Active version v3")).toBeInTheDocument();
+    expect(
+      within(facts).getByText("Locked 2 Dec 2026, 11:10"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Submission and review status" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the operational no-submission state in Academic facts", async () => {
+    const operationalThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith({ status: "UNDER_REVIEW" })],
+    };
+    installTfe(vicedeanSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(operationalThesis),
+      ),
+      route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+        jsonResponse(
+          {
+            type: "urn:tfemngr:problem:not-found",
+            title: "Not found",
+            status: 404,
+            detail: "No submission exists",
+            instance: "/api/v1/attempts/attempt-1/submission",
+            code: "NOT_FOUND",
+            trace_id: "trace-submission",
+            errors: [],
+          },
+          404,
+        ),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(
+      await within(facts).findByText(
+        "No submission has been uploaded for the current call.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("shows a localized operational facts load failure without server detail", async () => {
+    const operationalThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith({ status: "UNDER_REVIEW" })],
+    };
+    installTfe(clerkAdminSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(operationalThesis),
+      ),
+      route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+        jsonResponse(
+          {
+            type: "urn:tfemngr:problem:internal",
+            title: "Internal error",
+            status: 500,
+            detail: "Raw submission store failure",
+            instance: "/api/v1/attempts/attempt-1/submission",
+            code: "INTERNAL_ERROR",
+            trace_id: "trace-submission",
+            errors: [],
+          },
+          500,
+        ),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(
+      await within(facts).findByText("We could not load the submission status."),
+    ).toBeInTheDocument();
+    expect(
+      within(facts).queryByText(/Raw submission store failure/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("does not add operational Submission facts for teachers", async () => {
+    const teacherThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith({ status: "UNDER_REVIEW" })],
+    };
+    const mock = installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(teacherThesis),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(within(facts).queryByText("Submission")).not.toBeInTheDocument();
+    expect(
+      mock.mock.calls.some(([input]) =>
+        String(input).includes("/api/v1/attempts/attempt-1/submission"),
+      ),
+    ).toBe(false);
+  });
+
+  it("renders operational submission copy in Catalan", async () => {
+    const catalanClerkSession = {
+      ...clerkAdminSession,
+      user: { ...clerkAdminSession.user, locale: "ca" as const },
+    };
+    const operationalThesis = {
+      ...thesis,
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      enrolment: {
+        attempt_id: "attempt-1",
+        status: "UNDER_REVIEW" as const,
+        source: "ORDINARY" as const,
+        enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+        call_code: "HV-ORD",
+        call_name: "Human fixture ordinary call",
+      },
+      attempts: [attemptWith({ status: "UNDER_REVIEW" })],
+    };
+    installTfe(catalanClerkSession, [
+      route("GET", "/api/v1/theses/thesis-1", () =>
+        jsonResponse(operationalThesis),
+      ),
+      route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+        jsonResponse({
+          id: "submission-1",
+          attempt_id: "attempt-1",
+          status: "LOCKED",
+          locked_at: "2026-12-02T10:10:00Z",
+          version: 2,
+          active_version: {
+            id: "version-2",
+            submission_id: "submission-1",
+            version_number: 2,
+            status: "ACTIVE",
+            uploaded_by_user_id: "user-student",
+            created_at: "2026-12-01T10:00:00Z",
+            superseded_at: null,
+            approved_at: "2026-12-02T10:10:00Z",
+            files: [],
+          },
+          version_count: 2,
+          created_at: "2026-12-01T10:00:00Z",
+          updated_at: "2026-12-02T10:10:00Z",
+        }),
+      ),
+    ]);
+    renderTfe("/theses/thesis-1");
+
+    const facts = (await screen.findByText("Dades acadèmiques")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(within(facts).getByText("Lliurament")).toBeInTheDocument();
+    expect(
+      await within(facts).findByText("Bloquejat després de l'aprovació"),
+    ).toBeInTheDocument();
+    expect(
+      within(facts).getByText("Versió activa v2"),
+    ).toBeInTheDocument();
+    expect(within(facts).getByText(/Bloquejat el /)).toBeInTheDocument();
+  });
+
 });

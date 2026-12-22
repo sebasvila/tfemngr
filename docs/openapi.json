@@ -16463,6 +16463,17 @@
             ],
             "title": "Academic Year Code"
           },
+          "access_log_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Log Version Id"
+          },
           "approver_accepted_at": {
             "anyOf": [
               {

@@ -313,6 +313,17 @@ function DossierIcon() {
   );
 }
 
+function AccessLogIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M5 4h14v16H5z" />
+      <path d="M8 8h8M8 12h5M8 16h3" />
+      <circle cx="15.5" cy="15.5" r="2.3" />
+      <path d="M17.2 17.2L20 20" />
+    </svg>
+  );
+}
+
 export function OverviewPage() {
   const { t } = useI18n();
   const { session } = useAuth();
@@ -321,6 +332,11 @@ export function OverviewPage() {
     session?.user.roles.includes("DEGREE_COORDINATOR"),
   );
   const canOpenDossier = isViceDean || isCoordinator;
+  const canReadAccessLog = Boolean(
+    session?.user.roles.some((role) =>
+      ["SUPERUSER", "CLERK_ADMIN", "VICEDEAN"].includes(role),
+    ),
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const tab = overviewTabFromSearch(searchParams);
   const [topicFilters, setTopicFilters] = useState<Filters>(EMPTY_FILTERS);
@@ -453,13 +469,15 @@ export function OverviewPage() {
   const maxExtraActions = theses.reduce((maximum, thesis) => {
     const extra =
       (isViceDean && thesis.exceptional_approval_version_id ? 1 : 0) +
-      (canOpenDossier && thesis.dossier_attempt_id ? 1 : 0);
+      (canOpenDossier && thesis.dossier_attempt_id ? 1 : 0) +
+      (canReadAccessLog && thesis.access_log_version_id ? 1 : 0);
     return Math.max(maximum, extra);
   }, 0);
   const thesisTableActionClasses = [
     hasExceptionalActions ? "has-exceptional-actions" : "",
     maxExtraActions > 0 ? "has-extra-actions" : "",
     maxExtraActions > 1 ? "has-many-actions" : "",
+    maxExtraActions > 2 ? "has-four-actions" : "",
   ]
     .filter(Boolean)
     .join(" ");
@@ -785,6 +803,23 @@ export function OverviewPage() {
                                   })}
                                 >
                                   <DossierIcon />
+                                </Link>
+                              ) : null}
+                              {canReadAccessLog && thesis.access_log_version_id ? (
+                                <Link
+                                  className="overview-detail-link overview-access-log-link"
+                                  to={withOverviewOrigin(
+                                    `/submission-versions/${thesis.access_log_version_id}/access-log`,
+                                    "theses",
+                                  )}
+                                  aria-label={t("p35.accessLog.actionFor", {
+                                    title: thesis.title,
+                                  })}
+                                  title={t("p35.accessLog.actionFor", {
+                                    title: thesis.title,
+                                  })}
+                                >
+                                  <AccessLogIcon />
                                 </Link>
                               ) : null}
                               <Link

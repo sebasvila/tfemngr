@@ -268,6 +268,7 @@ class ThesisOverviewRead(BaseModel):
     embargo_months: int | None
     exceptional_approval_version_id: str | None = None
     dossier_attempt_id: str | None = None
+    access_log_version_id: str | None = None
     updated_at: datetime
 
 

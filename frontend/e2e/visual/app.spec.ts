@@ -211,9 +211,67 @@ const overviewTheses = [
     embargo_months: null,
     exceptional_approval_version_id: "version-2",
     dossier_attempt_id: "overview-attempt-1",
+    access_log_version_id: "version-2",
     updated_at: "2026-11-05T10:00:00Z",
   },
 ];
+
+const operationalThesis = makeThesis({
+  id: "thesis-operational",
+  title: "Reliable systems",
+  status: "INSCRIBED",
+  visible_state: "APPROVED_FOR_DEFENCE",
+  registrar_reference: "HV-INSC-001",
+  registrar_confirmed_at: "2026-11-12T10:00:00Z",
+  enrolment: {
+    attempt_id: "attempt-operational",
+    status: "APPROVED_FOR_DEFENCE",
+    source: "ORDINARY",
+    enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+    call_code: "HV-ORD",
+    call_name: "Ordinary call",
+  },
+  attempts: [
+    {
+      id: "attempt-operational",
+      term_enrolment_id: "term-enrolment-operational",
+      call_id: "call-1",
+      call_code: "HV-ORD",
+      call_name: "Ordinary call",
+      call_kind: "ORDINARY",
+      status: "APPROVED_FOR_DEFENCE",
+      enrolment_source: "ORDINARY",
+      enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+      additional_call_eligible_at: null,
+      cancellation_reason: null,
+      submitted_at: "2026-12-01T10:00:00Z",
+      approved_at: "2026-12-02T10:10:00Z",
+      appointments: [],
+    },
+  ],
+});
+
+const operationalSubmission = {
+  id: "submission-operational",
+  attempt_id: "attempt-operational",
+  status: "LOCKED",
+  locked_at: "2026-12-02T10:10:00Z",
+  version: 3,
+  active_version: {
+    id: "version-3",
+    submission_id: "submission-operational",
+    version_number: 3,
+    status: "ACTIVE",
+    uploaded_by_user_id: "user-student",
+    created_at: "2026-12-01T10:00:00Z",
+    superseded_at: null,
+    approved_at: "2026-12-02T10:10:00Z",
+    files: [],
+  },
+  version_count: 3,
+  created_at: "2026-12-01T10:00:00Z",
+  updated_at: "2026-12-02T10:10:00Z",
+};
 
 const committeeDefenceOverview = {
   items: [
@@ -1022,6 +1080,15 @@ test("overview dense tables and mobile column reduction", async ({
     "href",
     "/my-defence/dossier/overview-attempt-1?from=overview&tab=theses",
   );
+  await expect(
+    page.getByRole("link", { name: "Access log for Reliable systems" }),
+  ).toHaveAttribute(
+    "href",
+    "/submission-versions/version-2/access-log?from=overview&tab=theses",
+  );
+  await expect(page.locator(".overview-table-theses")).toHaveClass(
+    /has-four-actions/,
+  );
   await capture(page, testInfo, "overview-theses");
 });
 
@@ -1079,6 +1146,12 @@ test("overview Theses tab in Catalan", async ({ page }, testInfo) => {
     "true",
   );
   await expect(page.getByText("A. Student (GINF)")).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Registre d'accés de Reliable systems" }),
+  ).toHaveAttribute(
+    "href",
+    "/submission-versions/version-2/access-log?from=overview&tab=theses",
+  );
   await capture(page, testInfo, "overview-theses-ca");
 
   await page
@@ -3601,6 +3674,57 @@ test("committee dossier surface", async ({ page }, testInfo) => {
   ).toBeVisible();
   await expect(page.getByText("Committee-private context for the defence panel.")).toBeVisible();
   await capture(page, testInfo, "committee-dossier");
+});
+
+test("operational Academic facts replace the submission status panel", async ({
+  page,
+}, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN"), {
+    [`/api/v1/theses/${operationalThesis.id}`]: operationalThesis,
+    "/api/v1/attempts/attempt-operational/submission": operationalSubmission,
+    "/api/v1/confidentiality-requests": list(),
+    "/api/v1/committee-issues": list(),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto(`/theses/${operationalThesis.id}?from=overview&tab=theses`);
+  await expect(
+    page.getByText("Academic facts", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Submission and review status" }),
+  ).toHaveCount(0);
+  await expect(page.locator(".oversight-submission-panel")).toHaveCount(0);
+  const facts = page.locator(".thesis-facts");
+  await expect(facts.getByText("Submission", { exact: true })).toBeVisible();
+  await expect(facts.getByText("Locked after approval")).toBeVisible();
+  await expect(facts.getByText("Active version v3")).toBeVisible();
+  await expect(facts.getByText(/Locked 2 Dec 2026/)).toBeVisible();
+  await capture(page, testInfo, "thesis-operational-academic-facts");
+});
+
+test("operational Academic facts in Catalan", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("VICEDEAN", "ca"), {
+    [`/api/v1/theses/${operationalThesis.id}`]: operationalThesis,
+    "/api/v1/attempts/attempt-operational/submission": operationalSubmission,
+    "/api/v1/confidentiality-requests": list(),
+    "/api/v1/committee-issues": list(),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.goto(`/theses/${operationalThesis.id}?from=overview&tab=theses`);
+  await expect(
+    page.getByText("Dades acadèmiques", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Estat del lliurament i la revisió" }),
+  ).toHaveCount(0);
+  const facts = page.locator(".thesis-facts");
+  await expect(facts.getByText("Lliurament", { exact: true })).toBeVisible();
+  await expect(
+    facts.getByText("Bloquejat després de l'aprovació"),
+  ).toBeVisible();
+  await expect(facts.getByText("Versió activa v3")).toBeVisible();
+  await expect(facts.getByText(/Bloquejat el /)).toBeVisible();
+  await capture(page, testInfo, "thesis-operational-academic-facts-ca");
 });
 
 test("operational submission access log surface", async ({ page }, testInfo) => {

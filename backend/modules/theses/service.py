@@ -1958,54 +1958,81 @@ class ThesisService:
                 eligible_versions[thesis_id] = version.id
         return eligible_versions
 
-    def _dossier_overview_targets(
+    def _overview_submission_targets(
         self,
         session: Session,
         actor: Actor,
         theses: list[Thesis],
         context: ThesisOverviewContext,
-    ) -> dict[str, str]:
-        """Return approved-dossier target attempt IDs for authorized oversight readers."""
+    ) -> tuple[dict[str, str], dict[str, str]]:
+        """Return approved-dossier and access-log targets for overview rows."""
 
-        if Permission.SUBMISSION_DOSSIER_READ not in actor.permissions:
-            return {}
-        if Role.VICEDEAN not in actor.roles and Role.DEGREE_COORDINATOR not in actor.roles:
-            return {}
-        candidates: dict[str, ThesisAttempt] = {}
+        can_dossier = Permission.SUBMISSION_DOSSIER_READ in actor.permissions and (
+            Role.VICEDEAN in actor.roles or Role.DEGREE_COORDINATOR in actor.roles
+        )
+        can_access_log = Permission.SUBMISSION_ACCESS_LOG_READ in actor.permissions
+        if not can_dossier and not can_access_log:
+            return {}, {}
+        dossier_candidates: dict[str, ThesisAttempt] = {}
+        access_log_candidates: dict[str, ThesisAttempt] = {}
         for thesis in theses:
-            if dossier_oversight_scope(actor, thesis) is None:
-                continue
             attempt = context.attempts.get(thesis.id)
-            if attempt is None or attempt.id not in context.committees:
+            if attempt is None:
                 continue
-            candidates[thesis.id] = attempt
-        if not candidates:
-            return {}
-        attempt_ids = [attempt.id for attempt in candidates.values()]
+            if can_access_log:
+                access_log_candidates[thesis.id] = attempt
+            if (
+                can_dossier
+                and dossier_oversight_scope(actor, thesis) is not None
+                and attempt.id in context.committees
+            ):
+                dossier_candidates[thesis.id] = attempt
+        if not dossier_candidates and not access_log_candidates:
+            return {}, {}
+        attempt_ids = sorted(
+            {
+                attempt.id
+                for attempt in (
+                    *dossier_candidates.values(),
+                    *access_log_candidates.values(),
+                )
+            }
+        )
         submissions_by_attempt = {
             submission.attempt_id: submission
             for submission in session.scalars(
                 select(Submission).where(Submission.attempt_id.in_(attempt_ids))
             ).all()
         }
-        submission_ids = [submission.id for submission in submissions_by_attempt.values()]
-        if not submission_ids:
-            return {}
-        approved_submission_ids = set(
-            session.scalars(
-                select(SubmissionVersion.submission_id).where(
-                    SubmissionVersion.submission_id.in_(submission_ids),
-                    SubmissionVersion.status == SubmissionVersionStatus.ACTIVE.value,
-                    SubmissionVersion.approved_at.is_not(None),
-                )
-            ).all()
-        )
-        targets: dict[str, str] = {}
-        for thesis_id, attempt in candidates.items():
+        submission_ids = sorted(submission.id for submission in submissions_by_attempt.values())
+        active_versions_by_submission: dict[str, SubmissionVersion] = {}
+        if submission_ids:
+            active_versions_by_submission = {
+                version.submission_id: version
+                for version in session.scalars(
+                    select(SubmissionVersion).where(
+                        SubmissionVersion.submission_id.in_(submission_ids),
+                        SubmissionVersion.status == SubmissionVersionStatus.ACTIVE.value,
+                    )
+                ).all()
+            }
+        dossier_targets: dict[str, str] = {}
+        for thesis_id, attempt in dossier_candidates.items():
             submission = submissions_by_attempt.get(attempt.id)
-            if submission is not None and submission.id in approved_submission_ids:
-                targets[thesis_id] = attempt.id
-        return targets
+            version = (
+                active_versions_by_submission.get(submission.id) if submission is not None else None
+            )
+            if version is not None and version.approved_at is not None:
+                dossier_targets[thesis_id] = attempt.id
+        access_log_targets: dict[str, str] = {}
+        for thesis_id, attempt in access_log_candidates.items():
+            submission = submissions_by_attempt.get(attempt.id)
+            version = (
+                active_versions_by_submission.get(submission.id) if submission is not None else None
+            )
+            if version is not None:
+                access_log_targets[thesis_id] = version.id
+        return dossier_targets, access_log_targets
 
     def list_overview(
         self,
@@ -2080,7 +2107,7 @@ class ThesisService:
                     rows,
                     context,
                 )
-            dossier_targets = self._dossier_overview_targets(
+            dossier_targets, access_log_targets = self._overview_submission_targets(
                 session,
                 actor,
                 rows,
@@ -2251,6 +2278,7 @@ class ThesisService:
                         ),
                         exceptional_approval_version_id=exceptional_versions.get(thesis.id),
                         dossier_attempt_id=dossier_targets.get(thesis.id),
+                        access_log_version_id=access_log_targets.get(thesis.id),
                         updated_at=thesis.updated_at,
                     )
                 )

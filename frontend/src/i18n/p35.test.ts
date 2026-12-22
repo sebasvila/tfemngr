@@ -116,7 +116,6 @@ describe("P3.5 bilingual catalogues", () => {
       "p35.exceptional.noticeReusableNote",
       "p35.dossier.privateNotice",
       "p35.dossier.privateNoticeEmpty",
-      "p35.oversight.submissionDescription",
       "field.private_notice",
       "problem.PRIVATE_NOTICE_EXISTS",
     ] as const;

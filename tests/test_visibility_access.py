@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import ExitStack
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
@@ -10,6 +12,7 @@ from backend.modules.committees.models import Committee
 from backend.modules.dossier.models import SubmissionAccessLog
 from backend.modules.identity.roles import Role
 from backend.modules.reference.models import Degree
+from backend.modules.submissions.models import Submission, SubmissionVersion
 from backend.modules.theses.models import ThesisSupervisor
 from backend.platform.db import Database
 from backend.shared.domain import (
@@ -39,7 +42,7 @@ from tests.p34_support import (
     make_committee_teachers,
     teacher_identity,
 )
-from tests.support import create_account, set_role_scopes
+from tests.support import count_selects, create_account, set_role_scopes
 
 
 def _add_co_advisor(database: Database, *, thesis_id: str, email: str) -> str:
@@ -532,3 +535,162 @@ def test_overview_exposes_dossier_attempt_target_for_authorized_oversight(
 
     assert visible_overview_item(vice_email)["dossier_attempt_id"] is None
     assert visible_overview_item(coordinator_email)["dossier_attempt_id"] is None
+
+
+def test_overview_exposes_access_log_version_for_authorized_readers(
+    app: FastAPI,
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, _headers, _secret = superuser_client
+    world = create_review_world(database, prefix="P39AL")
+    vice_email = "p39al.vice@example.com"
+    clerk_admin_email = "p39al.clerkadmin@example.com"
+    clerk_email = "p39al.clerk@example.com"
+    coordinator_email = "p39al.coordinator@example.com"
+    create_account(database, email=vice_email, password=PASSWORD, roles=(Role.VICEDEAN,))
+    create_account(
+        database,
+        email=clerk_admin_email,
+        password=PASSWORD,
+        roles=(Role.CLERK_ADMIN, Role.CLERK_PLAIN),
+    )
+    create_account(
+        database,
+        email=clerk_email,
+        password=PASSWORD,
+        roles=(Role.CLERK_PLAIN,),
+    )
+    create_account(
+        database,
+        email=coordinator_email,
+        password=PASSWORD,
+        roles=(Role.TEACHER, Role.DEGREE_COORDINATOR),
+    )
+    set_role_scopes(
+        database,
+        email=coordinator_email,
+        role=Role.DEGREE_COORDINATOR,
+        degree_ids=(world.degree_id,),
+    )
+
+    def overview_item_from_client(client: TestClient) -> dict[str, object] | None:
+        response = client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL"},
+        )
+        assert response.status_code == 200, response.text
+        return next(
+            (item for item in response.json()["items"] if item["id"] == world.thesis_id),
+            None,
+        )
+
+    with ExitStack() as stack:
+        clients: dict[str, TestClient] = {
+            vice_email: stack.enter_context(logged_in_client(app, vice_email, PASSWORD)),
+            clerk_admin_email: stack.enter_context(
+                logged_in_client(app, clerk_admin_email, PASSWORD)
+            ),
+            clerk_email: stack.enter_context(logged_in_client(app, clerk_email, PASSWORD)),
+            coordinator_email: stack.enter_context(
+                logged_in_client(app, coordinator_email, PASSWORD)
+            ),
+        }
+
+        def visible_overview_item(email: str | None) -> dict[str, object]:
+            client = admin_client if email is None else clients[email]
+            item = overview_item_from_client(client)
+            assert item is not None
+            return item
+
+        for email in (vice_email, clerk_admin_email, clerk_email, coordinator_email, None):
+            assert visible_overview_item(email)["access_log_version_id"] is None
+
+        version = prepare_review_ready(
+            app,
+            world,
+            database,
+            notice="P39 access log overview notice",
+        )
+        with database.read_session() as session:
+            logs_before_listing = session.scalar(
+                select(func.count()).select_from(SubmissionAccessLog)
+            )
+
+        assert visible_overview_item(vice_email)["access_log_version_id"] == version["id"]
+        assert visible_overview_item(clerk_admin_email)["access_log_version_id"] == version["id"]
+        assert visible_overview_item(None)["access_log_version_id"] == version["id"]
+        assert visible_overview_item(clerk_email)["access_log_version_id"] is None
+        assert visible_overview_item(coordinator_email)["access_log_version_id"] is None
+        with database.read_session() as session:
+            logs_after_listing = session.scalar(
+                select(func.count()).select_from(SubmissionAccessLog)
+            )
+        assert logs_after_listing == logs_before_listing
+
+
+def test_overview_access_log_target_requires_an_active_submission_version(
+    app: FastAPI,
+    database: Database,
+) -> None:
+    world = create_review_world(database, prefix="P39ALNV")
+    vice_email = "p39alnv.vice@example.com"
+    create_account(database, email=vice_email, password=PASSWORD, roles=(Role.VICEDEAN,))
+    with database.write_session() as session:
+        session.add(Submission(attempt_id=world.attempt_id, status="OPEN"))
+        session.flush()
+
+    with logged_in_client(app, vice_email, PASSWORD) as vice:
+        response = vice.get("/api/v1/tfe-overview/theses", params={"scope": "ALL"})
+        assert response.status_code == 200, response.text
+        item = next(item for item in response.json()["items"] if item["id"] == world.thesis_id)
+        assert item["access_log_version_id"] is None
+
+
+def test_overview_access_log_target_query_count_does_not_grow_with_rows(
+    database: Database,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin_client, _headers, _secret = superuser_client
+
+    def add_world(prefix: str) -> None:
+        world = create_review_world(database, prefix=prefix)
+        with database.write_session() as session:
+            submission = Submission(attempt_id=world.attempt_id, status="OPEN")
+            session.add(submission)
+            session.flush()
+            session.add(
+                SubmissionVersion(
+                    submission_id=submission.id,
+                    version_number=1,
+                    status="ACTIVE",
+                    upload_idempotency_key=f"query-{world.thesis_id}",
+                    upload_fingerprint="0" * 64,
+                )
+            )
+            session.flush()
+
+    add_world("P39Q1")
+    with count_selects(database) as one_row:
+        response = admin_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "limit": 100},
+        )
+        assert response.status_code == 200, response.text
+        assert len(response.json()["items"]) == 1
+        item = response.json()["items"][0]
+        assert item["access_log_version_id"] is not None
+
+    add_world("P39Q2")
+    add_world("P39Q3")
+    with count_selects(database) as many_rows:
+        response = admin_client.get(
+            "/api/v1/tfe-overview/theses",
+            params={"scope": "ALL", "limit": 100},
+        )
+        assert response.status_code == 200, response.text
+        items = response.json()["items"]
+        assert len(items) == 3
+        assert all(item["access_log_version_id"] is not None for item in items)
+
+    assert len(many_rows) <= len(one_row)

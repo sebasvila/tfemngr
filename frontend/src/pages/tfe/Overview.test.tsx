@@ -117,6 +117,7 @@ type ThesisRow = {
   academic_year_code?: string;
   exceptional_approval_version_id?: string | null;
   dossier_attempt_id?: string | null;
+  access_log_version_id?: string | null;
 };
 
 function filteredTopicsRoute(rows: TopicRow[]) {
@@ -521,7 +522,7 @@ describe("TFE overview", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows the direct dossier row action with overview context", async () => {
+  it("shows the direct dossier and access-log row actions with overview context", async () => {
     const eligibleThesis = {
       ...theses[0],
       title: "Reliable systems",
@@ -529,6 +530,7 @@ describe("TFE overview", () => {
       visible_state: "APPROVED_FOR_DEFENCE" as const,
       exceptional_approval_version_id: "version-2",
       dossier_attempt_id: "attempt-1",
+      access_log_version_id: "version-2",
     };
     installFetchMock(
       appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
@@ -544,6 +546,7 @@ describe("TFE overview", () => {
     expect(table).toHaveClass("has-exceptional-actions");
     expect(table).toHaveClass("has-extra-actions");
     expect(table).toHaveClass("has-many-actions");
+    expect(table).toHaveClass("has-four-actions");
     expect(
       within(table).getByRole("link", {
         name: "Dossier for Reliable systems",
@@ -551,6 +554,14 @@ describe("TFE overview", () => {
     ).toHaveAttribute(
       "href",
       "/my-defence/dossier/attempt-1?from=overview&tab=theses",
+    );
+    expect(
+      within(table).getByRole("link", {
+        name: "Access log for Reliable systems",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/submission-versions/version-2/access-log?from=overview&tab=theses",
     );
     expect(
       within(table).getByRole("link", {
@@ -562,6 +573,85 @@ describe("TFE overview", () => {
         name: "Open the thesis description for Reliable systems",
       }),
     ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
+  });
+
+  it("shows the access-log row action to authorized overview readers", async () => {
+    const submittedThesis = {
+      ...theses[0],
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      access_log_version_id: "version-1",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["CLERK_ADMIN"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([submittedThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(table).toHaveClass("has-extra-actions");
+    expect(table).not.toHaveClass("has-many-actions");
+    expect(table).not.toHaveClass("has-four-actions");
+    expect(
+      within(table).getByRole("link", {
+        name: "Access log for Reliable systems",
+      }),
+    ).toHaveAttribute(
+      "href",
+      "/submission-versions/version-1/access-log?from=overview&tab=theses",
+    );
+  });
+
+  it("hides the access-log row action when no active version or role is available", async () => {
+    const submittedThesis = {
+      ...theses[0],
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      access_log_version_id: "version-1",
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["CLERK_PLAIN"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([submittedThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(
+      within(table).queryByRole("link", { name: /^Access log for/ }),
+    ).not.toBeInTheDocument();
+    expect(table).not.toHaveClass("has-extra-actions");
+  });
+
+  it("hides the access-log row action when the API has no active version target", async () => {
+    const submittedThesis = {
+      ...theses[0],
+      status: "INSCRIBED" as const,
+      visible_state: "UNDER_REVIEW" as const,
+      access_log_version_id: null,
+    };
+    installFetchMock(
+      appRoutes(sessionFor(["VICEDEAN", "TEACHER"]), [
+        filteredTopicsRoute(topics),
+        filteredThesesRoute([submittedThesis]),
+      ]),
+    );
+
+    renderRoute("/overview");
+
+    fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
+    const table = await screen.findByRole("table");
+    expect(
+      within(table).queryByRole("link", { name: /^Access log for/ }),
+    ).not.toBeInTheDocument();
+    expect(table).not.toHaveClass("has-extra-actions");
   });
 
   it("shows the dossier row action to an in-scope degree coordinator", async () => {

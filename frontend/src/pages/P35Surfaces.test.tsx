@@ -439,6 +439,24 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     );
   });
 
+  it("returns directly to the overview Theses tab from a row access-log action", async () => {
+    installFetchMock(
+      appRoutes(clerkAdminSession, [
+        route("GET", "/api/v1/submission-versions/version-1/access-log", () =>
+          jsonResponse({ items: [], total: 0, limit: 25, offset: 0 }),
+        ),
+      ]),
+    );
+
+    renderRoute(
+      "/submission-versions/version-1/access-log?from=overview&tab=theses",
+    );
+
+    expect(
+      await screen.findByRole("link", { name: "Back to TFE overview" }),
+    ).toHaveAttribute("href", "/overview?tab=theses");
+  });
+
   it("shows the oversight dossier link after approval and returns to the thesis", async () => {
     const coordinatorSession = makeSession(
       makeUserForRole("DEGREE_COORDINATOR", {
@@ -538,7 +556,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows operational submission status and the VICEDEAN exceptional action", async () => {
+  it("shows operational submission facts in Academic facts for the vice-dean", async () => {
     const thesis = makeThesis({
       id: "thesis-1",
       title: "Reliable systems",
@@ -593,13 +611,20 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
 
     renderRoute("/theses/thesis-1?from=overview&tab=theses");
 
-    const panel = (
-      await screen.findByRole("heading", { name: "Submission and review status" })
-    ).closest("section") as HTMLElement;
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
     expect(
-      await within(panel).findByText("Open for submission"),
+      await within(facts).findByText("Open for submission"),
     ).toBeInTheDocument();
-    expect(within(panel).getByText(/Under review/)).toBeInTheDocument();
+    expect(within(facts).getByText("Active version v2")).toBeInTheDocument();
+    expect(within(facts).getByText(/Under review/)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Submission and review status" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /View access log/ }),
+    ).not.toBeInTheDocument();
     expect(
       await screen.findByRole("link", { name: "Exceptional approval" }),
     ).toHaveAttribute(
@@ -609,19 +634,11 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     expect(
       screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
     ).not.toBeInTheDocument();
-    expect(
-      within(panel).getByRole("link", {
-        name: "View access log for version v2",
-      }),
-    ).toHaveAttribute(
-      "href",
-      "/submission-versions/version-2/access-log?thesisId=thesis-1&from=overview&tab=theses",
-    );
     expect(screen.queryByText("Hidden notice")).not.toBeInTheDocument();
     expect(screen.queryByText("9.00")).not.toBeInTheDocument();
   });
 
-  it("shows the operational status to clerks without the exceptional action", async () => {
+  it("shows operational facts to clerks without the exceptional action", async () => {
     const thesis = makeThesis({
       id: "thesis-1",
       title: "Reliable systems",
@@ -693,17 +710,19 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
 
     renderRoute("/theses/thesis-1?from=overview");
 
-    const panel = (
-      await screen.findByRole("heading", { name: "Submission and review status" })
-    ).closest("section") as HTMLElement;
+    const facts = (await screen.findByText("Academic facts")).closest(
+      "section",
+    ) as HTMLElement;
     expect(
-      await within(panel).findByRole("link", {
-        name: "View access log for version v1",
-      }),
-    ).toHaveAttribute(
-      "href",
-      "/submission-versions/version-1/access-log?thesisId=thesis-1&from=overview",
-    );
+      await within(facts).findByText("Open for submission"),
+    ).toBeInTheDocument();
+    expect(within(facts).getByText("Active version v1")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Submission and review status" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /access log/i }),
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Exceptional approval" }),
     ).not.toBeInTheDocument();

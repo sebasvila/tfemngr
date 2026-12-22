@@ -484,7 +484,6 @@
 .scheme-draft-dimension { display: grid; gap: 10px; }
 .scheme-draft-dimension-head { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: end; }
 .dossier-page .panel-body-text { margin: 0 0 6px; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.65; white-space: pre-wrap; }
-.oversight-submission-panel .link-row { margin-top: 10px; }
 @media (max-width: 760px) {
   .review-check-grid { grid-template-columns: 1fr; }
   .rubric-row { grid-template-columns: 1fr; gap: 8px; }

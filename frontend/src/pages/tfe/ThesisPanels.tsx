@@ -1,17 +1,26 @@
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { MarkdownText } from "../../components/MarkdownText";
+import { ProblemAlert } from "../../components/ProblemAlert";
+import type { SubmissionRead } from "../../features/submissions/api";
 import { useI18n } from "../../i18n";
 import {
   DEGREE_LEVEL_KEYS,
   MODALITY_KEYS,
   SUPERVISOR_KEYS,
 } from "../../i18n/labels";
-import { formatClock, formatSchoolDate } from "../../i18n/format";
+import { formatClock, formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import { ThesisStampList } from "./ThesisStampList";
 import { orderedSupervisors } from "./thesisSupervisors";
 
 type Thesis = components["schemas"]["ThesisRead"];
+
+export type ThesisSubmissionFacts = {
+  isPending: boolean;
+  isError: boolean;
+  error: Error | null;
+  submission: SubmissionRead | null;
+};
 
 function gradeLabel(
   level: string,
@@ -46,10 +55,12 @@ export function ThesisFactsPanel({
   thesis,
   titleId,
   showStudentEmail,
+  submissionFacts,
 }: {
   thesis: Thesis;
   titleId: string;
   showStudentEmail: boolean;
+  submissionFacts?: ThesisSubmissionFacts;
 }) {
   const { t, locale } = useI18n();
   const { session } = useAuth();
@@ -123,6 +134,48 @@ export function ThesisFactsPanel({
             </dd>
           </div>
         ) : null}
+        {submissionFacts ? (
+          submissionFacts.isError ? null : submissionFacts.isPending ? (
+            <div>
+              <dt>{t("tfe.thesis.submission")}</dt>
+              <dd>
+                <span role="status">{t("common.loading")}</span>
+              </dd>
+            </div>
+          ) : submissionFacts.submission ? (
+            <div>
+              <dt>{t("tfe.thesis.submission")}</dt>
+              <dd>
+                {submissionFacts.submission.status === "LOCKED"
+                  ? t("p35.submission.status.LOCKED")
+                  : t("p35.submission.status.OPEN")}
+                <span className="thesis-fact-sub">
+                  {submissionFacts.submission.active_version
+                    ? t("p35.submission.activeVersion", {
+                        version:
+                          submissionFacts.submission.active_version.version_number,
+                      })
+                    : t("p35.submission.noActiveVersion")}
+                </span>
+                {submissionFacts.submission.locked_at ? (
+                  <span className="thesis-fact-sub">
+                    {t("tfe.thesis.submissionLockedAt", {
+                      date: formatSchoolDateTime(
+                        submissionFacts.submission.locked_at,
+                        locale,
+                      ),
+                    })}
+                  </span>
+                ) : null}
+              </dd>
+            </div>
+          ) : (
+            <div>
+              <dt>{t("tfe.thesis.submission")}</dt>
+              <dd>{t("tfe.thesis.submissionNoSubmission")}</dd>
+            </div>
+          )
+        ) : null}
         {thesis.committee ? (
           <div>
             <dt>{t("tfe.thesis.committee")}</dt>
@@ -170,6 +223,12 @@ export function ThesisFactsPanel({
           </div>
         ))}
       </dl>
+      {submissionFacts?.isError && submissionFacts.error ? (
+        <ProblemAlert
+          error={submissionFacts.error}
+          message={t("tfe.thesis.submissionLoadFailed")}
+        />
+      ) : null}
     </section>
   );
 }

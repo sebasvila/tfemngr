@@ -1,0 +1,1054 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OficinaTFE · Quiet required / optional field marking proposal</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #13252c;
+        --ink-2: #213841;
+        --ink-3: #38515a;
+        --paper: #f2eee4;
+        --paper-2: #e8e2d5;
+        --surface: #fffdf8;
+        --surface-2: #f8f4ea;
+        --line: #d7d0c1;
+        --line-strong: #bdb5a3;
+        --muted: #647078;
+        --accent: #005a9c;
+        --accent-strong: #00446f;
+        --accent-soft: #dceefc;
+        --clay: #a44a2a;
+        --clay-soft: #f4e3da;
+        --ok: #2e6b4f;
+        --ok-bg: #e1efe7;
+        --pending: #84621d;
+        --pending-bg: #f8eed8;
+        --error: #8b2f3d;
+        --error-bg: #f8e3e6;
+        --focus-ring: #a44a2a;
+        --serif: "Iowan Old Style", "Source Serif 4", "Noto Serif", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", "Liberation Serif", serif;
+        --sans: -apple-system, BlinkMacSystemFont, "Noto Sans", "Inter", "Segoe UI", system-ui, "Roboto", "DejaVu Sans", "Liberation Sans", Arial, sans-serif;
+        --mono: "SFMono-Regular", "Noto Sans Mono", Consolas, "Cascadia Mono", "Roboto Mono", "DejaVu Sans Mono", "Liberation Mono", Menlo, monospace;
+        --requirement-size: .6875rem;
+        --requirement-weight: 600;
+        --requirement-line-height: 1.35;
+        --requirement-gap: .35rem;
+      }
+
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background:
+          radial-gradient(circle at 8% 0%, rgb(255 253 248 / 90%), transparent 34rem),
+          linear-gradient(180deg, #f7f3ea 0%, var(--paper) 42%, #ede8dd 100%);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      h1, h2, h3, h4, p { margin-top: 0; }
+      h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -.035em; }
+      h1 { max-width: 900px; margin-bottom: 18px; font-size: clamp(36px, 5.4vw, 64px); line-height: .99; }
+      h2 { margin-bottom: 10px; font-size: clamp(26px, 3vw, 38px); line-height: 1.04; }
+      h3 { margin-bottom: 5px; font-size: 20px; line-height: 1.15; }
+      h4 { margin-bottom: 5px; font-size: 15px; letter-spacing: -.01em; }
+      p { color: var(--muted); }
+      code { font-family: var(--mono); font-size: .88em; }
+      a { color: var(--accent); text-underline-offset: .18em; }
+      a:hover { color: var(--accent-strong); }
+      :focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+
+      .shell { width: min(1240px, calc(100% - 40px)); margin: 0 auto; }
+      .reference-header {
+        display: flex; align-items: center; justify-content: space-between; gap: 20px;
+        padding: 24px 0 19px; border-bottom: 1px solid var(--line);
+      }
+      .wordmark { display: flex; align-items: center; gap: 12px; font-weight: 800; letter-spacing: -.03em; }
+      .upc-logo { display: block; width: 38px; height: 38px; object-fit: contain; }
+      .wordmark small {
+        display: block; margin-top: 1px; color: var(--muted); font-size: 10px;
+        font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+      }
+      .reference-pill {
+        display: inline-flex; align-items: center; gap: 8px; padding: 8px 11px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
+        background: rgb(255 253 248 / 58%); color: var(--ink-3);
+        font-size: 10px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+      }
+      .reference-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--clay); }
+      main { padding: 54px 0 90px; }
+
+      .hero {
+        display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, .54fr);
+        gap: 44px; align-items: end; padding-bottom: 40px;
+      }
+      .eyebrow {
+        display: flex; align-items: center; gap: 10px; margin-bottom: 15px;
+        color: var(--accent); font-size: 11px; font-weight: 800;
+        letter-spacing: .16em; text-transform: uppercase;
+      }
+      .eyebrow::before { content: ""; width: 24px; height: 1px; background: currentColor; }
+      .lede { max-width: 800px; margin-bottom: 0; color: var(--muted); font-size: 17px; line-height: 1.65; }
+      .hero-note { padding: 20px 22px; border-left: 2px solid var(--clay); background: rgb(255 253 248 / 56%); }
+      .hero-note strong {
+        display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px;
+        letter-spacing: .12em; text-transform: uppercase;
+      }
+      .hero-note p { margin-bottom: 0; font-size: 13px; line-height: 1.6; }
+      .hero-note p + p { margin-top: 9px; }
+
+      .section { padding: 42px 0; border-top: 1px solid var(--line); }
+      .section-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end;
+        gap: 14px 30px; margin-bottom: 22px;
+      }
+      .section-head > div { flex: 1 1 18rem; min-width: 0; }
+      .section-head > p { flex: 1 1 20rem; min-width: 0; max-width: 680px; margin-bottom: 0; }
+      .section-number { color: var(--clay); font-family: var(--mono); font-size: 11px; letter-spacing: .08em; }
+
+      .scheme-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(300px, .92fr); gap: 18px; align-items: start; }
+      .demo-panel { min-width: 0; padding: 20px 22px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .demo-panel h3 { font-size: 20px; margin-bottom: 4px; }
+      .demo-caption { margin: 0 0 15px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .demo-caption strong { color: var(--ink-3); }
+      .example-label {
+        display: inline-flex; align-items: center; gap: 6px; margin-bottom: 10px;
+        color: var(--muted); font-size: 10px; font-weight: 800;
+        letter-spacing: .1em; text-transform: uppercase;
+      }
+      .example-label::before { content: ""; width: 14px; height: 1px; background: var(--line-strong); }
+
+      /* Form mock primitives — these mirror the production form markup. */
+      .form-stack { display: grid; gap: 13px; }
+      .form-note {
+        margin: 0; color: var(--muted); font-size: .6875rem; font-weight: 600;
+        line-height: 1.45; letter-spacing: .01em;
+      }
+      .field { display: grid; gap: 5px; min-width: 0; }
+      .field-label {
+        display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem var(--requirement-gap);
+        color: var(--ink); font-size: .73rem; font-weight: 700; line-height: 1.35;
+      }
+      .field-requirement {
+        margin: 0;
+        color: var(--muted);
+        font-family: var(--sans);
+        font-size: var(--requirement-size);
+        font-weight: var(--requirement-weight);
+        letter-spacing: .01em;
+        line-height: var(--requirement-line-height);
+        text-transform: lowercase;
+        white-space: nowrap;
+      }
+      .control {
+        width: 100%; min-height: 42px; padding: 8px 10px;
+        border: 1px solid var(--line-strong); border-radius: 4px;
+        background: var(--surface); color: var(--ink);
+        font: 500 .82rem/1.35 var(--sans);
+      }
+      textarea.control { min-height: 64px; resize: vertical; }
+      select.control {
+        appearance: none;
+        background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-position: calc(100% - 14px) 17px, calc(100% - 10px) 17px;
+        background-size: 4px 4px, 4px 4px;
+        background-repeat: no-repeat;
+        padding-right: 28px;
+      }
+      .control[aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }
+      .field-help { margin: 0; color: var(--muted); font-size: .75rem; font-weight: 500; line-height: 1.45; }
+      .field-error { margin: 0; color: var(--error); font-size: .75rem; font-weight: 650; line-height: 1.4; }
+      .choice-group {
+        margin: 0; padding: 10px 11px 11px; min-width: 0;
+        border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2);
+      }
+      .choice-group legend { padding: 0 .3rem; color: var(--ink); font-size: .73rem; font-weight: 700; }
+      .legend-line { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .15rem var(--requirement-gap); }
+      .checkbox-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem .8rem; }
+      .checkbox-row {
+        display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .55rem;
+        align-items: start; color: var(--ink-3); font-size: .75rem; font-weight: 650; line-height: 1.4;
+      }
+      .checkbox-row input { width: 15px; height: 15px; margin: 1px 0 0; accent-color: var(--accent); }
+      .checkbox-row small { display: block; margin-top: 2px; color: var(--muted); font-weight: 500; line-height: 1.45; }
+      .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; }
+      .button {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 34px; padding: 0 12px; border: 1px solid var(--accent); border-radius: 4px;
+        background: var(--accent); color: #fff; font: 700 11px/1 var(--sans); white-space: nowrap;
+      }
+      .button-secondary { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+      .inline-error {
+        margin: 0; padding: 10px 12px; border: 1px solid #d9aab1; border-radius: 4px;
+        background: var(--error-bg); color: #6f2430; font-size: .79rem;
+      }
+      .facts { display: grid; gap: 0; margin: 0; }
+      .facts div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+      .facts div:first-child { border-top: 0; padding-top: 0; }
+      .facts dt { color: var(--muted); font-size: 10px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+      .facts dd { margin: 0; color: var(--ink); font-size: .78rem; font-weight: 650; }
+
+      .spec-table, .matrix-table, .surface-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      .spec-wrap, .matrix-wrap, .surface-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .spec-table { min-width: 620px; }
+      .matrix-table { min-width: 900px; }
+      .surface-table { min-width: 820px; }
+      th, td { padding: 11px 14px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+      thead th { background: var(--surface-2); color: var(--ink-3); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+      tbody th { color: var(--ink); font-weight: 700; }
+      tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+      td { color: var(--ink-3); line-height: 1.55; }
+      td code, th code { padding: 1px 4px; border-radius: 3px; background: var(--surface-2); color: var(--accent-strong); font-size: .94em; }
+      .nowrap { white-space: nowrap; }
+
+      .specimen-stack { display: grid; gap: 16px; }
+      .specimen-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .specimen-card { min-width: 0; padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: rgb(255 253 248 / 62%); }
+      .specimen-card h4 { margin-bottom: 7px; }
+      .specimen-card p { margin-bottom: 10px; font-size: 12px; line-height: 1.55; }
+      .specimen-card p:last-child { margin-bottom: 0; }
+      .mini-frame {
+        width: min(100%, 390px); margin: 0 auto; padding: 16px;
+        border: 1px solid var(--line-strong); border-radius: 14px;
+        background: var(--surface); box-shadow: 0 12px 28px rgb(19 37 44 / 7%);
+      }
+      .mini-frame .demo-panel { padding: 0; border: 0; background: transparent; }
+      .mobile-caption { margin-bottom: 8px; color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+
+      .callouts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+      .callout { padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: rgb(255 253 248 / 58%); }
+      .callout h4 { margin-bottom: 4px; }
+      .callout p { margin-bottom: 0; font-size: 12px; line-height: 1.55; }
+
+      .state-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+      .state-card { min-width: 0; padding: 16px 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+      .state-card h4 { margin-bottom: 4px; }
+      .state-card .state-tag {
+        display: inline-flex; align-items: center; min-height: 18px; margin-bottom: 10px;
+        padding: 0 6px; border: 1px solid var(--line); border-radius: 3px;
+        background: var(--surface-2); color: var(--ink-3);
+        font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      }
+      .state-card .state-tag.is-required { border-color: #e4c8bd; background: var(--clay-soft); color: var(--clay); }
+      .state-card .state-tag.is-optional { border-color: var(--line); background: var(--surface-2); color: var(--muted); }
+      .state-card .control { margin-bottom: 5px; }
+      .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .details-list { margin: 0; padding-left: 1.1rem; color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .details-list li + li { margin-top: 5px; }
+      .details-list strong { color: var(--ink); }
+      .callout-list { margin: 0; padding: 0; list-style: none; color: var(--ink-3); font-size: 12px; line-height: 1.55; }
+      .callout-list li { position: relative; padding-left: 15px; }
+      .callout-list li + li { margin-top: 6px; }
+      .callout-list li::before {
+        content: ""; position: absolute; top: .62em; left: 0; width: 5px; height: 5px;
+        border-radius: 50%; background: var(--line-strong);
+      }
+      .callout-list code { color: var(--accent-strong); }
+
+      .code-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+      .code-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+      .code-head { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); color: var(--ink-3); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+      pre { margin: 0; padding: 17px 18px; overflow-x: auto; background: var(--ink); color: #eef4ef; font-family: var(--mono); font-size: 11px; line-height: 1.6; tab-size: 2; }
+      pre code { padding: 0; background: transparent; color: inherit; font-size: inherit; }
+      .c-comment { color: #9bb3ad; }
+      .c-tag { color: #8fd0ee; }
+      .c-attr { color: #f1c28a; }
+      .c-value { color: #c5e6b8; }
+
+      .note-bar { margin-top: 16px; padding: 13px 15px; border-left: 2px solid var(--line-strong); background: var(--surface-2); color: var(--ink-3); font-size: 12px; line-height: 1.6; }
+      .note-bar strong { color: var(--ink); }
+      .note-bar .field-label { display: inline-flex; vertical-align: baseline; }
+
+      .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 24px; padding: 22px 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; line-height: 1.55; }
+      .footer strong { color: var(--ink); }
+
+      @media (max-width: 920px) {
+        .hero { grid-template-columns: 1fr; gap: 24px; align-items: start; }
+        .scheme-grid { grid-template-columns: 1fr; }
+        .callouts { grid-template-columns: 1fr; }
+        .code-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 700px) {
+        .specimen-row, .state-grid, .form-grid-2 { grid-template-columns: 1fr; }
+        .checkbox-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 640px) {
+        .shell { width: min(100% - 28px, 1240px); }
+        .reference-header { align-items: flex-start; flex-direction: column; }
+        main { padding-top: 34px; }
+        .section { padding: 30px 0; }
+        .demo-panel { padding: 16px 14px; }
+        .mini-frame { padding: 14px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="reference-header shell">
+      <div class="wordmark">
+        <img class="upc-logo" src="assets/upc-logo.svg" alt="UPC" />
+        <span>
+          OficinaTFE
+          <small>UPC Manresa</small>
+        </span>
+      </div>
+      <span class="reference-pill"><i></i> Design proposal · bugs-002 item 1</span>
+    </header>
+
+    <main class="shell">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">Design proposal · Form requirement markers</p>
+          <h1>Quiet required / optional markers</h1>
+          <p class="lede">
+            A text-first scheme for marking mandatory and optional fields across
+            every editable form with as little visual weight as possible. The marker
+            is a small muted word beside the label — never a red square, asterisk,
+            coloured dot, or badge chip. All-required and all-optional forms replace
+            repetition with one quiet line.
+          </p>
+        </div>
+        <aside class="hero-note">
+          <strong>Status &amp; scope</strong>
+          <p>
+            Proposed for owner review in bugs-002 item 1. This artifact defines the
+            visual and interaction contract; no production code is changed by it.
+          </p>
+          <p>
+            <strong>Normative words:</strong> <code>required</code> / <code>optional</code>
+            (English) and <code>obligatori</code> / <code>opcional</code> (Catalan).
+            The words carry the state; colour and shape do not.
+          </p>
+        </aside>
+      </section>
+
+      <section class="section" id="scheme">
+        <div class="section-head">
+          <div>
+            <span class="section-number">01</span>
+            <h2>The scheme at a glance</h2>
+          </div>
+          <p>
+            Keep the label as the primary visual object. Add one lowercase word in
+            the existing muted ink at 11 px, weight 600, with no border, fill,
+            padding, icon, or reserved badge slot. It wraps with the label on narrow
+            screens instead of creating a separate element.
+          </p>
+        </div>
+
+        <div class="scheme-grid">
+          <div class="demo-panel">
+            <span class="example-label">Mixed form · recommended rendering</span>
+            <h3>Person details</h3>
+            <p class="demo-caption">
+              Required and optional fields sit at the same visual level; the small
+              word after the label is the only marker.
+            </p>
+            <div class="form-stack">
+              <div class="field">
+                <label class="field-label" for="spec-email">
+                  <span>Email address</span>
+                  <span class="field-requirement">required</span>
+                </label>
+                <input class="control" id="spec-email" type="email" value="ada@example.com" />
+              </div>
+              <div class="field">
+                <label class="field-label" for="spec-login">
+                  <span>Corporate user ID</span>
+                  <span class="field-requirement">optional</span>
+                </label>
+                <input class="control" id="spec-login" type="text" placeholder="Derived from the corporate email" />
+                <p class="field-help">Leave blank to derive a unique corporate user ID from the email.</p>
+              </div>
+              <div class="field">
+                <label class="field-label" for="spec-profile">
+                  <span>Profile type</span>
+                  <span class="field-requirement">required</span>
+                </label>
+                <select class="control" id="spec-profile">
+                  <option>Teacher</option>
+                  <option>Student</option>
+                  <option>Staff</option>
+                  <option>External collaborator</option>
+                </select>
+              </div>
+              <div class="form-actions">
+                <button class="button button-secondary" type="button">Cancel</button>
+                <button class="button" type="button">Create person</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="specimen-card">
+            <span class="example-label">Rendering contract</span>
+            <h4>One quiet word, no decoration</h4>
+            <ul class="callout-list">
+              <li><strong>Text only:</strong> <code>required</code> / <code>optional</code> stays lowercase and subdued; no border, background, pill, icon, or red square.</li>
+              <li><strong>Label remains primary:</strong> the suffix is 11 px / 600 in <code>--muted</code>, baseline-aligned after a <code>0.35rem</code> gap.</li>
+              <li><strong>No legend:</strong> the words are self-explanatory and already localized, so no symbol key is needed.</li>
+              <li><strong>No error collision:</strong> red stays reserved for invalid state and field errors; requirement state never uses error colour.</li>
+              <li><strong>Wrap safely:</strong> label and suffix share a flex-wrap line; the suffix stays <code>white-space: nowrap</code> and never overflows at 390 px.</li>
+            </ul>
+            <p class="note-bar">
+              <strong>Catalan pair:</strong> <span class="field-label"><span>Correu electrònic</span><span class="field-requirement">obligatori</span></span> · <span class="field-label"><span>Identificador corporatiu</span><span class="field-requirement">opcional</span></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="callouts">
+          <article class="callout">
+            <h4>Fewer pixels than a chip</h4>
+            <p>
+              The existing bordered approval tags are quiet already; removing their
+              border, fill, and padding reduces them to a word that sits naturally
+              in the label line.
+            </p>
+          </article>
+          <article class="callout">
+            <h4>No symbol to learn</h4>
+            <p>
+              A red square or bare asterisk needs a legend and invites “is this an
+              error?” confusion. Explicit words work for every user and every
+              language without a key.
+            </p>
+          </article>
+          <article class="callout">
+            <h4>Fewer repeated words on long forms</h4>
+            <p>
+              All-required and all-optional forms use a single muted line above the
+              fields; the marker is repeated only when a form genuinely mixes both.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="matrix">
+        <div class="section-head">
+          <div>
+            <span class="section-number">02</span>
+            <h2>Clear usage scheme</h2>
+          </div>
+          <p>
+            These rules cover every editable situation found in the application.
+            The choice depends on the form’s mix of fields, not on the page or panel.
+            Filters, search, context selectors, and read-only values are outside the
+            scheme.
+          </p>
+        </div>
+
+        <div class="matrix-wrap">
+          <table class="matrix-table">
+            <thead>
+              <tr>
+                <th scope="col">Situation</th>
+                <th scope="col">Rule</th>
+                <th scope="col">Applied example</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Mixed form</th>
+                <td>Suffix every field label and grouped-choice legend with <code>required</code> or <code>optional</code>. No form-level note.</td>
+                <td>Directory create/edit; topic form; availability drawer; exceptional replacement drawer.</td>
+              </tr>
+              <tr>
+                <th scope="row">All-required form · 2+ fields</th>
+                <td>One quiet line above the fields: <code>All fields are required</code> / <code>Tots els camps són obligatoris</code>. No per-field suffix. Keep native / ARIA required on controls.</td>
+                <td>Sign in; token activation/reset; account password change; confidentiality request; outbox test email.</td>
+              </tr>
+              <tr>
+                <th scope="row">All-required form · 1 field</th>
+                <td>No marker and no form note: the only field and the action make the requirement implicit. Keep native / ARIA required.</td>
+                <td>Forgot-password identifier; MFA verify code; MFA setup code; single-field issue report or cancellation reason.</td>
+              </tr>
+              <tr>
+                <th scope="row">All-optional form · 2+ fields</th>
+                <td>One quiet line above the fields: <code>All fields are optional</code> / <code>Tots els camps són opcionals</code>. No per-field suffix.</td>
+                <td>Email signature pair (Catalan and English); multi-field settings where every field may stay blank.</td>
+              </tr>
+              <tr>
+                <th scope="row">Single optional field</th>
+                <td>Use the <code>optional</code> suffix on the label. Do not add a form-level note.</td>
+                <td>Dismiss-issue reason; confidentiality decision note; replacement rejection note; single optional field in a dialog.</td>
+              </tr>
+              <tr>
+                <th scope="row">Conditional field · state changes</th>
+                <td>Swap the suffix between <code>optional</code> and <code>required</code> in place, update native / ARIA required, and keep a short condition in the field help. Clear stale errors when it becomes optional.</td>
+                <td>Availability capacity factor: optional for leave/sabbatical, required for reduced load/other. Scheduling reason: optional for move, required for reschedule/cancel. Registrar rejection notes: optional for confirmed, required for rejected.</td>
+              </tr>
+              <tr>
+                <th scope="row">Conditional field · appears or disappears</th>
+                <td>Render the marker only while the field is visible; it carries the requirement for that branch (normally <code>required</code>, or <code>optional</code> when the revealed field is not mandatory).</td>
+                <td>Topic external advisor appears as required for modality B; student degree and external organisation appear as required for those Directory profiles; conditional correction/late fields in Registrar actions.</td>
+              </tr>
+              <tr>
+                <th scope="row">Required grouped choice</th>
+                <td>Put <code>required</code> on the <code>legend</code> line. Validate at least one choice with an inline group error; do not put native <code>required</code> on every checkbox.</td>
+                <td>Offered degrees (at least one); Degree scope when Degree coordinator is selected; order-replacement thesis radio group.</td>
+              </tr>
+              <tr>
+                <th scope="row">Optional grouped choice</th>
+                <td>Put <code>optional</code> on the <code>legend</code> line. Keep the group visually identical to required groups.</td>
+                <td>Knowledge areas; Degrees taught; optional responsibilities; excluded defence dates; optional blackout slot selection.</td>
+              </tr>
+              <tr>
+                <th scope="row">Conditional grouped choice</th>
+                <td>Swap the legend suffix with the condition and update the group help/error association; do not leave a stale required marker.</td>
+                <td>Degree scope appears as <code>required</code> only for Degree coordinator; double-degree base degrees become required for double degree; blackout slots become required only for “Block selected slots”.</td>
+              </tr>
+              <tr>
+                <th scope="row">Standalone optional boolean toggle</th>
+                <td>No suffix. The checkbox label names the option, and unchecked/checked is a complete value; “optional” adds no information.</td>
+                <td>Full-time teacher; Allow movable; Profile enabled; retry allow-movable.</td>
+              </tr>
+              <tr>
+                <th scope="row">Required acknowledgement or action checkbox</th>
+                <td>Use the <code>required</code> suffix on the checkbox label (or its immediate label line for a declaration card) and keep the existing required acknowledgement help and inline validation.</td>
+                <td>Plagiarism and format declaration acknowledgements; conditional “Grant eligibility and confirm enrolment” checkbox when eligibility is missing.</td>
+              </tr>
+              <tr>
+                <th scope="row">Defaulted mandatory select</th>
+                <td>Mark <code>required</code> in a mixed form even when a valid option is preselected; in an all-required form the form-level line covers it. The value still cannot be omitted.</td>
+                <td>Profile type; modality; outcome; reason category; term and call selections.</td>
+              </tr>
+              <tr>
+                <th scope="row">Compact card, drawer, or dialog form</th>
+                <td>Apply the same form-mix rule at that form’s boundary: single required field → no marker; single optional → suffix; mixed → per-field suffixes; all-required multi-field → one line at the top of the form body.</td>
+                <td>Registrar action cards; committee/replacement drawers; Directory slide-over; scheduling action drawer.</td>
+              </tr>
+              <tr>
+                <th scope="row">Help, condition, and error</th>
+                <td>The suffix belongs only to the label/legend. Help stays below in muted text; errors stay below in existing error colour with <code>aria-invalid</code> and <code>aria-describedby</code>. Never put requirement state in placeholders or error copy.</td>
+                <td>Capacity factor value outside 0–1: suffix remains muted; red border/error appears only for the invalid value.</td>
+              </tr>
+              <tr>
+                <th scope="row">Read-only or disabled value</th>
+                <td>No marker. Render as read-only text/fact or omit the editable control; a requirement marker describes an input obligation.</td>
+                <td>Locked rubric rows; dossier facts; read-only settings; signature preview.</td>
+              </tr>
+              <tr>
+                <th scope="row">Search, filter, and context controls</th>
+                <td>No marker. They are optional narrowing/navigation controls, not data-entry fields.</td>
+                <td>Table filters; overview filters; access-log filters; Registrar download selectors; locale switcher.</td>
+              </tr>
+              <tr>
+                <th scope="row">Locale and responsive layout</th>
+                <td>Use the localized word in the label/legend; suffix stays lowercase visually, never truncates, and wraps with the label when space is tight.</td>
+                <td><code>required</code> / <code>obligatori</code>, <code>optional</code> / <code>opcional</code> at 390 px in both languages.</td>
+              </tr>
+              <tr>
+                <th scope="row">Existing approval pages</th>
+                <td>Replace the bordered approval chips with the quiet suffix. Do not add a second marker style; panel-header summaries such as “Both required” may be removed once the fields/legends carry the suffix, or kept only as contextual copy if they add value.</td>
+                <td>Advisor review and exceptional approval: reason, rubric rows, check notes, private notice, declaration acknowledgements.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="situations">
+        <div class="section-head">
+          <div>
+            <span class="section-number">03</span>
+            <h2>Rendered situations</h2>
+          </div>
+          <p>
+            Every situation below uses the same primitive. The variations are only
+            the words, the form-level note, or the dynamic state — not a different
+            component or colour.
+          </p>
+        </div>
+
+        <div class="specimen-stack">
+          <div class="specimen-row">
+            <article class="demo-panel">
+              <span class="example-label">All-required form · English</span>
+              <h3>Sign in</h3>
+              <p class="form-note">All fields are required</p>
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="login-user"><span>User ID</span></label>
+                  <input class="control" id="login-user" type="text" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="login-pass"><span>Password</span></label>
+                  <input class="control" id="login-pass" type="password" value="password" />
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="button">Sign in</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="demo-panel">
+              <span class="example-label">All-required form · Catalan</span>
+              <h3>Inici de sessió</h3>
+              <p class="form-note">Tots els camps són obligatoris</p>
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="login-user-ca"><span>Identificador d'usuari</span></label>
+                  <input class="control" id="login-user-ca" type="text" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="login-pass-ca"><span>Contrasenya</span></label>
+                  <input class="control" id="login-pass-ca" type="password" value="password" />
+                </div>
+                <div class="form-actions">
+                  <button class="button" type="button">Inicia sessió</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="specimen-row">
+            <article class="demo-panel">
+              <span class="example-label">All-optional form · 2 fields</span>
+              <h3>Email signature</h3>
+              <p class="form-note">All fields are optional</p>
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="sig-ca"><span>Signature in Catalan</span></label>
+                  <textarea class="control" id="sig-ca" rows="2">Atentament,</textarea>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="sig-en"><span>Signature in English</span></label>
+                  <textarea class="control" id="sig-en" rows="2">Best regards,</textarea>
+                </div>
+                <p class="field-help">Leave empty to keep the default. Changes also apply to emails already queued.</p>
+              </div>
+            </article>
+
+            <article class="demo-panel">
+              <span class="example-label">Single optional field · dialog</span>
+              <h3>Dismiss this issue?</h3>
+              <p class="demo-caption">The dialog has one editable field; its optional state is explicit without a form note.</p>
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="dismiss-reason"><span>Reason</span><span class="field-requirement">optional</span></label>
+                  <textarea class="control" id="dismiss-reason" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                  <button class="button button-secondary" type="button">Cancel</button>
+                  <button class="button" type="button">Dismiss</button>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <div class="state-grid">
+            <article class="state-card">
+              <span class="state-tag is-optional">Conditional · optional state</span>
+              <h4>Availability capacity · Leave / Sabbatical</h4>
+              <div class="field">
+                <label class="field-label" for="cap-optional"><span>Capacity factor</span><span class="field-requirement">optional</span></label>
+                <input class="control" id="cap-optional" type="text" inputmode="decimal" placeholder="0,00 – 1,00" />
+                <p class="field-help">Leave blank for leave or sabbatical; the default is 0,00.</p>
+              </div>
+            </article>
+            <article class="state-card">
+              <span class="state-tag is-required">Conditional · required state</span>
+              <h4>Availability capacity · Reduced load / Other</h4>
+              <div class="field">
+                <label class="field-label" for="cap-required"><span>Capacity factor</span><span class="field-requirement">required</span></label>
+                <input class="control" id="cap-required" type="text" inputmode="decimal" placeholder="0,00 – 1,00" />
+                <p class="field-help">Required for reduced load and other exclusions.</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="state-grid">
+            <article class="state-card">
+              <span class="state-tag is-optional">Conditional · action changes</span>
+              <h4>Move provisional appointment</h4>
+              <div class="field">
+                <label class="field-label" for="sched-move"><span>Reason</span><span class="field-requirement">optional</span></label>
+                <textarea class="control" id="sched-move" rows="2"></textarea>
+              </div>
+            </article>
+            <article class="state-card">
+              <span class="state-tag is-required">Conditional · action changes</span>
+              <h4>Reschedule or cancel appointment</h4>
+              <div class="field">
+                <label class="field-label" for="sched-required"><span>Reason</span><span class="field-requirement">required</span></label>
+                <textarea class="control" id="sched-required" rows="2"></textarea>
+              </div>
+            </article>
+          </div>
+
+          <div class="specimen-row">
+            <article class="demo-panel">
+              <span class="example-label">Required grouped choice</span>
+              <fieldset class="choice-group">
+                <legend><span class="legend-line"><span>Offered degrees</span><span class="field-requirement">required</span></span></legend>
+                <div class="checkbox-grid">
+                  <label class="checkbox-row"><input type="checkbox" checked /><span><strong>GINF</strong><small>Computer Engineering</small></span></label>
+                  <label class="checkbox-row"><input type="checkbox" /><span><strong>MINF</strong><small>Computer Engineering (Master)</small></span></label>
+                </div>
+                <p class="field-help">Select at least one degree. A double degree is selected as one option.</p>
+                <p class="field-error">Select at least one degree.</p>
+              </fieldset>
+            </article>
+
+            <article class="demo-panel">
+              <span class="example-label">Optional grouped choice</span>
+              <fieldset class="choice-group">
+                <legend><span class="legend-line"><span>Knowledge areas</span><span class="field-requirement">optional</span></span></legend>
+                <div class="checkbox-grid">
+                  <label class="checkbox-row"><input type="checkbox" checked /><span>CS</span></label>
+                  <label class="checkbox-row"><input type="checkbox" /><span>IS</span></label>
+                </div>
+                <p class="field-help">Used for committee and topic suggestions when provided.</p>
+              </fieldset>
+            </article>
+          </div>
+
+          <div class="specimen-row">
+            <article class="demo-panel">
+              <span class="example-label">Conditional grouped choice</span>
+              <fieldset class="choice-group">
+                <legend><span class="legend-line"><span>Degree scope</span><span class="field-requirement">required</span></span></legend>
+                <div class="checkbox-grid">
+                  <label class="checkbox-row"><input type="checkbox" checked /><span>GINF</span></label>
+                  <label class="checkbox-row"><input type="checkbox" /><span>MINF</span></label>
+                </div>
+                <p class="field-help">Required when Degree coordinator is selected.</p>
+              </fieldset>
+            </article>
+
+            <article class="demo-panel">
+              <span class="example-label">Toggles vs acknowledgements</span>
+              <div class="form-stack">
+                <label class="checkbox-row">
+                  <input type="checkbox" checked />
+                  <span>Full-time teacher<small>No requirement suffix: the checked/unchecked state is the complete value.</small></span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" />
+                  <span>Allow movable appointment<small>No requirement suffix: optional scheduling option.</small></span>
+                </label>
+                <label class="checkbox-row">
+                  <input type="checkbox" />
+                  <span>
+                    <span class="field-label"><span>I confirm the plagiarism check found no issue.</span><span class="field-requirement">required</span></span>
+                    <small>Required acknowledgement before saving.</small>
+                  </span>
+                </label>
+              </div>
+            </article>
+          </div>
+
+          <div class="specimen-row">
+            <article class="demo-panel">
+              <span class="example-label">Error state keeps error colour for errors only</span>
+              <h3>Capacity factor</h3>
+              <div class="field">
+                <label class="field-label" for="cap-error"><span>Capacity factor</span><span class="field-requirement">required</span></label>
+                <input class="control" id="cap-error" type="text" inputmode="decimal" value="1,5" aria-invalid="true" aria-describedby="cap-error-message" />
+                <p class="field-error" id="cap-error-message">Use a capacity factor between 0,00 and 1,00.</p>
+                <p class="field-help">The requirement word stays muted; the invalid value alone owns the red border and error message.</p>
+              </div>
+            </article>
+
+            <article class="demo-panel">
+              <span class="example-label">Excluded surfaces · no markers</span>
+              <h3>Filters and read-only facts</h3>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label class="field-label" for="filter-status"><span>Status</span></label>
+                  <select class="control" id="filter-status"><option>All statuses</option></select>
+                </div>
+                <div class="field">
+                  <label class="field-label" for="filter-search"><span>Search</span></label>
+                  <input class="control" id="filter-search" type="search" placeholder="Name or email" />
+                </div>
+              </div>
+              <dl class="facts">
+                <div><dt>Submission deadline</dt><dd>6 Dec 2026, 23:59</dd></div>
+                <div><dt>Status</dt><dd>Locked after approval</dd></div>
+              </dl>
+              <p class="field-help">Filter/context controls are optional narrowing controls; read-only facts have no input obligation.</p>
+            </article>
+          </div>
+
+          <div class="mini-frame">
+            <p class="mobile-caption">390 px · Catalan mixed form</p>
+            <article class="demo-panel">
+              <div class="form-stack">
+                <div class="field">
+                  <label class="field-label" for="mobile-email"><span>Correu electrònic</span><span class="field-requirement">obligatori</span></label>
+                  <input class="control" id="mobile-email" type="email" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="mobile-login"><span>Identificador corporatiu</span><span class="field-requirement">opcional</span></label>
+                  <input class="control" id="mobile-login" type="text" />
+                </div>
+                <div class="field">
+                  <label class="field-label" for="mobile-profile"><span>Tipus de perfil</span><span class="field-requirement">obligatori</span></label>
+                  <select class="control" id="mobile-profile"><option>Professor</option></select>
+                </div>
+                <div class="form-actions">
+                  <button class="button button-secondary" type="button">Cancel·la</button>
+                  <button class="button" type="button">Crea la persona</button>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="contract">
+        <div class="section-head">
+          <div>
+            <span class="section-number">04</span>
+            <h2>Rendering, accessibility &amp; copy contract</h2>
+          </div>
+          <p>
+            The visual change is deliberately small, but the semantic contract is
+            complete: the marker is part of the label or legend, the control carries
+            native/ARIA required state, and help/errors stay programmatically
+            connected.
+          </p>
+        </div>
+
+        <div class="spec-wrap">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th scope="col">Property</th>
+                <th scope="col">Proposed value</th>
+                <th scope="col">Rule</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Element</th><td><code>span.field-requirement</code> inside the label or legend</td><td>Never a separate loose icon, badge, border, or colour swatch.</td></tr>
+              <tr><th scope="row">Words</th><td><code>required</code> / <code>optional</code>; <code>obligatori</code> / <code>opcional</code></td><td>Visible text is localized; visual lowercase via CSS; no parenthetical copy.</td></tr>
+              <tr><th scope="row">Type</th><td><code>.6875rem</code> (11 px), weight 600, line-height 1.35, letter-spacing .01em</td><td>Uses existing sans stack and 11 px minimum interface size.</td></tr>
+              <tr><th scope="row">Colour</th><td><code>--muted</code></td><td>No red, accent, background, border, or status fill. Error colour stays reserved for errors.</td></tr>
+              <tr><th scope="row">Spacing</th><td><code>0.35rem</code> baseline gap</td><td>Label row uses flex-wrap; suffix is <code>white-space: nowrap</code> and wraps as a unit.</td></tr>
+              <tr><th scope="row">Form-level note</th><td>Same muted 11 px / 600 line above the form fields</td><td>Only for all-required (2+ fields) or all-optional (2+ fields) forms; no marker on each field.</td></tr>
+              <tr><th scope="row">Programmatic required</th><td>Native <code>required</code>; <code>aria-required="true"</code> where custom; conditional fields update both</td><td>Marker and programmatic state always change together; optional fields never set required/aria-required.</td></tr>
+              <tr><th scope="row">Help &amp; errors</th><td><code>aria-describedby</code> for help and error; <code>aria-invalid</code> for invalid controls</td><td>Marker stays in the label/legend; it never disappears into placeholder text or error copy.</td></tr>
+              <tr><th scope="row">Grouped choices</th><td>Marker in <code>legend</code>; group error below the grid; no native required on every checkbox</td><td>At-least-one validation is explicit; a required radio group also carries native/ARIA required.</td></tr>
+              <tr><th scope="row">Focus &amp; motion</th><td>Existing focus ring and input focus styles unchanged</td><td>Suffix is non-interactive and never a tab stop.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="code-grid">
+          <article class="code-card">
+            <div class="code-head"><span>Canonical markup</span><span>HTML</span></div>
+            <pre><code><span class="c-comment">&lt;!-- Mixed form: every field carries exactly one word --&gt;</span>
+<span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-value">"field"</span><span class="c-tag">&gt;</span>
+  <span class="c-tag">&lt;label</span> <span class="c-attr">class</span>=<span class="c-value">"field-label"</span> <span class="c-attr">for</span>=<span class="c-value">"login-id"</span><span class="c-tag">&gt;</span>
+    <span class="c-tag">&lt;span&gt;</span>Corporate user ID<span class="c-tag">&lt;/span&gt;</span>
+    <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement"</span><span class="c-tag">&gt;</span>optional<span class="c-tag">&lt;/span&gt;</span>
+  <span class="c-tag">&lt;/label&gt;</span>
+  <span class="c-tag">&lt;input</span> <span class="c-attr">class</span>=<span class="c-value">"control"</span> <span class="c-attr">id</span>=<span class="c-value">"login-id"</span>
+         <span class="c-attr">aria-describedby</span>=<span class="c-value">"login-id-help"</span><span class="c-tag"> /&gt;</span>
+  <span class="c-tag">&lt;p</span> <span class="c-attr">class</span>=<span class="c-value">"field-help"</span> <span class="c-attr">id</span>=<span class="c-value">"login-id-help"</span><span class="c-tag">&gt;</span>
+    Leave blank to derive a unique corporate user ID.
+  <span class="c-tag">&lt;/p&gt;</span>
+<span class="c-tag">&lt;/div&gt;</span>
+
+<span class="c-comment">&lt;!-- Required field --&gt;</span>
+<span class="c-tag">&lt;label</span> <span class="c-attr">class</span>=<span class="c-value">"field-label"</span> <span class="c-attr">for</span>=<span class="c-value">"email"</span><span class="c-tag">&gt;</span>
+  <span class="c-tag">&lt;span&gt;</span>Email address<span class="c-tag">&lt;/span&gt;</span>
+  <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement"</span><span class="c-tag">&gt;</span>required<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">&lt;/label&gt;</span>
+<span class="c-tag">&lt;input</span> <span class="c-attr">class</span>=<span class="c-value">"control"</span> <span class="c-attr">id</span>=<span class="c-value">"email"</span> <span class="c-attr">type</span>=<span class="c-value">"email"</span> <span class="c-attr">required</span><span class="c-tag"> /&gt;</span>
+
+<span class="c-comment">&lt;!-- Grouped choice: marker lives in the legend --&gt;</span>
+<span class="c-tag">&lt;fieldset</span> <span class="c-attr">class</span>=<span class="c-value">"choice-group"</span> <span class="c-attr">aria-describedby</span>=<span class="c-value">"degrees-help"</span><span class="c-tag">&gt;</span>
+  <span class="c-tag">&lt;legend&gt;</span>
+    <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"legend-line"</span><span class="c-tag">&gt;</span>
+      <span class="c-tag">&lt;span&gt;</span>Offered degrees<span class="c-tag">&lt;/span&gt;</span>
+      <span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-value">"field-requirement"</span><span class="c-tag">&gt;</span>required<span class="c-tag">&lt;/span&gt;</span>
+    <span class="c-tag">&lt;/span&gt;</span>
+  <span class="c-tag">&lt;/legend&gt;</span>
+  <span class="c-comment">&lt;!-- checkboxes; custom at-least-one validation --&gt;</span>
+<span class="c-tag">&lt;/fieldset&gt;</span></code></pre>
+          </article>
+
+          <article class="code-card">
+            <div class="code-head"><span>Quiet suffix CSS</span><span>CSS</span></div>
+            <pre><code>.field-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem var(--requirement-gap);
+  color: var(--ink);
+  font-size: .73rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.field-requirement {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: var(--requirement-size); <span class="c-comment">/* .6875rem / 11px */</span>
+  font-weight: var(--requirement-weight); <span class="c-comment">/* 600 */</span>
+  letter-spacing: .01em;
+  line-height: var(--requirement-line-height);
+  text-transform: lowercase;
+  white-space: nowrap;
+}
+
+<span class="c-comment">/* All-required / all-optional form note */</span>
+.form-requirement-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--requirement-size);
+  font-weight: var(--requirement-weight);
+  line-height: 1.45;
+}
+
+<span class="c-comment">/* No border, background, padding, icon, or red. */</span></code></pre>
+          </article>
+        </div>
+
+        <div class="note-bar">
+          <strong>Accessibility contract.</strong> Keep the visible requirement word inside the label or legend so it contributes to the accessible name; set native <code>required</code> on standard controls and <code>aria-required="true"</code> on custom/conditional controls. For grouped checkboxes, put the word in the legend and validate at least one choice with an error connected through <code>aria-describedby</code>; do not set native <code>required</code> on every checkbox. Use <code>aria-invalid</code> only for invalid values and keep the existing red error treatment separate from the muted requirement word.
+        </div>
+      </section>
+
+      <section class="section" id="copy">
+        <div class="section-head">
+          <div>
+            <span class="section-number">05</span>
+            <h2>Copy cleanup and shared implementation</h2>
+          </div>
+          <p>
+            The marker becomes the single home for requirement state, so remove
+            optional wording embedded in field labels and duplicate “Required.”
+            help lines. Keep actual conditional guidance in the field help.
+          </p>
+        </div>
+
+        <div class="specimen-row">
+          <article class="specimen-card">
+            <h4>Labels/placeholders to clean</h4>
+            <ul class="callout-list">
+              <li><code>directory.loginId</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>adminUsers.idCardNumber</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>tfe.form.secondaryArea</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>tfe.form.coadvisor</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>tfe.confidentiality.note</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>p27.committees.requestedTeacher</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>p27.review.dismissReason</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>p27.replacements.rejectReason</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>p35.submission.auxiliary</code> — remove “(optional)” / “(opcional)”</li>
+              <li><code>p35.submission.manuscriptHelp</code> — remove leading “Required.”; keep “One PDF file.”</li>
+              <li><code>reference.area.descriptionPlaceholder</code> — “Description” rather than “Optional description”</li>
+            </ul>
+          </article>
+          <article class="specimen-card">
+            <h4>Shared primitive and keys</h4>
+            <ul class="callout-list">
+              <li>Extract <code>RequirementTag</code> and <code>FieldLabel</code> from <code>ApprovalFields.tsx</code> into shared form primitives.</li>
+              <li>Provide <code>FieldLabel</code> (label + marker), <code>LegendLabel</code> (group legend + marker), and <code>FormRequirementNote</code> (all-required / all-optional line).</li>
+              <li>Use shared keys <code>form.required</code> / <code>form.optional</code> (or <code>common.required</code> / <code>common.optional</code>); keep approval aliases only during migration.</li>
+              <li>Move the quiet marker rules into shared <code>components.css</code>; retire the bordered <code>.req-tag</code> / <code>.opt-tag</code> from approval-only <code>features.css</code>.</li>
+              <li>Do not use <code>aria-hidden</code> on the visible requirement word; localize it with the label/legend.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="surface-wrap" style="margin-top: 16px;">
+          <table class="surface-table">
+            <thead>
+              <tr>
+                <th scope="col">Surface</th>
+                <th scope="col">Form mix / situation</th>
+                <th scope="col">Treatment</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Sign in · token activation/reset · account password</th><td>All required, 2+ fields</td><td>One quiet “All fields are required” line; no per-field suffix.</td></tr>
+              <tr><th scope="row">Forgot password · MFA verify · MFA setup verify</th><td>All required, single field</td><td>No marker; native required remains.</td></tr>
+              <tr><th scope="row">Directory create / edit / add profile</th><td>Mixed required/optional + conditional profile groups + optional grouped choices</td><td>Per-field suffix; conditional required markers; optional/required in legends; standalone toggles unmarked.</td></tr>
+              <tr><th scope="row">Directory account dialogs</th><td>Disable reason: single defaulted required field; temporary password read-only</td><td>No marker on single required select; read-only password unmarked.</td></tr>
+              <tr><th scope="row">Topic create/edit</th><td>Mixed + required offered-degrees group + conditional external advisor</td><td>Per-field/legend suffix; modality B external advisor becomes required; co-advisor and secondary area optional.</td></tr>
+              <tr><th scope="row">Confidentiality request / decision</th><td>Request: all-required 2 fields; decision note: single optional</td><td>Request uses one “All fields are required” line; decision note uses optional suffix.</td></tr>
+              <tr><th scope="row">People policy access form</th><td>All-required 3 fields (student, access, reason)</td><td>One “All fields are required” line.</td></tr>
+              <tr><th scope="row">Availability drawer</th><td>Mixed + conditional capacity</td><td>Teacher/term/reason required; call/private note optional; capacity suffix swaps with reason category.</td></tr>
+              <tr><th scope="row">Issue report · cancellation reason</th><td>Single required field</td><td>No marker.</td></tr>
+              <tr><th scope="row">Registrar complete / eligibility / enrolment / imports</th><td>Mixed and conditional; imports all-required 2 fields</td><td>Per-field and legend suffixes; conditional reason/notes/correction/grant fields; imports one “All fields are required” line with CSV file.</td></tr>
+              <tr><th scope="row">Scheduling action drawer</th><td>Mixed by action kind</td><td>Slot required for move/reschedule; reason optional for move, required for reschedule/cancel.</td></tr>
+              <tr><th scope="row">Slots pattern / block room</th><td>Mixed: required fields + optional excluded dates / conditional blackout slots</td><td>Required fields suffixed; optional dates group legend optional; slot group legend required only for “Block selected slots”.</td></tr>
+              <tr><th scope="row">Committee review / replacements / order drawer / exceptional replacement</th><td>Single optional reasons; optional toggles; radio selection; conditional member/teacher/reason</td><td>Optional suffix on reasons; toggles unmarked; radio group legend required; conditional member required; requested teacher optional; replacement reason required.</td></tr>
+              <tr><th scope="row">Evaluation schemes create / draft editor</th><td>Create: mixed (level required, source optional); editor: all-required fields with weight-sum rule</td><td>Create: per-field suffix; editor: one “All fields are required” line plus weight-sum help; no per-dimension marker repetition.</td></tr>
+              <tr><th scope="row">Approver review / exceptional approval</th><td>Mixed (declarations, rubric, reason) and optional notes/notice</td><td>Quiet suffix replaces bordered chips; conditional acknowledgement/required help; panel summary chips removed once fields are marked.</td></tr>
+              <tr><th scope="row">Submission panel</th><td>Mixed: manuscript required, auxiliary optional</td><td>Required / optional suffixes; remove parenthetical and “Required.” duplication.</td></tr>
+              <tr><th scope="row">Settings · topic policy / signature / retention</th><td>Two single-required panels + all-optional signature pair</td><td>Single required panels unmarked; signature pair gets one “All fields are optional” line.</td></tr>
+              <tr><th scope="row">Outbox test email</th><td>All-required 2 fields</td><td>One “All fields are required” line; status filter excluded.</td></tr>
+              <tr><th scope="row">Foundation CrudPanel / reference data</th><td>Dynamic mixed per resource; conditional single credits, double base degrees; optional limits/description</td><td>Render shared suffix from field config; conditional requirement expressions for SINGLE/DOUBLE and visible fields; status required on edit.</td></tr>
+              <tr><th scope="row">Filters, search, context selectors, read-only facts</th><td>Non-data-entry controls</td><td>No requirement marker.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="section" id="decision">
+        <div class="section-head">
+          <div>
+            <span class="section-number">06</span>
+            <h2>Proposed decisions for owner review</h2>
+          </div>
+          <p>
+            This proposal is intentionally conservative: it reduces the existing
+            marker to typography and collapses repetitive cases into a single line.
+            The following points need owner confirmation before a migration is
+            scheduled.
+          </p>
+        </div>
+
+        <div class="callouts">
+          <article class="callout">
+            <h4>1 · Auth forms</h4>
+            <p>
+              Recommended: all-required forms with two or more fields use one quiet
+              line; single-field forms have no marker. Alternative: show a
+              <code>required</code> suffix on every auth field if uniformity is
+              preferred over calm.
+            </p>
+          </article>
+          <article class="callout">
+            <h4>2 · Standalone toggles</h4>
+            <p>
+              Recommended: no suffix on optional boolean toggles (full-time teacher,
+              allow movable); required acknowledgements keep a quiet
+              <code>required</code> suffix and their existing required help.
+            </p>
+          </article>
+          <article class="callout">
+            <h4>3 · Grouped choices</h4>
+            <p>
+              Recommended: put <code>required</code> / <code>optional</code> on the
+              legend for every checkbox or radio group, including optional groups,
+              so the user never has to infer whether “nothing selected” is allowed.
+            </p>
+          </article>
+        </div>
+
+        <div class="note-bar">
+          <strong>Proposal status:</strong> design proposal for bugs-002 item 1. No
+          production code, translations, or styles are changed by this artifact.
+          If accepted, implementation starts by extracting the shared label/legend
+          primitive and quiet CSS, then migrates the approval pages and the mixed
+          public/account forms before the dynamic admin surfaces.
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer shell">
+      <span>OficinaTFE · Quiet required / optional field marking proposal · 22 Dec 2026</span>
+      <span>Design reference for bugs-002 item 1 · not a production page specification</span>
+    </footer>
+  </body>
+</html>

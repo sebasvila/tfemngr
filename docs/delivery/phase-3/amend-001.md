@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-23 | Resolved coherence decision 1: the title chain uses `line` (140) for topic, thesis, and Registrar task titles; `thesis.title` leaves `file`. | — |
 | 2 | 2026-12-23 | Added the relationship/snapshot coherence assessment (§2.6), corrected `registrar_task_item.external_reference` to `line`, and added coherence decisions to the pending list/jobs. | — |
 | 1 | 2026-12-23 | New document. Filed the integral text-length category redesign from bugs-002 item 2: current text-limit inventory, settled six-category policy, current field classification, backend/API/frontend/migration plan, and pending decisions and jobs. | — |
 
@@ -59,13 +60,13 @@ The category names and exact maxima are settled:
 | `line` | 140 | ~2 lines | Single-line labels/titles/descriptions that may wrap in read-only display; single-line control |
 | `paragraph` | 320 | ~4 lines (3–5) | Short free text, notes, reasons, descriptions, decision notes; textarea for free text. Email also uses 320 and remains a single-line `type="email"` input. |
 | `page` | 2500 | ~31–35 lines (~350–420 words) | Long-form content: abstracts, justifications, private notice, longer notes, bounded system error text; textarea with internal scrolling |
-| `file` | 255 | ~1 filename line (~3.4 wrapped prose lines) | Filenames and `thesis.title`; category defines the length only, not a file upload control |
+| `file` | 255 | ~1 filename line (~3.4 wrapped prose lines) | <mark class="revision">Filenames only</mark>; category defines the length only, not a file upload control |
 
 Decisions embedded in the table:
 
 - A normal line is estimated at roughly 75–80 characters of prose; rendered lines vary with width and typography.
 - `paragraph` is 320 rather than 300 so email addresses fit without a separate email category. Email fields remain single-line `type="email"` controls and do not become textareas.
-- `line` was reduced from 200 to 140; `file` is a separate 255 category for filenames and `thesis.title`.
+- `line` was reduced from 200 to 140; `file` is a separate 255 category <mark class="revision">for filenames only; thesis and Registrar task titles stay in `line` alongside the topic title</mark>.
 - `page` is 2,500 characters, roughly one form page rather than a dense printed page. The existing private-notice limit of 2,500 therefore stays `page`.
 - The approval check-notes and exceptional-reason limits move from 300 to `paragraph` (320); this requires updating the approval copy and spec-003.
 - The `paragraph`/`page` minimums so far are: confidentiality justification minimum 10, People-policy access reason minimum 3. Existing other minimums of 1 remain.
@@ -120,7 +121,7 @@ The tables below record the classification as refined so far. `↑`/`↓` compar
 | `thesis_topic.abstract` | 10,000 | `page` (2,500) | ↓ |
 | `confidentiality_request.justification` | 10–10,000 | `page` (2,500) | ↓ · min 10 kept |
 | `confidentiality_request.decision_note` | 2,000 | `paragraph` (320) | ↓ |
-| `thesis.title` | 300 | `file` (255) | ↓ |
+| `thesis.title` | 300 | <mark class="revision">`line` (140)</mark> | ↓ |
 | `thesis.abstract` | 10,000 | `page` (2,500) | ↓ |
 | `thesis.registrar_reference` | 80 | `reference` (80) | = |
 | `thesis_degree.code` | 32 | `code` (32) | = |
@@ -178,7 +179,7 @@ The tables below record the classification as refined so far. `↑`/`↓` compar
 | `file_object.original_filename` | 255 | `file` (255) | = |
 | `outbox_event.last_error` | unbounded | `page` (2,500) | cap added · system-generated |
 
-Additional model text fields not included in the earlier visible-field tables but to classify consistently if surfaced: `teacher.department` → `line` (140), `teacher.employee_id` → `reference` (80), `registrar_task_item.external_reference` → <mark class="revision">`line` (140; generated system references can reach ~96 characters)</mark>. Internal IDs, enum/status codes, hashes, storage keys, tokens, JSON snapshots, audit payloads, encrypted secrets, password/token/MFA policy fields, and non-visible technical columns remain out of scope.
+Additional model text fields not included in the earlier visible-field tables but to classify consistently if surfaced: `teacher.department` → `line` (140), `teacher.employee_id` → `reference` (80), `registrar_task_item.external_reference` → `line` (140; generated system references can reach ~96 characters). Internal IDs, enum/status codes, hashes, storage keys, tokens, JSON snapshots, audit payloads, encrypted secrets, password/token/MFA policy fields, and non-visible technical columns remain out of scope.
 
 ### 2.4 Important semantic detail: `registrar_task.degree_codes`
 
@@ -195,8 +196,6 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 - **Read-only line-break gaps:** confidentiality decision justification, committee review/replacement reason cells and drawers, availability private note, People-policy access-history reason, blackout reason, read-only rubric descriptions, cancellation reason, and area-description table text currently collapse line breaks where rendered as plain strings.
 - **Existing baselines:** approval pages have `ReadOnlyNote`, `approvalRules.ts` constants, and pre-wrap CSS; Settings email signature uses API `max_length`, the `{{used}} of {{max}} characters` counter, and `<pre>` preview; dossier has its own pre-wrap class. These should become shared primitives rather than be duplicated.
 - **Current proposed UI policy (still pending confirmation):** single-line inputs for `code`, `reference`, `line`, email, and name/filename surfaces; textareas for all free-text `paragraph`/`page` fields (rows 4 and 8–10 respectively, with CSS minimum height); live muted character counter on every textarea; no counters on single-line or secret fields; inline minimum validation and visible guidance; `pre-wrap`/`overflow-wrap` in details and notes, `pre-line` plus wrapping in dense tables; preserve Markdown rendering for abstracts and `<pre>` for signatures; shared `TextAreaField`, `ReadOnlyText`, `ReadOnlyNote`, and frontend limit module; CSRF/ARIA/required/help/error wiring preserved; auth/password/token and decimal fields remain governed by their existing policies.
-
-<div class="revision">
 
 ### 2.6 Relationship and snapshot coherence assessment
 
@@ -228,12 +227,10 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 
 **Coherence decisions required.**
 
-1. **Title chain.** Recommended: make `thesis_topic.title`, `thesis.title`, and `registrar_task.title` all `line` 140 (the topic title is the only source). Alternative: keep `thesis.title` as `file` 255 and make `registrar_task.title` `file` 255 as well; then the snapshot chain is capacity-safe but wider than its 140-character source.
+1. **Title chain.** <mark class="revision">Resolved — Option A: `thesis_topic.title`, `thesis.title`, and `registrar_task.title` all use `line` (140). `file` (255) remains filename-only.</mark>
 2. **Full-name snapshots.** Recommended: classify both `registrar_task.student_name` and `registrar_task.approver_name` as `line` 140 and enforce a combined display-name limit of 140 on `Person` writes (preflight existing names). Alternative: use `file` 255 for both snapshots (capacity ≥161) if valid full names must not be constrained further; `file` is then just a 255-character bucket rather than filename-only. Removing stored snapshots is a larger behavior change and not recommended.
 3. **Generated task-item reference.** Confirm `registrar_task_item.external_reference` as `line` 140 (fits generated references) or explicitly exclude it as an internal technical key alongside dedupe keys and JSON payloads.
 4. **Validation alignment.** Confirm that all Pydantic schemas, services, CSV validators, OpenAPI fields, and frontend controls will be lowered to the category caps in the same change, including the per-key signature validator and CSV pre-persistence validation.
-
-</div>
 
 ## 3. Decision
 
@@ -255,7 +252,7 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 4. Whether to rename/simplify `registrar_task.degree_codes` (column and/or list-shaped API) or keep the legacy contract while enforcing single-degree semantics.
 5. Confirmation of the `page` cap and truncation behavior for visible system-generated error messages (`scheduling_run.error_message`, CSV batch/row errors, `outbox_event.last_error`, and the existing outbox dispatcher error limit).
 6. Confirmation of the specification/document updates: CSV import field limits in spec-001, approval 300→320 in spec-003 and the approval copy, and the shared style/database conventions.
-7. <mark class="revision">Resolution of the relationship/snapshot coherence findings in §2.6: title-chain policy, full-name snapshot handling, generated task-item reference scope, and same-change validation alignment.</mark>
+7. Resolution of the relationship/snapshot coherence findings in §2.6: title-chain policy, full-name snapshot handling, generated task-item reference scope, and same-change validation alignment.
 
 ### 3.3 Proposed implementation design (after confirmation)
 
@@ -297,7 +294,7 @@ No implementation has been started. Record backend, migration, OpenAPI/client, f
 | Area | Job | Status |
 |---|---|---|
 | Policy | Finalise and sign off the field-classification tables in §2.3 | In review |
-| Policy | <mark class="revision">Resolve the relationship/snapshot coherence findings in §2.6 and align replicated validators with the category caps</mark> | <mark class="revision">Pending owner</mark> |
+| Policy | Resolve the relationship/snapshot coherence findings in §2.6 and align replicated validators with the category caps | Pending owner |
 | Policy | Confirm frontend interaction policy, legacy-data policy, `degree_codes` naming, system error cap, and spec impacts in §3.2 | Pending owner |
 | Backend | Add shared category constants, model/schema/service/CSV alignment, DB checks | Pending |
 | Migration | Add length-reduction migration with preflight/truncation/abort policy and tests | Pending |

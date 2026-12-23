@@ -22,7 +22,7 @@
 .stamp-dot-absent { background: var(--surface-2); color: var(--line-strong); }
 .stamp-dot-failed { background: var(--error-bg); color: var(--error); }
 .stamp-title { display: block; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-strong); }
-.stamp-note { display: block; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.5; }
+.stamp-note { display: block; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
 .stamp-when { color: var(--muted); font-family: var(--mono); font-size: var(--type-table-meta); white-space: nowrap; }
 .stamp-when.is-pending { color: var(--pending); font-family: var(--sans); font-weight: var(--weight-label); }
 
@@ -470,7 +470,7 @@
 .scheme-rubric-dimension-description { margin: 0; color: var(--muted); font-size: var(--type-table-body); font-weight: var(--weight-body); line-height: 1.6; }
 .scheme-draft-dimension { display: grid; gap: 10px; }
 .scheme-draft-dimension-head { display: grid; grid-template-columns: minmax(0, 1fr) 110px; gap: 10px; align-items: end; }
-.dossier-page .panel-body-text { margin: 0 0 6px; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.65; white-space: pre-wrap; }
+.dossier-page .panel-body-text { margin: 0 0 6px; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.65; }
 @media (max-width: 760px) {
   .review-check-grid { grid-template-columns: 1fr; }
   .rubric-row { grid-template-columns: 1fr; gap: 8px; }

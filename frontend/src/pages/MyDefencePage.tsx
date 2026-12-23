@@ -11,7 +11,8 @@ import type { components } from "../api/schema";
 import { isSuperuser, isTeacher, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
-import { FieldLabel } from "../components/FieldRequirement";
+import { TextAreaField } from "../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
 import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
@@ -233,7 +234,7 @@ export function MyDefencePage() {
                               </span>
                             ) : null}
                             {committee.issue.decision_reason ? (
-                              <span className="cell-subtitle">
+                              <span className="cell-subtitle readonly-text">
                                 {committee.issue.decision_reason}
                               </span>
                             ) : null}
@@ -355,7 +356,7 @@ export function MyDefencePage() {
                       {capacityPercent(item.capacity_factor)}
                     </td>
                     <td data-label={t("p27.myDefence.availabilityNote")}>
-                      {item.private_note ?? "—"}
+                      <span className="readonly-inline">{item.private_note ?? "—"}</span>
                     </td>
                   </tr>
                 ))}
@@ -407,15 +408,15 @@ export function MyDefencePage() {
               date: formatSchoolDate(issueTarget.issue_cutoff_date, locale),
             })}
           </p>
-          <label>
-            <FieldLabel label={t("p27.committees.issueReason")} requirement="required" />
-            <textarea
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              required
-              aria-required="true"
-            />
-          </label>
+          <TextAreaField
+            id="committee-issue-reason"
+            label={t("p27.committees.issueReason")}
+            requirement="required"
+            value={reason}
+            onChange={setReason}
+            maxLength={PARAGRAPH_MAX_CHARS}
+            rows={4}
+          />
           <ActionFeedback
             error={error}
             errorMessage={t("p27.committees.issueFailed")}

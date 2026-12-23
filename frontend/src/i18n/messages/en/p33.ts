@@ -39,6 +39,8 @@ export const p33 = {
   "p33.schemes.rubricTitle": "Rubric title",
   "p33.schemes.dimensionsTitle": "Rubric dimensions",
   "p33.schemes.dimensionTitle": "Dimension {{number}} title",
+  "p33.schemes.fieldRequired": "This field is required.",
+  "p33.schemes.fieldTooLong": "Use at most {{max}} characters.",
   "p33.schemes.dimensionDescription": "Description",
   "p33.schemes.dimensionWeight": "Weight (%)",
   "p33.schemes.moveUp": "Move dimension {{number}} up",

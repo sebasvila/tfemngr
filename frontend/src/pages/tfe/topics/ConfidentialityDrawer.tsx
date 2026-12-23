@@ -2,6 +2,8 @@ import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../../components/Drawer";
 import { FieldLabel } from "../../../components/FieldRequirement";
+import { TextAreaField } from "../../../components/TextAreaField";
+import { CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS, PAGE_MAX_CHARS } from "../../../forms/textLimits";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
 import { createConfidentialityRequest } from "../../../features/tfe/api";
@@ -31,9 +33,19 @@ export function ConfidentialityDrawer({
   const [justification, setJustification] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [justificationError, setJustificationError] = useState<string | null>(null);
+
+  function validateJustification(value: string): string | null {
+    return value.trim().length < CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS
+      ? t("form.minCharacters", { min: CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS })
+      : null;
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const validation = validateJustification(justification);
+    setJustificationError(validation);
+    if (validation) return;
     setBusy(true);
     setError(null);
     try {
@@ -98,16 +110,23 @@ export function ConfidentialityDrawer({
           ))}
         </select>
       </label>
-      <label>
-        <FieldLabel label={t("tfe.confidentiality.justification")} requirement="required" />
-        <textarea
-          value={justification}
-          onChange={(event) => setJustification(event.target.value)}
-          minLength={10}
-          required
-        />
-      </label>
-      <p className="field-help">{t("tfe.confidentiality.help")}</p>
+      <TextAreaField
+        id="confidentiality-justification"
+        label={t("tfe.confidentiality.justification")}
+        requirement="required"
+        value={justification}
+        onChange={(value) => {
+          setJustification(value);
+          if (justificationError) setJustificationError(validateJustification(value));
+        }}
+        onBlur={(value) => setJustificationError(validateJustification(value))}
+        maxLength={PAGE_MAX_CHARS}
+        minLength={CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS}
+        rows={8}
+        help={`${t("tfe.confidentiality.help")} ${t("form.minCharacters", { min: CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS })}`}
+        error={justificationError}
+        errorId="confidentiality-justification-error"
+      />
     </Drawer>
   );
 }

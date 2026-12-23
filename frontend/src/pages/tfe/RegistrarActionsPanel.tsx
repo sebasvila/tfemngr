@@ -4,6 +4,8 @@ import { type FormEvent, useEffect, useState } from "react";
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useAcademicYears } from "../../features/tfe/queries";
 import {
@@ -307,18 +309,19 @@ export function RegistrarActionsPanel({
               <p className="registrar-action-note">
                 {t("tfe.registrar.actions.uninscriptionHelp")}
               </p>
-              <label>
-                <FieldLabel label={t("tfe.registrar.actions.uninscriptionReason")} requirement="required" />
-                <input
-                  value={uninscriptionReason}
-                  onChange={(event) => setUninscriptionReason(event.target.value)}
-                  required
-                />
-              </label>
+              <TextAreaField
+                id="registrar-uninscription-reason"
+                label={t("tfe.registrar.actions.uninscriptionReason")}
+                requirement="required"
+                value={uninscriptionReason}
+                onChange={setUninscriptionReason}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
               <button
                 className="button button-small button-secondary"
                 type="submit"
-                disabled={busy || !uninscriptionReason.trim()}
+                disabled={busy}
               >
                 {uninscriptionMutation.isPending
                   ? t("common.working")
@@ -371,30 +374,24 @@ export function RegistrarActionsPanel({
                     ))}
                   </select>
                 </label>
-                <label>
-                  <FieldLabel
-                    label={t("tfe.registrar.actions.reasonText")}
-                    requirement={
-                      reasonCode === "OTHER" ? "required" : "optional"
-                    }
-                  />
-                  <input
-                    value={reasonText}
-                    onChange={(event) => setReasonText(event.target.value)}
-                    required={reasonCode === "OTHER"}
-                    aria-required={reasonCode === "OTHER" ? true : undefined}
-                    aria-describedby="registrar-reason-text-help"
-                  />
-                  <span className="field-help" id="registrar-reason-text-help">
-                    {t("tfe.registrar.actions.reasonTextHelp")}
-                  </span>
-                </label>
+                <TextAreaField
+                  id="registrar-reason-text"
+                  label={t("tfe.registrar.actions.reasonText")}
+                  requirement={reasonCode === "OTHER" ? "required" : "optional"}
+                  value={reasonText}
+                  onChange={setReasonText}
+                  maxLength={PARAGRAPH_MAX_CHARS}
+                  rows={4}
+                  help={t("tfe.registrar.actions.reasonTextHelp")}
+                  helpId="registrar-reason-text-help"
+                />
               </>
             ) : null}
             <label>
               <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
               <input
                 value={eligibilityReference}
+                maxLength={REFERENCE_MAX_CHARS}
                 onChange={(event) => setEligibilityReference(event.target.value)}
                 required
               />
@@ -409,14 +406,15 @@ export function RegistrarActionsPanel({
               />
             </label>
             {currentEligibility ? (
-              <label>
-                <FieldLabel label={t("tfe.registrar.actions.correctionReason")} requirement="required" />
-                <input
-                  value={eligibilityCorrectionReason}
-                  onChange={(event) => setEligibilityCorrectionReason(event.target.value)}
-                  required
-                />
-              </label>
+              <TextAreaField
+                id="registrar-eligibility-correction-reason"
+                label={t("tfe.registrar.actions.correctionReason")}
+                requirement="required"
+                value={eligibilityCorrectionReason}
+                onChange={setEligibilityCorrectionReason}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
             ) : null}
             <button className="button button-small" type="submit" disabled={busy}>
               {currentEligibility
@@ -501,19 +499,21 @@ export function RegistrarActionsPanel({
               <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
               <input
                 value={enrolmentReference}
+                maxLength={REFERENCE_MAX_CHARS}
                 onChange={(event) => setEnrolmentReference(event.target.value)}
                 required
               />
             </label>
             {source === "LATE_ORDINARY" ? (
-              <label>
-                <FieldLabel label={t("tfe.registrar.actions.lateReason")} requirement="required" />
-                <input
-                  value={lateReason}
-                  onChange={(event) => setLateReason(event.target.value)}
-                  required
-                />
-              </label>
+              <TextAreaField
+                id="registrar-late-reason"
+                label={t("tfe.registrar.actions.lateReason")}
+                requirement="required"
+                value={lateReason}
+                onChange={setLateReason}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
             ) : null}
             {needsEligibilityGrant ? (
               <div className="registrar-action-note">
@@ -538,14 +538,15 @@ export function RegistrarActionsPanel({
               </div>
             ) : null}
             {currentAttempt?.status === "CANCELLED" || grantEligibility ? (
-              <label>
-                <FieldLabel label={t("tfe.registrar.actions.correctionReason")} requirement="required" />
-                <input
-                  value={enrolmentCorrectionReason}
-                  onChange={(event) => setEnrolmentCorrectionReason(event.target.value)}
-                  required
-                />
-              </label>
+              <TextAreaField
+                id="registrar-enrolment-correction-reason"
+                label={t("tfe.registrar.actions.correctionReason")}
+                requirement="required"
+                value={enrolmentCorrectionReason}
+                onChange={setEnrolmentCorrectionReason}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
             ) : null}
             <button
               className="button button-small"
@@ -559,14 +560,15 @@ export function RegistrarActionsPanel({
           </form>
           {activeAttempt ? (
             <form className="registrar-action-form" onSubmit={(event) => void submitCancel(event)}>
-              <label>
-                <FieldLabel label={t("tfe.registrar.actions.cancelReason")} requirement="required" />
-                <input
-                  value={cancelReason}
-                  onChange={(event) => setCancelReason(event.target.value)}
-                  required
-                />
-              </label>
+              <TextAreaField
+                id="registrar-cancel-reason"
+                label={t("tfe.registrar.actions.cancelReason")}
+                requirement="required"
+                value={cancelReason}
+                onChange={setCancelReason}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
               <button className="button button-small button-secondary" type="submit" disabled={cancelMutation.isPending}>
                 {t("tfe.registrar.actions.cancelAttempt")}
               </button>
@@ -601,7 +603,7 @@ export function RegistrarActionsPanel({
                     {formatSchoolDateTime(attempt.enrolment_confirmed_at, locale)}
                   </span>
                   {attempt.cancellation_reason ? (
-                    <span> · {attempt.cancellation_reason}</span>
+                    <span className="readonly-inline"> · {attempt.cancellation_reason}</span>
                   ) : null}
                 </li>
               );

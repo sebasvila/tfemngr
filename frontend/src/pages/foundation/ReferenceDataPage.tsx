@@ -6,6 +6,7 @@ import { canManageFoundation, useAuth } from "../../auth/session";
 import { useI18n } from "../../i18n";
 import { formatSchoolDate, formatSchoolDateTime } from "../../i18n/format";
 import { CrudPanel, type ResourceConfig } from "./CrudPanel";
+import { CODE_MAX_CHARS, LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { asArray, asString, type FormValues } from "./form";
 import {
   FOUNDATION_ENDPOINTS,
@@ -101,9 +102,10 @@ export function ReferenceDataPage() {
         label: t("reference.year.code"),
         type: "text",
         required: true,
+        maxLength: CODE_MAX_CHARS,
         placeholder: "2026-2027",
       },
-      { name: "name", label: t("reference.year.name"), type: "text", required: true },
+      { name: "name", label: t("reference.year.name"), type: "text", required: true, maxLength: REFERENCE_MAX_CHARS },
       { name: "starts_on", label: t("reference.year.startsOn"), type: "date", required: true },
       { name: "ends_on", label: t("reference.year.endsOn"), type: "date", required: true },
       {
@@ -167,9 +169,10 @@ export function ReferenceDataPage() {
         label: t("reference.term.code"),
         type: "text",
         required: true,
+        maxLength: CODE_MAX_CHARS,
         placeholder: "T1",
       },
-      { name: "name", label: t("reference.term.name"), type: "text", required: true },
+      { name: "name", label: t("reference.term.name"), type: "text", required: true, maxLength: REFERENCE_MAX_CHARS },
       {
         name: "sequence",
         label: t("reference.term.sequence"),
@@ -292,9 +295,10 @@ export function ReferenceDataPage() {
         label: t("reference.degree.code"),
         type: "text",
         required: true,
+        maxLength: CODE_MAX_CHARS,
         placeholder: "GINF",
       },
-      { name: "name", label: t("reference.degree.name"), type: "text", required: true },
+      { name: "name", label: t("reference.degree.name"), type: "text", required: true, maxLength: LINE_MAX_CHARS },
       {
         name: "kind",
         label: t("reference.degree.kind"),
@@ -448,13 +452,16 @@ export function ReferenceDataPage() {
         label: t("reference.area.code"),
         type: "text",
         required: true,
+        maxLength: CODE_MAX_CHARS,
         placeholder: "CS",
       },
-      { name: "name", label: t("reference.area.name"), type: "text", required: true },
+      { name: "name", label: t("reference.area.name"), type: "text", required: true, maxLength: LINE_MAX_CHARS },
       {
         name: "description",
         label: t("reference.area.descriptionField"),
         type: "textarea",
+        maxLength: PARAGRAPH_MAX_CHARS,
+        rows: 4,
         placeholder: t("reference.area.descriptionPlaceholder"),
       },
       {
@@ -475,7 +482,7 @@ export function ReferenceDataPage() {
       },
       {
         header: t("reference.area.descriptionColumn"),
-        render: (item) => item.description ?? "—",
+        render: (item) => <span className="readonly-inline">{item.description ?? "—"}</span>,
       },
     ],
     initialValues: { code: "", name: "", description: "" },
@@ -506,9 +513,10 @@ export function ReferenceDataPage() {
         label: t("reference.room.code"),
         type: "text",
         required: true,
+        maxLength: CODE_MAX_CHARS,
         placeholder: "AULA-1",
       },
-      { name: "name", label: t("reference.room.name"), type: "text", required: true },
+      { name: "name", label: t("reference.room.name"), type: "text", required: true, maxLength: REFERENCE_MAX_CHARS },
       {
         name: "concurrent_defences",
         label: t("reference.room.concurrentDefences"),
@@ -576,9 +584,10 @@ export function ReferenceDataPage() {
         label: t("reference.call.code"),
         type: "text",
         required: true,
+        maxLength: CODE_MAX_CHARS,
         placeholder: "T2-ORD",
       },
-      { name: "name", label: t("reference.call.name"), type: "text", required: true },
+      { name: "name", label: t("reference.call.name"), type: "text", required: true, maxLength: REFERENCE_MAX_CHARS },
       {
         name: "kind",
         label: t("reference.call.kind"),

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from backend.shared.domain import SubmissionFileKind
+from backend.shared.text_limits import FILE_MAX_CHARS
 
 _HEAD_BYTES = 1024
 _TAIL_BYTES = 1024
@@ -82,7 +83,7 @@ def normalize_filename(raw: str | None) -> str:
         raise FileValidationError("body.manuscript", "The filename is invalid.")
     if any(ord(char) < 32 or ord(char) == 127 for char in value):
         raise FileValidationError("body.manuscript", "The filename is invalid.")
-    if len(value) > 255:
+    if len(value) > FILE_MAX_CHARS:
         raise FileValidationError("body.manuscript", "The filename is too long.")
     return value
 

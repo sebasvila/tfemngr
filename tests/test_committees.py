@@ -263,7 +263,7 @@ def _attempt(
         status=RegistrarTaskStatus.COMPLETED.value,
         thesis_id=thesis.id,
         student_name=student.person.display_name,
-        degree_codes="COM-DEG",
+        degree_code="COM-DEG",
         title=thesis.title,
         modality=thesis.modality,
         credits=thesis.credits,

@@ -400,18 +400,18 @@ describe("approver review queue and review workspace", () => {
     expect(screen.getAllByText("Optional").length).toBeGreaterThanOrEqual(3);
     expect(
       screen.getByLabelText(/^Notes · Plagiarism declaration/),
-    ).toHaveAttribute("maxLength", "300");
+    ).toHaveAttribute("maxLength", "320");
     expect(screen.getByLabelText(/^Notes · Format declaration/)).toHaveAttribute(
       "maxLength",
-      "300",
+      "320",
     );
     expect(screen.getByRole("textbox", { name: /^Notice text/ })).toHaveAttribute(
       "maxLength",
       "2500",
     );
-    expect(screen.getAllByText("Up to 300 characters.")).toHaveLength(2);
+    expect(screen.queryByText("Up to 300 characters.")).not.toBeInTheDocument();
     expect(
-      screen.getByText("Line breaks are preserved. Up to 2,500 characters."),
+      screen.getByText("Line breaks are preserved."),
     ).toBeInTheDocument();
     expect(
       plagiarismCard.querySelector(".form-stack .form-actions"),

@@ -681,7 +681,7 @@ export function RegistrarImportsPage() {
                     <dt>{t("tfe.imports.batchError")}</dt>
                     <dd>
                       <code>{detail.error_code}</code>
-                      {detail.error_message ? ` · ${detail.error_message}` : ""}
+                      {detail.error_message ? <span className="readonly-text">{` · ${detail.error_message}`}</span> : ""}
                     </dd>
                   </div>
                 ) : null}
@@ -717,10 +717,10 @@ export function RegistrarImportsPage() {
                         {row.external_reference ?? "—"}
                       </span>
                       {row.error_code ? (
-                        <span className="cell-subtitle import-row-error">
+                        <span className="cell-subtitle import-row-error readonly-text">
                           <code>{row.error_code}</code>
                           {row.error_field ? ` · ${row.error_field}` : ""}
-                          {row.error_message ? ` · ${row.error_message}` : ""}
+                          {row.error_message ? <span className="readonly-text">{` · ${row.error_message}`}</span> : ""}
                         </span>
                       ) : null}
                     </li>

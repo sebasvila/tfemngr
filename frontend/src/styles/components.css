@@ -251,6 +251,15 @@
 .form-stack textarea { min-height: 88px; resize: vertical; }
 .form-stack input:focus, .form-stack select:focus, .form-stack textarea:focus, .filter-row input:focus, .filter-row select:focus { border-color: var(--accent); }
 .field-help { color: var(--muted); font-size: .75rem; font-weight: 500; line-height: 1.45; }
+.textarea-field { display: grid; gap: 5px; color: var(--ink); font-size: .73rem; font-weight: 700; }
+.textarea-field textarea { width: 100%; min-height: 88px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink); font: inherit; font-size: .82rem; font-weight: 500; line-height: 1.5; resize: vertical; }
+.textarea-field textarea:focus { border-color: var(--accent); }
+.textarea-field textarea[aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }
+.field-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }
+.field-meta > span:first-child:empty { display: none; }
+.field-counter { margin-left: auto; color: var(--muted); font-size: .6875rem; font-weight: 500; line-height: 1.45; white-space: nowrap; }
+.readonly-text, .readonly-note, .readonly-cell { white-space: pre-wrap; overflow-wrap: anywhere; }
+.readonly-inline { white-space: pre-line; overflow-wrap: anywhere; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .form-grid-compact { grid-template-columns: repeat(3, minmax(0, 11rem)); justify-content: start; }
 .form-stack [aria-invalid="true"] { border-color: var(--error); background: var(--error-bg); }

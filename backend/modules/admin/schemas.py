@@ -6,6 +6,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from backend.shared.text_limits import LINE_MAX_CHARS
+
 
 class TopicInactivitySettingRead(BaseModel):
     terms: int
@@ -38,8 +40,8 @@ class EmailSignatureRead(BaseModel):
 
 
 class EmailSignatureUpdate(BaseModel):
-    ca: str = Field(max_length=200)
-    en: str = Field(max_length=200)
+    ca: str = Field(max_length=LINE_MAX_CHARS)
+    en: str = Field(max_length=LINE_MAX_CHARS)
     version: int = Field(ge=1)
 
 

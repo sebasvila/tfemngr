@@ -512,6 +512,8 @@ export const identity = {
   "field.sequence": "Seqüència",
   "field.kind": "Tipus",
   "field.role": "Rol",
+  "form.characterCount": "{{used}} de {{max}} caràcters",
+  "form.minCharacters": "Mínim {{min}} caràcters",
   "form.required": "Obligatori",
   "form.optional": "Opcional",
   "fieldError.withLabel": "{{field}}: {{message}}",

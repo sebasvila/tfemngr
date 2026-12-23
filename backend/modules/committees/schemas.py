@@ -21,6 +21,7 @@ from backend.shared.domain import (
     DefenceAppointmentState,
     ThesisModality,
 )
+from backend.shared.text_limits import PARAGRAPH_MAX_CHARS
 
 
 class CommitteeMemberRead(BaseModel):
@@ -178,7 +179,7 @@ class CommitteeRunCreate(BaseModel):
 
 class CommitteeIssueCreate(BaseModel):
     committee_member_id: str | None = None
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class CommitteeIssueRead(BaseModel):
@@ -203,7 +204,7 @@ class CommitteeIssueDecision(BaseModel):
 
 class CommitteeIssueDismiss(BaseModel):
     version: int = Field(ge=1)
-    reason: str | None = Field(default=None, max_length=2000)
+    reason: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class CommitteeReplacementCreate(BaseModel):
@@ -217,7 +218,7 @@ class CommitteeReplacementCreate(BaseModel):
     scope: CommitteeReplacementScope = CommitteeReplacementScope.SINGLE_MEMBER
     replaced_committee_member_id: str | None = None
     requested_teacher_id: str | None = None
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class CommitteeReplacementRetry(BaseModel):
@@ -227,7 +228,7 @@ class CommitteeReplacementRetry(BaseModel):
 
 class CommitteeReplacementReject(BaseModel):
     version: int = Field(ge=1)
-    reason: str | None = Field(default=None, max_length=2000)
+    reason: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class CommitteeReplacementRead(BaseModel):

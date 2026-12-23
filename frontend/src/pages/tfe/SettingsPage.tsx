@@ -5,6 +5,7 @@ import type { components } from "../../api/schema";
 import { isSuperuser, useAuth } from "../../auth/session";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
 import { LocalizedError } from "../../errors";
 import {
   getDefendedRetentionSetting,
@@ -16,6 +17,7 @@ import {
 } from "../../features/tfe/api";
 import { useI18n } from "../../i18n";
 import { formatSchoolDateTime } from "../../i18n/format";
+import { LINE_MAX_CHARS } from "../../forms/textLimits";
 
 type TopicInactivity = components["schemas"]["TopicInactivitySettingRead"];
 type DefendedRetention =
@@ -62,7 +64,7 @@ export function SettingsPage() {
   const [signatureNotice, setSignatureNotice] = useState<string | null>(null);
   const caValue = signatureCa ?? signature?.ca ?? "";
   const enValue = signatureEn ?? signature?.en ?? "";
-  const maxLength = signature?.max_length ?? 200;
+  const maxLength = signature?.max_length ?? LINE_MAX_CHARS;
 
   async function saveRetention(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -210,36 +212,24 @@ export function SettingsPage() {
         {signature ? (
           editable ? (
             <form className="form-stack" onSubmit={(event) => void saveSignature(event)}>
-              <label>
-                <FieldLabel label={t("tfe.settings.signatureCa")} requirement="optional" />
-                <textarea
-                  value={caValue}
-                  maxLength={maxLength}
-                  rows={3}
-                  onChange={(event) => setSignatureCa(event.target.value)}
-                />
-                <small className="field-help">
-                  {t("tfe.settings.signatureCount", {
-                    used: caValue.length,
-                    max: maxLength,
-                  })}
-                </small>
-              </label>
-              <label>
-                <FieldLabel label={t("tfe.settings.signatureEn")} requirement="optional" />
-                <textarea
-                  value={enValue}
-                  maxLength={maxLength}
-                  rows={3}
-                  onChange={(event) => setSignatureEn(event.target.value)}
-                />
-                <small className="field-help">
-                  {t("tfe.settings.signatureCount", {
-                    used: enValue.length,
-                    max: maxLength,
-                  })}
-                </small>
-              </label>
+              <TextAreaField
+                id="email-signature-ca"
+                label={t("tfe.settings.signatureCa")}
+                requirement="optional"
+                value={caValue}
+                maxLength={maxLength}
+                rows={3}
+                onChange={setSignatureCa}
+              />
+              <TextAreaField
+                id="email-signature-en"
+                label={t("tfe.settings.signatureEn")}
+                requirement="optional"
+                value={enValue}
+                maxLength={maxLength}
+                rows={3}
+                onChange={setSignatureEn}
+              />
               <div className="abstract-form-preview">
                 <span className="drawer-section-title">{t("tfe.settings.signaturePreview")}</span>
                 <pre className="signature-preview">{`--\n${caValue}`}</pre>

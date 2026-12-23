@@ -845,7 +845,6 @@ export const tfe = {
   "tfe.settings.signatureLede": "S'afegeix als correus del flux de treball. Els correus de seguretat no la porten mai.",
   "tfe.settings.signatureCa": "Signatura en català",
   "tfe.settings.signatureEn": "Signatura en anglès",
-  "tfe.settings.signatureCount": "{{used}} de {{max}} caràcters",
   "tfe.settings.signaturePreview": "Tal com la veu el destinatari",
   "tfe.settings.signatureHelp": "Text pla. Deixeu-la buida per mantenir la predeterminada. Els canvis també s'apliquen als correus ja en cua.",
   "tfe.settings.signatureSaved": "Signatura desada.",

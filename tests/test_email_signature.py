@@ -18,7 +18,7 @@ def test_signature_defaults_and_update(superuser_client) -> None:
     initial = admin.get("/api/v1/admin/settings/email-signature")
     assert initial.status_code == 200, initial.text
     body = initial.json()
-    assert body["max_length"] == 200
+    assert body["max_length"] == 140
     assert body["ca"] == DEFAULT_CA
     assert body["en"] == "This message is part of the initial system verification."
     assert body["version"] == 1
@@ -39,7 +39,7 @@ def test_signature_defaults_and_update(superuser_client) -> None:
     too_long = admin.put(
         "/api/v1/admin/settings/email-signature",
         headers=headers,
-        json={"ca": "x" * 201, "en": "x", "version": version},
+        json={"ca": "x" * 141, "en": "x", "version": version},
     )
     assert too_long.status_code == 422, too_long.text
 

@@ -16,6 +16,7 @@ from backend.shared.domain import (
     ThesisAttemptStatus,
     ThesisTermOutcomeStatus,
 )
+from backend.shared.text_limits import PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS
 
 
 class EligibilityDecisionRead(BaseModel):
@@ -167,12 +168,12 @@ class TermEnrolmentList(BaseModel):
 
 
 class TermEnrolmentRemove(BaseModel):
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
 
 
 class TermEnrolmentReplace(BaseModel):
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
     student_id: str = Field(min_length=1, max_length=36)
     thesis_id: str = Field(min_length=1, max_length=36)
@@ -180,9 +181,9 @@ class TermEnrolmentReplace(BaseModel):
 
 
 class ThesisAttemptCancel(BaseModel):
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
-    external_reference: str | None = Field(default=None, max_length=80)
+    external_reference: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
 
 
 class TermCalendarAction(StrEnum):

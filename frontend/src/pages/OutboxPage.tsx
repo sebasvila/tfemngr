@@ -238,7 +238,7 @@ export function OutboxPage() {
                     </td>
                     <td data-label={t("outbox.reason")}>
                       {event.last_error ? (
-                        <span className="inline-error break-code">{event.last_error}</span>
+                        <span className="inline-error break-code readonly-text">{event.last_error}</span>
                       ) : (
                         <span className="muted">—</span>
                       )}

@@ -6698,8 +6698,8 @@ export interface components {
             created_at: string;
             /** Credits */
             credits: number | null;
-            /** Degree Codes */
-            degree_codes: string[];
+            /** Degree Code */
+            degree_code: string | null;
             /** Events */
             events: components["schemas"]["RegistrarEventRead"][];
             /** External Reference */
@@ -6819,8 +6819,8 @@ export interface components {
             created_at: string;
             /** Credits */
             credits: number | null;
-            /** Degree Codes */
-            degree_codes: string[];
+            /** Degree Code */
+            degree_code: string | null;
             /** External Reference */
             external_reference: string | null;
             /** Id */

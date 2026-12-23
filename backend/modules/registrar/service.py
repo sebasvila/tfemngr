@@ -71,6 +71,7 @@ from backend.shared.domain import (
     ThesisTopicStatus,
     TopicRequestStatus,
 )
+from backend.shared.text_limits import PAGE_MAX_CHARS
 from backend.shared.time import utc_now
 
 _REJECTION_REASON_TEXT: dict[RegistrarRejectionReason, dict[str, str]] = {
@@ -139,7 +140,7 @@ def _task_read(session: Session, task: RegistrarTask) -> RegistrarTaskRead:
         student_short_name=(
             student.person.short_name if student is not None else task.student_name
         ),
-        degree_codes=task.degree_codes.split(",") if task.degree_codes else [],
+        degree_code=task.degree_code,
         title=task.title,
         modality=ThesisModality(task.modality) if task.modality is not None else None,
         credits=task.credits,
@@ -242,8 +243,8 @@ def create_inscription_task_in_transaction(
     student = repository.get_student(session, thesis.student_id)
     if student is None:
         raise _validation("student_id", "The thesis student no longer exists.")
-    degree_codes = repository.thesis_degree_codes(session, thesis.id)
-    if not degree_codes:
+    degree_code = repository.thesis_degree_code(session, thesis.id)
+    if not degree_code:
         raise _validation("degree_id", "The thesis has no degree snapshot.")
     approver_name = repository.thesis_approver_name(session, thesis)
     if not approver_name:
@@ -257,7 +258,7 @@ def create_inscription_task_in_transaction(
         thesis_id=thesis.id,
         student_registrar_user_id=student.registrar_user_id,
         student_name=student.person.display_name,
-        degree_codes=",".join(degree_codes),
+        degree_code=degree_code,
         title=thesis.title,
         modality=thesis.modality,
         credits=thesis.credits,
@@ -314,6 +315,8 @@ def create_task_item_in_transaction(
     if existing is not None:
         return existing
 
+    if error_message is not None:
+        error_message = error_message[:PAGE_MAX_CHARS]
     item = RegistrarTaskItem(
         task_id=task.id,
         item_type=RegistrarTaskItemType(item_type).value,
@@ -371,7 +374,7 @@ def update_task_item_status(
     if event_id is not None:
         item.event_id = event_id
     item.error_code = error_code
-    item.error_message = error_message
+    item.error_message = error_message[:PAGE_MAX_CHARS] if error_message is not None else None
     session.flush()
     record_audit(
         session,

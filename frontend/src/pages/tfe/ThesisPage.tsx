@@ -8,6 +8,8 @@ import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../../components/ReplacementStatusNotice";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -715,17 +717,15 @@ export function ThesisPage() {
               <span>{t("p27.committees.allowMovable")}</span>
             </label>
           ) : null}
-          <label>
-            <FieldLabel
-              label={t("p27.committees.exceptionalReason")}
-              requirement="required"
-            />
-            <textarea
-              value={replacementReason}
-              onChange={(event) => setReplacementReason(event.target.value)}
-              required
-            />
-          </label>
+          <TextAreaField
+            id="thesis-replacement-reason"
+            label={t("p27.committees.exceptionalReason")}
+            requirement="required"
+            value={replacementReason}
+            onChange={setReplacementReason}
+            maxLength={PARAGRAPH_MAX_CHARS}
+            rows={4}
+          />
           <ActionFeedback
             error={error}
             errorMessage={t("p27.committees.exceptionalFailed")}

@@ -211,12 +211,12 @@ def test_0045_review_text_limits_truncates_and_enforces_constraints(
         with pytest.raises(DatabaseError), database.write_engine.begin() as connection:
             connection.execute(
                 text("UPDATE check_result SET notes = :notes WHERE id = :id"),
-                {"notes": "x" * 301, "id": check_id},
+                {"notes": "x" * 321, "id": check_id},
             )
         with pytest.raises(DatabaseError), database.write_engine.begin() as connection:
             connection.execute(
                 text("UPDATE exceptional_approval SET reason = :reason WHERE id = :id"),
-                {"reason": "r" * 301, "id": exception_id},
+                {"reason": "r" * 321, "id": exception_id},
             )
         with pytest.raises(DatabaseError), database.write_engine.begin() as connection:
             connection.execute(

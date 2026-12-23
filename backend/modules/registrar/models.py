@@ -28,6 +28,14 @@ from backend.shared.domain import (
     ThesisModality,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import (
+    CODE_MAX_CHARS,
+    FILE_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PAGE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -73,10 +81,14 @@ class RegistrarTask(Base):
         CheckConstraint(
             "task_type <> 'THESIS_INSCRIPTION' OR ("
             "thesis_id IS NOT NULL AND student_name IS NOT NULL "
-            "AND degree_codes IS NOT NULL AND title IS NOT NULL "
+            "AND degree_code IS NOT NULL AND title IS NOT NULL "
             "AND modality IS NOT NULL AND credits IS NOT NULL "
             "AND approver_name IS NOT NULL)",
             name="ck_registrar_task_inscription_fields",
+        ),
+        CheckConstraint(
+            f"notes IS NULL OR length(notes) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_registrar_task_notes",
         ),
         CheckConstraint("version >= 1", name="ck_registrar_task_version"),
         Index("ix_registrar_task_status", "status"),
@@ -96,20 +108,24 @@ class RegistrarTask(Base):
         ForeignKey("thesis.id", ondelete="RESTRICT"),
         nullable=True,
     )
-    student_registrar_user_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
-    student_name: Mapped[str | None] = mapped_column(String(250), nullable=True)
-    degree_codes: Mapped[str | None] = mapped_column(String(400), nullable=True)
-    title: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    student_registrar_user_id: Mapped[str | None] = mapped_column(
+        String(REFERENCE_MAX_CHARS), nullable=True
+    )
+    student_name: Mapped[str | None] = mapped_column(String(LINE_MAX_CHARS), nullable=True)
+    degree_code: Mapped[str | None] = mapped_column(String(CODE_MAX_CHARS), nullable=True)
+    title: Mapped[str | None] = mapped_column(String(LINE_MAX_CHARS), nullable=True)
     modality: Mapped[str | None] = mapped_column(String(16), nullable=True)
     credits: Mapped[int | None] = mapped_column(Integer, nullable=True)
-    approver_name: Mapped[str | None] = mapped_column(String(250), nullable=True)
+    approver_name: Mapped[str | None] = mapped_column(String(LINE_MAX_CHARS), nullable=True)
     confidentiality_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     academic_year_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("academic_year.id", ondelete="RESTRICT"),
         nullable=True,
     )
-    external_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    external_reference: Mapped[str | None] = mapped_column(
+        String(REFERENCE_MAX_CHARS), nullable=True
+    )
     rejection_reason: Mapped[str | None] = mapped_column(String(40), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     completed_by_user_id: Mapped[str | None] = mapped_column(
@@ -149,6 +165,10 @@ class RegistrarTaskItem(Base):
             f"status IN ({_ITEM_STATUS_VALUES})",
             name="ck_registrar_task_item_status",
         ),
+        CheckConstraint(
+            f"error_message IS NULL OR length(error_message) <= {PAGE_MAX_CHARS}",
+            name="ck_registrar_task_item_error_message",
+        ),
         CheckConstraint("version >= 1", name="ck_registrar_task_item_version"),
         Index("ix_registrar_task_item_task_id", "task_id"),
         Index("ix_registrar_task_item_status", "status"),
@@ -175,7 +195,7 @@ class RegistrarTaskItem(Base):
         nullable=False,
         default=RegistrarTaskItemStatus.PENDING.value,
     )
-    external_reference: Mapped[str] = mapped_column(String(200), nullable=False)
+    external_reference: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     csv_row_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("csv_import_row.id", ondelete="SET NULL"),
@@ -250,6 +270,10 @@ class RegistrarEvent(Base):
             f"rejection_reason IS NULL OR rejection_reason IN ({_REJECTION_REASON_VALUES})",
             name="ck_registrar_event_rejection_reason",
         ),
+        CheckConstraint(
+            f"notes IS NULL OR length(notes) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_registrar_event_notes",
+        ),
         Index("ix_registrar_event_task_id", "task_id"),
         Index("ix_registrar_event_item_id", "item_id"),
         Index("ix_registrar_event_thesis_id", "thesis_id"),
@@ -293,7 +317,7 @@ class RegistrarEvent(Base):
     )
     event_type: Mapped[str] = mapped_column(String(48), nullable=False)
     status: Mapped[str] = mapped_column(String(16), nullable=False)
-    external_reference: Mapped[str] = mapped_column(String(80), nullable=False)
+    external_reference: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     academic_year_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("academic_year.id", ondelete="RESTRICT"),
@@ -329,6 +353,10 @@ class CsvImportBatch(Base):
             name="ck_csv_import_batch_status",
         ),
         CheckConstraint("file_size >= 0", name="ck_csv_import_batch_file_size"),
+        CheckConstraint(
+            f"error_message IS NULL OR length(error_message) <= {PAGE_MAX_CHARS}",
+            name="ck_csv_import_batch_error_message",
+        ),
         CheckConstraint("version >= 1", name="ck_csv_import_batch_version"),
         Index("ix_csv_import_batch_template_id", "template_id"),
         Index("ix_csv_import_batch_status", "status"),
@@ -339,7 +367,7 @@ class CsvImportBatch(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
     template_id: Mapped[str] = mapped_column(String(64), nullable=False)
     status: Mapped[str] = mapped_column(String(24), nullable=False, default="VALIDATED")
-    file_name: Mapped[str] = mapped_column(String(255), nullable=False)
+    file_name: Mapped[str] = mapped_column(String(FILE_MAX_CHARS), nullable=False)
     checksum: Mapped[str] = mapped_column(String(64), nullable=False)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     row_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -388,6 +416,10 @@ class CsvImportRow(Base):
             f"status IN ({_ROW_STATUS_VALUES})",
             name="ck_csv_import_row_status",
         ),
+        CheckConstraint(
+            f"error_message IS NULL OR length(error_message) <= {PAGE_MAX_CHARS}",
+            name="ck_csv_import_row_error_message",
+        ),
         Index("ix_csv_import_row_batch_id", "batch_id"),
         Index("ix_csv_import_row_status", "status"),
         Index("ix_csv_import_row_external_reference", "external_reference"),
@@ -407,7 +439,9 @@ class CsvImportRow(Base):
         nullable=False,
     )
     row_number: Mapped[int] = mapped_column(Integer, nullable=False)
-    external_reference: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    external_reference: Mapped[str | None] = mapped_column(
+        String(REFERENCE_MAX_CHARS), nullable=True
+    )
     task_id: Mapped[str | None] = mapped_column(
         String(36),
         ForeignKey("registrar_task.id", ondelete="SET NULL"),

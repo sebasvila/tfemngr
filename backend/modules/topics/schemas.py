@@ -17,6 +17,12 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisTopicStatus,
 )
+from backend.shared.text_limits import (
+    CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS,
+    LINE_MAX_CHARS,
+    PAGE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+)
 
 
 class TopicDegreeRead(BaseModel):
@@ -69,8 +75,8 @@ class ConfidentialityRead(BaseModel):
 
 
 class TopicCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=300)
-    abstract: str = Field(min_length=1, max_length=10000)
+    title: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
+    abstract: str = Field(min_length=1, max_length=PAGE_MAX_CHARS)
     modality: ThesisModality
     main_area_id: str = Field(min_length=1, max_length=36)
     secondary_area_id: str | None = Field(default=None, max_length=36)
@@ -81,8 +87,8 @@ class TopicCreate(BaseModel):
 
 
 class TopicUpdate(BaseModel):
-    title: str | None = Field(default=None, min_length=1, max_length=300)
-    abstract: str | None = Field(default=None, min_length=1, max_length=10000)
+    title: str | None = Field(default=None, min_length=1, max_length=LINE_MAX_CHARS)
+    abstract: str | None = Field(default=None, min_length=1, max_length=PAGE_MAX_CHARS)
     modality: ThesisModality | None = None
     main_area_id: str | None = Field(default=None, min_length=1, max_length=36)
     secondary_area_id: str | None = Field(default=None, max_length=36)
@@ -197,12 +203,14 @@ class TopicFormOptions(BaseModel):
 
 class ConfidentialityRequestCreate(BaseModel):
     reason: ConfidentialityReason
-    justification: str = Field(min_length=10, max_length=10000)
+    justification: str = Field(
+        min_length=CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS, max_length=PAGE_MAX_CHARS
+    )
 
 
 class ConfidentialityDecision(BaseModel):
     decision: ConfidentialityStatus
-    note: str | None = Field(default=None, max_length=2000)
+    note: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
 
 

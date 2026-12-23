@@ -30,11 +30,12 @@ from backend.modules.notifications.templates import render_template
 from backend.platform.db import Database
 from backend.platform.mail import EmailPort, EmailSendResult
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import PAGE_MAX_CHARS
 from backend.shared.time import utc_now
 
 logger = logging.getLogger(__name__)
 
-_ERROR_LIMIT = 2_000
+_ERROR_LIMIT = PAGE_MAX_CHARS
 
 
 @dataclass(frozen=True)

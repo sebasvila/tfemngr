@@ -28,6 +28,7 @@ from backend.shared.domain import (
     ThesisTermOutcomeStatus,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import PARAGRAPH_MAX_CHARS
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -73,6 +74,14 @@ class EligibilityDecision(Base):
         CheckConstraint(
             f"source IN ({_SOURCE_VALUES})",
             name="ck_eligibility_decision_source",
+        ),
+        CheckConstraint(
+            f"reason_text IS NULL OR length(reason_text) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_eligibility_decision_reason_text",
+        ),
+        CheckConstraint(
+            f"correction_reason IS NULL OR length(correction_reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_eligibility_decision_correction_reason",
         ),
         CheckConstraint("version >= 1", name="ck_eligibility_decision_version"),
         Index("ix_eligibility_decision_thesis_id", "thesis_id"),
@@ -229,6 +238,14 @@ class ThesisAttempt(Base):
         CheckConstraint(
             f"enrolment_source IN ({_ATTEMPT_SOURCE_VALUES})",
             name="ck_thesis_attempt_enrolment_source",
+        ),
+        CheckConstraint(
+            f"late_reason IS NULL OR length(late_reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_thesis_attempt_late_reason",
+        ),
+        CheckConstraint(
+            f"cancellation_reason IS NULL OR length(cancellation_reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_thesis_attempt_cancellation_reason",
         ),
         CheckConstraint("version >= 1", name="ck_thesis_attempt_version"),
         Index("ix_thesis_attempt_thesis_id", "thesis_id"),

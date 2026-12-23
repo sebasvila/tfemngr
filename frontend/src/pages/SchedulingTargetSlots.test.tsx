@@ -175,14 +175,14 @@ describe("appointment candidate target slots", () => {
     const reason = within(dialog).getByLabelText(/^Reason\b/);
     expect(reason).toBeRequired();
     expect(
-      reason.closest("label")?.querySelector(".field-requirement"),
+      reason.closest(".textarea-field")?.querySelector(".field-requirement"),
     ).toHaveClass("is-required");
     expect(
       within(dialog).getByText(
         "Optional when moving a provisional appointment; required for rescheduling or cancelling.",
       ),
     ).toBeInTheDocument();
-    expect(reason).toHaveAttribute("aria-describedby", "scheduling-reason-help");
+    expect(reason.getAttribute("aria-describedby")).toContain("scheduling-reason-help");
     fireEvent.change(within(dialog).getByRole("combobox"), {
       target: { value: "slot-2" },
     });
@@ -212,7 +212,7 @@ describe("appointment candidate target slots", () => {
     const moveDialog = await screen.findByRole("dialog");
     const moveReason = within(moveDialog).getByLabelText(/^Reason\b/);
     expect(
-      moveReason.closest("label")?.querySelector(".field-requirement"),
+      moveReason.closest(".textarea-field")?.querySelector(".field-requirement"),
     ).toHaveClass("is-optional");
     expect(moveReason).not.toBeRequired();
     expect(moveReason).not.toHaveAttribute("aria-required");
@@ -224,7 +224,7 @@ describe("appointment candidate target slots", () => {
     const cancelDialog = await screen.findByRole("dialog");
     const cancelReason = within(cancelDialog).getByLabelText(/^Reason\b/);
     expect(
-      cancelReason.closest("label")?.querySelector(".field-requirement"),
+      cancelReason.closest(".textarea-field")?.querySelector(".field-requirement"),
     ).toHaveClass("is-required");
     expect(cancelReason).toBeRequired();
     expect(cancelReason).toHaveAttribute("aria-required", "true");

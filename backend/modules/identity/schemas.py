@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 
 from backend.modules.identity.models import TokenPurpose, UserLocale, UserStatus
 from backend.modules.identity.roles import Role
+from backend.shared.text_limits import CODE_MAX_CHARS, EMAIL_MAX_CHARS, REFERENCE_MAX_CHARS
 
 
 class NextStep(StrEnum):
@@ -83,7 +84,7 @@ class SessionState(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    login_id: str = Field(min_length=1, max_length=120)
+    login_id: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     password: str = Field(min_length=1, max_length=1024)
 
 
@@ -111,7 +112,7 @@ class MfaCodeRequest(BaseModel):
 
 
 class PasswordResetRequest(BaseModel):
-    identifier: str = Field(min_length=1, max_length=320)
+    identifier: str = Field(min_length=1, max_length=EMAIL_MAX_CHARS)
 
 
 class MfaSetupResponse(BaseModel):
@@ -132,18 +133,18 @@ class RoleList(BaseModel):
 
 
 class UserCreateRequest(BaseModel):
-    login_id: str = Field(min_length=1, max_length=120)
-    first_name: str = Field(min_length=1, max_length=100)
-    last_name: str = Field(min_length=1, max_length=150)
+    login_id: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
+    first_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
     email: EmailStr
-    id_card_number: str | None = Field(default=None, max_length=40)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
 
 
 class UserUpdateRequest(BaseModel):
-    first_name: str | None = Field(default=None, min_length=1, max_length=100)
-    last_name: str | None = Field(default=None, min_length=1, max_length=150)
+    first_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
     email: EmailStr | None = None
-    id_card_number: str | None = Field(default=None, max_length=40)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
     status: UserStatus | None = None
     version: int = Field(ge=1)
 

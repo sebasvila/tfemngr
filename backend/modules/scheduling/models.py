@@ -32,6 +32,7 @@ from backend.shared.domain import (
     SchedulingSolverStatus,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import PAGE_MAX_CHARS, PARAGRAPH_MAX_CHARS
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -68,6 +69,10 @@ class SchedulingRun(Base):
         ),
         CheckConstraint("target_count >= 0", name="ck_scheduling_run_target_count"),
         CheckConstraint("assigned_count >= 0", name="ck_scheduling_run_assigned_count"),
+        CheckConstraint(
+            f"error_message IS NULL OR length(error_message) <= {PAGE_MAX_CHARS}",
+            name="ck_scheduling_run_error_message",
+        ),
         CheckConstraint("created_count >= 0", name="ck_scheduling_run_created_count"),
         CheckConstraint("changed_count >= 0", name="ck_scheduling_run_changed_count"),
         CheckConstraint("diagnostic_count >= 0", name="ck_scheduling_run_diagnostic_count"),
@@ -172,6 +177,10 @@ class DefenceAppointment(Base):
         CheckConstraint(
             f"source IN ({_APPOINTMENT_SOURCE_VALUES})",
             name="ck_defence_appointment_source",
+        ),
+        CheckConstraint(
+            f"cancel_reason IS NULL OR length(cancel_reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_defence_appointment_cancel_reason",
         ),
         CheckConstraint("version >= 1", name="ck_defence_appointment_version"),
         Index("ix_defence_appointment_attempt_id", "attempt_id"),

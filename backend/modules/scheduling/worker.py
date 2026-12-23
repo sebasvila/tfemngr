@@ -37,6 +37,7 @@ from backend.shared.domain import (
     SchedulingRunStatus,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import PAGE_MAX_CHARS
 from backend.shared.time import utc_now
 
 logger = logging.getLogger(__name__)
@@ -406,7 +407,7 @@ class SchedulingWorker:
             run.claimed_by = None
             run.lease_expires_at = None
             run.error_code = error_code
-            run.error_message = error_message[:2000]
+            run.error_message = error_message[:PAGE_MAX_CHARS]
             run.available_at = current
             run.attempts += 1
             retry = retryable and run.attempts < run.max_attempts

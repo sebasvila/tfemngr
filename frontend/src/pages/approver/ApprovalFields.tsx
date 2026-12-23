@@ -1,32 +1,15 @@
 import type { ReactNode } from "react";
 
 import type { SubmissionCheckType } from "../../features/reviews/api";
-import {
-  FieldLabel,
-  type FieldRequirementKind as Requirement,
-} from "../../components/FieldRequirement";
+import { FieldLabel } from "../../components/FieldRequirement";
+import { ReadOnlyNote as SharedReadOnlyNote, ReadOnlyText } from "../../components/ReadOnlyText";
+import { TextAreaField } from "../../components/TextAreaField";
 import { useI18n } from "../../i18n";
 import { formatDecimal } from "../../i18n/format";
 import {
   CHECK_NOTES_MAX_CHARS,
   type RubricRow,
 } from "./approvalRules";
-
-type TextAreaFieldProps = {
-  id?: string;
-  label: string;
-  requirement: Requirement;
-  value: string;
-  onChange: (value: string) => void;
-  maxLength: number;
-  help: string;
-  ariaLabel?: string;
-  placeholder?: string;
-  rows?: number;
-  disabled?: boolean;
-  error?: string | null;
-  errorId?: string;
-};
 
 export function ApprovalTextAreaField({
   id,
@@ -42,36 +25,38 @@ export function ApprovalTextAreaField({
   disabled = false,
   error,
   errorId,
-}: TextAreaFieldProps) {
-  const { t } = useI18n();
+}: {
+  id?: string;
+  label: string;
+  requirement: "required" | "optional";
+  value: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+  help?: string;
+  ariaLabel?: string;
+  placeholder?: string;
+  rows?: number;
+  disabled?: boolean;
+  error?: string | null;
+  errorId?: string;
+}) {
   return (
-    <label className="approval-field" htmlFor={id}>
-      <FieldLabel label={label} requirement={requirement} />
-      <textarea
-        id={id}
-        rows={rows}
-        maxLength={maxLength}
-        disabled={disabled}
-        required={requirement === "required"}
-        aria-required={requirement === "required" ? true : undefined}
-        aria-label={
-          ariaLabel
-            ? `${ariaLabel} · ${t(`form.${requirement}`)}`
-            : undefined
-        }
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error && errorId ? errorId : undefined}
-        placeholder={placeholder}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {error && errorId ? (
-        <span className="field-error" id={errorId}>
-          {error}
-        </span>
-      ) : null}
-      <span className="field-help">{help}</span>
-    </label>
+    <TextAreaField
+      id={id}
+      className="approval-field textarea-field"
+      label={label}
+      requirement={requirement}
+      value={value}
+      onChange={onChange}
+      maxLength={maxLength}
+      help={help}
+      ariaLabel={ariaLabel}
+      placeholder={placeholder}
+      rows={rows}
+      disabled={disabled}
+      error={error}
+      errorId={errorId}
+    />
   );
 }
 
@@ -114,16 +99,11 @@ export function ReadOnlyNote({
 }) {
   const { t } = useI18n();
   return (
-    <div className="approval-readonly">
-      {label !== null ? (
-        <p className="readonly-label">
-          {label ?? t("p35.approver.savedNotice")}
-        </p>
-      ) : null}
-      <p className="readonly-note">
-        {content?.length ? content : t("p35.approver.noNotice")}
-      </p>
-    </div>
+    <SharedReadOnlyNote
+      content={content}
+      label={label === null ? undefined : (label ?? t("p35.approver.savedNotice"))}
+      fallback={t("p35.approver.noNotice")}
+    />
   );
 }
 
@@ -204,7 +184,7 @@ export function ReadOnlyRubricRow({ row }: { row: RubricRow }) {
           </strong>
           <small>{t("p35.approver.weight", { weight: row.weight_percent })}</small>
         </div>
-        <span className="cell-subtitle">{row.description}</span>
+        <ReadOnlyText className="cell-subtitle readonly-text">{row.description}</ReadOnlyText>
       </div>
       <strong>
         {row.score ? formatDecimal(row.score, locale, 2) : "—"}
@@ -243,7 +223,7 @@ export function RubricScoreRow({
           </strong>
           <small>{t("p35.approver.weight", { weight: row.weight_percent })}</small>
         </div>
-        <span className="cell-subtitle">{row.description}</span>
+        <ReadOnlyText className="cell-subtitle readonly-text">{row.description}</ReadOnlyText>
       </div>
       <div className="approval-score-input">
         <FieldLabel

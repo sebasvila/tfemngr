@@ -13,15 +13,23 @@ from backend.shared.domain import (
     TeacherAvailabilityStatus,
     TopicRequestAccessStatus,
 )
+from backend.shared.text_limits import (
+    ACCESS_REASON_MIN_CHARS,
+    CODE_MAX_CHARS,
+    EMAIL_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 
 
 class TeacherCreate(BaseModel):
-    first_name: str = Field(min_length=1, max_length=100)
-    last_name: str = Field(min_length=1, max_length=150)
-    email: EmailStr
-    id_card_number: str | None = Field(default=None, max_length=40)
-    department: str | None = Field(default=None, max_length=160)
-    employee_id: str | None = Field(default=None, max_length=80)
+    first_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
+    department: str | None = Field(default=None, max_length=LINE_MAX_CHARS)
+    employee_id: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
     full_time: bool = True
     area_ids: list[str] = Field(default_factory=list, max_length=50)
     degree_ids: list[str] = Field(default_factory=list, max_length=50)
@@ -30,12 +38,12 @@ class TeacherCreate(BaseModel):
 
 
 class TeacherUpdate(BaseModel):
-    first_name: str | None = Field(default=None, min_length=1, max_length=100)
-    last_name: str | None = Field(default=None, min_length=1, max_length=150)
-    email: EmailStr | None = None
-    id_card_number: str | None = Field(default=None, max_length=40)
-    department: str | None = Field(default=None, max_length=160)
-    employee_id: str | None = Field(default=None, max_length=80)
+    first_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
+    department: str | None = Field(default=None, max_length=LINE_MAX_CHARS)
+    employee_id: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
     full_time: bool | None = None
     area_ids: list[str] | None = Field(default=None, max_length=50)
     degree_ids: list[str] | None = Field(default=None, max_length=50)
@@ -56,7 +64,7 @@ class TeacherRead(BaseModel):
     user_id: str | None
     first_name: str
     last_name: str
-    email: EmailStr
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
     id_card_number: str | None
     department: str | None
     employee_id: str | None
@@ -77,22 +85,26 @@ class TeacherList(BaseModel):
 
 
 class StudentCreate(BaseModel):
-    first_name: str = Field(min_length=1, max_length=100)
-    last_name: str = Field(min_length=1, max_length=150)
-    email: EmailStr
-    id_card_number: str | None = Field(default=None, max_length=40)
-    registrar_user_id: str | None = Field(default=None, min_length=1, max_length=80)
+    first_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
+    registrar_user_id: str | None = Field(
+        default=None, min_length=1, max_length=REFERENCE_MAX_CHARS
+    )
     degree_id: str = Field(min_length=1, max_length=36)
     user_id: str | None = Field(default=None, max_length=36)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class StudentUpdate(BaseModel):
-    first_name: str | None = Field(default=None, min_length=1, max_length=100)
-    last_name: str | None = Field(default=None, min_length=1, max_length=150)
-    email: EmailStr | None = None
-    id_card_number: str | None = Field(default=None, max_length=40)
-    registrar_user_id: str | None = Field(default=None, min_length=1, max_length=80)
+    first_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
+    registrar_user_id: str | None = Field(
+        default=None, min_length=1, max_length=REFERENCE_MAX_CHARS
+    )
     degree_id: str | None = Field(default=None, min_length=1, max_length=36)
     user_id: str | None = Field(default=None, max_length=36)
     status: RecordStatus | None = None
@@ -111,7 +123,7 @@ class StudentRead(BaseModel):
     user_id: str | None
     first_name: str
     last_name: str
-    email: EmailStr
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
     id_card_number: str | None
     registrar_user_id: str | None
     degree_id: str
@@ -129,22 +141,22 @@ class StudentList(BaseModel):
 
 
 class ExternalPersonCreate(BaseModel):
-    first_name: str = Field(min_length=1, max_length=100)
-    last_name: str = Field(min_length=1, max_length=150)
-    email: EmailStr
-    id_card_number: str | None = Field(default=None, max_length=40)
-    organisation: str = Field(min_length=1, max_length=200)
-    notes: str | None = Field(default=None, max_length=2000)
+    first_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
+    organisation: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class ExternalPersonUpdate(BaseModel):
-    first_name: str | None = Field(default=None, min_length=1, max_length=100)
-    last_name: str | None = Field(default=None, min_length=1, max_length=150)
-    email: EmailStr | None = None
-    id_card_number: str | None = Field(default=None, max_length=40)
-    organisation: str | None = Field(default=None, max_length=200)
-    notes: str | None = Field(default=None, max_length=2000)
+    first_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
+    organisation: str | None = Field(default=None, max_length=LINE_MAX_CHARS)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     status: RecordStatus | None = None
     version: int = Field(ge=1)
 
@@ -160,7 +172,7 @@ class ExternalPersonRead(BaseModel):
     person_id: str
     first_name: str
     last_name: str
-    email: EmailStr
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
     id_card_number: str | None
     organisation: str
     notes: str | None
@@ -200,7 +212,7 @@ class StudentTopicRequestAccessRead(BaseModel):
 
 class StudentTopicRequestAccessUpdate(BaseModel):
     status: TopicRequestAccessStatus
-    reason: str = Field(min_length=3, max_length=2000)
+    reason: str = Field(min_length=ACCESS_REASON_MIN_CHARS, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
 
 
@@ -209,7 +221,7 @@ class TeacherAvailabilityExclusionCreate(BaseModel):
     term_id: str = Field(min_length=1, max_length=36)
     defence_call_id: str | None = Field(default=None, max_length=36)
     reason_category: TeacherAvailabilityReason
-    private_note: str | None = Field(default=None, max_length=2000)
+    private_note: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     capacity_factor: Decimal | None = Field(
         default=None,
         ge=0,
@@ -221,7 +233,7 @@ class TeacherAvailabilityExclusionCreate(BaseModel):
 
 class TeacherAvailabilityExclusionUpdate(BaseModel):
     reason_category: TeacherAvailabilityReason | None = None
-    private_note: str | None = Field(default=None, max_length=2000)
+    private_note: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     capacity_factor: Decimal | None = Field(
         default=None,
         ge=0,

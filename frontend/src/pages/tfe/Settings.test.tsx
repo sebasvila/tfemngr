@@ -41,7 +41,7 @@ describe("TFE settings", () => {
         jsonResponse({
           ca: "",
           en: "",
-          max_length: 200,
+          max_length: 140,
           version: 1,
           updated_at: null,
         }),
@@ -99,7 +99,7 @@ describe("TFE settings", () => {
         jsonResponse({
           ca: "Oficina TFE\nUniversitat",
           en: "TFE Office\nUniversity",
-          max_length: 200,
+          max_length: 140,
           version: 1,
           updated_at: "2026-11-04T09:00:00Z",
         }),
@@ -111,7 +111,7 @@ describe("TFE settings", () => {
     expect(screen.getByText("30 days")).toBeInTheDocument();
     expect(screen.getByText(/TFE Office/)).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByText(/of 200 characters/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/of 140 characters/)).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Changes also apply to emails already queued/),
     ).not.toBeInTheDocument();

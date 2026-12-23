@@ -23,6 +23,7 @@ from backend.shared.domain import (
     ThesisModality,
     ThesisStatus,
 )
+from backend.shared.text_limits import PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS
 
 
 class RegistrarEventRead(BaseModel):
@@ -74,7 +75,7 @@ class RegistrarTaskRead(BaseModel):
     student_registrar_user_id: str | None
     student_name: str | None
     student_short_name: str | None
-    degree_codes: list[str]
+    degree_code: str | None
     title: str | None
     modality: ThesisModality | None
     credits: int | None
@@ -107,9 +108,9 @@ class RegistrarTaskList(BaseModel):
 class RegistrarTaskComplete(BaseModel):
     outcome: RegistrarOutcome
     academic_year_id: str = Field(min_length=1, max_length=36)
-    external_reference: str = Field(min_length=1, max_length=80)
+    external_reference: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     rejection_reason: RegistrarRejectionReason | None = None
-    notes: str | None = Field(default=None, max_length=4000)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
 
     @model_validator(mode="after")
@@ -127,12 +128,12 @@ class RegistrarTaskComplete(BaseModel):
 class RegistrarEligibilityRecord(BaseModel):
     result: EligibilityResult
     reason_code: str | None = Field(default=None, max_length=40)
-    reason_text: str | None = Field(default=None, max_length=1000)
-    external_reference: str = Field(min_length=1, max_length=80)
+    reason_text: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
+    external_reference: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     decided_on: date
     supersedes_decision_id: str | None = Field(default=None, max_length=36)
-    correction_reason: str | None = Field(default=None, max_length=2000)
-    notes: str | None = Field(default=None, max_length=4000)
+    correction_reason: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
 
     @model_validator(mode="after")
     def _validate_result(self) -> RegistrarEligibilityRecord:
@@ -155,12 +156,12 @@ class RegistrarEnrolmentConfirm(BaseModel):
     call_id: str = Field(min_length=1, max_length=36)
     enrolment_source: ThesisAttemptEnrolmentSource
     enrolled_on: date
-    external_reference: str = Field(min_length=1, max_length=80)
-    late_reason: str | None = Field(default=None, max_length=1000)
-    correction_reason: str | None = Field(default=None, max_length=2000)
+    external_reference: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
+    late_reason: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
+    correction_reason: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     grant_eligibility: bool = False
     expected_attempt_id: str | None = Field(default=None, max_length=36)
-    notes: str | None = Field(default=None, max_length=4000)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
 
     @model_validator(mode="after")
     def _validate_late(self) -> RegistrarEnrolmentConfirm:
@@ -191,10 +192,10 @@ class RegistrarActionCallRead(BaseModel):
 
 
 class RegistrarUninscription(BaseModel):
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
     version: int = Field(ge=1)
-    external_reference: str | None = Field(default=None, max_length=80)
-    notes: str | None = Field(default=None, max_length=4000)
+    external_reference: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class RegistrarActionsRead(BaseModel):

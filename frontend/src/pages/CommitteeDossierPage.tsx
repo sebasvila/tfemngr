@@ -175,7 +175,7 @@ export function CommitteeDossierPage() {
             </div>
             {query.data.private_notice ? (
               <>
-                <p className="panel-body-text">
+                <p className="panel-body-text readonly-text">
                   {query.data.private_notice.content}
                 </p>
                 <p className="cell-subtitle">

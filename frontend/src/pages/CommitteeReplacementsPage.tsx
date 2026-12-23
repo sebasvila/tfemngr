@@ -7,6 +7,8 @@ import { ActionFeedback } from "../components/ActionFeedback";
 import { CountChip } from "../components/CountChip";
 import { Drawer } from "../components/Drawer";
 import { FieldLabel } from "../components/FieldRequirement";
+import { TextAreaField } from "../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -341,7 +343,7 @@ export function CommitteeReplacementsPage() {
                         </span>
                       ) : null}
                       {replacement.decision_reason ? (
-                        <span className="cell-subtitle">
+                        <span className="cell-subtitle readonly-text">
                           {replacement.decision_reason}
                         </span>
                       ) : null}
@@ -456,14 +458,17 @@ export function CommitteeReplacementsPage() {
           ) : (
             <>
               <p className="panel-note-copy">
-                {detail.issue
-                  ? `${t("p27.replacements.issueLinked")} · ${detail.issue.reason}`
-                  : null}
+                {detail.issue ? (
+                  <>
+                    {t("p27.replacements.issueLinked")} ·{" "}
+                    <span className="readonly-text">{detail.issue.reason}</span>
+                  </>
+                ) : null}
               </p>
               <dl className="thesis-facts">
                 <div>
                   <dt>{t("p27.review.reason")}</dt>
-                  <dd>{detail.reason}</dd>
+                  <dd><span className="readonly-text">{detail.reason}</span></dd>
                 </div>
                 <div>
                   <dt>{t("p27.review.scope")}</dt>
@@ -504,16 +509,15 @@ export function CommitteeReplacementsPage() {
                 </label>
               ) : null}
               {action.kind === "reject" ? (
-                <label>
-                  <FieldLabel
-                    label={t("p27.replacements.rejectReason")}
-                    requirement="optional"
-                  />
-                  <textarea
-                    value={rejectReason}
-                    onChange={(event) => setRejectReason(event.target.value)}
-                  />
-                </label>
+                <TextAreaField
+                  id="committee-replacement-reject-reason"
+                  label={t("p27.replacements.rejectReason")}
+                  requirement="optional"
+                  value={rejectReason}
+                  onChange={setRejectReason}
+                  maxLength={PARAGRAPH_MAX_CHARS}
+                  rows={4}
+                />
               ) : null}
               <ActionFeedback
                 error={error}

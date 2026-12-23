@@ -25,6 +25,12 @@ from backend.modules.committees.policy import (
 from backend.platform.db import Base
 from backend.shared.domain import DefenceCallKind, DegreeKind, DegreeLevel, RecordStatus
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import (
+    CODE_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -51,8 +57,8 @@ class AcademicYear(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    name: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     starts_on: Mapped[date] = mapped_column(Date(), nullable=False)
     ends_on: Mapped[date] = mapped_column(Date(), nullable=False)
     status: Mapped[str] = mapped_column(
@@ -100,8 +106,8 @@ class Term(Base):
         ForeignKey("academic_year.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    name: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     starts_on: Mapped[date] = mapped_column(Date(), nullable=False)
     ends_on: Mapped[date] = mapped_column(Date(), nullable=False)
@@ -146,8 +152,8 @@ class Degree(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    name: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     level: Mapped[str] = mapped_column(String(24), nullable=False)
     kind: Mapped[str] = mapped_column(
         String(16),
@@ -221,13 +227,17 @@ class KnowledgeArea(Base):
     __tablename__ = "knowledge_area"
     __table_args__ = (
         UniqueConstraint("code", name="uq_knowledge_area_code"),
+        CheckConstraint(
+            f"description IS NULL OR length(description) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_knowledge_area_description",
+        ),
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_knowledge_area_status"),
         CheckConstraint("version >= 1", name="ck_knowledge_area_version"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    name: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     description: Mapped[str | None] = mapped_column(Text(), nullable=True)
     status: Mapped[str] = mapped_column(
         String(16),
@@ -265,8 +275,8 @@ class Room(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    name: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     concurrent_defences: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     status: Mapped[str] = mapped_column(
         String(16),
@@ -336,8 +346,8 @@ class DefenceCall(Base):
         ForeignKey("term.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    code: Mapped[str] = mapped_column(String(32), nullable=False)
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    code: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    name: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     kind: Mapped[str] = mapped_column(String(24), nullable=False)
     submission_deadline: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
     enrolment_opens_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
@@ -478,7 +488,7 @@ class RoomBlackout(Base):
         ForeignKey("defence_slot.id", ondelete="CASCADE"),
         nullable=False,
     )
-    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    reason: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
 
     def __repr__(self) -> str:

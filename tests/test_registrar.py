@@ -165,7 +165,7 @@ def test_registrar_rejection_and_access(
             thesis_id=thesis.id,
             student_registrar_user_id=student.registrar_user_id,
             student_name=student.person.display_name,
-            degree_codes="REG-DEG",
+            degree_code="REG-DEG",
             title=thesis.title,
             modality=thesis.modality,
             credits=thesis.credits,

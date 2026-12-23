@@ -21,7 +21,7 @@ const task = {
   title: "Reliable systems",
   student_name: "Ada Student",
   student_registrar_user_id: "REG-1",
-  degree_codes: ["GINF"],
+  degree_code: "GINF",
   approver_name: "Terry Teacher",
   academic_year_id: "year-1",
   version: 1,
@@ -62,10 +62,10 @@ describe("RegistrarCompleteDrawer requirements", () => {
 
     const notes = screen.getByLabelText(/^Notes\b/);
     const notesMarker = () =>
-      notes.closest("label")?.querySelector(".field-requirement");
+      notes.closest(".textarea-field")?.querySelector(".field-requirement");
     expect(notesMarker()).toHaveClass("is-optional");
     expect(notes).not.toBeRequired();
-    expect(notes).toHaveAttribute("aria-describedby", "registrar-notes-help");
+    expect(notes.getAttribute("aria-describedby")).toContain("registrar-notes-help");
     expect(
       screen.getByText("Optional when confirming; required when rejecting."),
     ).toBeInTheDocument();

@@ -93,6 +93,7 @@ from backend.shared.domain import (
     ThesisStatus,
     ThesisTopicStatus,
 )
+from backend.shared.text_limits import LINE_MAX_CHARS, PAGE_MAX_CHARS
 from backend.shared.time import utc_now
 
 
@@ -617,8 +618,8 @@ class TopicService:
         external_advisor_id: str | None,
     ) -> tuple[list[Degree], KnowledgeArea, KnowledgeArea | None]:
         del actor
-        _clean(title, "title", max_length=300)
-        _clean(abstract, "abstract", max_length=10000)
+        _clean(title, "title", max_length=LINE_MAX_CHARS)
+        _clean(abstract, "abstract", max_length=PAGE_MAX_CHARS)
         main, secondary = self._validate_areas(
             session,
             main_area_id=main_area_id,
@@ -742,8 +743,8 @@ class TopicService:
                 del main, secondary
                 topic = ThesisTopic(
                     owner_teacher_id=teacher.id,
-                    title=_clean(payload.title, "title", max_length=300),
-                    abstract=_clean(payload.abstract, "abstract", max_length=10000),
+                    title=_clean(payload.title, "title", max_length=LINE_MAX_CHARS),
+                    abstract=_clean(payload.abstract, "abstract", max_length=PAGE_MAX_CHARS),
                     modality=payload.modality.value,
                     main_area_id=payload.main_area_id,
                     secondary_area_id=payload.secondary_area_id,
@@ -1133,8 +1134,8 @@ class TopicService:
                 confidentiality.decided_by_user_id = None
                 confidentiality.decided_at = None
                 confidentiality.decision_note = None
-            topic.title = _clean(title, "title", max_length=300)
-            topic.abstract = _clean(abstract, "abstract", max_length=10000)
+            topic.title = _clean(title, "title", max_length=LINE_MAX_CHARS)
+            topic.abstract = _clean(abstract, "abstract", max_length=PAGE_MAX_CHARS)
             topic.modality = modality.value
             topic.main_area_id = main_area_id
             topic.secondary_area_id = secondary_area_id

@@ -16,7 +16,7 @@
             "type": "string"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Name",
             "type": "string"
@@ -158,7 +158,7 @@
           "name": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 80,
                 "minLength": 1,
                 "type": "string"
               },
@@ -515,6 +515,8 @@
             "type": "array"
           },
           "title": {
+            "maxLength": 140,
+            "minLength": 1,
             "title": "Title",
             "type": "string"
           }
@@ -528,7 +530,7 @@
       "AppointmentCancel": {
         "properties": {
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -565,7 +567,7 @@
           "reason": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -596,7 +598,7 @@
       "AppointmentReschedule": {
         "properties": {
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -1876,7 +1878,7 @@
             "title": "Committee Member Id"
           },
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -1929,7 +1931,7 @@
           "reason": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -2554,7 +2556,7 @@
             ]
           },
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -2882,7 +2884,7 @@
           "reason": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -3698,7 +3700,7 @@
           "note": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -3857,7 +3859,7 @@
       "ConfidentialityRequestCreate": {
         "properties": {
           "justification": {
-            "maxLength": 10000,
+            "maxLength": 2500,
             "minLength": 10,
             "title": "Justification",
             "type": "string"
@@ -4755,7 +4757,7 @@
             "title": "Max Simultaneous Defences"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Name",
             "type": "string"
@@ -5084,7 +5086,7 @@
           "name": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 80,
                 "minLength": 1,
                 "type": "string"
               },
@@ -5461,7 +5463,7 @@
             "$ref": "#/components/schemas/DegreeLevel"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 140,
             "minLength": 1,
             "title": "Name",
             "type": "string"
@@ -5642,7 +5644,7 @@
           "name": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 140,
                 "minLength": 1,
                 "type": "string"
               },
@@ -6884,12 +6886,12 @@
       "EmailSignatureUpdate": {
         "properties": {
           "ca": {
-            "maxLength": 200,
+            "maxLength": 140,
             "title": "Ca",
             "type": "string"
           },
           "en": {
-            "maxLength": 200,
+            "maxLength": 140,
             "title": "En",
             "type": "string"
           },
@@ -7760,11 +7762,12 @@
         "properties": {
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
           "first_name": {
-            "maxLength": 100,
+            "maxLength": 32,
             "minLength": 1,
             "title": "First Name",
             "type": "string"
@@ -7772,7 +7775,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -7782,7 +7785,7 @@
             "title": "Id Card Number"
           },
           "last_name": {
-            "maxLength": 150,
+            "maxLength": 32,
             "minLength": 1,
             "title": "Last Name",
             "type": "string"
@@ -7790,7 +7793,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -7800,7 +7803,7 @@
             "title": "Notes"
           },
           "organisation": {
-            "maxLength": 200,
+            "maxLength": 140,
             "minLength": 1,
             "title": "Organisation",
             "type": "string"
@@ -7859,6 +7862,7 @@
           },
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
@@ -7940,6 +7944,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -7951,7 +7956,7 @@
           "first_name": {
             "anyOf": [
               {
-                "maxLength": 100,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -7964,7 +7969,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -7976,7 +7981,7 @@
           "last_name": {
             "anyOf": [
               {
-                "maxLength": 150,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -7989,7 +7994,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -8001,7 +8006,7 @@
           "organisation": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 140,
                 "type": "string"
               },
               {
@@ -8037,7 +8042,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -8047,7 +8052,7 @@
             "title": "Notes"
           },
           "organisation": {
-            "maxLength": 200,
+            "maxLength": 140,
             "minLength": 1,
             "title": "Organisation",
             "type": "string"
@@ -8101,7 +8106,7 @@
           "description": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -8111,7 +8116,7 @@
             "title": "Description"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 140,
             "minLength": 1,
             "title": "Name",
             "type": "string"
@@ -8234,7 +8239,7 @@
           "description": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -8246,7 +8251,7 @@
           "name": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 140,
                 "minLength": 1,
                 "type": "string"
               },
@@ -8293,7 +8298,7 @@
       "LoginRequest": {
         "properties": {
           "login_id": {
-            "maxLength": 120,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Login Id",
             "type": "string"
@@ -9330,6 +9335,7 @@
           },
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
@@ -9344,7 +9350,7 @@
             ]
           },
           "first_name": {
-            "maxLength": 100,
+            "maxLength": 32,
             "minLength": 1,
             "title": "First Name",
             "type": "string"
@@ -9352,7 +9358,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -9362,7 +9368,7 @@
             "title": "Id Card Number"
           },
           "last_name": {
-            "maxLength": 150,
+            "maxLength": 32,
             "minLength": 1,
             "title": "Last Name",
             "type": "string"
@@ -9370,7 +9376,7 @@
           "login_id": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 80,
                 "minLength": 1,
                 "type": "string"
               },
@@ -9468,6 +9474,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -9479,7 +9486,7 @@
           "first_name": {
             "anyOf": [
               {
-                "maxLength": 100,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -9492,7 +9499,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -9504,7 +9511,7 @@
           "last_name": {
             "anyOf": [
               {
-                "maxLength": 150,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -10102,7 +10109,7 @@
           "correction_reason": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10125,7 +10132,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 4000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10149,7 +10156,7 @@
           "reason_text": {
             "anyOf": [
               {
-                "maxLength": 1000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10193,7 +10200,7 @@
           "correction_reason": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10236,7 +10243,7 @@
           "late_reason": {
             "anyOf": [
               {
-                "maxLength": 1000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10248,7 +10255,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 4000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10503,7 +10510,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 4000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -10624,12 +10631,16 @@
             ],
             "title": "Credits"
           },
-          "degree_codes": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Degree Codes",
-            "type": "array"
+          "degree_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree Code"
           },
           "events": {
             "items": {
@@ -10781,7 +10792,7 @@
           "student_registrar_user_id",
           "student_name",
           "student_short_name",
-          "degree_codes",
+          "degree_code",
           "title",
           "modality",
           "credits",
@@ -11112,12 +11123,16 @@
             ],
             "title": "Credits"
           },
-          "degree_codes": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Degree Codes",
-            "type": "array"
+          "degree_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Degree Code"
           },
           "external_reference": {
             "anyOf": [
@@ -11255,7 +11270,7 @@
           "student_registrar_user_id",
           "student_name",
           "student_short_name",
-          "degree_codes",
+          "degree_code",
           "title",
           "modality",
           "credits",
@@ -11316,7 +11331,7 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 4000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -11326,7 +11341,7 @@
             "title": "Notes"
           },
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -11492,7 +11507,7 @@
       "RoomBlackoutCreate": {
         "properties": {
           "reason": {
-            "maxLength": 500,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -11686,7 +11701,7 @@
             "type": "integer"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Name",
             "type": "string"
@@ -11815,7 +11830,7 @@
           "name": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 80,
                 "minLength": 1,
                 "type": "string"
               },
@@ -11851,10 +11866,14 @@
         "additionalProperties": false,
         "properties": {
           "description": {
+            "maxLength": 320,
+            "minLength": 1,
             "title": "Description",
             "type": "string"
           },
           "title": {
+            "maxLength": 140,
+            "minLength": 1,
             "title": "Title",
             "type": "string"
           },
@@ -12534,7 +12553,7 @@
           "organisational_unit": {
             "anyOf": [
               {
-                "maxLength": 160,
+                "maxLength": 80,
                 "type": "string"
               },
               {
@@ -12546,7 +12565,7 @@
           "position": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 80,
                 "type": "string"
               },
               {
@@ -12580,7 +12599,7 @@
           "organisational_unit": {
             "anyOf": [
               {
-                "maxLength": 160,
+                "maxLength": 80,
                 "type": "string"
               },
               {
@@ -12592,7 +12611,7 @@
           "position": {
             "anyOf": [
               {
-                "maxLength": 120,
+                "maxLength": 80,
                 "type": "string"
               },
               {
@@ -12623,11 +12642,12 @@
           },
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
           "first_name": {
-            "maxLength": 100,
+            "maxLength": 32,
             "minLength": 1,
             "title": "First Name",
             "type": "string"
@@ -12635,7 +12655,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -12645,7 +12665,7 @@
             "title": "Id Card Number"
           },
           "last_name": {
-            "maxLength": 150,
+            "maxLength": 32,
             "minLength": 1,
             "title": "Last Name",
             "type": "string"
@@ -12789,6 +12809,7 @@
           },
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
@@ -13181,7 +13202,7 @@
       "StudentTopicRequestAccessUpdate": {
         "properties": {
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 3,
             "title": "Reason",
             "type": "string"
@@ -13222,6 +13243,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -13233,7 +13255,7 @@
           "first_name": {
             "anyOf": [
               {
-                "maxLength": 100,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -13246,7 +13268,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -13258,7 +13280,7 @@
           "last_name": {
             "anyOf": [
               {
-                "maxLength": 150,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -13881,7 +13903,7 @@
           "private_note": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -14094,7 +14116,7 @@
           "private_note": {
             "anyOf": [
               {
-                "maxLength": 2000,
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -14176,7 +14198,7 @@
           "department": {
             "anyOf": [
               {
-                "maxLength": 160,
+                "maxLength": 140,
                 "type": "string"
               },
               {
@@ -14187,6 +14209,7 @@
           },
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
@@ -14203,7 +14226,7 @@
             "title": "Employee Id"
           },
           "first_name": {
-            "maxLength": 100,
+            "maxLength": 32,
             "minLength": 1,
             "title": "First Name",
             "type": "string"
@@ -14216,7 +14239,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -14226,7 +14249,7 @@
             "title": "Id Card Number"
           },
           "last_name": {
-            "maxLength": 150,
+            "maxLength": 32,
             "minLength": 1,
             "title": "Last Name",
             "type": "string"
@@ -14308,7 +14331,7 @@
           "department": {
             "anyOf": [
               {
-                "maxLength": 160,
+                "maxLength": 140,
                 "type": "string"
               },
               {
@@ -14376,6 +14399,7 @@
           },
           "email": {
             "format": "email",
+            "maxLength": 320,
             "title": "Email",
             "type": "string"
           },
@@ -14501,7 +14525,7 @@
           "department": {
             "anyOf": [
               {
-                "maxLength": 160,
+                "maxLength": 140,
                 "type": "string"
               },
               {
@@ -14514,6 +14538,7 @@
             "anyOf": [
               {
                 "format": "email",
+                "maxLength": 320,
                 "type": "string"
               },
               {
@@ -14537,7 +14562,7 @@
           "first_name": {
             "anyOf": [
               {
-                "maxLength": 100,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -14561,7 +14586,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -14573,7 +14598,7 @@
           "last_name": {
             "anyOf": [
               {
-                "maxLength": 150,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -14684,7 +14709,7 @@
             "type": "string"
           },
           "name": {
-            "maxLength": 200,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Name",
             "type": "string"
@@ -15046,7 +15071,7 @@
       "TermEnrolmentRemove": {
         "properties": {
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -15067,7 +15092,7 @@
       "TermEnrolmentReplace": {
         "properties": {
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -15299,7 +15324,7 @@
           "name": {
             "anyOf": [
               {
-                "maxLength": 200,
+                "maxLength": 80,
                 "minLength": 1,
                 "type": "string"
               },
@@ -15641,7 +15666,7 @@
             "title": "External Reference"
           },
           "reason": {
-            "maxLength": 2000,
+            "maxLength": 320,
             "minLength": 1,
             "title": "Reason",
             "type": "string"
@@ -17477,7 +17502,7 @@
       "TopicCreate": {
         "properties": {
           "abstract": {
-            "maxLength": 10000,
+            "maxLength": 2500,
             "minLength": 1,
             "title": "Abstract",
             "type": "string"
@@ -17549,7 +17574,7 @@
             "title": "Secondary Area Id"
           },
           "title": {
-            "maxLength": 300,
+            "maxLength": 140,
             "minLength": 1,
             "title": "Title",
             "type": "string"
@@ -18340,7 +18365,7 @@
           "abstract": {
             "anyOf": [
               {
-                "maxLength": 10000,
+                "maxLength": 2500,
                 "minLength": 1,
                 "type": "string"
               },
@@ -18440,7 +18465,7 @@
           "title": {
             "anyOf": [
               {
-                "maxLength": 300,
+                "maxLength": 140,
                 "minLength": 1,
                 "type": "string"
               },
@@ -18470,7 +18495,7 @@
             "type": "string"
           },
           "first_name": {
-            "maxLength": 100,
+            "maxLength": 32,
             "minLength": 1,
             "title": "First Name",
             "type": "string"
@@ -18478,7 +18503,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -18488,13 +18513,13 @@
             "title": "Id Card Number"
           },
           "last_name": {
-            "maxLength": 150,
+            "maxLength": 32,
             "minLength": 1,
             "title": "Last Name",
             "type": "string"
           },
           "login_id": {
-            "maxLength": 120,
+            "maxLength": 80,
             "minLength": 1,
             "title": "Login Id",
             "type": "string"
@@ -18797,7 +18822,7 @@
           "first_name": {
             "anyOf": [
               {
-                "maxLength": 100,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },
@@ -18810,7 +18835,7 @@
           "id_card_number": {
             "anyOf": [
               {
-                "maxLength": 40,
+                "maxLength": 32,
                 "type": "string"
               },
               {
@@ -18822,7 +18847,7 @@
           "last_name": {
             "anyOf": [
               {
-                "maxLength": 150,
+                "maxLength": 32,
                 "minLength": 1,
                 "type": "string"
               },

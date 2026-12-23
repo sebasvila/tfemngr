@@ -34,6 +34,7 @@ from backend.shared.domain import (
     CommitteeStatus,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import PARAGRAPH_MAX_CHARS
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -264,6 +265,15 @@ class CommitteeIssue(Base):
             f"status IN ({_ISSUE_STATUS_VALUES})",
             name="ck_committee_issue_status",
         ),
+        CheckConstraint(
+            "reason IS NOT NULL AND length(trim(reason)) > 0 "
+            f"AND length(reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_committee_issue_reason",
+        ),
+        CheckConstraint(
+            f"decision_reason IS NULL OR length(decision_reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_committee_issue_decision_reason",
+        ),
         CheckConstraint("version >= 1", name="ck_committee_issue_version"),
         Index("ix_committee_issue_committee_id", "committee_id"),
         Index("ix_committee_issue_committee_member_id", "committee_member_id"),
@@ -337,6 +347,14 @@ class CommitteeReplacement(Base):
         CheckConstraint(
             f"scope IN ({_REPLACEMENT_SCOPE_VALUES})",
             name="ck_committee_replacement_scope",
+        ),
+        CheckConstraint(
+            f"length(trim(reason)) > 0 AND length(reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_committee_replacement_reason",
+        ),
+        CheckConstraint(
+            f"decision_reason IS NULL OR length(decision_reason) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_committee_replacement_decision_reason",
         ),
         CheckConstraint("version >= 1", name="ck_committee_replacement_version"),
         Index("ix_committee_replacement_issue_id", "issue_id"),

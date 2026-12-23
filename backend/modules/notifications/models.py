@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from backend.platform.db import Base
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import PAGE_MAX_CHARS
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -51,6 +52,10 @@ class OutboxEvent(Base):
     __tablename__ = "outbox_event"
     __table_args__ = (
         UniqueConstraint("dedupe_key", name="uq_outbox_event_dedupe_key"),
+        CheckConstraint(
+            f"last_error IS NULL OR length(last_error) <= {PAGE_MAX_CHARS}",
+            name="ck_outbox_event_last_error",
+        ),
         CheckConstraint(
             f"status IN ({_OUTBOX_STATUS_VALUES})",
             name="ck_outbox_event_status",

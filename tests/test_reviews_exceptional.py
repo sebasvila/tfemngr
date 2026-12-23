@@ -496,11 +496,11 @@ def test_exceptional_authorization_eligibility_and_missing_records(
             headers=csrf(vice),
             json={
                 "reason_category": "OTHER",
-                "reason": "r" * 301,
+                "reason": "r" * 321,
                 "expected_attempt_version": review["attempt_version"],
                 "checks": [
                     {"check_type": "PLAGIARISM", "outcome": "NO_ISSUE"},
-                    {"check_type": "FORMAT", "outcome": "PASSED", "notes": "n" * 301},
+                    {"check_type": "FORMAT", "outcome": "PASSED", "notes": "n" * 321},
                 ],
                 "evaluation": {"scores": full_scores(dimensions, score="9.00")},
                 "private_notice": "p" * 2501,
@@ -514,14 +514,14 @@ def test_exceptional_authorization_eligibility_and_missing_records(
             headers=csrf(vice),
             json={
                 "reason_category": "OTHER",
-                "reason": "  " + "r" * 300 + "  ",
+                "reason": "  " + "r" * 320 + "  ",
                 "expected_attempt_version": review["attempt_version"],
                 "checks": [
                     {"check_type": "PLAGIARISM", "outcome": "NO_ISSUE"},
                     {
                         "check_type": "FORMAT",
                         "outcome": "PASSED",
-                        "notes": "n" * 300,
+                        "notes": "n" * 320,
                     },
                 ],
                 "evaluation": {"scores": full_scores(dimensions, score="9.00")},
@@ -532,10 +532,10 @@ def test_exceptional_authorization_eligibility_and_missing_records(
         result = approved.json()
         assert result["checks"][0]["recording_mode"] == "EXCEPTIONAL"
         assert result["checks"][1]["recording_mode"] == "EXCEPTIONAL"
-        assert len(result["checks"][1]["notes"]) == 300
+        assert len(result["checks"][1]["notes"]) == 320
         assert result["private_notice"]["recording_mode"] == "EXCEPTIONAL"
         assert result["private_notice"]["exceptional_approval_id"] is not None
         assert len(result["private_notice"]["content"]) == 2500
         assert result["evaluation"]["score"] == "9.00"
         assert result["exceptional_approval"]["deadline_override"] is False
-        assert len(result["exceptional_approval"]["reason"]) == 300
+        assert len(result["exceptional_approval"]["reason"]) == 320

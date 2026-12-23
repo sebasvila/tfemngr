@@ -293,13 +293,16 @@ def current_academic_year(session: Session, today: date) -> AcademicYear | None:
     )
 
 
-def thesis_degree_codes(session: Session, thesis_id: str) -> list[str]:
-    rows = session.scalars(
-        select(ThesisDegree)
-        .where(ThesisDegree.thesis_id == thesis_id)
-        .order_by(ThesisDegree.kind, ThesisDegree.code)
-    ).all()
-    return [row.code for row in rows if row.kind == ThesisDegreeKind.PRIMARY.value]
+def thesis_degree_code(session: Session, thesis_id: str) -> str | None:
+    return session.scalar(
+        select(ThesisDegree.code)
+        .where(
+            ThesisDegree.thesis_id == thesis_id,
+            ThesisDegree.kind == ThesisDegreeKind.PRIMARY.value,
+        )
+        .order_by(ThesisDegree.code)
+        .limit(1)
+    )
 
 
 def thesis_approver_name(session: Session, thesis: Thesis) -> str:

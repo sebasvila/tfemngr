@@ -2,6 +2,8 @@ import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { CODE_MAX_CHARS, EMAIL_MAX_CHARS, LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
@@ -240,6 +242,7 @@ export function DirectoryCreateDrawer({
               <FieldLabel label={t("adminUsers.firstName")} requirement="required" />
               <input
                 required
+                maxLength={CODE_MAX_CHARS}
                 value={firstName}
                 onChange={(event) => setFirstName(event.target.value)}
               />
@@ -248,6 +251,7 @@ export function DirectoryCreateDrawer({
               <FieldLabel label={t("adminUsers.lastName")} requirement="required" />
               <input
                 required
+                maxLength={CODE_MAX_CHARS}
                 value={lastName}
                 onChange={(event) => setLastName(event.target.value)}
               />
@@ -257,6 +261,7 @@ export function DirectoryCreateDrawer({
               <input
                 required
                 type="email"
+                maxLength={EMAIL_MAX_CHARS}
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
               />
@@ -264,6 +269,7 @@ export function DirectoryCreateDrawer({
             <label>
               <FieldLabel label={t("adminUsers.idCardNumber")} requirement="optional" />
               <input
+                maxLength={CODE_MAX_CHARS}
                 value={idCard}
                 onChange={(event) => setIdCard(event.target.value)}
               />
@@ -272,7 +278,8 @@ export function DirectoryCreateDrawer({
               <label>
                 <FieldLabel label={t("directory.loginId")} requirement="optional" />
                 <input
-                  value={loginId}
+                  maxLength={REFERENCE_MAX_CHARS}
+                value={loginId}
                   placeholder={t("directory.loginIdAuto")}
                   onChange={(event) => setLoginId(event.target.value)}
                 />
@@ -321,21 +328,24 @@ export function DirectoryCreateDrawer({
               <label>
                 <FieldLabel label={t("people.staff.position")} requirement="optional" />
                 <input
-                  value={staffPosition}
+                  maxLength={REFERENCE_MAX_CHARS}
+                value={staffPosition}
                   onChange={(event) => setStaffPosition(event.target.value)}
                 />
               </label>
               <label>
                 <FieldLabel label={t("people.staff.unit")} requirement="optional" />
                 <input
-                  value={staffUnit}
+                  maxLength={REFERENCE_MAX_CHARS}
+                value={staffUnit}
                   onChange={(event) => setStaffUnit(event.target.value)}
                 />
               </label>
               <label>
                 <FieldLabel label={t("people.staff.employeeId")} requirement="optional" />
                 <input
-                  value={staffEmployeeId}
+                  maxLength={REFERENCE_MAX_CHARS}
+                value={staffEmployeeId}
                   onChange={(event) =>
                     setStaffEmployeeId(event.target.value)
                   }
@@ -404,7 +414,8 @@ export function DirectoryCreateDrawer({
               <label>
                 <FieldLabel label={t("people.student.registrar")} requirement="optional" />
                 <input
-                  value={registrar}
+                  maxLength={REFERENCE_MAX_CHARS}
+                value={registrar}
                   onChange={(event) => setRegistrar(event.target.value)}
                 />
               </label>
@@ -436,18 +447,19 @@ export function DirectoryCreateDrawer({
                 <FieldLabel label={t("people.external.organisation")} requirement="required" />
                 <input
                   required
-                  value={organisation}
+                  maxLength={LINE_MAX_CHARS}
+                value={organisation}
                   onChange={(event) => setOrganisation(event.target.value)}
                 />
               </label>
-              <label>
-                <FieldLabel label={t("people.external.notes")} requirement="optional" />
-                <textarea
-                  rows={3}
-                  value={notes}
-                  onChange={(event) => setNotes(event.target.value)}
-                />
-              </label>
+              <TextAreaField
+                label={t("people.external.notes")}
+                requirement="optional"
+                value={notes}
+                onChange={setNotes}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
             </>
           ) : null}
         </section>

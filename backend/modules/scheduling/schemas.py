@@ -16,6 +16,7 @@ from backend.shared.domain import (
     SchedulingRunTrigger,
     SchedulingSolverStatus,
 )
+from backend.shared.text_limits import PARAGRAPH_MAX_CHARS
 
 
 class SchedulingDiagnosticRead(BaseModel):
@@ -81,18 +82,18 @@ class AppointmentConfirm(BaseModel):
 class AppointmentMove(BaseModel):
     version: int = Field(ge=1)
     slot_id: str = Field(min_length=1, max_length=36)
-    reason: str | None = Field(default=None, max_length=2000)
+    reason: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class AppointmentReschedule(BaseModel):
     version: int = Field(ge=1)
     slot_id: str = Field(min_length=1, max_length=36)
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class AppointmentCancel(BaseModel):
     version: int = Field(ge=1)
-    reason: str = Field(min_length=1, max_length=2000)
+    reason: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
 
 
 class AppointmentTargetSlotRead(BaseModel):

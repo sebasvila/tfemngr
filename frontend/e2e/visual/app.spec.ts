@@ -453,7 +453,7 @@ const registrarTask = {
   confidentiality_status: null,
   created_at: "2026-11-02T10:00:00Z",
   credits: 18,
-  degree_codes: ["MINF"],
+  degree_code: "MINF",
   external_reference: null,
   id: "registrar-1",
   modality: "A",

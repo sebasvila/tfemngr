@@ -40,6 +40,8 @@ export const p33 = {
   "p33.schemes.rubricTitle": "Títol de la rúbrica",
   "p33.schemes.dimensionsTitle": "Dimensions de la rúbrica",
   "p33.schemes.dimensionTitle": "Títol de la dimensió {{number}}",
+  "p33.schemes.fieldRequired": "Aquest camp és obligatori.",
+  "p33.schemes.fieldTooLong": "Feu servir com a màxim {{max}} caràcters.",
   "p33.schemes.dimensionDescription": "Descripció",
   "p33.schemes.dimensionWeight": "Pes (%)",
   "p33.schemes.moveUp": "Mou la dimensió {{number}} amunt",

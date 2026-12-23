@@ -844,7 +844,6 @@ export const tfe = {
   "tfe.settings.signatureLede": "Appended to workflow emails. Security emails never carry it.",
   "tfe.settings.signatureCa": "Signature in Catalan",
   "tfe.settings.signatureEn": "Signature in English",
-  "tfe.settings.signatureCount": "{{used}} of {{max}} characters",
   "tfe.settings.signaturePreview": "As the recipient sees it",
   "tfe.settings.signatureHelp": "Plain text. Leave it empty to keep the default. Changes also apply to emails already queued.",
   "tfe.settings.signatureSaved": "Signature saved.",

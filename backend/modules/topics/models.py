@@ -24,6 +24,12 @@ from backend.shared.domain import (
     ThesisTopicStatus,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import (
+    CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS,
+    LINE_MAX_CHARS,
+    PAGE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+)
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -43,6 +49,10 @@ class ThesisTopic(Base):
     __tablename__ = "thesis_topic"
     __table_args__ = (
         CheckConstraint(f"status IN ({_STATUS_VALUES})", name="ck_thesis_topic_status"),
+        CheckConstraint(
+            f"length(abstract) <= {PAGE_MAX_CHARS}",
+            name="ck_thesis_topic_abstract",
+        ),
         CheckConstraint(f"modality IN ({_MODALITY_VALUES})", name="ck_thesis_topic_modality"),
         CheckConstraint("version >= 1", name="ck_thesis_topic_version"),
         Index("ix_thesis_topic_owner_id", "owner_teacher_id"),
@@ -55,7 +65,7 @@ class ThesisTopic(Base):
         ForeignKey("teacher.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    title: Mapped[str] = mapped_column(String(300), nullable=False)
+    title: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     abstract: Mapped[str] = mapped_column(Text, nullable=False)
     modality: Mapped[str] = mapped_column(String(16), nullable=False)
     main_area_id: Mapped[str] = mapped_column(
@@ -171,6 +181,15 @@ class ConfidentialityRequest(Base):
         CheckConstraint(
             f"reason IN ({_REASON_VALUES})",
             name="ck_confidentiality_request_reason",
+        ),
+        CheckConstraint(
+            f"length(trim(justification)) >= {CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS} "
+            f"AND length(justification) <= {PAGE_MAX_CHARS}",
+            name="ck_confidentiality_request_justification",
+        ),
+        CheckConstraint(
+            f"decision_note IS NULL OR length(decision_note) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_confidentiality_request_decision_note",
         ),
         CheckConstraint("window_months > 0", name="ck_confidentiality_request_window"),
         CheckConstraint("version >= 1", name="ck_confidentiality_request_version"),

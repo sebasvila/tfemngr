@@ -581,7 +581,7 @@ describe("action-first home", () => {
                 title: "Proves en IA",
                 student_name: "Marc Test",
                 student_registrar_user_id: "REG-1",
-                degree_codes: ["MINF"],
+                degree_code: "MINF",
                 modality: "A",
                 credits: 18,
                 approver_name: "Jordi Serra",

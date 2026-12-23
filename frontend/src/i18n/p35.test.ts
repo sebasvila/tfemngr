@@ -139,14 +139,14 @@ describe("P3.5 bilingual catalogues", () => {
     expect(english["form.optional"]).toBe("Optional");
     expect(catalan["form.required"]).toBe("Obligatori");
     expect(catalan["form.optional"]).toBe("Opcional");
-    expect(english["p35.approver.notesHelp"]).toContain("300");
-    expect(catalan["p35.approver.notesHelp"]).toContain("300");
-    expect(english["p35.exceptional.reasonHelp"]).toContain("300");
-    expect(catalan["p35.exceptional.reasonHelp"]).toContain("300");
-    expect(english["p35.approver.noticeDescription"]).toContain("2,500");
-    expect(catalan["p35.approver.noticeDescription"]).toContain("2.500");
-    expect(english["p35.approver.noticeHelp"]).toContain("2,500");
-    expect(catalan["p35.approver.noticeHelp"]).toContain("2.500");
+    expect(english["p35.approver.notesHelp"]).not.toMatch(/300/);
+    expect(catalan["p35.approver.notesHelp"]).not.toMatch(/300/);
+    expect(english["p35.exceptional.reasonHelp"]).not.toMatch(/300/);
+    expect(catalan["p35.exceptional.reasonHelp"]).not.toMatch(/300/);
+    expect(english["p35.approver.noticeDescription"]).not.toMatch(/2,500/);
+    expect(catalan["p35.approver.noticeDescription"]).not.toMatch(/2\.500/);
+    expect(english["p35.approver.noticeHelp"]).not.toMatch(/2,500/);
+    expect(catalan["p35.approver.noticeHelp"]).not.toMatch(/2\.500/);
   });
 
   it("keeps requirement state in field markers instead of labels and help", () => {

@@ -14,21 +14,29 @@ from backend.shared.domain import (
     RecordStatus,
     RoomBlackoutScope,
 )
+from backend.shared.text_limits import (
+    CODE_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 
-CODE_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$"
+CODE_PATTERN = rf"^[A-Za-z0-9][A-Za-z0-9._-]{{0,{CODE_MAX_CHARS - 1}}}$"
 
 
 class AcademicYearCreate(BaseModel):
-    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str = Field(min_length=1, max_length=200)
+    code: str = Field(min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     starts_on: date
     ends_on: date
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class AcademicYearUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    code: str | None = Field(
+        default=None, min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=REFERENCE_MAX_CHARS)
     starts_on: date | None = None
     ends_on: date | None = None
     status: RecordStatus | None = None
@@ -62,8 +70,8 @@ class AcademicYearList(BaseModel):
 
 class TermCreate(BaseModel):
     academic_year_id: str = Field(min_length=1, max_length=36)
-    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str = Field(min_length=1, max_length=200)
+    code: str = Field(min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     sequence: int = Field(ge=1, le=12)
     starts_on: date
     ends_on: date
@@ -74,8 +82,10 @@ class TermCreate(BaseModel):
 
 
 class TermUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    code: str | None = Field(
+        default=None, min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=REFERENCE_MAX_CHARS)
     sequence: int | None = Field(default=None, ge=1, le=12)
     starts_on: date | None = None
     ends_on: date | None = None
@@ -117,8 +127,8 @@ class TermList(BaseModel):
 
 
 class DegreeCreate(BaseModel):
-    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str = Field(min_length=1, max_length=200)
+    code: str = Field(min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
     level: DegreeLevel
     kind: DegreeKind = DegreeKind.SINGLE
     tfe_credits: int | None = Field(default=None, ge=1, le=999)
@@ -127,8 +137,10 @@ class DegreeCreate(BaseModel):
 
 
 class DegreeUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    code: str | None = Field(
+        default=None, min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=LINE_MAX_CHARS)
     level: DegreeLevel | None = None
     tfe_credits: int | None = Field(default=None, ge=1, le=999)
     status: RecordStatus | None = None
@@ -171,16 +183,18 @@ class DegreeList(BaseModel):
 
 
 class KnowledgeAreaCreate(BaseModel):
-    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str = Field(min_length=1, max_length=200)
-    description: str | None = Field(default=None, max_length=2000)
+    code: str = Field(min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
+    description: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class KnowledgeAreaUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
-    description: str | None = Field(default=None, max_length=2000)
+    code: str | None = Field(
+        default=None, min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=LINE_MAX_CHARS)
+    description: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     status: RecordStatus | None = None
     version: int = Field(ge=1)
 
@@ -210,15 +224,17 @@ class KnowledgeAreaList(BaseModel):
 
 
 class RoomCreate(BaseModel):
-    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str = Field(min_length=1, max_length=200)
+    code: str = Field(min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     concurrent_defences: int = Field(default=1, ge=1, le=100)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class RoomUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    code: str | None = Field(
+        default=None, min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=REFERENCE_MAX_CHARS)
     concurrent_defences: int | None = Field(default=None, ge=1, le=100)
     status: RecordStatus | None = None
     version: int = Field(ge=1)
@@ -296,7 +312,7 @@ class RoomBlackoutCreate(BaseModel):
     scope: RoomBlackoutScope = RoomBlackoutScope.SLOTS
     slot_date: date | None = None
     slot_ids: list[str] = Field(default_factory=list, max_length=200)
-    reason: str = Field(min_length=1, max_length=500)
+    reason: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
 
     @model_validator(mode="after")
     def _validate_scope(self) -> RoomBlackoutCreate:
@@ -344,8 +360,8 @@ class RoomBlackoutCreateResult(BaseModel):
 
 class DefenceCallCreate(BaseModel):
     term_id: str = Field(min_length=1, max_length=36)
-    code: str = Field(min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str = Field(min_length=1, max_length=200)
+    code: str = Field(min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN)
+    name: str = Field(min_length=1, max_length=REFERENCE_MAX_CHARS)
     kind: DefenceCallKind
     submission_deadline: datetime
     enrolment_opens_at: datetime | None = None
@@ -364,8 +380,10 @@ class DefenceCallCreate(BaseModel):
 
 
 class DefenceCallUpdate(BaseModel):
-    code: str | None = Field(default=None, min_length=1, max_length=32, pattern=CODE_PATTERN)
-    name: str | None = Field(default=None, min_length=1, max_length=200)
+    code: str | None = Field(
+        default=None, min_length=1, max_length=CODE_MAX_CHARS, pattern=CODE_PATTERN
+    )
+    name: str | None = Field(default=None, min_length=1, max_length=REFERENCE_MAX_CHARS)
     kind: DefenceCallKind | None = None
     submission_deadline: datetime | None = None
     enrolment_opens_at: datetime | None = None

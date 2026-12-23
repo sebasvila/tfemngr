@@ -232,7 +232,7 @@ def _calendar_setup(
             status=RegistrarTaskStatus.COMPLETED.value,
             thesis_id=thesis.id,
             student_name=student.person.display_name,
-            degree_codes="CAL-DEG",
+            degree_code="CAL-DEG",
             title=thesis.title,
             modality=thesis.modality,
             credits=thesis.credits,

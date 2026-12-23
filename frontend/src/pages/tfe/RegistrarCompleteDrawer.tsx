@@ -3,6 +3,8 @@ import { type FormEvent, useState } from "react";
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { completeRegistrarTask } from "../../features/tfe/api";
@@ -101,7 +103,7 @@ export function RegistrarCompleteDrawer({
         </div>
         <div>
           <dt>{t("tfe.registrar.degrees")}</dt>
-          <dd>{task.degree_codes.join(" · ")}</dd>
+          <dd>{task.degree_code ?? "—"}</dd>
         </div>
         <div>
           <dt>{t("tfe.registrar.approver")}</dt>
@@ -138,6 +140,7 @@ export function RegistrarCompleteDrawer({
         <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
         <input
           value={externalReference}
+          maxLength={REFERENCE_MAX_CHARS}
           onChange={(event) => setExternalReference(event.target.value)}
           required
         />
@@ -160,22 +163,17 @@ export function RegistrarCompleteDrawer({
           </select>
         </label>
       ) : null}
-      <label>
-        <FieldLabel
-          label={t("tfe.registrar.notes")}
-          requirement={outcome === "REJECTED" ? "required" : "optional"}
-        />
-        <textarea
-          value={notes}
-          onChange={(event) => setNotes(event.target.value)}
-          required={outcome === "REJECTED"}
-          aria-required={outcome === "REJECTED" ? true : undefined}
-          aria-describedby="registrar-notes-help"
-        />
-        <span className="field-help" id="registrar-notes-help">
-          {t("tfe.registrar.notesHelp")}
-        </span>
-      </label>
+      <TextAreaField
+        id="registrar-complete-notes"
+        label={t("tfe.registrar.notes")}
+        requirement={outcome === "REJECTED" ? "required" : "optional"}
+        value={notes}
+        onChange={setNotes}
+        maxLength={PARAGRAPH_MAX_CHARS}
+        rows={4}
+        help={t("tfe.registrar.notesHelp")}
+        helpId="registrar-notes-help"
+      />
     </Drawer>
   );
 }

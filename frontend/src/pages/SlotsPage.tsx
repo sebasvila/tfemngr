@@ -5,6 +5,7 @@ import { ApiRequestError } from "../api/client";
 import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FieldLabel } from "../components/FieldRequirement";
+import { REFERENCE_MAX_CHARS } from "../forms/textLimits";
 import { CountChip } from "../components/CountChip";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { LocalizedError } from "../errors";
@@ -774,7 +775,7 @@ export function SlotsPage() {
                 <input
                   type="text"
                   value={reason}
-                  maxLength={500}
+                  maxLength={REFERENCE_MAX_CHARS}
                   onChange={(event) => setReason(event.target.value)}
                   required
                 />
@@ -964,7 +965,7 @@ export function SlotsPage() {
                       <td>
                         {timeLabel(item.start_time)}–{timeLabel(item.end_time)}
                       </td>
-                      <td>{item.reason}</td>
+                      <td><span className="readonly-inline">{item.reason}</span></td>
                       <td className="row-actions-cell">
                         <button
                           className="icon-button"

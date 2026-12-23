@@ -121,6 +121,7 @@ from backend.shared.domain import (
     ThesisAttemptStatus,
     ThesisSupervisorRole,
 )
+from backend.shared.text_limits import LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS
 from backend.shared.time import as_utc, utc_now
 
 _REQUIRED_CHECKS: tuple[tuple[SubmissionCheckType, CheckOutcome], ...] = (
@@ -715,11 +716,11 @@ class ReviewService:
                     message="The rubric title is required.",
                 )
             )
-        elif len(title) > 200:
+        elif len(title) > LINE_MAX_CHARS:
             errors.append(
                 ProblemFieldError(
                     field="body.advisor_rubric.title",
-                    message="The rubric title must be at most 200 characters.",
+                    message=f"The rubric title must be at most {LINE_MAX_CHARS} characters.",
                 )
             )
         dimensions = rubric.dimensions
@@ -747,11 +748,11 @@ class ReviewService:
                 errors.append(
                     ProblemFieldError(field=f"{base}.title", message="The title is required.")
                 )
-            elif len(item_title) > 200:
+            elif len(item_title) > LINE_MAX_CHARS:
                 errors.append(
                     ProblemFieldError(
                         field=f"{base}.title",
-                        message="The title must be at most 200 characters.",
+                        message=f"The title must be at most {LINE_MAX_CHARS} characters.",
                     )
                 )
             else:
@@ -771,11 +772,13 @@ class ReviewService:
                         message="The description is required.",
                     )
                 )
-            elif len(item_description) > 2000:
+            elif len(item_description) > PARAGRAPH_MAX_CHARS:
                 errors.append(
                     ProblemFieldError(
                         field=f"{base}.description",
-                        message="The description must be at most 2,000 characters.",
+                        message=(
+                            f"The description must be at most {PARAGRAPH_MAX_CHARS} characters."
+                        ),
                     )
                 )
             if item.weight_percent < 1 or item.weight_percent > 100:

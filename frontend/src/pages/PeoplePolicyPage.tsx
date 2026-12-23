@@ -6,6 +6,8 @@ import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { FieldLabel } from "../components/FieldRequirement";
+import { TextAreaField } from "../components/TextAreaField";
+import { ACCESS_REASON_MIN_CHARS, PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { Tabs } from "../components/Tabs";
 import { tabPanelProps } from "../components/tabIds";
 import { LocalizedError } from "../errors";
@@ -51,6 +53,7 @@ export function PeoplePolicyPage() {
   const [accessDraft, setAccessDraft] =
     useState<TopicRequestAccessStatus | null>(null);
   const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState<string | null>(null);
   const [stateBusy, setStateBusy] = useState(false);
   const [stateError, setStateError] = useState<Error | null>(null);
   const [stateNotice, setStateNotice] = useState<string | null>(null);
@@ -108,6 +111,7 @@ export function PeoplePolicyPage() {
   useEffect(() => {
     setAccessDraft(null);
     setReason("");
+    setReasonError(null);
     setConfirmingBlock(false);
   }, [effectiveStudentId]);
 
@@ -130,6 +134,11 @@ export function PeoplePolicyPage() {
 
   async function saveTopicRequestAccess() {
     if (!topicRequestAccess) return;
+    const validation = reason.trim().length < ACCESS_REASON_MIN_CHARS
+      ? t("form.minCharacters", { min: ACCESS_REASON_MIN_CHARS })
+      : null;
+    setReasonError(validation);
+    if (validation) return;
     setStateBusy(true);
     setStateError(null);
     setStateNotice(null);
@@ -294,7 +303,7 @@ export function PeoplePolicyPage() {
                       })}
                     </p>
                     {topicRequestAccess.reason ? (
-                      <p className="field-help">
+                      <p className="field-help readonly-text">
                         {t("people.policy.accessReason", {
                           reason: topicRequestAccess.reason,
                         })}
@@ -337,21 +346,44 @@ export function PeoplePolicyPage() {
                         })}
                       </p>
                     ) : null}
-                    <label>
-                      <FieldLabel label={t("people.policy.reason")} requirement="required" />
-                      <textarea
-                        rows={3}
-                        value={reason}
-                        maxLength={2000}
-                        required
-                        onChange={(event) => setReason(event.target.value)}
-                      />
-                    </label>
+                    <TextAreaField
+                      id="topic-access-reason"
+                      label={t("people.policy.reason")}
+                      requirement="required"
+                      value={reason}
+                      onChange={(value) => {
+                        setReason(value);
+                        if (reasonError) {
+                          setReasonError(
+                            value.trim().length < ACCESS_REASON_MIN_CHARS
+                              ? t("form.minCharacters", {
+                                  min: ACCESS_REASON_MIN_CHARS,
+                                })
+                              : null,
+                          );
+                        }
+                      }}
+                      onBlur={(value) =>
+                        setReasonError(
+                          value.trim().length < ACCESS_REASON_MIN_CHARS
+                            ? t("form.minCharacters", {
+                                min: ACCESS_REASON_MIN_CHARS,
+                              })
+                            : null,
+                        )
+                      }
+                      maxLength={PARAGRAPH_MAX_CHARS}
+                      minLength={ACCESS_REASON_MIN_CHARS}
+                      rows={4}
+                      help={t("form.minCharacters", { min: ACCESS_REASON_MIN_CHARS })}
+                      error={reasonError}
+                      errorId="topic-access-reason-error"
+                    />
                     <div>
                       <button
                         className="button"
                         type="submit"
-                        disabled={stateBusy || !reason.trim()}
+                        disabled={stateBusy}
                       >
                         {stateBusy ? t("common.saving") : t("common.save")}
                       </button>
@@ -381,7 +413,7 @@ export function PeoplePolicyPage() {
                                   {formatSchoolDateTime(entry.changed_at, locale)}
                                 </td>
                                 <td>{t(accessKey(entry.status))}</td>
-                                <td>{entry.reason}</td>
+                                <td><span className="readonly-inline">{entry.reason}</span></td>
                                 <td>{entry.changed_by_name ?? "—"}</td>
                               </tr>
                             ))}

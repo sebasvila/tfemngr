@@ -340,7 +340,7 @@ def test_degree_disable_cancels_non_inscribed_work(
                 thesis_id=draft_thesis.id,
                 student_registrar_user_id=student.registrar_user_id,
                 student_name=student.person.display_name,
-                degree_codes="DIS-D",
+                degree_code="DIS-D",
                 title=draft_thesis.title,
                 modality="A",
                 credits=24,

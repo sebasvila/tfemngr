@@ -373,7 +373,7 @@ def test_student_request_acceptance_creates_draft_thesis(
         task = tasks.json()["items"][0]
         assert task["status"] == "PENDING"
         assert task["student_registrar_user_id"] == "REG-REQUEST-1"
-        assert task["degree_codes"] == ["TOPIC-DEG"]
+        assert task["degree_code"] == "TOPIC-DEG"
         completed = clerk_client.post(
             f"/api/v1/registrar/tasks/{task['id']}/complete",
             headers=csrf(clerk_client),
@@ -1222,7 +1222,7 @@ def test_double_degree_flow_reaches_registrar_inscription(
         tasks = clerk_client.get("/api/v1/registrar/tasks")
         assert tasks.status_code == 200, tasks.text
         task = tasks.json()["items"][0]
-        assert task["degree_codes"] == ["DD-DOUBLE"]
+        assert task["degree_code"] == "DD-DOUBLE"
         completed = clerk_client.post(
             f"/api/v1/registrar/tasks/{task['id']}/complete",
             headers=csrf(clerk_client),

@@ -9,10 +9,17 @@ import {
   parseDecimalInput,
   type DecimalFailure,
 } from "../../forms/decimal";
+import {
+  CHECK_NOTES_MAX_CHARS,
+  EXCEPTIONAL_REASON_MAX_CHARS,
+  PRIVATE_NOTICE_MAX_CHARS,
+} from "../../forms/textLimits";
 
-export const CHECK_NOTES_MAX_CHARS = 300;
-export const EXCEPTIONAL_REASON_MAX_CHARS = 300;
-export const PRIVATE_NOTICE_MAX_CHARS = 2500;
+export {
+  CHECK_NOTES_MAX_CHARS,
+  EXCEPTIONAL_REASON_MAX_CHARS,
+  PRIVATE_NOTICE_MAX_CHARS,
+};
 
 export type RubricRow = {
   dimension_id: string;

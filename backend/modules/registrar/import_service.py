@@ -42,6 +42,7 @@ from backend.modules.registrar.templates import (
 from backend.platform.db import Database
 from backend.platform.errors import ErrorCode, ProblemException
 from backend.platform.problems import conflict, forbidden, not_found, validation
+from backend.shared.text_limits import FILE_MAX_CHARS, PAGE_MAX_CHARS
 from backend.shared.time import utc_now
 
 ApplyHandler = Callable[
@@ -224,7 +225,11 @@ class RegistrarImportService:
                         status=outcome.status,
                         error_code=outcome.error_code,
                         error_field=outcome.error_field,
-                        error_message=outcome.error_message,
+                        error_message=(
+                            outcome.error_message[:PAGE_MAX_CHARS]
+                            if outcome.error_message is not None
+                            else None
+                        ),
                         thesis_id=outcome.links.thesis_id,
                         student_id=outcome.links.student_id,
                         teacher_id=outcome.links.teacher_id,
@@ -425,7 +430,7 @@ class RegistrarImportService:
                 file_size=len(raw),
                 uploaded_by_user_id=actor.user_id,
                 error_code=error.code,
-                error_message=error.message,
+                error_message=error.message[:PAGE_MAX_CHARS],
             )
             session.add(batch)
             session.flush()
@@ -484,7 +489,7 @@ class RegistrarImportService:
 
 def _safe_file_name(value: str) -> str:
     name = Path(value or "upload.csv").name
-    return (name or "upload.csv")[:255]
+    return (name or "upload.csv")[:FILE_MAX_CHARS]
 
 
 def prune_abandoned_import_files(

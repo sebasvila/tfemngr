@@ -171,4 +171,14 @@ describe("stylesheet structure", () => {
     expect(features).toContain(".home-task-card h3 {");
   });
 
+
+  it("styles compact textarea counters and line-preserving read-only text", () => {
+    const components = readFileSync(`${directory}/components.css`, "utf8");
+    expect(components).toContain(
+      ".field-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; }",
+    );
+    expect(components).toMatch(/\.field-counter \{[^}]*margin-left: auto;[^}]*color: var\(--muted\);/s);
+    expect(components).toMatch(/\.readonly-text,\s*\.readonly-note,\s*\.readonly-cell \{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/s);
+    expect(components).toMatch(/\.readonly-inline \{[^}]*white-space: pre-line;[^}]*overflow-wrap: anywhere;/s);
+  });
 });

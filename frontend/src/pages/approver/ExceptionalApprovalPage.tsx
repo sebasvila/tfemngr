@@ -354,7 +354,7 @@ export function ExceptionalApprovalPage() {
               </div>
               <div>
                 <dt>{t("p35.exceptional.reasonLabel")}</dt>
-                <dd>{result.exceptional_approval.reason}</dd>
+                <dd><span className="readonly-text">{result.exceptional_approval.reason}</span></dd>
               </div>
               <div>
                 <dt>{t("p35.exceptional.previousStatus")}</dt>

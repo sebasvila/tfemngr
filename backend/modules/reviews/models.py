@@ -36,6 +36,7 @@ from backend.shared.domain import (
     SubmissionCheckType,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -175,7 +176,7 @@ class Rubric(Base):
         nullable=False,
     )
     kind: Mapped[str] = mapped_column(String(24), nullable=False)
-    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     version: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -203,6 +204,10 @@ class RubricDimension(Base):
             "weight_percent BETWEEN 1 AND 100",
             name="ck_rubric_dimension_weight",
         ),
+        CheckConstraint(
+            f"length(description) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_rubric_dimension_description",
+        ),
         Index("ix_rubric_dimension_rubric_id", "rubric_id"),
     )
 
@@ -213,7 +218,7 @@ class RubricDimension(Base):
         nullable=False,
     )
     position: Mapped[int] = mapped_column(Integer(), nullable=False)
-    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    title: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     description: Mapped[str] = mapped_column(Text(), nullable=False)
     weight_percent: Mapped[int] = mapped_column(Integer(), nullable=False)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)

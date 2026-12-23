@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.modules.admin.models import FoundationSetting
+from backend.shared.text_limits import LINE_MAX_CHARS
 from backend.shared.time import utc_now
 
 TOPIC_INACTIVITY_KEY = "topic.inactivity_terms"
@@ -19,7 +20,7 @@ DEFAULT_DEFENDED_RETENTION_DAYS = 30
 DEFENDED_RETENTION_MIN_DAYS = 0
 DEFENDED_RETENTION_MAX_DAYS = 365
 
-EMAIL_SIGNATURE_MAX_LENGTH = 200
+EMAIL_SIGNATURE_MAX_LENGTH = LINE_MAX_CHARS
 EMAIL_SIGNATURE_KEYS = {
     "ca": "email.signature.ca",
     "en": "email.signature.en",

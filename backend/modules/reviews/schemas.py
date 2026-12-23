@@ -21,6 +21,7 @@ from backend.shared.domain import (
     SubmissionStatus,
     ThesisAttemptStatus,
 )
+from backend.shared.text_limits import LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS
 
 
 def _strict_request() -> ConfigDict:
@@ -30,15 +31,15 @@ def _strict_request() -> ConfigDict:
 class RubricDimensionInput(BaseModel):
     model_config = _strict_request()
 
-    title: str
-    description: str
+    title: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
+    description: str = Field(min_length=1, max_length=PARAGRAPH_MAX_CHARS)
     weight_percent: int = Field(ge=1, le=100)
 
 
 class AdvisorRubricInput(BaseModel):
     model_config = _strict_request()
 
-    title: str
+    title: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
     dimensions: list[RubricDimensionInput] = Field(default_factory=list)
 
 

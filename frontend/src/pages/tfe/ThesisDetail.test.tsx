@@ -1165,13 +1165,12 @@ describe("thesis agreement screen", () => {
     expect(reasonCode).toBeRequired();
     const reasonText = scope
       .getAllByLabelText(/^Reason\b/)
-      .find((element) => element.tagName === "INPUT") as HTMLInputElement;
+      .find((element) => element.tagName === "TEXTAREA") as HTMLTextAreaElement;
     const reasonMarker = () =>
-      reasonText.closest("label")?.querySelector(".field-requirement");
+      reasonText.closest(".textarea-field")?.querySelector(".field-requirement");
     expect(reasonMarker()).toHaveClass("is-optional");
     expect(reasonText).not.toBeRequired();
-    expect(reasonText).toHaveAttribute(
-      "aria-describedby",
+    expect(reasonText.getAttribute("aria-describedby")).toContain(
       "registrar-reason-text-help",
     );
     expect(

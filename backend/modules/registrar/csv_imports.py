@@ -40,6 +40,13 @@ from backend.shared.domain import (
     ThesisAttemptStatus,
     ThesisStatus,
 )
+from backend.shared.text_limits import (
+    CODE_MAX_CHARS,
+    EMAIL_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_ROWS = 10_000
@@ -274,6 +281,11 @@ class ImportValidator:
         seen: set[str] = set()
         for row_number, payload in rows:
             external_reference = payload.get("external_reference")
+            stored_reference = (
+                external_reference
+                if external_reference is None or len(external_reference) <= REFERENCE_MAX_CHARS
+                else None
+            )
             dedupe_value = (
                 payload.get("task_id")
                 if self.template.id == INSCRIPTION_TEMPLATE.id
@@ -288,7 +300,7 @@ class ImportValidator:
                         row_number=row_number,
                         payload=payload,
                         status="INVALID",
-                        external_reference=external_reference,
+                        external_reference=stored_reference,
                         error_code="ROW_DUPLICATE_IN_FILE",
                         error_field=dedupe_field,
                         error_message=f"This {dedupe_field} appears earlier in the file.",
@@ -304,7 +316,7 @@ class ImportValidator:
                     row_number=row_number,
                     payload=payload,
                     status="INVALID",
-                    external_reference=external_reference,
+                    external_reference=stored_reference,
                     error_code=exc.code,
                     error_field=exc.field,
                     error_message=exc.message,
@@ -317,8 +329,8 @@ class ImportValidator:
         row_number: int,
         payload: dict[str, str | None],
     ) -> RowOutcome:
-        external_reference = _required(payload, "external_reference", 80)
-        _optional(payload, "notes", 2000)
+        external_reference = _required(payload, "external_reference", REFERENCE_MAX_CHARS)
+        _optional(payload, "notes", PARAGRAPH_MAX_CHARS)
         prior = (
             self._prior_applied_by_task(payload.get("task_id"))
             if self.template.id == INSCRIPTION_TEMPLATE.id
@@ -411,6 +423,8 @@ class ImportValidator:
     def _year(self, code: str | None) -> AcademicYear:
         if not code:
             raise RowError("ROW_REQUIRED", "academic_year_code", "academic_year_code is required.")
+        if len(code) > CODE_MAX_CHARS:
+            raise RowError("ROW_INVALID", "academic_year_code", "academic_year_code is too long.")
         if code not in self._cache:
             self._cache[code] = self.session.scalar(
                 select(AcademicYear).where(AcademicYear.code == code)
@@ -433,6 +447,8 @@ class ImportValidator:
     def _term(self, year: AcademicYear, code: str | None) -> Term:
         if not code:
             raise RowError("ROW_REQUIRED", "term_code", "term_code is required.")
+        if len(code) > CODE_MAX_CHARS:
+            raise RowError("ROW_INVALID", "term_code", "term_code is too long.")
         key = f"term:{year.id}:{code}"
         if key not in self._cache:
             self._cache[key] = self.session.scalar(
@@ -451,6 +467,8 @@ class ImportValidator:
     def _call(self, term: Term, code: str | None) -> DefenceCall:
         if not code:
             raise RowError("ROW_REQUIRED", "call_code", "call_code is required.")
+        if len(code) > CODE_MAX_CHARS:
+            raise RowError("ROW_INVALID", "call_code", "call_code is too long.")
         key = f"call:{term.id}:{code}"
         if key not in self._cache:
             self._cache[key] = self.session.scalar(
@@ -545,6 +563,8 @@ class ImportValidator:
     def _degree(self, code: str | None) -> Degree:
         if not code:
             raise RowError("ROW_REQUIRED", "degree_code", "degree_code is required.")
+        if len(code) > CODE_MAX_CHARS:
+            raise RowError("ROW_INVALID", "degree_code", "degree_code is too long.")
         key = f"degree:{code}"
         if key not in self._cache:
             self._cache[key] = self.session.scalar(select(Degree).where(Degree.code == code))
@@ -556,6 +576,8 @@ class ImportValidator:
         return degree
 
     def _area(self, code: str) -> KnowledgeArea:
+        if len(code) > CODE_MAX_CHARS:
+            raise RowError("ROW_INVALID", "area_codes", "area_codes is too long.")
         key = f"area:{code}"
         if key not in self._cache:
             self._cache[key] = self.session.scalar(
@@ -576,7 +598,7 @@ class ImportValidator:
         _year, student, thesis = self._eligibility_scope(payload)
         result = _enum(_required(payload, "result"), "result", {"ELIGIBLE", "NOT_ELIGIBLE"})
         reason_code = _optional(payload, "reason_code", 40)
-        reason_text = _optional(payload, "reason_text", 1000)
+        reason_text = _optional(payload, "reason_text", PARAGRAPH_MAX_CHARS)
         if result == "NOT_ELIGIBLE":
             if reason_code is None:
                 raise RowError(
@@ -669,7 +691,7 @@ class ImportValidator:
                 "The enrolment source does not match the call kind.",
             )
         enrolled_on = _date(_required(payload, "enrolled_on"), "enrolled_on")
-        late_reason = _optional(payload, "late_reason", 1000)
+        late_reason = _optional(payload, "late_reason", PARAGRAPH_MAX_CHARS)
         if source == "LATE_ORDINARY":
             if late_reason is None:
                 raise RowError(
@@ -760,7 +782,7 @@ class ImportValidator:
         if thesis_id and thesis_id != thesis.id:
             raise RowError("ROW_MISMATCH", "thesis_id", "The thesis does not match the task.")
         rejection_reason = _optional(payload, "rejection_reason", 40)
-        notes = _optional(payload, "notes", 4000)
+        notes = _optional(payload, "notes", PARAGRAPH_MAX_CHARS)
         if outcome == "REJECTED":
             if rejection_reason is None:
                 raise RowError(
@@ -802,6 +824,7 @@ class ImportValidator:
 
     def _teacher_onboarding(self, payload: dict[str, str | None]) -> SubjectLinks:
         identity = self._identity(payload, employee=True)
+        _optional(payload, "department", LINE_MAX_CHARS)
         _enum(
             _required(payload, "full_time"),
             "full_time",
@@ -831,12 +854,12 @@ class ImportValidator:
         *,
         employee: bool = False,
     ) -> dict[str, Any]:
-        user_id = _required(payload, "user_id", 120)
+        user_id = _required(payload, "user_id", REFERENCE_MAX_CHARS)
         normalized_login = identity_repository.normalize_login_id(user_id)
-        _required(payload, "first_name", 100)
-        _required(payload, "last_name", 150)
-        email = _email(_required(payload, "email", 320))
-        _optional(payload, "id_card_number", 40)
+        _required(payload, "first_name", CODE_MAX_CHARS)
+        _required(payload, "last_name", CODE_MAX_CHARS)
+        email = _email(_required(payload, "email", EMAIL_MAX_CHARS))
+        _optional(payload, "id_card_number", CODE_MAX_CHARS)
 
         user = identity_repository.get_user_by_login_id(self.session, user_id)
         by_email = people_repository.get_person_by_email(self.session, email)
@@ -869,7 +892,7 @@ class ImportValidator:
         student: Student | None = None
         teacher: Teacher | None = None
         if employee:
-            employee_id = _optional(payload, "employee_id", 80)
+            employee_id = _optional(payload, "employee_id", REFERENCE_MAX_CHARS)
             if employee_id:
                 teacher = self.session.scalar(
                     select(Teacher).where(Teacher.employee_id == employee_id)
@@ -880,7 +903,7 @@ class ImportValidator:
         else:
             student = people_repository.get_student_by_registrar_user_id(
                 self.session,
-                _required(payload, "registrar_user_id", 80),
+                _required(payload, "registrar_user_id", REFERENCE_MAX_CHARS),
             )
             if student is not None:
                 self._require_same_person(person, student.person, "registrar_user_id")

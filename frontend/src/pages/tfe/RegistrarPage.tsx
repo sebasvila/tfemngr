@@ -235,7 +235,7 @@ export function RegistrarPage() {
                     ) : null}
                   </td>
                   <td data-label={t("tfe.registrar.degrees")}>
-                    {task.degree_codes.join(" · ")}
+                    {task.degree_code ?? "—"}
                   </td>
                   <td data-label={t("common.status")}>
                     <StatusBadge status={task.status} />

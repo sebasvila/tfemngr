@@ -10,6 +10,13 @@ from pydantic import BaseModel, EmailStr, Field, model_validator
 from backend.modules.identity.roles import Role
 from backend.modules.identity.schemas import RoleGrant
 from backend.shared.domain import RecordStatus
+from backend.shared.text_limits import (
+    CODE_MAX_CHARS,
+    EMAIL_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 
 
 class PersonRelationship(StrEnum):
@@ -42,15 +49,15 @@ class DisabledReason(StrEnum):
 
 
 class StaffProfileInput(BaseModel):
-    position: str | None = Field(default=None, max_length=120)
-    organisational_unit: str | None = Field(default=None, max_length=160)
-    employee_id: str | None = Field(default=None, max_length=80)
+    position: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
+    organisational_unit: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
+    employee_id: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class TeacherProfileInput(BaseModel):
-    department: str | None = Field(default=None, max_length=160)
-    employee_id: str | None = Field(default=None, max_length=80)
+    department: str | None = Field(default=None, max_length=LINE_MAX_CHARS)
+    employee_id: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
     full_time: bool = True
     area_ids: list[str] = Field(default_factory=list, max_length=50)
     degree_ids: list[str] = Field(default_factory=list, max_length=50)
@@ -58,29 +65,31 @@ class TeacherProfileInput(BaseModel):
 
 
 class StudentProfileInput(BaseModel):
-    registrar_user_id: str | None = Field(default=None, min_length=1, max_length=80)
+    registrar_user_id: str | None = Field(
+        default=None, min_length=1, max_length=REFERENCE_MAX_CHARS
+    )
     degree_id: str = Field(min_length=1, max_length=36)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class ExternalProfileInput(BaseModel):
-    organisation: str = Field(min_length=1, max_length=200)
-    notes: str | None = Field(default=None, max_length=2000)
+    organisation: str = Field(min_length=1, max_length=LINE_MAX_CHARS)
+    notes: str | None = Field(default=None, max_length=PARAGRAPH_MAX_CHARS)
     status: RecordStatus = RecordStatus.ACTIVE
 
 
 class PersonCreateRequest(BaseModel):
-    first_name: str = Field(min_length=1, max_length=100)
-    last_name: str = Field(min_length=1, max_length=150)
-    email: EmailStr
-    id_card_number: str | None = Field(default=None, max_length=40)
+    first_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str = Field(min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr = Field(max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
     relationship: PersonRelationship | None = None
     staff: StaffProfileInput | None = None
     teacher: TeacherProfileInput | None = None
     student: StudentProfileInput | None = None
     external: ExternalProfileInput | None = None
     access_roles: list[RoleGrant] = Field(default_factory=list, max_length=20)
-    login_id: str | None = Field(default=None, min_length=1, max_length=120)
+    login_id: str | None = Field(default=None, min_length=1, max_length=REFERENCE_MAX_CHARS)
 
     def requested_profile_kinds(self) -> list[PersonRelationship]:
         values: list[PersonRelationship] = []
@@ -117,10 +126,10 @@ class PersonCreateRequest(BaseModel):
 
 
 class PersonUpdateRequest(BaseModel):
-    first_name: str | None = Field(default=None, min_length=1, max_length=100)
-    last_name: str | None = Field(default=None, min_length=1, max_length=150)
-    email: EmailStr | None = None
-    id_card_number: str | None = Field(default=None, max_length=40)
+    first_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    last_name: str | None = Field(default=None, min_length=1, max_length=CODE_MAX_CHARS)
+    email: EmailStr | None = Field(default=None, max_length=EMAIL_MAX_CHARS)
+    id_card_number: str | None = Field(default=None, max_length=CODE_MAX_CHARS)
     version: int = Field(ge=1)
 
     @model_validator(mode="after")
@@ -259,9 +268,9 @@ class MfaRequirementRequest(BaseModel):
 
 
 class StaffProfileUpdate(BaseModel):
-    position: str | None = Field(default=None, max_length=120)
-    organisational_unit: str | None = Field(default=None, max_length=160)
-    employee_id: str | None = Field(default=None, max_length=80)
+    position: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
+    organisational_unit: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
+    employee_id: str | None = Field(default=None, max_length=REFERENCE_MAX_CHARS)
     version: int = Field(ge=1)
 
     @model_validator(mode="after")

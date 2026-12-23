@@ -4,7 +4,8 @@ import { useState } from "react";
 import type { components } from "../api/schema";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { Drawer } from "../components/Drawer";
-import { FieldLabel } from "../components/FieldRequirement";
+import { TextAreaField } from "../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
@@ -197,7 +198,7 @@ export function CommitteeReviewPage() {
                           : "—"}
                       </span>
                     </td>
-                    <td>{issue.reason}</td>
+                    <td><span className="readonly-inline">{issue.reason}</span></td>
                     <td>
                       {formatSchoolDate(issue.created_at.slice(0, 10), locale)}
                     </td>
@@ -229,7 +230,7 @@ export function CommitteeReviewPage() {
                         </span>
                       ) : null}
                       {issue.decision_reason ? (
-                        <span className="cell-subtitle">
+                        <span className="cell-subtitle readonly-text">
                           {issue.decision_reason}
                         </span>
                       ) : null}
@@ -316,7 +317,7 @@ export function CommitteeReviewPage() {
             </div>
             <div>
               <dt>{t("p27.review.reason")}</dt>
-              <dd>{acceptTarget.reason}</dd>
+              <dd><span className="readonly-text">{acceptTarget.reason}</span></dd>
             </div>
           </dl>
           <ActionFeedback
@@ -361,16 +362,15 @@ export function CommitteeReviewPage() {
           <p className="panel-note-copy">
             {dismissTarget.thesis_title} · {dismissTarget.call_name}
           </p>
-          <label>
-            <FieldLabel
-              label={t("p27.review.dismissReason")}
-              requirement="optional"
-            />
-            <textarea
-              value={dismissReason}
-              onChange={(event) => setDismissReason(event.target.value)}
-            />
-          </label>
+          <TextAreaField
+            id="committee-dismiss-reason"
+            label={t("p27.review.dismissReason")}
+            requirement="optional"
+            value={dismissReason}
+            onChange={setDismissReason}
+            maxLength={PARAGRAPH_MAX_CHARS}
+            rows={4}
+          />
           <ActionFeedback
             error={error}
             errorMessage={t("p27.review.dismissFailed")}

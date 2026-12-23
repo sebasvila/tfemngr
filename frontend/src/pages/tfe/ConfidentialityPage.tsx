@@ -3,7 +3,8 @@ import { useState } from "react";
 
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
-import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { decideConfidentialityRequest } from "../../features/tfe/api";
@@ -94,11 +95,16 @@ function ConfidentialityDecisionDrawer({
           <dd>{formatSchoolDateTime(request.created_at, locale)}</dd>
         </div>
       </dl>
-      <p className="plain-list">{request.justification}</p>
-      <label>
-        <FieldLabel label={t("tfe.confidentiality.note")} requirement="optional" />
-        <textarea value={note} onChange={(event) => setNote(event.target.value)} />
-      </label>
+      <p className="plain-list readonly-text">{request.justification}</p>
+      <TextAreaField
+        id="confidentiality-decision-note"
+        label={t("tfe.confidentiality.note")}
+        requirement="optional"
+        value={note}
+        onChange={setNote}
+        maxLength={PARAGRAPH_MAX_CHARS}
+        rows={4}
+      />
     </Drawer>
   );
 }

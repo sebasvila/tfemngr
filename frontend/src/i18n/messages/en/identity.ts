@@ -507,6 +507,8 @@ export const identity = {
   "field.sequence": "Sequence",
   "field.kind": "Kind",
   "field.role": "Role",
+  "form.characterCount": "{{used}} of {{max}} characters",
+  "form.minCharacters": "At least {{min}} characters",
   "form.required": "Required",
   "form.optional": "Optional",
   "fieldError.withLabel": "{{field}}: {{message}}",

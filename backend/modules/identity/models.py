@@ -22,6 +22,7 @@ from backend.modules.people.models import Person
 from backend.platform.db import Base
 from backend.shared.domain import ProfileKind
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import REFERENCE_MAX_CHARS
 from backend.shared.time import UTCDateTime, utc_now
 
 
@@ -76,7 +77,7 @@ class User(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    login_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    login_id: Mapped[str] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=False)
     locale: Mapped[str] = mapped_column(String(8), nullable=False, default=UserLocale.CA.value)
     status: Mapped[str] = mapped_column(
         String(24),

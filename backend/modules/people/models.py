@@ -29,6 +29,14 @@ from backend.shared.domain import (
     TopicRequestAccessStatus,
 )
 from backend.shared.ids import new_uuid7_str
+from backend.shared.text_limits import (
+    ACCESS_REASON_MIN_CHARS,
+    CODE_MAX_CHARS,
+    EMAIL_MAX_CHARS,
+    LINE_MAX_CHARS,
+    PARAGRAPH_MAX_CHARS,
+    REFERENCE_MAX_CHARS,
+)
 from backend.shared.time import UTCDateTime, utc_now
 
 if TYPE_CHECKING:
@@ -57,10 +65,10 @@ class Person(Base):
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
-    first_name: Mapped[str] = mapped_column(String(100), nullable=False)
-    last_name: Mapped[str] = mapped_column(String(150), nullable=False)
-    email: Mapped[str] = mapped_column(String(320), nullable=False)
-    id_card_number: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    first_name: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    last_name: Mapped[str] = mapped_column(String(CODE_MAX_CHARS), nullable=False)
+    email: Mapped[str] = mapped_column(String(EMAIL_MAX_CHARS), nullable=False)
+    id_card_number: Mapped[str | None] = mapped_column(String(CODE_MAX_CHARS), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(
@@ -132,9 +140,11 @@ class Staff(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    position: Mapped[str | None] = mapped_column(String(120), nullable=True)
-    organisational_unit: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    employee_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    position: Mapped[str | None] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=True)
+    organisational_unit: Mapped[str | None] = mapped_column(
+        String(REFERENCE_MAX_CHARS), nullable=True
+    )
+    employee_id: Mapped[str | None] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=True)
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
@@ -176,7 +186,9 @@ class Student(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    registrar_user_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    registrar_user_id: Mapped[str | None] = mapped_column(
+        String(REFERENCE_MAX_CHARS), nullable=True
+    )
     degree_id: Mapped[str] = mapped_column(
         String(36),
         ForeignKey("degree.id", ondelete="RESTRICT"),
@@ -227,8 +239,8 @@ class Teacher(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    department: Mapped[str | None] = mapped_column(String(160), nullable=True)
-    employee_id: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    department: Mapped[str | None] = mapped_column(String(LINE_MAX_CHARS), nullable=True)
+    employee_id: Mapped[str | None] = mapped_column(String(REFERENCE_MAX_CHARS), nullable=True)
     full_time: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     status: Mapped[str] = mapped_column(
         String(16),
@@ -303,6 +315,10 @@ class ExternalPerson(Base):
     __table_args__ = (
         UniqueConstraint("person_id", name="uq_external_person_person_id"),
         CheckConstraint("status = 'ACTIVE'", name="ck_external_person_status"),
+        CheckConstraint(
+            f"notes IS NULL OR length(notes) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_external_person_notes",
+        ),
         CheckConstraint("version >= 1", name="ck_external_person_version"),
         Index("ix_external_person_person_id", "person_id"),
     )
@@ -313,7 +329,7 @@ class ExternalPerson(Base):
         ForeignKey("person.id", ondelete="RESTRICT"),
         nullable=False,
     )
-    organisation: Mapped[str] = mapped_column(String(200), nullable=False)
+    organisation: Mapped[str] = mapped_column(String(LINE_MAX_CHARS), nullable=False)
     notes: Mapped[str | None] = mapped_column(Text(), nullable=True)
     status: Mapped[str] = mapped_column(
         String(16),
@@ -351,6 +367,10 @@ class StudentTopicRequestAccess(Base):
             f"status IN ({_TOPIC_REQUEST_ACCESS_VALUES})",
             name="ck_student_topic_request_access_status",
         ),
+        CheckConstraint(
+            f"length(trim(reason)) BETWEEN {ACCESS_REASON_MIN_CHARS} AND {PARAGRAPH_MAX_CHARS}",
+            name="ck_student_topic_request_access_reason",
+        ),
         CheckConstraint("version >= 1", name="ck_student_topic_request_access_version"),
         Index("ix_student_topic_request_access_status", "status"),
     )
@@ -366,7 +386,9 @@ class StudentTopicRequestAccess(Base):
         nullable=False,
         default=TopicRequestAccessStatus.ALLOWED.value,
     )
-    reason: Mapped[str] = mapped_column(Text(), nullable=False, default="")
+    reason: Mapped[str] = mapped_column(
+        Text(), nullable=False, default="Initial topic-request access."
+    )
     effective_at: Mapped[datetime] = mapped_column(
         UTCDateTime(),
         nullable=False,
@@ -405,6 +427,10 @@ class TeacherAvailabilityExclusion(Base):
         CheckConstraint(
             "capacity_factor >= 0 AND capacity_factor <= 1",
             name="ck_teacher_availability_capacity",
+        ),
+        CheckConstraint(
+            f"private_note IS NULL OR length(private_note) <= {PARAGRAPH_MAX_CHARS}",
+            name="ck_teacher_availability_private_note",
         ),
         CheckConstraint("version >= 1", name="ck_teacher_availability_version"),
         Index("ix_teacher_availability_teacher_id", "teacher_id"),

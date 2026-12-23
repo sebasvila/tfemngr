@@ -4,6 +4,8 @@ import { type FormEvent, useId, useState } from "react";
 import { isStaleVersionError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FieldLabel } from "../components/FieldRequirement";
+import { TextAreaField } from "../components/TextAreaField";
+import { LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { LocalizedError } from "../errors";
 import {
@@ -61,6 +63,7 @@ function SchemeDraftEditor({
   const [confirming, setConfirming] = useState(false);
   const [activating, setActivating] = useState(false);
   const [error, setError] = useState<Error | null>(null);
+  const [attempted, setAttempted] = useState(false);
 
   const total = dimensions.reduce(
     (sum, item) => sum + (Number(item.weightPercent) || 0),
@@ -84,9 +87,9 @@ function SchemeDraftEditor({
     dimensions.every(
       (item) =>
         item.title.trim().length > 0 &&
-        item.title.trim().length <= 200 &&
+        item.title.trim().length <= LINE_MAX_CHARS &&
         item.description.trim().length > 0 &&
-        item.description.trim().length <= 2000,
+        item.description.trim().length <= PARAGRAPH_MAX_CHARS,
     );
 
   function updateDimension(index: number, patch: Partial<DraftDimension>) {
@@ -120,6 +123,7 @@ function SchemeDraftEditor({
 
   async function saveDraft(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setAttempted(true);
     if (!weightsValid || !fieldsValid) return;
     setBusy(true);
     setError(null);
@@ -150,6 +154,8 @@ function SchemeDraftEditor({
   }
 
   async function activate() {
+    setAttempted(true);
+    if (!fieldsValid) return;
     setActivating(true);
     setError(null);
     onNotice("");
@@ -183,9 +189,16 @@ function SchemeDraftEditor({
         <input
           aria-required="true"
           value={title}
-          maxLength={200}
+          maxLength={LINE_MAX_CHARS}
+          aria-invalid={attempted && !title.trim() ? true : undefined}
+          aria-describedby={attempted && !title.trim() ? "scheme-title-error" : undefined}
           onChange={(event) => setTitle(event.target.value)}
         />
+        {attempted && !title.trim() ? (
+          <span className="field-error" id="scheme-title-error">
+            {t("p33.schemes.fieldRequired")}
+          </span>
+        ) : null}
       </label>
       <div>
         <h3>{t("p33.schemes.dimensionsTitle")}</h3>
@@ -204,11 +217,25 @@ function SchemeDraftEditor({
                   <input
                     aria-required="true"
                     value={item.title}
-                    maxLength={200}
+                    maxLength={LINE_MAX_CHARS}
+                    aria-invalid={attempted && !item.title.trim() ? true : undefined}
+                    aria-describedby={
+                      attempted && !item.title.trim()
+                        ? `scheme-dimension-title-error-${index}`
+                        : undefined
+                    }
                     onChange={(event) =>
                       updateDimension(index, { title: event.target.value })
                     }
                   />
+                  {attempted && !item.title.trim() ? (
+                    <span
+                      className="field-error"
+                      id={`scheme-dimension-title-error-${index}`}
+                    >
+                      {t("p33.schemes.fieldRequired")}
+                    </span>
+                  ) : null}
                 </label>
                 <label>
                   <FieldLabel
@@ -229,19 +256,23 @@ function SchemeDraftEditor({
                   />
                 </label>
               </div>
-              <label>
-                <FieldLabel
-                  label={t("p33.schemes.dimensionDescription")}
-                  requirement="required"
-                />
-                <textarea
-                  aria-required="true"
-                  value={item.description}
-                  onChange={(event) =>
-                    updateDimension(index, { description: event.target.value })
-                  }
-                />
-              </label>
+              <TextAreaField
+                id={`scheme-dimension-description-${index}`}
+                label={t("p33.schemes.dimensionDescription")}
+                requirement="required"
+                value={item.description}
+                onChange={(value) =>
+                  updateDimension(index, { description: value })
+                }
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+                error={
+                  attempted && !item.description.trim()
+                    ? t("p33.schemes.fieldRequired")
+                    : null
+                }
+                errorId={`scheme-dimension-description-error-${index}`}
+              />
               <div className="button-row">
                 <button
                   className="button button-secondary button-small"
@@ -293,14 +324,14 @@ function SchemeDraftEditor({
         <button
           className="button"
           type="submit"
-          disabled={busy || !weightsValid || !fieldsValid}
+          disabled={busy || !weightsValid}
         >
           {busy ? t("p33.schemes.saving") : t("p33.schemes.save")}
         </button>
         <button
           className="button button-secondary"
           type="button"
-          disabled={busy || activating || !weightsValid || !fieldsValid}
+          disabled={busy || activating || !weightsValid}
           onClick={() => setConfirming(true)}
         >
           {t("p33.schemes.activate")}
@@ -410,7 +441,7 @@ function SchemeDetail({
                       {dimension.weight_percent}%
                     </span>
                   </div>
-                  <p className="scheme-rubric-dimension-description">
+                  <p className="scheme-rubric-dimension-description readonly-text">
                     {dimension.description}
                   </p>
                 </li>

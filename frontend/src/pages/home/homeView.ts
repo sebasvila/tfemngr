@@ -223,7 +223,7 @@ export function buildHomeView({
       id: `registrar-pending-${task.id}`,
       scope: "REGISTRAR",
       title: task.title ?? task.task_type,
-      meta: [task.student_name, task.degree_codes.join(" · ")]
+      meta: [task.student_name, task.degree_code ?? "—"]
         .filter(Boolean)
         .join(" · "),
       statusKey: "home.status.registrar",

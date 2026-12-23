@@ -4,6 +4,8 @@ import { isStaleVersionError } from "../../api/client";
 import type { Role } from "../../auth/session";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { CODE_MAX_CHARS, EMAIL_MAX_CHARS, LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
@@ -667,7 +669,8 @@ export function DirectoryEditDrawer({
               <FieldLabel label={t("adminUsers.firstName")} requirement="required" />
               <input
                 aria-required="true"
-                value={editFirstName}
+                maxLength={CODE_MAX_CHARS}
+                  value={editFirstName}
                 onChange={(event) => setEditFirstName(event.target.value)}
               />
             </label>
@@ -675,7 +678,8 @@ export function DirectoryEditDrawer({
               <FieldLabel label={t("adminUsers.lastName")} requirement="required" />
               <input
                 aria-required="true"
-                value={editLastName}
+                maxLength={CODE_MAX_CHARS}
+                  value={editLastName}
                 onChange={(event) => setEditLastName(event.target.value)}
               />
             </label>
@@ -684,14 +688,16 @@ export function DirectoryEditDrawer({
               <input
                 type="email"
                 aria-required="true"
-                value={editEmail}
+                maxLength={EMAIL_MAX_CHARS}
+                  value={editEmail}
                 onChange={(event) => setEditEmail(event.target.value)}
               />
             </label>
             <label>
               <FieldLabel label={t("adminUsers.idCardNumber")} requirement="optional" />
               <input
-                value={editIdCard}
+                maxLength={CODE_MAX_CHARS}
+                  value={editIdCard}
                 onChange={(event) => setEditIdCard(event.target.value)}
               />
             </label>
@@ -728,7 +734,8 @@ export function DirectoryEditDrawer({
                 <label>
                   <FieldLabel label={t("people.staff.position")} requirement="optional" />
                   <input
-                    value={editStaffPosition}
+                    maxLength={REFERENCE_MAX_CHARS}
+                  value={editStaffPosition}
                     onChange={(event) =>
                       setEditStaffPosition(event.target.value)
                     }
@@ -737,14 +744,16 @@ export function DirectoryEditDrawer({
                 <label>
                   <FieldLabel label={t("people.staff.unit")} requirement="optional" />
                   <input
-                    value={editStaffUnit}
+                    maxLength={REFERENCE_MAX_CHARS}
+                  value={editStaffUnit}
                     onChange={(event) => setEditStaffUnit(event.target.value)}
                   />
                 </label>
                 <label>
                   <FieldLabel label={t("people.staff.employeeId")} requirement="optional" />
                   <input
-                    value={editStaffEmployeeId}
+                    maxLength={REFERENCE_MAX_CHARS}
+                  value={editStaffEmployeeId}
                     onChange={(event) =>
                       setEditStaffEmployeeId(event.target.value)
                     }
@@ -816,6 +825,7 @@ export function DirectoryEditDrawer({
               <label>
                 <FieldLabel label={t("people.student.registrar")} requirement="optional" />
                 <input
+                  maxLength={REFERENCE_MAX_CHARS}
                   value={editRegistrar}
                   onChange={(event) => setEditRegistrar(event.target.value)}
                 />
@@ -850,20 +860,21 @@ export function DirectoryEditDrawer({
                 <FieldLabel label={t("people.external.organisation")} requirement="required" />
                 <input
                   aria-required="true"
+                  maxLength={LINE_MAX_CHARS}
                   value={editOrganisation}
                   onChange={(event) =>
                     setEditOrganisation(event.target.value)
                   }
                 />
               </label>
-              <label>
-                <FieldLabel label={t("people.external.notes")} requirement="optional" />
-                <textarea
-                  rows={3}
-                  value={editNotes}
-                  onChange={(event) => setEditNotes(event.target.value)}
-                />
-              </label>
+              <TextAreaField
+                label={t("people.external.notes")}
+                requirement="optional"
+                value={editNotes}
+                onChange={setEditNotes}
+                maxLength={PARAGRAPH_MAX_CHARS}
+                rows={4}
+              />
               {profileStatusField("EXTERNAL")}
             </fieldset>
           ) : null}
@@ -926,7 +937,8 @@ export function DirectoryEditDrawer({
                     <FieldLabel label={t("people.external.organisation")} requirement="required" />
                     <input
                       aria-required="true"
-                      value={addOrganisation}
+                      maxLength={LINE_MAX_CHARS}
+                  value={addOrganisation}
                       onChange={(event) =>
                         setAddOrganisation(event.target.value)
                       }

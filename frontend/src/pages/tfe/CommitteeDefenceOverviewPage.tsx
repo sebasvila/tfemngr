@@ -602,7 +602,7 @@ function HistoryContent({
                         ? ` → ${replacement.requested_teacher_name}`
                         : ""}
                     </p>
-                    <small>{replacement.reason}</small>
+                    <small className="readonly-text">{replacement.reason}</small>
                   </div>
                 </li>
               ))}
@@ -633,7 +633,7 @@ function HistoryContent({
                     <span>{appointment.call_code}</span>
                   </div>
                   {appointment.cancel_reason ? (
-                    <small>{appointment.cancel_reason}</small>
+                    <small className="readonly-text">{appointment.cancel_reason}</small>
                   ) : null}
                 </div>
               </li>

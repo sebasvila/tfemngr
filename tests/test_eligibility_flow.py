@@ -163,7 +163,7 @@ def _setup(
             status=RegistrarTaskStatus.COMPLETED.value,
             thesis_id=thesis.id,
             student_name=student.person.display_name,
-            degree_codes="ELIG-DEG",
+            degree_code="ELIG-DEG",
             title=thesis.title,
             modality=thesis.modality,
             credits=thesis.credits,

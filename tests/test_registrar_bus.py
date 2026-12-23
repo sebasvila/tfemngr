@@ -82,7 +82,7 @@ def test_generic_task_items_are_read_in_task_detail(
     assert body["title"] is None
     assert body["modality"] is None
     assert body["credits"] is None
-    assert body["degree_codes"] == []
+    assert body["degree_code"] is None
     assert len(body["items"]) == 1
     assert body["items"][0]["id"] == item_id
     assert body["items"][0]["item_type"] == "STUDENT_ONBOARDING"

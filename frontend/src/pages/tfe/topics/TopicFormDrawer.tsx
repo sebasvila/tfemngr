@@ -2,6 +2,8 @@ import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../../components/Drawer";
 import { FieldLabel } from "../../../components/FieldRequirement";
+import { TextAreaField } from "../../../components/TextAreaField";
+import { LINE_MAX_CHARS, PAGE_MAX_CHARS } from "../../../forms/textLimits";
 import { MarkdownText } from "../../../components/MarkdownText";
 import { ProblemAlert } from "../../../components/ProblemAlert";
 import { LocalizedError } from "../../../errors";
@@ -138,19 +140,21 @@ export function TopicFormDrawer({
         <FieldLabel label={t("tfe.form.title")} requirement="required" />
         <input
           value={values.title}
+          maxLength={LINE_MAX_CHARS}
           onChange={(event) => setField("title", event.target.value)}
           required
         />
       </label>
-      <label>
-        <FieldLabel label={t("tfe.form.abstract")} requirement="required" />
-        <textarea
-          value={values.abstract}
-          onChange={(event) => setField("abstract", event.target.value)}
-          required
-        />
-        <small className="field-help">{t("tfe.form.abstractHint")}</small>
-      </label>
+      <TextAreaField
+        id="topic-abstract"
+        label={t("tfe.form.abstract")}
+        requirement="required"
+        value={values.abstract}
+        onChange={(value) => setField("abstract", value)}
+        maxLength={PAGE_MAX_CHARS}
+        rows={8}
+        help={t("tfe.form.abstractHint")}
+      />
       {values.abstract.trim() ? (
         <div className="abstract-form-preview">
           <p className="drawer-section-title">

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-23 | Applied Amendment 001 text categories to CSV columns: references 80, codes 32, names 32, login 80, ID-card 32, department 140, reasons/notes 320; teacher-onboarding `degree_codes` keeps its multi-value list with each code at 32. | — |
 | 5 | 2026-11-30 | Replaced `eligibility-v1` with `eligibility-v2`: eligibility is a standing thesis decision and no longer carries `term_code`. | — |
 | 4 | 2026-11-29 | Added `inscription-v1`, recorded task-keyed bulk inscription, made candidate prefills optional, removed synthetic academic import task headers, and restricted corrections to the individual action point. | `b68f918` |
 | 3 | 2026-11-19 | Split the P2.2 documentation: kept the public CSV exchange contract here and moved the internal bus, storage, API, onboarding apply, and package planning to spec-002 and `plan.md`. | — |
@@ -16,7 +17,7 @@
 
 - **Phase:** 2
 - **Type:** Spec
-- **Status:** <mark class="revision">Active — public CSV contract; five templates; corrections singular</mark>
+- **Status:** Active — public CSV contract; five templates; corrections singular
 - **Opened:** 2026-11-19
 - **Package:** [P2.2 Registrar bus and CSV](plan.md#p22--registrar-bus-and-csv)
 - **Owner:** Project owner
@@ -66,7 +67,7 @@ non-key fields is a spec revision, not a plan change.
 ## 3. Template registry
 
 Templates are code-defined and versioned. There is no runtime template editor.
-<mark class="revision">The current registry is closed: only the five entries below are accepted.</mark>
+The current registry is closed: only the five entries below are accepted.
 
 | Template ID | File name | Purpose | Permission |
 |---|---|---|---|
@@ -102,8 +103,8 @@ rows that could be applied by accident. Downloads are UTF-8 with LF endings.
 - Enumerations and codes are matched case-insensitively and normalized to their
   canonical upper-case or registered code form. Emails are normalized to
   lower-case. Dates are ISO `YYYY-MM-DD`.
-- <mark class="revision">`external_reference` is required on every row, is at most 80 characters, and is the row idempotency key within its template. `inscription-v1` additionally requires `task_id` and `task_version`; its row key is `task_id`.</mark>
-- <mark class="revision">`supersedes_external_reference` is not accepted by bulk eligibility or enrolment. Those rows fail with `ROW_CORRECTION_REQUIRES_SINGULAR` and point to the individual Registrar actions resource.</mark>
+- `external_reference` is required on every row, <mark class="revision">is at most 80 characters (`reference`)</mark>, and is the row idempotency key within its template. `inscription-v1` additionally requires `task_id` and `task_version`; its row key is `task_id`.
+- `supersedes_external_reference` is not accepted by bulk eligibility or enrolment. Those rows fail with `ROW_CORRECTION_REQUIRES_SINGULAR` and point to the individual Registrar actions resource.
 
 A file checksum is the SHA-256 of the raw uploaded bytes. The checksum is
 compared before parsing for re-upload idempotency.
@@ -121,10 +122,10 @@ compared before parsing for re-upload idempotency.
 | 5 | `thesis_registrar_reference` | Yes | Existing inscribed `Thesis.registrar_reference` for that student. |
 | 6 | `result` | Yes | `ELIGIBLE` or `NOT_ELIGIBLE`. |
 | 7 | `reason_code` | Conditional | Required for `NOT_ELIGIBLE`; one of `NOT_ENROLLED`, `ACADEMIC_STATE`, `MISSING_REQUIREMENTS`, `OTHER`; forbidden for `ELIGIBLE`. |
-| 8 | `reason_text` | Conditional | Required when `reason_code` is `OTHER`; at most 1,000 characters. |
+| 8 | `reason_text` | Conditional | Required when `reason_code` is `OTHER`; <mark class="revision">at most 320 characters (`paragraph`)</mark>. |
 | 9 | `decided_on` | Yes | ISO date of the Registrar's Office decision. |
 | 10 | `supersedes_external_reference` | No | Earlier eligibility row for the same thesis. |
-| 11 | `notes` | No | At most 2,000 characters. |
+| 11 | `notes` | No | <mark class="revision">At most 320 characters (`paragraph`).</mark> |
 
 Eligibility is a standing right attached to the inscribed thesis/student. It is
 not valid only for one term. The student may use any future ordinary call whose
@@ -147,9 +148,9 @@ conflict.
 | 7 | `thesis_registrar_reference` | Yes | Existing inscribed `Thesis.registrar_reference` for that student. |
 | 8 | `enrolment_source` | Yes | `ORDINARY`, `LATE_ORDINARY`, or `ADDITIONAL`. |
 | 9 | `enrolled_on` | Yes | ISO date of the Registrar's Office confirmation. |
-| 10 | `late_reason` | Conditional | Required for `LATE_ORDINARY`; forbidden otherwise; at most 1,000 characters. |
+| 10 | `late_reason` | Conditional | Required for `LATE_ORDINARY`; forbidden otherwise; <mark class="revision">at most 320 characters (`paragraph`)</mark>. |
 | 11 | `supersedes_external_reference` | No | Earlier enrolment row for the same thesis, term, and call. |
-| 12 | `notes` | No | At most 2,000 characters. |
+| 12 | `notes` | No | <mark class="revision">At most 320 characters (`paragraph`).</mark> |
 
 `ORDINARY` requires an ordinary call and a confirmation inside that call's
 enrolment window. `ADDITIONAL` requires an additional call and a confirmation
@@ -165,14 +166,14 @@ reference data and rejects a row it cannot validate safely.
 |---|---|---|---|
 | 1 | `template_version` | Yes | Literal `student-onboarding-v1`. |
 | 2 | `external_reference` | Yes | Registrar onboarding reference; row idempotency key. |
-| 3 | `user_id` | Yes | Corporate `UserId`; becomes the account `login_id`; at most 120 characters. |
-| 4 | `first_name` | Yes | At most 100 characters. |
-| 5 | `last_name` | Yes | At most 150 characters. |
+| 3 | `user_id` | Yes | Corporate `UserId`; becomes the account `login_id`; <mark class="revision">at most 80 characters (`reference`)</mark>. |
+| 4 | `first_name` | Yes | <mark class="revision">At most 32 characters (`code`).</mark> |
+| 5 | `last_name` | Yes | <mark class="revision">At most 32 characters (`code`).</mark> |
 | 6 | `email` | Yes | Valid corporate email; at most 320 characters; unique `Person.email`. |
-| 7 | `id_card_number` | No | At most 40 characters; informative only. |
+| 7 | `id_card_number` | No | <mark class="revision">At most 32 characters (`code`); informative only.</mark> |
 | 8 | `registrar_user_id` | Yes | Unique student registrar ID; at most 80 characters. |
 | 9 | `degree_code` | Yes | Existing active `Degree.code`. |
-| 10 | `notes` | No | At most 2,000 characters. |
+| 10 | `notes` | No | <mark class="revision">At most 320 characters (`paragraph`).</mark> |
 
 ### 5.4 Teacher onboarding — `teacher-onboarding-v1`
 
@@ -180,17 +181,17 @@ reference data and rejects a row it cannot validate safely.
 |---|---|---|---|
 | 1 | `template_version` | Yes | Literal `teacher-onboarding-v1`. |
 | 2 | `external_reference` | Yes | Registrar onboarding reference; row idempotency key. |
-| 3 | `user_id` | Yes | Corporate `UserId`; becomes the account `login_id`; at most 120 characters. |
-| 4 | `first_name` | Yes | At most 100 characters. |
-| 5 | `last_name` | Yes | At most 150 characters. |
+| 3 | `user_id` | Yes | Corporate `UserId`; becomes the account `login_id`; <mark class="revision">at most 80 characters (`reference`)</mark>. |
+| 4 | `first_name` | Yes | <mark class="revision">At most 32 characters (`code`).</mark> |
+| 5 | `last_name` | Yes | <mark class="revision">At most 32 characters (`code`).</mark> |
 | 6 | `email` | Yes | Valid corporate email; at most 320 characters; unique `Person.email`. |
-| 7 | `id_card_number` | No | At most 40 characters; informative only. |
+| 7 | `id_card_number` | No | <mark class="revision">At most 32 characters (`code`); informative only.</mark> |
 | 8 | `employee_id` | No | Unique teacher employee ID when present; at most 80 characters. |
 | 9 | `full_time` | Yes | `YES` or `NO`; stored as the committee full-time flag. |
-| 10 | `department` | No | At most 160 characters. |
-| 11 | `area_codes` | No | Semicolon-separated `KnowledgeArea.code` values; at most 50; each must be active. |
-| 12 | `degree_codes` | Yes | Semicolon-separated `Degree.code` values; at least one; at most 50; each must be active. |
-| 13 | `notes` | No | At most 2,000 characters. |
+| 10 | `department` | No | <mark class="revision">At most 140 characters (`line`).</mark> |
+| 11 | `area_codes` | No | Semicolon-separated `KnowledgeArea.code` values; at most 50; each must be active and <mark class="revision">at most 32 characters (`code`)</mark>. |
+| 12 | `degree_codes` | Yes | Semicolon-separated `Degree.code` values; at least one; at most 50; each must be active and <mark class="revision">at most 32 characters (`code`)</mark>. |
+| 13 | `notes` | No | <mark class="revision">At most 320 characters (`paragraph`).</mark> |
 
 A teacher with no areas remains onboarded but is not eligible for committee
 assignment until an administrator adds areas.
@@ -204,9 +205,9 @@ assignment until an administrator adds areas.
 | 3 | `task_version` | Yes | Positive integer matching the task version at export. |
 | 4 | `outcome` | Yes | `CONFIRMED` or `REJECTED`. |
 | 5 | `academic_year_code` | Yes | Existing active `AcademicYear.code`. |
-| 6 | `external_reference` | Yes | Registrar reference, at most 80 characters. |
+| 6 | `external_reference` | Yes | Registrar reference, <mark class="revision">at most 80 characters (`reference`)</mark>. |
 | 7 | `rejection_reason` | Rejected only | Closed reason set used by the individual path. |
-| 8 | `notes` | Rejected only | Required when rejecting; at most 4,000 characters. |
+| 8 | `notes` | Rejected only | Required when rejecting; <mark class="revision">at most 320 characters (`paragraph`)</mark>. |
 | 9 | `student_registrar_user_id` | No | If present, must match the task thesis student. |
 | 10 | `thesis_id` | No | If present, must match the task thesis. |
 
@@ -282,7 +283,7 @@ Apply revalidates the same rules in one transaction against current data.
 
 - Valid rows are written. Invalid rows are recorded with reasons and do not
   block valid rows.
-- <mark class="revision">Each applied academic row writes its event, domain change, and audit in the same transaction. Bulk inscription also completes its existing task. Academic eligibility and enrolment batches create no task header or task item.</mark>
+- Each applied academic row writes its event, domain change, and audit in the same transaction. Bulk inscription also completes its existing task. Academic eligibility and enrolment batches create no task header or task item.
 - An unexpected failure rolls back the whole apply; the batch becomes `FAILED`
   and no row is partially applied.
 - A row that was valid at dry-run but became invalid is recorded `INVALID`; it
@@ -315,18 +316,18 @@ validated batch stays unchanged.
 
 The CSV contract is verified by contract tests for:
 
-1. <mark class="revision">all five template downloads matching the registered headers;</mark>
+1. all five template downloads matching the registered headers;
 2. clean dry runs for each template without domain writes;
 3. rejection of mixed or unknown template versions at file level;
 4. duplicate rows marked `ROW_DUPLICATE_IN_FILE`;
-5. <mark class="revision">unknown year, term, call, student, thesis, degree, area, account, and inscription task references producing `ROW_UNKNOWN_REFERENCE` with the correct field;</mark>
+5. unknown year, term, call, student, thesis, degree, area, account, and inscription task references producing `ROW_UNKNOWN_REFERENCE` with the correct field;
 6. mismatched records producing `ROW_MISMATCH`,
    `ROW_SUPERSEDES_REQUIRED`, or `ROW_WINDOW_CLOSED` as applicable;
 7. a valid row applying while an invalid row is recorded in the same batch;
 8. re-upload of identical bytes returning the same batch and creating no
    second event;
-9. <mark class="revision">raw files being deleted after apply, discard, and rejection while metadata and row outcomes remain;</mark>
-10. <mark class="revision">academic batches creating no task header, and bulk inscription completing existing tasks without creating new ones.</mark>
+9. raw files being deleted after apply, discard, and rejection while metadata and row outcomes remain;
+10. academic batches creating no task header, and bulk inscription completing existing tasks without creating new ones.
 
 ## 9. Out of contract
 

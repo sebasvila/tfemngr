@@ -120,7 +120,7 @@ def _setup_pending_inscription(
             thesis_id=thesis.id,
             student_registrar_user_id=student.registrar_user_id,
             student_name=student.person.display_name,
-            degree_codes="ACT-DEG",
+            degree_code="ACT-DEG",
             title=thesis.title,
             modality=thesis.modality,
             credits=thesis.credits,

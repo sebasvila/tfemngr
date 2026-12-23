@@ -4,6 +4,8 @@ import { ApiRequestError } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
 import { createTeacherAvailability } from "../../features/peoplePolicy/api";
@@ -292,15 +294,15 @@ export function AvailabilityDrawer({
           {t("people.policy.capacityHelp")}
         </span>
       </label>
-      <label>
-        <FieldLabel label={t("people.policy.privateNote")} requirement="optional" />
-        <textarea
-          rows={3}
-          value={privateNote}
-          maxLength={2000}
-          onChange={(event) => setPrivateNote(event.target.value)}
-        />
-      </label>
+      <TextAreaField
+        id="availability-private-note"
+        label={t("people.policy.privateNote")}
+        requirement="optional"
+        value={privateNote}
+        onChange={setPrivateNote}
+        maxLength={PARAGRAPH_MAX_CHARS}
+        rows={4}
+      />
       {existing.length > 0 ? (
         <div>
           <p className="field-help">{t("people.policy.existingForScope")}</p>

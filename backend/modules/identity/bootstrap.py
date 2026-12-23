@@ -17,6 +17,7 @@ from backend.modules.identity.service import user_read
 from backend.modules.people.models import Person, Staff
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus
+from backend.shared.text_limits import CODE_MAX_CHARS, REFERENCE_MAX_CHARS
 from backend.shared.time import utc_now
 
 
@@ -53,12 +54,16 @@ def bootstrap_superuser(
     normalized_login = repository.normalize_login_id(login_id)
     if not normalized_login:
         raise BootstrapError("a corporate user ID is required")
-    if len(normalized_login) > 120:
-        raise BootstrapError("corporate user ID must be at most 120 characters")
+    if len(normalized_login) > REFERENCE_MAX_CHARS:
+        raise BootstrapError(f"corporate user ID must be at most {REFERENCE_MAX_CHARS} characters")
     clean_first = " ".join(first_name.split())
     clean_last = " ".join(last_name.split())
     if not clean_first or not clean_last:
         raise BootstrapError("first name and surname are required")
+    if len(clean_first) > CODE_MAX_CHARS or len(clean_last) > CODE_MAX_CHARS:
+        raise BootstrapError(
+            f"first name and surname must be at most {CODE_MAX_CHARS} characters each"
+        )
     validate_password(password, settings=settings)
     password_hash = hash_password(password)
     now = utc_now()

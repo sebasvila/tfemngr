@@ -5,6 +5,8 @@ import { isStaleVersionError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
+import { TextAreaField } from "../../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { useI18n } from "../../i18n";
 import { asArray, asBoolean, asString, type FormValue, type FormValues } from "./form";
@@ -51,6 +53,8 @@ export type FieldConfig = {
   create?: boolean;
   edit?: boolean;
   rows?: number;
+  maxLength?: number;
+  minLength?: number;
   visible?: (values: FormValues, mode: "create" | "edit") => boolean;
   disabled?: boolean | ((values: FormValues, mode: "create" | "edit") => boolean);
   onChange?: (
@@ -556,20 +560,21 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
               }
               if (field.type === "textarea") {
                 return (
-                  <label className="field-span" key={field.name}>
-                    <FieldLabel label={field.label} requirement={requirement} />
-                    <textarea
-                      name={field.name}
-                      aria-required={required ? true : undefined}
-                      required={required}
-                      rows={field.rows ?? 3}
-                      placeholder={field.placeholder}
-                      disabled={fieldDisabled(field)}
-                      value={asString(values, field.name)}
-                      onChange={(event) => setField(field.name, event.target.value)}
-                    />
-                    {field.help ? <span className="field-help">{field.help}</span> : null}
-                  </label>
+                  <TextAreaField
+                    key={field.name}
+                    id={field.name}
+                    name={field.name}
+                    label={field.label}
+                    requirement={requirement}
+                    rows={field.rows ?? 4}
+                    maxLength={field.maxLength ?? PARAGRAPH_MAX_CHARS}
+                    minLength={field.minLength}
+                    placeholder={field.placeholder}
+                    disabled={fieldDisabled(field)}
+                    value={asString(values, field.name)}
+                    onChange={(value) => setField(field.name, value)}
+                    help={field.help}
+                  />
                 );
               }
               return (
@@ -582,6 +587,8 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                     required={required}
                     min={field.min}
                     max={field.max}
+                    minLength={field.minLength}
+                    maxLength={field.maxLength}
                     placeholder={field.placeholder}
                     disabled={fieldDisabled(field)}
                     value={asString(values, field.name)}

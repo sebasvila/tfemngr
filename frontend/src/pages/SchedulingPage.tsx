@@ -8,6 +8,8 @@ import { ActionFeedback } from "../components/ActionFeedback";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
 import { FieldLabel } from "../components/FieldRequirement";
+import { TextAreaField } from "../components/TextAreaField";
+import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { StatusBadge } from "../components/StatusBadge";
 import { isClerk, isSuperuser, isViceDean, useAuth } from "../auth/session";
@@ -878,22 +880,17 @@ export function SchedulingPage() {
               </label>
             )
           ) : null}
-          <label>
-            <FieldLabel
-              label={t("p27.scheduling.reason")}
-              requirement={action.kind === "move" ? "optional" : "required"}
-            />
-            <textarea
-              value={reason}
-              onChange={(event) => setReason(event.target.value)}
-              required={action.kind !== "move"}
-              aria-required={action.kind === "move" ? undefined : true}
-              aria-describedby="scheduling-reason-help"
-            />
-            <span className="field-help" id="scheduling-reason-help">
-              {t("p27.scheduling.reasonHelp")}
-            </span>
-          </label>
+          <TextAreaField
+            id="scheduling-reason"
+            label={t("p27.scheduling.reason")}
+            requirement={action.kind === "move" ? "optional" : "required"}
+            value={reason}
+            onChange={setReason}
+            maxLength={PARAGRAPH_MAX_CHARS}
+            rows={4}
+            help={t("p27.scheduling.reasonHelp")}
+            helpId="scheduling-reason-help"
+          />
           <ActionFeedback error={actionError} errorMessage={actionErrorMessage} />
         </Drawer>
       ) : null}

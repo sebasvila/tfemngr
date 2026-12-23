@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-23 | Resolved coherence decision 4: all model, schema, service, CSV, OpenAPI, and frontend validation layers align to the shared category caps in the same change. | — |
 | 5 | 2026-12-23 | Resolved coherence decision 3: `registrar_task_item.external_reference` is classified as `line` (140). | — |
 | 4 | 2026-12-23 | Resolved coherence decision 2: `person.first_name` and `person.last_name` use `code` (32), and both Registrar task name snapshots use `line` (140). | — |
 | 3 | 2026-12-23 | Resolved coherence decision 1: the title chain uses `line` (140) for topic, thesis, and Registrar task titles; `thesis.title` leaves `file`. | — |
@@ -219,7 +220,7 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 | Degree name | `degree.name` | `thesis_degree.name` | `line` 140 → `line` 140 | Coherent once both limits are updated. |
 | Abstract | `thesis_topic.abstract` | `thesis.abstract` | `page` 2500 → `page` 2500 | Coherent. |
 | Registrar student ID | `student.registrar_user_id` | `registrar_task.student_registrar_user_id` | `reference` 80 → `reference` 80 | Coherent. |
-| External references | input/CSV references | task, event, thesis, eligibility, CSV row, late confirmation | `reference` 80 | Coherent once every input and CSV validator is capped at 80. <mark class="revision">`registrar_task_item.external_reference` is settled as `line` (140), which fits the generated-reference maximum (~96).</mark> |
+| External references | input/CSV references | task, event, thesis, eligibility, CSV row, late confirmation | `reference` 80 | Coherent once every input and CSV validator is capped at 80. `registrar_task_item.external_reference` is settled as `line` (140), which fits the generated-reference maximum (~96). |
 | Notes mirror | task notes and eligibility/enrolment reasons | `registrar_event.notes` | `paragraph` 320 | Coherent once all input and CSV validators are lowered to 320; they currently still allow 1,000–4,000 characters. |
 | Filenames | upload validation / CSV filename | `file_object.original_filename`; `csv_import_batch.file_name` | `file` 255 | Coherent; both validators already cap/truncate at 255. |
 | Email | `person.email` | `email_delivery.recipient` | `paragraph` 320 | Coherent; both use 320. |
@@ -231,8 +232,8 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 
 1. **Title chain.** Resolved — Option A: `thesis_topic.title`, `thesis.title`, and `registrar_task.title` all use `line` (140). `file` (255) remains filename-only.
 2. **Full-name snapshots.** Resolved — `person.first_name` and `person.last_name` use `code` (32), giving a maximum composed display name of 65 characters; both `registrar_task.student_name` and `registrar_task.approver_name` use `line` (140). Historical name lengths were reviewed and fit the 32-character name fields, so no separate combined-name constraint is needed.
-3. **Generated task-item reference.** <mark class="revision">Resolved — Option A: `registrar_task_item.external_reference` uses `line` (140), fitting generated references and 80-character user/CSV references.</mark>
-4. **Validation alignment.** Confirm that all Pydantic schemas, services, CSV validators, OpenAPI fields, and frontend controls will be lowered to the category caps in the same change, including the per-key signature validator and CSV pre-persistence validation.
+3. **Generated task-item reference.** Resolved — Option A: `registrar_task_item.external_reference` uses `line` (140), fitting generated references and 80-character user/CSV references.
+4. **Validation alignment.** <mark class="revision">Resolved — Option A: all model, schema, service, CSV, OpenAPI, and frontend validation layers align to the shared category caps in the same implementation, including the per-key signature validator and CSV pre-persistence validation.</mark>
 
 ## 3. Decision
 
@@ -254,7 +255,7 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 4. Whether to rename/simplify `registrar_task.degree_codes` (column and/or list-shaped API) or keep the legacy contract while enforcing single-degree semantics.
 5. Confirmation of the `page` cap and truncation behavior for visible system-generated error messages (`scheduling_run.error_message`, CSV batch/row errors, `outbox_event.last_error`, and the existing outbox dispatcher error limit).
 6. Confirmation of the specification/document updates: CSV import field limits in spec-001, approval 300→320 in spec-003 and the approval copy, and the shared style/database conventions.
-7. Resolution of the relationship/snapshot coherence findings in §2.6: title-chain policy, full-name snapshot handling, generated task-item reference scope, and same-change validation alignment.
+7. <mark class="revision">Resolved — all relationship/snapshot coherence decisions in §2.6 are settled (title chain, full-name snapshots, generated task-item reference, and same-change validation alignment).</mark>
 
 ### 3.3 Proposed implementation design (after confirmation)
 
@@ -296,7 +297,7 @@ No implementation has been started. Record backend, migration, OpenAPI/client, f
 | Area | Job | Status |
 |---|---|---|
 | Policy | Finalise and sign off the field-classification tables in §2.3 | In review |
-| Policy | Resolve the relationship/snapshot coherence findings in §2.6 and align replicated validators with the category caps | Pending owner |
+| Policy | <mark class="revision">Relationship/snapshot coherence findings in §2.6 resolved; implement the settled mapping and validator alignment during delivery</mark> | <mark class="revision">Settled — implementation pending</mark> |
 | Policy | Confirm frontend interaction policy, legacy-data policy, `degree_codes` naming, system error cap, and spec impacts in §3.2 | Pending owner |
 | Backend | Add shared category constants, model/schema/service/CSV alignment, DB checks | Pending |
 | Migration | Add length-reduction migration with preflight/truncation/abort policy and tests | Pending |

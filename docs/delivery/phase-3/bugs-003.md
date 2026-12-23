@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 4 | 2026-12-23 | Filed item 3: student thesis workspace **Academic facts** **Call status** label is misleading for the displayed attempt/thesis lifecycle state; assessed the proposed **Submission status** rename against the separate operational **Submission** fact and broader lifecycle values; naming decision required, no fix applied. | — |
 | 3 | 2026-12-23 | Filed item 2: student thesis workspace **Submission and versions** history table **Files** column can overflow the download control, especially with Catalan labels; proposed stacked file-kind and filename/size lines with a centered button; assessment confirmed, no fix applied. | — |
 | 2 | 2026-12-23 | Filed item 1: student thesis workspace **Thesis process** note sits too close to the process diagram and should use the shared panel-footer treatment; assessment confirmed, no fix applied. | — |
 | 1 | 2026-12-23 | New document. Opened the Phase 3 follow-up bug and improvement collection; no observations recorded yet. | — |
@@ -40,12 +41,17 @@ Triage and any fix require an explicit owner order.
    - Actual: the small text at the bottom is too close to the diagram; it is not marked as the panel footer.
    - Context: “[student] /theses/{id}/workspace panel 'thesis process' small tex at bottom is too close to diagram; I guess it is not marked as the panel footer (as it should be).”
 
-<div class="revision">
-
 2. **Version-history files column layout and download control overflow** — student; `/theses/{id}/workspace`, **Submission and versions** panel, version-history table **Files** column.
    - Expected: each file entry shows the file-kind label (for example **Manuscript**) on the first line, with the filename and size below it, and the download button vertically centered relative to those two lines without overflowing.
    - Actual: the **Files** column sometimes overflows the download button, for example with the longer Catalan labels.
    - Context: “[student] /theses/{id}/workspace panel 'submission and versions' > version history table : column files sometimes (for instance in Catalan) overflows the download button. Better put the label (say 'Manuscript'), under it the file name and size, and position the button centered relative to these two lines.”
+
+<div class="revision">
+
+3. **“Call status” field title in Academic facts** — student; `/theses/{id}/workspace?tab=detail`, **Academic facts** panel, **Call status** field.
+   - Expected: the field has a descriptive name that matches the state of the submission or thesis it displays, such as **Submission status**.
+   - Actual: the field is titled **Call status**, which does not describe the value it displays.
+   - Context: “[student] /theses/{id}/workspace?tab=detail panel 'academic facts' field named 'CALL STATUS' is badly titled; field refers to the state of submission ot thesis; consider a more descriptive name as 'Submission status'. Assess this.”
 
 </div>
 
@@ -54,7 +60,8 @@ Triage and any fix require an explicit owner order.
 | # | Result | Effort | Notes |
 |---|---|---|---|
 | 1 | Confirmed | S | `MyThesisWorkspacePage` renders the process note with `.panel-note-copy` immediately after `ProcessDiagram`; the shared `.panel-footnote` treatment adds footer separation. No fix applied. |
-| <mark class="revision">2</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">`VersionFiles` puts the kind label, filename, and size in one wrapping meta line beside the download button; longer Catalan labels compete with the button in the narrow Files column. Stack the kind above filename and size and vertically center the button; no fix applied.</mark> |
+| 2 | Confirmed | S | `VersionFiles` puts the kind label, filename, and size in one wrapping meta line beside the download button; longer Catalan labels compete with the button in the narrow Files column. Stack the kind above filename and size and vertically center the button; no fix applied. |
+| <mark class="revision">3</mark> | <mark class="revision">Confirmed — naming decision required</mark> | <mark class="revision">S</mark> | <mark class="revision">The **Call status** fact renders `displayedAttempt.status` (`ThesisAttemptStatus`), not the call's own status. **Submission status** is more descriptive than **Call status** for the student but overlaps the separate operational **Submission** fact and the lifecycle includes **Enrolled**, **Expired**, **Closed**, and **Cancelled**; choose the final label, then update i18n, tests, and terminology. No fix applied.</mark> |
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -62,27 +69,37 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Render the process note with `.panel-footnote` instead of `.panel-note-copy` so the shared panel-footer spacing applies without changing the copy or diagram. Add a frontend assertion for the footnote class and visual coverage of the student workspace process panel.
 
-<div class="revision">
-
 ### 2. Version-history files column layout and download control overflow
 
 **Confirmed.** In `frontend/src/pages/tfe/SubmissionPanel.tsx`, `VersionFiles` renders each file's file-kind label, filename, and size together inside `.submission-file-meta` beside `FileDownloadButton` in each `.submission-file-list li`. Both `.submission-file-meta` and the list row wrap, and the row uses `justify-content: space-between` in the narrow **Files** table column. With longer Catalan labels such as **Material complementari** and long filenames, the meta line and download control compete for width and can overflow or wrap awkwardly.
 
 **Fix.** Present each file as a stacked meta block — file-kind label on the first line, filename and size below — with the download button vertically centered beside the two lines and no overflow. Keep the mobile stacking behavior, and cover Catalan labels and long filenames in frontend and visual tests.
 
+<div class="revision">
+
+### 3. “Call status” field title in Academic facts
+
+**Confirmed — naming decision required.** In `frontend/src/pages/tfe/ThesisPanels.tsx`, the **Academic facts** fact labelled `t("tfe.thesis.callStatus")` renders `t(\`status.${displayedAttempt.status}\`)` for the displayed attempt chosen by `currentAttempt(thesis.attempts, thesis.enrolment?.attempt_id)`. The displayed values are `ThesisAttemptStatus` lifecycle states — **Enrolled**, **Under review**, **Approved for defence**, **Defended**, **Expired**, **Closed**, and **Cancelled** — not the status of the call itself. The call's code and name are already shown in the **Enrolment** fact. On the student `/theses/{id}/workspace?tab=detail` view there is no separate **Thesis state** card, so this fact is the student's direct lifecycle reference and the misleading **Call status** label is especially visible there. The label was introduced in the bugs-002 item 19 split and is currently recorded in the terminology register and frontend style guide as **Call status / Estat de la convocatòria**.
+
+**Assessment of the proposed name.** **Submission status** is more descriptive than **Call status** for submission-centric states such as **Under review** and **Approved for defence**, and it reads naturally for students. However, staff and `VICEDEAN` readers of **Academic facts** already have a separate **Submission** fact showing the submission window status (`OPEN`/`LOCKED`), active version, and locked timestamp (`submissionFacts` in `ThesisFactsPanel`). Labelling the lifecycle fact **Submission status** next to that **Submission** fact would introduce two different submission-status concepts. The lifecycle also covers **Enrolled** before submission and **Defended**, **Expired**, **Closed**, and **Cancelled** beyond submission, so **Submission status** is narrower than the displayed value. A label such as **Thesis status** (covering the thesis/attempt lifecycle) avoids that conflict; if **Submission status** is preferred, the operational **Submission** fact needs a distinct label or grouping. Because this reverses a term accepted in bugs-002 item 19, the owner should choose the final English and Catalan label before implementation.
+
+**Fix.** Pending label decision. Once chosen, update `tfe.thesis.callStatus` (or rename the key), the English and Catalan `tfe` catalogs, `ThesisFactsPanel`, frontend/visual tests, [the terminology register](../../guides/terminology.md), and the frontend style guide. No API, schema, or read-model change is required; the displayed value stays the current `ThesisAttemptStatus`.
+
 </div>
 
 ## Implementation order
 
 1. Apply `.panel-footnote` to the student thesis workspace process note and add frontend/visual coverage.
-2. <mark class="revision">Reflow the version-history **Files** column as a stacked file-kind/filename/size block with a vertically centered download button and coverage for Catalan labels and long filenames.</mark>
+2. Reflow the version-history **Files** column as a stacked file-kind/filename/size block with a vertically centered download button and coverage for Catalan labels and long filenames.
+3. <mark class="revision">Decide the **Academic facts** lifecycle-status label (assess **Submission status** versus **Thesis status**), then update the i18n key/catalogs, tests, terminology register, and visual coverage.</mark>
 
 ## Resolution
 
 | # | Commit | Result |
 |---|---|---|
 | 1 | — | Open — no fix applied |
-| <mark class="revision">2</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 2 | — | Open — no fix applied |
+| <mark class="revision">3</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — naming decision required; no fix applied</mark> |
 
 **Verification:** Not run; the report is open.
 

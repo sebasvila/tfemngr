@@ -3,7 +3,7 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Administratiu (`CLERK_PLAIN`) i Administrador de gestió acadèmica (`CLERK_ADMIN`)  
 **Abast:** Accés, visió general, Secretaria acadèmica, matrícula, lliuraments i aprovació per a defensa, importacions CSV, tribunals, planificació, substitucions, persones, referències i configuració<br>
-**Versió:** 22 de desembre de 2026<br>
+**Versió:** 23 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu les tasques habituals del personal de gestió acadèmica que treballa amb OficinaTFE. Està adreçat als dos rols de gestió: l'**Administratiu** (`CLERK_PLAIN`) i l'**Administrador de gestió acadèmica** (`CLERK_ADMIN`). Les operacions que pot fer l'Administratiu també les pot fer l'Administrador de gestió acadèmica; les operacions reservades a l'Administrador es marquen de manera explícita al llarg del manual.
@@ -22,6 +22,7 @@ Aquest manual descriu les tasques habituals del personal de gestió acadèmica q
 
 | # | Data | Canvi |
 |---|---|---|
+| 15 | 2026-12-23 | Unificada la terminologia catalana a «director o tutor» als esquemes d'avaluació, l'avaluació i el dossier. |
 | 14 | 2026-12-22 | Substituït «Espai TFE» per «OficinaTFE» al títol del manual. |
 | 13 | 2026-12-22 | Convertit el diagrama de la Figura 2 en un diagrama de seqüència amb carrils per rol, en el mateix estil que la Figura 1. |
 | 12 | 2026-12-22 | Reordenat el diagrama del circuit ordinari per situar l'assignació de tribunal i la planificació just després de la matrícula. |
@@ -134,7 +135,7 @@ Per entendre cada pantalla cal tenir present qui fa cada part del circuit:
 | **Secretaria acadèmica** | Confirma o rebutja la inscripció i registra els fets acadèmics oficials: elegibilitat, matrícula i correccions. Els dos rols de gestió operen aquestes tasques a l'aplicació segons el seu nivell de permisos. |
 | **Gestió acadèmica** | Manté les persones, les dades de referència, la disponibilitat del professorat, l'assignació de tribunals, la planificació de defenses i les substitucions. |
 | **Vicedegà** | Revisa la confidencialitat de les ofertes, decideix les incidències dels tribunals i pot aprovar excepcionalment un lliurament amb motiu i auditoria. També consulta el dossier i el registre d'accés per funcions de supervisió. No forma part de les tasques diàries d'inscripció, matrícula, persones o planificació. |
-| **Superusuari** | Gestiona els comptes i rols tècnics, la seguretat dels comptes, els esquemes d'avaluació (rúbriques del director o tutora), la configuració global i les operacions de manteniment. Les seves accions són límits que heu de conèixer quan una operació no és vostra. |
+| **Superusuari** | Gestiona els comptes i rols tècnics, la seguretat dels comptes, els esquemes d'avaluació (rúbriques del director o tutor), la configuració global i les operacions de manteniment. Les seves accions són límits que heu de conèixer quan una operació no és vostra. |
 
 ## 3. El procediment de cap a cap
 
@@ -156,7 +157,7 @@ El personal de gestió no fa totes les accions del circuit, però n'ha de conèi
 | **Matrícula** | Registre oficial de l'estudiantat en una convocatòria. Cada matrícula ordinària, tardana o addicional correspon a una convocatòria dins la matrícula de període. | Estudiantat (tràmit oficial) i Secretaria acadèmica o Gestió acadèmica (registre) |
 | **Lliurament** | Conjunt de versions de la memòria i del material complementari presentades en una convocatòria. La versió activa és la que es revisa; les anteriors es conserven com a **Substituïda**. | Estudiantat (pujada) i director o tutor actual (revisió i aprovació) |
 | **Aprovació per a defensa** | Decisió del director o tutor actual que bloqueja el lliurament i deixa el treball **Autoritzat per a defensa**. També pot ser excepcional, amb motiu i auditoria, per part del Vicedegà. | Director o tutor actual; Vicedegà en la via excepcional |
-| **Dossier de defensa** | Projecció formada per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles. No inclou l'avaluació del director o tutora ni les comprovacions. | Tribunal actual; Vicedegà i coordinador de titulació en supervisió |
+| **Dossier de defensa** | Projecció formada per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles. No inclou l'avaluació del director o tutor ni les comprovacions. | Tribunal actual; Vicedegà i coordinador de titulació en supervisió |
 | **Tribunal** | Conjunt estable de tres membres (**President**, **Primer vocal** i **Segon vocal**) assignat a un treball matriculat. | Gestió acadèmica |
 | **Cita de defensa** | Data, hora i aula d'una defensa; pot ser **Provisional** o **Confirmada**. Només la confirmada és ferma. | Gestió acadèmica |
 
@@ -175,7 +176,7 @@ Aquesta taula amplia la visió de rols del capítol 2 i recull el paper de cada 
 | **Administrador de gestió acadèmica** (`CLERK_ADMIN`) | Responsabilitat opcional del personal de gestió acadèmica. | Afegeix correccions, govern de persones i perfils, dades de referència, substitucions, franges de defensa, confirmació de plans complets, reprogramació o cancel·lació de defenses confirmades, consulta del registre d'accés al lliurament, cua de sortida i consulta de configuració. Té MFA obligatòria i no pot gestionar comptes d'altres administradors ni de superusuaris. |
 | **Gestió acadèmica** | Funció administrativa àmplia que ordena el circuit. | Agrupa les tasques del personal de gestió: mantenir persones i referències, controlar la disponibilitat, assignar tribunals, planificar defenses, resoldre substitucions i corregir fets. L'operen l'Administratiu i l'Administrador segons els permisos de cada rol; no és un rol diferent. |
 | **Vicedegà** | Responsabilitat acadèmica sobre confidencialitat, incidències i aprovació excepcional. | Revisa les sol·licituds de confidencialitat de les ofertes, decideix si accepta o descarta les incidències dels tribunals i pot aprovar excepcionalment un lliurament quan el director o tutor no hi pot intervenir, amb un motiu i registre d'auditoria. També pot consultar el dossier i el registre d'accés per funcions de supervisió. No intervé en la inscripció, la matrícula, la gestió de persones ni la planificació diària. |
-| **Superusuari** | Compte tècnic amb privilegis complets. | Gestiona comptes i rols tècnics, la seguretat dels comptes (MFA i contrasenyes temporals), els esquemes d'avaluació (rúbriques del director o tutora), la configuració global i les operacions de manteniment. Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
+| **Superusuari** | Compte tècnic amb privilegis complets. | Gestiona comptes i rols tècnics, la seguretat dels comptes (MFA i contrasenyes temporals), els esquemes d'avaluació (rúbriques del director o tutor), la configuració global i les operacions de manteniment. Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
 | **OficinaTFE** | Aplicació que dona suport al circuit. | Registra estats i fets, aplica validacions i regles, crea tasques, calcula tribunals i planificació, envia avisos per la cua de sortida i conserva l'auditoria i l'historial. No pren decisions acadèmiques ni substitueix l'actuació de les persones. |
 | **Sistema d'Informació Acadèmica** | Sistema oficial de l'expedient acadèmic. | És la font de la matrícula oficial i de les dades de l'expedient; l'estudiantat hi completa el tràmit i la Secretaria acadèmica o la Gestió acadèmica en traslladen la confirmació a OficinaTFE. |
 
@@ -1062,7 +1063,7 @@ Si no rebeu un correu que espereu, comproveu primer l'adreça i el correu brossa
 | Inscripció, matrícula o expedient acadèmic | Secretaria acadèmica |
 | Estat operatiu del lliurament o substitució d'un tribunal | Gestió acadèmica; si afecta la revisió o l'aprovació, el director o tutor actual o el Vicedegà |
 | Dossier de defensa | Tribunal actual; Vicedegà o coordinació de titulació en supervisió. La Gestió acadèmica no hi té accés. |
-| Esquemes d'avaluació (rúbriques del director o tutora) | Superusuari |
+| Esquemes d'avaluació (rúbriques del director o tutor) | Superusuari |
 | Errors d'accés o errors tècnics | Suport tècnic de la Universitat |
 | Dubtes sobre una substitució, una planificació o una referència | Superusuari o suport tècnic, segons si és una decisió de política o un error de funcionament |
 
@@ -1153,7 +1154,7 @@ La matrícula passa a **Caducat**; qualsevol cita provisional o confirmada d'aqu
 Si el lliurament ja està aprovat, el membre sortint perd l'accés al dossier immediatament, els membres que continuen el conserven i el nou membre el rep. L'historial de concessions i accessos es conserva.
 
 **Puc crear o modificar un esquema d'avaluació?**<br>
-No. L'administració dels esquemes d'avaluació i de les rúbriques del director o tutora és exclusiva del superusuari. Si cal un canvi o falta una rúbrica activa, contacteu amb el superusuari.
+No. L'administració dels esquemes d'avaluació i de les rúbriques del director o tutor és exclusiva del superusuari. Si cal un canvi o falta una rúbrica activa, contacteu amb el superusuari.
 
 ## 19. Glossari i estats
 
@@ -1185,13 +1186,13 @@ No. L'administració dels esquemes d'avaluació i de les rúbriques del director
 | **Memòria** | Document PDF obligatori de cada versió del lliurament. |
 | **Material complementari** | Fitxer opcional `.zip`, `.tar.gz` o `.tgz` que acompanya la memòria. |
 | **Comprovació de plagi / format** | Declaracions afirmatives obligatòries del director o tutor actual per a la versió activa; no requereixen cap fitxer ni informe de suport. |
-| **Avaluació del director o tutora** | Aplicació privada de la rúbrica del director o tutora a la versió activa; es completa abans de l'aprovació i es congela amb ella. |
+| **Avaluació del director o tutor** | Aplicació privada de la rúbrica del director o tutor a la versió activa; es completa abans de l'aprovació i es congela amb ella. |
 | **Rúbrica** | Conjunt ponderat de dimensions d'avaluació. |
 | **Esquema d'avaluació** | Definició versionada de les rúbriques, els pesos i els criteris d'avaluació; l'administra exclusivament el superusuari. |
 | **Informe privat pel tribunal** | Text opcional del director o tutor actual visible només per al tribunal actual després de l'aprovació; queda congelat amb la versió aprovada. |
 | **Aprovació per a defensa** | Decisió del director o tutor actual que bloqueja el lliurament i deixa el treball **Autoritzat per a defensa**. |
 | **Aprovació excepcional** | Aprovació per a defensa feta pel Vicedegà amb categoria, motiu i auditoria quan el director o tutor no hi pot intervenir. |
-| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles per al tribunal actual. No inclou comprovacions ni avaluació del director o tutora. |
+| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles per al tribunal actual. No inclou comprovacions ni avaluació del director o tutor. |
 | **Registre d'accés** | Registre append-only de lectures i descàrregues sensibles d'un lliurament o dossier; només el consulten l'Administrador de gestió acadèmica, el Vicedegà i el superusuari. |
 | **Elegibilitat** | Decisió permanent de la Secretaria acadèmica que permet matricular un treball en una convocatòria ordinària. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |

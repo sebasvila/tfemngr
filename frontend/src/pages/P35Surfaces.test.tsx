@@ -357,7 +357,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     ).toBeInTheDocument();
     for (const name of [
       "Fitxers aprovats",
-      "Informe privat del director o tutora",
+      "Informe privat del director o tutor",
       "Tribunal actual",
       "Nomenament de defensa",
     ]) {

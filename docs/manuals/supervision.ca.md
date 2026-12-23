@@ -4,7 +4,7 @@
 **Públic:** Professorat amb rol `VICEDEAN` o `DEGREE_COORDINATOR`  
 **Abast:** Supervisió acadèmica: visió general, confidencialitat, incidències de tribunals, aprovació excepcional, registre d'accés i dossier de defensa<br>
 **Complementa:** Manual del professorat (`docs/manuals/teacher.ca.md`)<br>
-**Versió:** 22 de desembre de 2026<br>
+**Versió:** 23 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual és un complement del *Manual del professorat*. Els rols de **Vicedegà** (`VICEDEAN`) i de **coordinador de titulació** (`DEGREE_COORDINATOR`) són responsabilitats opcionals que poden acumular els comptes amb perfil de professorat; no són comptes diferents. Els circuits ordinaris d'ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunals i defensa es descriuen al manual base.
@@ -21,6 +21,7 @@ Aquest manual és un complement del *Manual del professorat*. Els rols de **Vice
 
 | # | Data | Canvi |
 |---|---|---|
+| 2 | 2026-12-23 | Unificada la terminologia catalana a «director o tutor» a l'avaluació, la rúbrica i l'informe privat. |
 | 1 | 2026-12-22 | Nou document. Manual complementari del professorat per als rols de Vicedegà i coordinador de titulació: rols i marcadors, visió general, dossier de supervisió, confidencialitat, incidències de tribunals, aprovació excepcional, registre d'accés, notificacions, diagnòstics, glossari i preguntes freqüents. |
 
 ## 1. Com llegir aquest manual
@@ -166,17 +167,17 @@ El **Dossier de defensa** és la projecció de només lectura de la versió apro
 - l'estudiant, la titulació, la convocatòria, el període i la data límit de lliurament;
 - la **Versió aprovada** del lliurament;
 - els **Fitxers aprovats**: la memòria i, si n'hi ha, el material complementari, amb descàrrega;
-- l'**Informe privat del director o tutora** congelat, si existeix;
+- l'**Informe privat del director o tutor** congelat, si existeix;
 - el **Tribunal actual** amb els tres membres;
 - el **Nomenament de defensa** amb data, hora, aula, estat i data de confirmació, o **No programat** si encara no s'ha programat.
 
-El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rúbrica del director o tutora, les versions substituïdes, els esborranys d'informe privat ni el motiu o la categoria d'una aprovació excepcional. Els accessos i les descàrregues queden registrats al **Registre d'accés al lliurament** amb l'àmbit **Supervisió del vicedegà** o **Supervisió del coordinador de titulació**.
+El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rúbrica del director o tutor, les versions substituïdes, els esborranys d'informe privat ni el motiu o la categoria d'una aprovació excepcional. Els accessos i les descàrregues queden registrats al **Registre d'accés al lliurament** amb l'àmbit **Supervisió del vicedegà** o **Supervisió del coordinador de titulació**.
 
 Si el dossier encara no és disponible, veureu **El dossier de defensa encara no és disponible.** i l'explicació que estarà disponible per al tribunal actual i la supervisió acadèmica quan el lliurament s'hagi aprovat per a la defensa. Si el coordinador intenta obrir un dossier d'una titulació fora del seu àmbit, l'aplicació rebutja la consulta.
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/supervision/dossier.png" alt="Pàgina Dossier de defensa amb les dades del treball, la versió aprovada, els fitxers, l'informe privat congelat, el tribunal actual i el nomenament de defensa." />
-  <figcaption><strong>Figura 2.</strong> <strong>Dossier de defensa</strong> en mode de supervisió: la versió aprovada, els fitxers descarregables, l'informe privat congelat, el tribunal actual i el nomenament de defensa. Les comprovacions i l'avaluació del director o tutora no hi apareixen. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 2.</strong> <strong>Dossier de defensa</strong> en mode de supervisió: la versió aprovada, els fitxers descarregables, l'informe privat congelat, el tribunal actual i el nomenament de defensa. Les comprovacions i l'avaluació del director o tutor no hi apareixen. Dades de demostració.</figcaption>
 </figure>
 
 ## 4. Vicedegà: confidencialitat
@@ -299,7 +300,7 @@ A continuació reviseu les comprovacions:
 - **Declaracions de comprovació vàlides existents**: mostra les declaracions ja registrades per a la versió, amb el resultat, el tipus de registre (**Declaració normal** o **Declaració excepcional**) i les notes si n'hi ha.
 - **Declaracions de comprovació que falten**: apareixen les targetes **Declaració de plagi** i/o **Declaració de format** que cal confirmar. Per a cada una heu de marcar la confirmació afirmativa; les **Notes** són opcionals i les notes en blanc no es desen.
 
-Si ja existeix una avaluació completa i vàlida del director o tutora, veureu **Avaluació vàlida existent del director o tutora** amb la puntuació i les dimensions en només lectura. Si no existeix, el bloc **Rúbrica del director o tutora a registrar per excepció** mostra les dimensions de l'esquema actiu perquè les puntueu de 0,00 a 10,00 amb un màxim de dos decimals. Si no hi ha cap esquema actiu per al nivell de la titulació, veureu **No hi ha cap rúbrica activa del director o tutora per a aquest nivell d'estudis.** i caldrà contactar amb el superusuari.
+Si ja existeix una avaluació completa i vàlida del director o tutor, veureu **Avaluació vàlida existent del director o tutor** amb la puntuació i les dimensions en només lectura. Si no existeix, el bloc **Rúbrica del director o tutor a registrar per excepció** mostra les dimensions de l'esquema actiu perquè les puntueu de 0,00 a 10,00 amb un màxim de dos decimals. Si no hi ha cap esquema actiu per al nivell de la titulació, veureu **No hi ha cap rúbrica activa del director o tutor per a aquest nivell d'estudis.** i caldrà contactar amb el superusuari.
 
 El bloc **Informe privat pel tribunal** és opcional. Si ja existeix un esborrany d'informe privat, es reutilitzarà i es mostrarà en només lectura amb l'avís **Ja existeix un esborrany d'informe privat i es reutilitzarà. No introduïu-ne cap de nou.** Si no existeix, podeu escriure'n un de nou fins a 2.500 caràcters.
 
@@ -473,7 +474,7 @@ Els recordatoris de lliurament no s'escalen automàticament al Vicedegà ni a la
 | **Aprovació excepcional** | Aprovació per a defensa feta pel Vicedegà amb categoria, motiu i auditoria quan el lliurament no ha estat aprovat pel director o tutor. |
 | **Excepció de termini** | Constància que l'aprovació excepcional s'ha registrat després de la data límit de lliurament. |
 | **Comprovació reutilitzable** | Declaració de plagi o format vàlida ja registrada per a la versió i que l'aprovació excepcional pot reutilitzar. |
-| **Avaluació reutilitzable** | Avaluació del director o tutora completa i vàlida per a la versió que l'aprovació excepcional pot reutilitzar. |
+| **Avaluació reutilitzable** | Avaluació del director o tutor completa i vàlida per a la versió que l'aprovació excepcional pot reutilitzar. |
 | **Informe privat pel tribunal** | Text opcional del director o tutor actual visible només per al tribunal actual després de l'aprovació; queda congelat amb la versió aprovada. |
 | **Dossier de defensa** | Projecció de la versió aprovada, l'informe privat congelat i les dades de defensa per al tribunal actual i la supervisió autoritzada. No inclou comprovacions ni avaluació. |
 | **Registre d'accés** | Registre append-only de lectures i descàrregues sensibles d'un lliurament o dossier; el Vicedegà el pot consultar i cada consulta també queda auditada. |
@@ -568,7 +569,7 @@ S'elimina l'elegibilitat addicional no exercida, es reactiva la matrícula de pe
 **El coordinador de titulació pot aprovar un lliurament o veure el registre d'accés?**<br>
 No. El coordinador només té accés de només lectura a la visió general del TFE, a la visió general de tribunals i defenses i al dossier de defensa dels treballs del seu àmbit. Les seves consultes del dossier queden registrades al registre d'accés, que només pot consultar el Vicedegà, l'Administrador de gestió acadèmica o el superusuari.
 
-**El dossier de supervisió mostra l'avaluació del director o tutora?**<br>
+**El dossier de supervisió mostra l'avaluació del director o tutor?**<br>
 No. El dossier conté la versió aprovada, els fitxers, l'informe privat congelat, el tribunal actual i el nomenament de defensa. No inclou comprovacions, avaluació ni versions substituïdes.
 
 **On veig les notificacions?**<br>

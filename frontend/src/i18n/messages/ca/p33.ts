@@ -3,7 +3,7 @@ export const p33 = {
   "p33.schemes.kicker": "Política d'avaluació",
   "p33.schemes.title": "Esquemes d'avaluació",
   "p33.schemes.lede":
-    "Esquemes versionats i rúbriques del director o tutora per als TFEs de grau i màster. Les versions actives i retirades són immutables.",
+    "Esquemes versionats i rúbriques del director o tutor per als TFEs de grau i màster. Les versions actives i retirades són immutables.",
   "p33.schemes.createKicker": "Gestió de versions",
   "p33.schemes.createTitle": "Crea una versió esborrany",
   "p33.schemes.createLede":
@@ -15,7 +15,7 @@ export const p33 = {
   "p33.schemes.LEVEL.UNDERGRADUATE": "Grau",
   "p33.schemes.LEVEL.MASTER": "Màster",
   "p33.schemes.source": "Copiar de l'esquema",
-  "p33.schemes.sourceNone": "Nova rúbrica del director o tutora",
+  "p33.schemes.sourceNone": "Nova rúbrica del director o tutor",
   "p33.schemes.create": "Crea l'esborrany",
   "p33.schemes.creating": "Creant…",
   "p33.schemes.created": "S'ha creat l'esquema d'avaluació esborrany.",
@@ -28,7 +28,7 @@ export const p33 = {
   "p33.schemes.STATUS.DRAFT": "Esborrany",
   "p33.schemes.STATUS.ACTIVE": "Actiu",
   "p33.schemes.STATUS.RETIRED": "Retirat",
-  "p33.schemes.advisorRubric": "Rúbrica del director o tutora",
+  "p33.schemes.advisorRubric": "Rúbrica del director o tutor",
   "p33.schemes.dimensionCount": "{{count}} dimensions",
   "p33.schemes.activated": "Activat",
   "p33.schemes.retired": "Retirat",
@@ -60,7 +60,7 @@ export const p33 = {
   "p33.schemes.activate": "Activa aquesta versió",
   "p33.schemes.activateTitle": "Activar aquest esquema d'avaluació?",
   "p33.schemes.activateDescription":
-    "L'esquema actiu actual esdevé retirat i les avaluacions noves del director o tutora faran servir aquesta versió. Les avaluacions existents conserven l'esquema original.",
+    "L'esquema actiu actual esdevé retirat i les avaluacions noves del director o tutor faran servir aquesta versió. Les avaluacions existents conserven l'esquema original.",
   "p33.schemes.activateConfirm": "Activa l'esquema",
   "p33.schemes.activatedNotice": "S'ha activat l'esquema d'avaluació.",
   "p33.schemes.activateFailed":

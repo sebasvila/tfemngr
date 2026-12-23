@@ -3868,7 +3868,7 @@ test("committee dossier surface in Catalan", async ({ page }, testInfo) => {
   for (const name of [
     "Metadades del dossier",
     "Fitxers aprovats",
-    "Informe privat del director o tutora",
+    "Informe privat del director o tutor",
     "Tribunal actual",
     "Nomenament de defensa",
   ]) {

@@ -3,12 +3,12 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Professorat amb rol `TEACHER`  
 **Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunal i defensa<br>
-**Versió:** 22 de desembre de 2026<br>
+**Versió:** 23 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
 
-> **Nota d'abast.** Aquesta versió cobreix les funcions disponibles actualment: ofertes, sol·licituds, acord, inscripció, matrícula, lliurament i versions, revisió i aprovació per a defensa, dossier de defensa, tribunal i defensa. L'avaluació final del tribunal, la qualificació, les actes de defensa i els resultats acadèmics no formen part d'aquest manual; l'avaluació de la rúbrica del director o tutora sí que s'hi inclou com a part de la revisió del lliurament.
+> **Nota d'abast.** Aquesta versió cobreix les funcions disponibles actualment: ofertes, sol·licituds, acord, inscripció, matrícula, lliurament i versions, revisió i aprovació per a defensa, dossier de defensa, tribunal i defensa. L'avaluació final del tribunal, la qualificació, les actes de defensa i els resultats acadèmics no formen part d'aquest manual; l'avaluació de la rúbrica del director o tutor sí que s'hi inclou com a part de la revisió del lliurament.
 
 > **Sobre les captures.** Les figures utilitzen dades de demostració. Els noms, títols i dates serveixen per il·lustrar el circuit i no corresponen a expedients reals.
 
@@ -20,10 +20,11 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 11 | 2026-12-23 | Unificada la terminologia catalana del professorat a «director o tutor» a les rúbriques, l'avaluació i l'informe privat. |
 | 10 | 2026-12-22 | Substituït «Espai TFE» per «OficinaTFE» al títol del manual. |
 | 9 | 2026-12-22 | Afegit el diagrama del circuit estàndard al capítol 3; renumerades les figures. |
 | 8 | 2026-12-22 | Separat el contingut específic de Vicedegà i de coordinació de titulació en el manual complementari de supervisió acadèmica; el manual del professorat queda limitat al rol bàsic i hi enllaça. |
-| 7 | 2026-12-22 | Actualitzat el manual amb la Fase 3: lliurament i versions del treball, cua i revisió de lliuraments, comprovacions de plagi i format, avaluació del director o tutora, informe privat pel tribunal, aprovació normal i excepcional, dossier de defensa, terminis, recordatoris i caducitat de les matrícules; actualitzats navegació, avisos, glossari i preguntes freqüents; afegides captures de la cua i la revisió del lliurament i del dossier, i actualitzada la de participació en tribunals. |
+| 7 | 2026-12-22 | Actualitzat el manual amb la Fase 3: lliurament i versions del treball, cua i revisió de lliuraments, comprovacions de plagi i format, avaluació del director o tutor, informe privat pel tribunal, aprovació normal i excepcional, dossier de defensa, terminis, recordatoris i caducitat de les matrícules; actualitzats navegació, avisos, glossari i preguntes freqüents; afegides captures de la cua i la revisió del lliurament i del dossier, i actualitzada la de participació en tribunals. |
 | 6 | 2026-12-17 | Afegit context del procediment i explicacions funcionals: rols, fases, responsabilitats, efectes de les decisions i relació entre pantalles. |
 | 5 | 2026-12-17 | Maquetació del PDF: portada, numeració de pàgines, salts de secció i mides de figura. |
 | 4 | 2026-12-17 | Revisió completa del contingut: accessos i navegació, confidencialitat i publicació, sol·licituds i rebuig d'inscripció, estats visibles, participació en tribunals, notificacions i glossari; s'elimina l'estat acadèmic local obsolet. |
@@ -141,7 +142,7 @@ A més, durant el procediment apareixen aquests elements:
 |---|---|---|
 | **Lliurament** | Conjunt de versions de la memòria i del material complementari presentades en una convocatòria. La versió activa és la que es revisa; les anteriors es conserven com a **Substituïda**. | Estudiantat (pujada) i director o tutor actual (revisió i aprovació) |
 | **Aprovació per a defensa** | Decisió del director o tutor actual que bloqueja el lliurament i converteix el treball en **Autoritzat per a defensa**. També pot ser excepcional per part del Vicedegà. | Director o tutor actual; Vicedegà en la via excepcional |
-| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles. No inclou l'avaluació del director o tutora ni les comprovacions. | Tribunal actual; supervisió autoritzada |
+| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles. No inclou l'avaluació del director o tutor ni les comprovacions. | Tribunal actual; supervisió autoritzada |
 
 - Una oferta pot existir sense cap treball.
 - Un treball sempre neix d'una oferta assignada.
@@ -178,7 +179,7 @@ A més, durant el procediment apareixen aquests elements:
 | **Secretaria acadèmica** | Confirma o rebutja la inscripció i registra els fets acadèmics oficials, com l'elegibilitat i la matrícula. |
 | **Gestió acadèmica** | Gestiona persones, referències, disponibilitat, assignació de tribunals, planificació de defenses, substitucions i correccions de dades del treball. També consulta l'estat operatiu dels lliuraments sense accés a l'avaluació privada ni als fitxers. |
 | **Vicedegà** | Decideix la confidencialitat de les ofertes, les incidències dels tribunals i, en casos excepcionals, l'aprovació de lliuraments. No intervé en les sol·licituds ni en la direcció ordinària dels treballs. |
-| **Superusuari** | Administra els comptes, els rols tècnics, la configuració global i els esquemes d'avaluació (rúbriques del director o tutora). Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
+| **Superusuari** | Administra els comptes, els rols tècnics, la configuració global i els esquemes d'avaluació (rúbriques del director o tutor). Les seves decisions són límits excepcionals i no substitueixen les decisions acadèmiques. |
 
 ## 4. Pàgina d'inici
 
@@ -553,15 +554,15 @@ No cal pujar cap fitxer, informe ni referència externa: la declaració registra
   <figcaption><strong>Figura 6.</strong> Bloc <strong>Comprovacions de plagi i format</strong>: cada declaració és obligatòria, admet notes de fins a 300 caràcters i es desa per separat. La declaració ja registrada mostra la data i el tipus de declaració. Dades de demostració.</figcaption>
 </figure>
 
-#### Avaluació de la rúbrica del director o tutora
+#### Avaluació de la rúbrica del director o tutor
 
-El bloc **Avaluació de la rúbrica del director o tutora** mostra les dimensions de l'esquema d'avaluació actiu per al nivell de la titulació (grau o màster), amb la descripció i el pes de cada dimensió. Puntueu cada dimensió de 0,00 a 10,00 amb un màxim de dos decimals. L'aplicació valida les puntuacions mentre les introduïu i us indica els errors de format, rang o decimals.
+El bloc **Avaluació de la rúbrica del director o tutor** mostra les dimensions de l'esquema d'avaluació actiu per al nivell de la titulació (grau o màster), amb la descripció i el pes de cada dimensió. Puntueu cada dimensió de 0,00 a 10,00 amb un màxim de dos decimals. L'aplicació valida les puntuacions mentre les introduïu i us indica els errors de format, rang o decimals.
 
 - **Desa l'esborrany** guarda una avaluació parcial o completa en estat **Esborrany**. Podeu editar un esborrany fins a l'aprovació.
 - **Envia l'avaluació** requereix totes les dimensions i deixa l'avaluació en estat **Completada**, amb la puntuació calculada.
 - Si modifiqueu una avaluació ja completada i la deseu, torna a **Esborrany** fins que la torneu a enviar.
 - L'avaluació és privada: no es mostra a l'estudiantat, al tribunal ni a la Gestió acadèmica, i no entra al dossier de defensa. En aprovar el lliurament es congela i es desa una instantània de la rúbrica, les puntuacions i la puntuació calculada.
-- Si no hi ha cap esquema actiu per al nivell de la titulació, veureu **No hi ha cap rúbrica activa del director o tutora per a aquest nivell d'estudis.** Contacteu amb el superusuari; els esquemes d'avaluació els administra exclusivament el superusuari.
+- Si no hi ha cap esquema actiu per al nivell de la titulació, veureu **No hi ha cap rúbrica activa del director o tutor per a aquest nivell d'estudis.** Contacteu amb el superusuari; els esquemes d'avaluació els administra exclusivament el superusuari.
 - Una versió substitutòria no hereta l'avaluació de l'anterior: cal una avaluació nova per a la versió activa.
 
 #### Informe privat pel tribunal
@@ -646,15 +647,15 @@ Quan el lliurament del treball s'ha aprovat, el tribunal actual rep accés al **
 - l'estudiant, la titulació, la convocatòria, el període i la data límit de lliurament;
 - la **Versió aprovada** del lliurament;
 - els **Fitxers aprovats**: la memòria i, si n'hi ha, el material complementari, amb descàrrega;
-- l'**Informe privat del director o tutora** congelat, si existeix;
+- l'**Informe privat del director o tutor** congelat, si existeix;
 - el **Tribunal actual** amb els tres membres;
 - el **Nomenament de defensa** amb data, hora, aula, estat i data de confirmació, o **No programat** si encara no s'ha programat.
 
-El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rúbrica del director o tutora, les versions substituïdes, els esborranys d'informe privat ni el motiu o la categoria d'una aprovació excepcional. Els accessos i les descàrregues del dossier queden registrats per a l'auditoria. L'accés és del tribunal actual: si una substitució canvia un membre, el membre sortint perd l'accés immediatament i el nou membre el rep.
+El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rúbrica del director o tutor, les versions substituïdes, els esborranys d'informe privat ni el motiu o la categoria d'una aprovació excepcional. Els accessos i les descàrregues del dossier queden registrats per a l'auditoria. L'accés és del tribunal actual: si una substitució canvia un membre, el membre sortint perd l'accés immediatament i el nou membre el rep.
 
 <figure class="manual-figure manual-figure-wide">
   <img src="assets/teacher/dossier.png" alt="Pàgina Dossier de defensa amb les dades del treball, la versió aprovada, els fitxers, l'informe privat congelat, el tribunal actual i el nomenament de defensa." />
-  <figcaption><strong>Figura 8.</strong> <strong>Dossier de defensa</strong>: la versió aprovada, els fitxers descarregables, l'informe privat congelat, el tribunal actual i el nomenament de defensa. Les comprovacions i l'avaluació del director o tutora no hi apareixen. Dades de demostració.</figcaption>
+  <figcaption><strong>Figura 8.</strong> <strong>Dossier de defensa</strong>: la versió aprovada, els fitxers descarregables, l'informe privat congelat, el tribunal actual i el nomenament de defensa. Les comprovacions i l'avaluació del director o tutor no hi apareixen. Dades de demostració.</figcaption>
 </figure>
 
 Si el dossier encara no és disponible, veureu **El dossier de defensa encara no és disponible.** i l'explicació que estarà disponible per al tribunal actual i la supervisió acadèmica quan el lliurament s'hagi aprovat per a la defensa.
@@ -829,13 +830,13 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | **Material complementari** | Fitxer opcional `.zip`, `.tar.gz` o `.tgz` que acompanya la memòria. |
 | **Comprovació de plagi** | Declaració afirmativa del director o tutor actual que la comprovació de plagi no ha trobat cap incidència. |
 | **Comprovació de format** | Declaració afirmativa del director o tutor actual que la comprovació de format s'ha superat. |
-| **Avaluació del director o tutora** | Aplicació de la rúbrica del director o tutora a la versió activa del lliurament. És privada i es congela amb l'aprovació. |
+| **Avaluació del director o tutor** | Aplicació de la rúbrica del director o tutor a la versió activa del lliurament. És privada i es congela amb l'aprovació. |
 | **Rúbrica** | Conjunt ponderat de dimensions d'avaluació. |
 | **Esquema d'avaluació** | Definició versionada de les rúbriques, els pesos i els criteris d'avaluació. |
 | **Informe privat pel tribunal** | Text opcional del director o tutor actual visible només per al tribunal actual després de l'aprovació; queda congelat amb la versió aprovada. |
 | **Aprovació per a defensa** | Decisió que bloqueja el lliurament, congela la revisió i deixa el treball **Autoritzat per a defensa**. |
 | **Aprovació excepcional** | Aprovació per a defensa reservada al Vicedegà quan el director o tutor no hi pot intervenir; es descriu al manual de supervisió acadèmica. |
-| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles per al tribunal actual. No inclou l'avaluació del director o tutora ni les comprovacions. |
+| **Dossier de defensa** | Conjunt format per la versió aprovada, l'informe privat congelat i les dades de defensa disponibles per al tribunal actual. No inclou l'avaluació del director o tutor ni les comprovacions. |
 | **Tribunal** | Conjunt de tres membres (president, primer vocal i segon vocal) que avaluen la defensa. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
 | **Substitució de tribunal** | Canvi d'un membre o del tribunal després d'una incidència o d'una decisió administrativa. |

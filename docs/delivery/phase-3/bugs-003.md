@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-23 | Filed item 4: vice-dean `/overview?tab=theses` table column widths and Catalan header overlap; assessment confirmed layout review required, no fix applied. | — |
 | 4 | 2026-12-23 | Filed item 3: student thesis workspace **Academic facts** **Call status** label is misleading for the displayed attempt/thesis lifecycle state; assessed the proposed **Submission status** rename against the separate operational **Submission** fact and broader lifecycle values; naming decision required, no fix applied. | — |
 | 3 | 2026-12-23 | Filed item 2: student thesis workspace **Submission and versions** history table **Files** column can overflow the download control, especially with Catalan labels; proposed stacked file-kind and filename/size lines with a centered button; assessment confirmed, no fix applied. | — |
 | 2 | 2026-12-23 | Filed item 1: student thesis workspace **Thesis process** note sits too close to the process diagram and should use the shared panel-footer treatment; assessment confirmed, no fix applied. | — |
@@ -46,12 +47,17 @@ Triage and any fix require an explicit owner order.
    - Actual: the **Files** column sometimes overflows the download button, for example with the longer Catalan labels.
    - Context: “[student] /theses/{id}/workspace panel 'submission and versions' > version history table : column files sometimes (for instance in Catalan) overflows the download button. Better put the label (say 'Manuscript'), under it the file name and size, and position the button centered relative to these two lines.”
 
-<div class="revision">
-
 3. **“Call status” field title in Academic facts** — student; `/theses/{id}/workspace?tab=detail`, **Academic facts** panel, **Call status** field.
    - Expected: the field has a descriptive name that matches the state of the submission or thesis it displays, such as **Submission status**.
    - Actual: the field is titled **Call status**, which does not describe the value it displays.
    - Context: “[student] /theses/{id}/workspace?tab=detail panel 'academic facts' field named 'CALL STATUS' is badly titled; field refers to the state of submission ot thesis; consider a more descriptive name as 'Submission status'. Assess this.”
+
+<div class="revision">
+
+4. **Theses overview table columns and Catalan title overlap** — vice-dean; `/overview?tab=theses`, theses table.
+   - Expected: the table columns accommodate localized column titles and cell content without overlap at supported viewport widths, including Catalan.
+   - Actual: some titles in Catalan overlap after column sizing.
+   - Context: “[vicedean] /overview?tab=theses adjust table columns; some titles (Catalan) overlap;”
 
 </div>
 
@@ -61,7 +67,8 @@ Triage and any fix require an explicit owner order.
 |---|---|---|---|
 | 1 | Confirmed | S | `MyThesisWorkspacePage` renders the process note with `.panel-note-copy` immediately after `ProcessDiagram`; the shared `.panel-footnote` treatment adds footer separation. No fix applied. |
 | 2 | Confirmed | S | `VersionFiles` puts the kind label, filename, and size in one wrapping meta line beside the download button; longer Catalan labels compete with the button in the narrow Files column. Stack the kind above filename and size and vertically center the button; no fix applied. |
-| <mark class="revision">3</mark> | <mark class="revision">Confirmed — naming decision required</mark> | <mark class="revision">S</mark> | <mark class="revision">The **Call status** fact renders `displayedAttempt.status` (`ThesisAttemptStatus`), not the call's own status. **Submission status** is more descriptive than **Call status** for the student but overlaps the separate operational **Submission** fact and the lifecycle includes **Enrolled**, **Expired**, **Closed**, and **Cancelled**; choose the final label, then update i18n, tests, and terminology. No fix applied.</mark> |
+| 3 | Confirmed — naming decision required | S | The **Call status** fact renders `displayedAttempt.status` (`ThesisAttemptStatus`), not the call's own status. **Submission status** is more descriptive than **Call status** for the student but overlaps the separate operational **Submission** fact and the lifecycle includes **Enrolled**, **Expired**, **Closed**, and **Cancelled**; choose the final label, then update i18n, tests, and terminology. No fix applied. |
+| <mark class="revision">4</mark> | <mark class="revision">Confirmed — layout review required</mark> | <mark class="revision">M</mark> | <mark class="revision">The fixed-layout theses overview table allocates only 9–10% to the Call column and varies widths by breakpoint/action count; long Catalan headers such as **Convocatòria** can overflow without a header wrapping/overflow guard. Rebalance columns and/or wrap headers safely with Catalan coverage; no fix applied.</mark> |
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -75,8 +82,6 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Present each file as a stacked meta block — file-kind label on the first line, filename and size below — with the download button vertically centered beside the two lines and no overflow. Keep the mobile stacking behavior, and cover Catalan labels and long filenames in frontend and visual tests.
 
-<div class="revision">
-
 ### 3. “Call status” field title in Academic facts
 
 **Confirmed — naming decision required.** In `frontend/src/pages/tfe/ThesisPanels.tsx`, the **Academic facts** fact labelled `t("tfe.thesis.callStatus")` renders `t(\`status.${displayedAttempt.status}\`)` for the displayed attempt chosen by `currentAttempt(thesis.attempts, thesis.enrolment?.attempt_id)`. The displayed values are `ThesisAttemptStatus` lifecycle states — **Enrolled**, **Under review**, **Approved for defence**, **Defended**, **Expired**, **Closed**, and **Cancelled** — not the status of the call itself. The call's code and name are already shown in the **Enrolment** fact. On the student `/theses/{id}/workspace?tab=detail` view there is no separate **Thesis state** card, so this fact is the student's direct lifecycle reference and the misleading **Call status** label is especially visible there. The label was introduced in the bugs-002 item 19 split and is currently recorded in the terminology register and frontend style guide as **Call status / Estat de la convocatòria**.
@@ -85,13 +90,22 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Pending label decision. Once chosen, update `tfe.thesis.callStatus` (or rename the key), the English and Catalan `tfe` catalogs, `ThesisFactsPanel`, frontend/visual tests, [the terminology register](../../guides/terminology.md), and the frontend style guide. No API, schema, or read-model change is required; the displayed value stays the current `ThesisAttemptStatus`.
 
+<div class="revision">
+
+### 4. Theses overview table columns and Catalan title overlap
+
+**Confirmed — layout review required.** `OverviewPage` renders the theses table with `.overview-table-theses`, whose fixed-layout percentage widths vary by breakpoint and by action count (`has-extra-actions`, `has-many-actions`, `has-four-actions`). The **Call** column is constrained to 9–10%, while `.data-table th` uses the uppercase table-header style with `0.08em` letter spacing. Catalan labels such as **Convocatòria** — and other longer localized headers such as **Confidencialitat** — can exceed the allocated cell width. At desktop widths table header cells have no wrapping or overflow rule, so header text can spill into and overlap adjacent columns; at `<=980px` headers are forced to `white-space: nowrap`. Column sizing must account for both Catalan and English header widths and the varying action-cell widths.
+
+**Fix.** Rebalance the `/overview?tab=theses` column widths and/or allow safe header wrapping or an appropriate shorter localized label so headers and cell content do not overlap across desktop, medium, and mobile breakpoints, including the extra/many/four-action variants. Add frontend layout coverage and visual checks for Catalan and English in the allowed overview roles.
+
 </div>
 
 ## Implementation order
 
 1. Apply `.panel-footnote` to the student thesis workspace process note and add frontend/visual coverage.
 2. Reflow the version-history **Files** column as a stacked file-kind/filename/size block with a vertically centered download button and coverage for Catalan labels and long filenames.
-3. <mark class="revision">Decide the **Academic facts** lifecycle-status label (assess **Submission status** versus **Thesis status**), then update the i18n key/catalogs, tests, terminology register, and visual coverage.</mark>
+3. Decide the **Academic facts** lifecycle-status label (assess **Submission status** versus **Thesis status**), then update the i18n key/catalogs, tests, terminology register, and visual coverage.
+4. <mark class="revision">Rebalance the `/overview?tab=theses` table columns and header wrapping for Catalan labels across viewport and action-count variants, with frontend and visual coverage.</mark>
 
 ## Resolution
 
@@ -99,7 +113,8 @@ Triage and any fix require an explicit owner order.
 |---|---|---|
 | 1 | — | Open — no fix applied |
 | 2 | — | Open — no fix applied |
-| <mark class="revision">3</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — naming decision required; no fix applied</mark> |
+| 3 | — | Open — naming decision required; no fix applied |
+| <mark class="revision">4</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
 
 **Verification:** Not run; the report is open.
 

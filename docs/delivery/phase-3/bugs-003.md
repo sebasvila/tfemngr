@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-12-23 | Filed item 6: vice-dean dossier **Current committee** panel should be renamed to **Committee** and use the same compact facts presentation as **Defence appointment**; assessment confirmed, no fix applied. | — |
 | 6 | 2026-12-23 | Filed item 5: vice-dean dossier **Approved files** panel should be renamed to **Manuscript and auxiliary material** and include an approved-version description; assessment confirmed, no fix applied. | — |
 | 5 | 2026-12-23 | Filed item 4: vice-dean `/overview?tab=theses` table column widths and Catalan header overlap; assessment confirmed layout review required, no fix applied. | — |
 | 4 | 2026-12-23 | Filed item 3: student thesis workspace **Academic facts** **Call status** label is misleading for the displayed attempt/thesis lifecycle state; assessed the proposed **Submission status** rename against the separate operational **Submission** fact and broader lifecycle values; naming decision required, no fix applied. | — |
@@ -58,12 +59,17 @@ Triage and any fix require an explicit owner order.
    - Actual: some titles in Catalan overlap after column sizing.
    - Context: “[vicedean] /overview?tab=theses adjust table columns; some titles (Catalan) overlap;”
 
-<div class="revision">
-
 5. **Dossier “Approved files” panel title and description** — vice-dean; `/overview?tab=theses` → `/my-defence/dossier/{id}`, **Approved files** panel.
    - Expected: the panel title names the contents — the manuscript and optional auxiliary material — rather than calling them approved files, and the panel description states that these are the files of the approved version.
    - Actual: the panel is titled **Approved files** / **Fitxers aprovats** with no description of the approved-version condition.
    - Context: “[vicedean] /overview?tab=theses > /my-defence/dossier/{id} panel 'Approved files' better renamed to 'Manuscript and auxiliary material'; as panel description it could be added the condition of approved version.”
+
+<div class="revision">
+
+6. **Dossier “Current committee” panel title and presentation** — vice-dean; `/overview?tab=theses` → `/my-defence/dossier/{id}`, **Current committee** panel.
+   - Expected: the panel is titled **Committee** (it is already the current committee), and the members follow the same facts presentation style as the **Defence appointment** panel.
+   - Actual: the panel is titled **Current committee** / **Tribunal actual** and presents members as a separate name-and-role list rather than the **Defence appointment** facts style.
+   - Context: “[vicedean] /overview?tab=theses > /my-defence/dossier/{id} panel 'Current committee' beter renamed to 'Commitee' (as it is obviously the current); The way to presetn commitee, must follow the same style as 'defence appointment' panel.”
 
 </div>
 
@@ -75,7 +81,8 @@ Triage and any fix require an explicit owner order.
 | 2 | Confirmed | S | `VersionFiles` puts the kind label, filename, and size in one wrapping meta line beside the download button; longer Catalan labels compete with the button in the narrow Files column. Stack the kind above filename and size and vertically center the button; no fix applied. |
 | 3 | Confirmed — naming decision required | S | The **Call status** fact renders `displayedAttempt.status` (`ThesisAttemptStatus`), not the call's own status. **Submission status** is more descriptive than **Call status** for the student but overlaps the separate operational **Submission** fact and the lifecycle includes **Enrolled**, **Expired**, **Closed**, and **Cancelled**; choose the final label, then update i18n, tests, and terminology. No fix applied. |
 | 4 | Confirmed — layout review required | M | The fixed-layout theses overview table allocates only 9–10% to the Call column and varies widths by breakpoint/action count; long Catalan headers such as **Convocatòria** can overflow without a header wrapping/overflow guard. Rebalance columns and/or wrap headers safely with Catalan coverage; no fix applied. |
-| <mark class="revision">5</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">The dossier files panel is titled **Approved files** / **Fitxers aprovats** and has no description tying its files to the approved version; rename it to **Manuscript and auxiliary material** / **Memòria i material complementari** and add an approved-version description. No fix applied.</mark> |
+| 5 | Confirmed | S | The dossier files panel is titled **Approved files** / **Fitxers aprovats** and has no description tying its files to the approved version; rename it to **Manuscript and auxiliary material** / **Memòria i material complementari** and add an approved-version description. No fix applied. |
+| <mark class="revision">6</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">The dossier committee panel is titled **Current committee** / **Tribunal actual** and uses a `ul.committee-members` name/role list; **Defence appointment** uses `.facts-tight` label/value rows. Rename the title to **Committee** / **Tribunal** and render the members in the same facts style; update tests/visuals/docs. No fix applied.</mark> |
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -103,13 +110,19 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Rebalance the `/overview?tab=theses` column widths and/or allow safe header wrapping or an appropriate shorter localized label so headers and cell content do not overlap across desktop, medium, and mobile breakpoints, including the extra/many/four-action variants. Add frontend layout coverage and visual checks for Catalan and English in the allowed overview roles.
 
-<div class="revision">
-
 ### 5. Dossier “Approved files” panel title and description
 
 **Confirmed.** `CommitteeDossierPage` renders the dossier file panel with only the `p35.dossier.files` title (`Approved files` / `Fitxers aprovats`) and the file list; there is no panel description. The approved version is shown separately in **Dossier metadata**. The panel contains the approved version's mandatory manuscript and optional auxiliary material, so its title should name those contents rather than implying that every file was individually approved, and a panel description should state that the listed files belong to the approved version. The terminology guide already defines **Manuscript / Memòria** and **Auxiliary file / Material complementari**.
 
 **Fix.** Rename `p35.dossier.files` to **Manuscript and auxiliary material** / **Memòria i material complementari** and add a localized panel description stating that the files belong to the approved version (for example “Files of the approved version.” / “Fitxers de la versió aprovada.”). Update dossier frontend tests, visual fixtures, and any documentation quoting the old panel title. No API, schema, or backend change is required.
+
+<div class="revision">
+
+### 6. Dossier “Current committee” panel title and presentation
+
+**Confirmed.** `CommitteeDossierPage` renders the committee panel with `t("p35.dossier.committee")` (`Current committee` / `Tribunal actual`) and a `ul.committee-members` list whose items show the member display name in `strong` above the role in `small`. The adjacent **Defence appointment** panel uses `dl.facts-tight` rows with a muted `<dt>` label and `<dd>` value for Date and time, Room, and Status. The **Current** qualifier is redundant because the dossier always shows the current committee, and the two adjacent panels should share the same compact facts presentation.
+
+**Fix.** Rename `p35.dossier.committee` to **Committee** / **Tribunal** and replace the dossier member list with `dl.facts-tight` rows — one row per member with the role label and member name value — aligned with the **Defence appointment** panel. Update frontend/i18n/visual tests and any documentation or manual copy quoting **Current committee** / **Tribunal actual**. No API, schema, or backend change is required.
 
 </div>
 
@@ -119,7 +132,8 @@ Triage and any fix require an explicit owner order.
 2. Reflow the version-history **Files** column as a stacked file-kind/filename/size block with a vertically centered download button and coverage for Catalan labels and long filenames.
 3. Decide the **Academic facts** lifecycle-status label (assess **Submission status** versus **Thesis status**), then update the i18n key/catalogs, tests, terminology register, and visual coverage.
 4. Rebalance the `/overview?tab=theses` table columns and header wrapping for Catalan labels across viewport and action-count variants, with frontend and visual coverage.
-5. <mark class="revision">Rename the dossier files panel to **Manuscript and auxiliary material** and add the approved-version panel description, updating i18n, tests, visual fixtures, and documentation.</mark>
+5. Rename the dossier files panel to **Manuscript and auxiliary material** and add the approved-version panel description, updating i18n, tests, visual fixtures, and documentation.
+6. <mark class="revision">Rename the dossier committee panel to **Committee** / **Tribunal** and render members with the shared `.facts-tight` label/value layout, updating i18n, tests, visual fixtures, and documentation.</mark>
 
 ## Resolution
 
@@ -129,7 +143,8 @@ Triage and any fix require an explicit owner order.
 | 2 | — | Open — no fix applied |
 | 3 | — | Open — naming decision required; no fix applied |
 | 4 | — | Open — no fix applied |
-| <mark class="revision">5</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 5 | — | Open — no fix applied |
+| <mark class="revision">6</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
 
 **Verification:** Not run; the report is open.
 

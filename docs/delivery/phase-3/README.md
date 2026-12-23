@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 18 | 2026-12-23 | Recorded owner acceptance of amend-001 (integral text-length categories); implementation pending. | — |
 | 17 | 2026-12-23 | Indexed amend-001 for the integral text-length category redesign moved from bugs-002 item 2. | — |
 | 16 | 2026-12-21 | Indexed bugs-002 with the required/optional field-marking standard and general text-field policy split out of bugs-001 item 4 for dedicated assessment. | — |
 | 15 | 2026-12-20 | Corrected phase status after premature acceptance: owner acceptance remains pending and `v0.4.0` remains reserved. | — |
@@ -64,7 +65,7 @@ The plan is the implementation contract; the planning brief is the accepted poli
 | [spec-005-fixtures-volume-acceptance.md](spec-005-fixtures-volume-acceptance.md) | Spec | Active — frozen at P3.6 kickoff 2026-12-20 | Phase-wide verification, synthetic fixture files and limit boundaries, P2.9/volume submission/approval/dossier/expiry scenarios, query/volume thresholds, acceptance and handoff |
 | [bugs-001.md](bugs-001.md) | Bug report | Open | nginx request-body limit conflicts with the configured manuscript and auxiliary submission limits |
 | [bugs-002.md](bugs-002.md) | Bug report | Open | Cross-application required/optional field-marking standard and general text-field policy (split from bugs-001 item 4) |
-| <mark class="revision">[amend-001.md](amend-001.md)</mark> | <mark class="revision">Amendment</mark> | <mark class="revision">Proposed</mark> | <mark class="revision">Integral text-length category redesign from bugs-002 item 2: shared six-category limits, field classification, full-stack enforcement, legacy-data migration policy, and pending decisions/jobs</mark> |
+| [amend-001.md](amend-001.md) | Amendment | <mark class="revision">Accepted — implementation pending</mark> | <mark class="revision">Integral text-length category redesign from bugs-002 item 2: shared six-category limits, signed-off field classification, full-stack enforcement, legacy-data migration policy, and pending implementation jobs</mark> |
 
 Plan amendments, bugs, and acceptance/handoff records will be added to this directory as they are created.
 

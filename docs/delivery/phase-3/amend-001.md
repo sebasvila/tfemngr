@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 15 | 2026-12-23 | Owner signed off the final classification tables and all pending decisions; amendment status set to Accepted (implementation pending). | — |
 | 14 | 2026-12-23 | Resolved specification/document scope: update spec-001, spec-003, database conventions, frontend style guide, delivery records, copy, tests, and generated artifacts in the same change. | — |
 | 13 | 2026-12-23 | Resolved system-generated error text: visible error fields use `page` (2500), capped at generation/persistence and rendered read-only without counters. | — |
 | 12 | 2026-12-23 | Resolved `degree_codes` naming: migrate `registrar_task.degree_codes` to singular `degree_code` (`String(32)`, `code`) and remove comma/list-shaped API and UI plumbing. | — |
@@ -25,7 +26,7 @@
 
 - **Phase:** 3
 - **Type:** Amendment
-- **Status:** Proposed
+- **Status:** <mark class="revision">Accepted</mark>
 - **Opened:** 2026-12-23
 - **Applied:** —
 - **Supersedes:** the frontend-only bugs-002 item 2 assessment and seven-module draft
@@ -257,12 +258,12 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 
 ### 3.2 Pending decisions (owner confirmation)
 
-1. Final sign-off on the full field-classification tables in §2.3, including system-generated error fields (`page` 2,500), email signatures (`line` 140), and the extra model fields listed after the tables.
+1. <mark class="revision">Final classification sign-off — resolved: owner accepted the §2.3 field-classification tables, the additional model fields, and the §2.6 coherence resolutions on 2026-12-23; amendment status is `Accepted` and implementation may proceed.</mark>
 2. Frontend interaction policy — resolved in full: always-visible live compact counters on every textarea; all free-text `paragraph`/`page` fields use textareas with the email single-line and signature multiline exceptions; preserve line breaks everywhere with `pre-wrap` in details/notes and `pre-line` plus wrapping in dense tables without clamping; minimum-length fields show visible guidance and validate inline on change/blur/submit with localized errors and ARIA wiring, keeping submit enabled and clearing stale errors.
 3. Legacy-data handling — resolved: truncate all over-limit values during the migration, including names, titles, references, descriptions, abstracts, justifications, notes, reasons, and filenames (preserving filename extensions where applicable). Abort only when truncation would collide with an existing unique value or otherwise violate a unique constraint. This is accepted because no production application is running; only dev/test data exists. Truncation is irreversible and must be covered by migration/truncation/collision-abort tests.
 4. `registrar_task.degree_codes` naming — resolved: migrate to singular `registrar_task.degree_code` (`String(32)`, `code`), API `degree_code: str`, and remove comma/list-shaped storage and UI plumbing; update OpenAPI/client/tests/fixtures/docs and include the rename in migration `0046_text_length_categories`.
 5. Visible system-generated error text — resolved: `scheduling_run.error_message`, `csv_import_batch.error_message`, `csv_import_row.error_message`, and `outbox_event.last_error` use `page` (2500), enforced when generating and persisting errors through the shared constant; replace the outbox dispatcher's separate 2,000 limit with 2,500; migration truncates longer existing values; render read-only with line preservation and no control/counter.
-6. <mark class="revision">Specification/document updates — resolved: update spec-003 approval limits/copy (check notes and exceptional reason 300→320; private notice stays 2,500), spec-001 CSV field limits (onboarding and Registrar import columns aligned to categories; teacher-onboarding multi-degree list semantics preserved with each code at 32), database conventions (categories, constants, checks, migration policy), frontend style guide (controls, counters, read-only rules, minimum validation, exceptions, `degree_code` wording), delivery records, tests, and generated artifacts in the same implementation.</mark>
+6. Specification/document updates — resolved: update spec-003 approval limits/copy (check notes and exceptional reason 300→320; private notice stays 2,500), spec-001 CSV field limits (onboarding and Registrar import columns aligned to categories; teacher-onboarding multi-degree list semantics preserved with each code at 32), database conventions (categories, constants, checks, migration policy), frontend style guide (controls, counters, read-only rules, minimum validation, exceptions, `degree_code` wording), delivery records, tests, and generated artifacts in the same implementation.
 7. Resolved — all relationship/snapshot coherence decisions in §2.6 are settled (title chain, full-name snapshots, generated task-item reference, and same-change validation alignment).
 
 ### 3.3 Proposed implementation design (after confirmation)
@@ -304,9 +305,9 @@ No implementation has been started. Record backend, migration, OpenAPI/client, f
 
 | Area | Job | Status |
 |---|---|---|
-| Policy | Finalise and sign off the field-classification tables in §2.3 | In review |
+| Policy | <mark class="revision">Field-classification tables signed off; amendment accepted</mark> | <mark class="revision">Done</mark> |
 | Policy | Relationship/snapshot coherence findings in §2.6 resolved; implement the settled mapping and validator alignment during delivery | Settled — implementation pending |
-| Policy | <mark class="revision">Frontend interaction policy, legacy-data policy, `degree_code` naming, system error cap, and spec/document scope settled; only final classification-table sign-off remains in §3.2</mark> | <mark class="revision">Pending owner</mark> |
+| Policy | <mark class="revision">All policy decisions settled: frontend interaction, legacy data, `degree_code` naming, system error cap, spec/document scope, and final classification sign-off</mark> | <mark class="revision">Done</mark> |
 | Backend | Add shared category constants, model/schema/service/CSV alignment, DB checks | Pending |
 | Migration | Add length-reduction migration with preflight, truncate-all/preserve-extension policy, unique-collision abort, and tests | Policy settled — implementation pending |
 | API | Regenerate OpenAPI/client artifacts and add limit contract tests | Pending |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-12-23 | Resolved UI decision 1: always-visible live counters on textareas, presented compactly to avoid form clutter. | — |
 | 6 | 2026-12-23 | Resolved coherence decision 4: all model, schema, service, CSV, OpenAPI, and frontend validation layers align to the shared category caps in the same change. | — |
 | 5 | 2026-12-23 | Resolved coherence decision 3: `registrar_task_item.external_reference` is classified as `line` (140). | — |
 | 4 | 2026-12-23 | Resolved coherence decision 2: `person.first_name` and `person.last_name` use `code` (32), and both Registrar task name snapshots use `line` (140). | — |
@@ -198,7 +199,7 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 - **Control/limit gaps:** `TopicFormDrawer` lacks limits on title/abstract; `ConfidentialityDrawer`/`ConfidentialityPage` lack max/rows/minimum guidance; Directory create/edit lack limits on all editable text fields; People-policy and Availability textareas lack minimum validation/counters; Registrar complete/actions render 1,000–2,000-character reasons as single-line inputs and omit reference/notes limits; Scheduling/Slots/Committees/thesis replacement reasons lack limits/rows/counters; Evaluation scheme dimension descriptions and Foundation `CrudPanel` fields lack `maxLength`/`minLength` configuration; approval/Settings already have partial patterns to generalize.
 - **Read-only line-break gaps:** confidentiality decision justification, committee review/replacement reason cells and drawers, availability private note, People-policy access-history reason, blackout reason, read-only rubric descriptions, cancellation reason, and area-description table text currently collapse line breaks where rendered as plain strings.
 - **Existing baselines:** approval pages have `ReadOnlyNote`, `approvalRules.ts` constants, and pre-wrap CSS; Settings email signature uses API `max_length`, the `{{used}} of {{max}} characters` counter, and `<pre>` preview; dossier has its own pre-wrap class. These should become shared primitives rather than be duplicated.
-- **Current proposed UI policy (still pending confirmation):** single-line inputs for `code`, `reference`, `line`, email, and name/filename surfaces; textareas for all free-text `paragraph`/`page` fields (rows 4 and 8–10 respectively, with CSS minimum height); live muted character counter on every textarea; no counters on single-line or secret fields; inline minimum validation and visible guidance; `pre-wrap`/`overflow-wrap` in details and notes, `pre-line` plus wrapping in dense tables; preserve Markdown rendering for abstracts and `<pre>` for signatures; shared `TextAreaField`, `ReadOnlyText`, `ReadOnlyNote`, and frontend limit module; CSRF/ARIA/required/help/error wiring preserved; auth/password/token and decimal fields remain governed by their existing policies.
+- **Current proposed UI policy (still pending confirmation):** single-line inputs for `code`, `reference`, `line`, email, and name/filename surfaces; textareas for all free-text `paragraph`/`page` fields (rows 4 and 8–10 respectively, with CSS minimum height); <mark class="revision">live muted character counter on every textarea, presented as compact helper-size field metadata (right-aligned when space permits, wrapping beneath help on narrow screens; no border, box, icon, or duplicate static limit copy) to avoid form clutter</mark>; no counters on single-line or secret fields; inline minimum validation and visible guidance; `pre-wrap`/`overflow-wrap` in details and notes, `pre-line` plus wrapping in dense tables; preserve Markdown rendering for abstracts and `<pre>` for signatures; shared `TextAreaField`, `ReadOnlyText`, `ReadOnlyNote`, and frontend limit module; CSRF/ARIA/required/help/error wiring preserved; auth/password/token and decimal fields remain governed by their existing policies.
 
 ### 2.6 Relationship and snapshot coherence assessment
 
@@ -233,7 +234,7 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 1. **Title chain.** Resolved — Option A: `thesis_topic.title`, `thesis.title`, and `registrar_task.title` all use `line` (140). `file` (255) remains filename-only.
 2. **Full-name snapshots.** Resolved — `person.first_name` and `person.last_name` use `code` (32), giving a maximum composed display name of 65 characters; both `registrar_task.student_name` and `registrar_task.approver_name` use `line` (140). Historical name lengths were reviewed and fit the 32-character name fields, so no separate combined-name constraint is needed.
 3. **Generated task-item reference.** Resolved — Option A: `registrar_task_item.external_reference` uses `line` (140), fitting generated references and 80-character user/CSV references.
-4. **Validation alignment.** <mark class="revision">Resolved — Option A: all model, schema, service, CSV, OpenAPI, and frontend validation layers align to the shared category caps in the same implementation, including the per-key signature validator and CSV pre-persistence validation.</mark>
+4. **Validation alignment.** Resolved — Option A: all model, schema, service, CSV, OpenAPI, and frontend validation layers align to the shared category caps in the same implementation, including the per-key signature validator and CSV pre-persistence validation.
 
 ## 3. Decision
 
@@ -250,12 +251,12 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 ### 3.2 Pending decisions (owner confirmation)
 
 1. Final sign-off on the full field-classification tables in §2.3, including system-generated error fields (`page` 2,500), email signatures (`line` 140), and the extra model fields listed after the tables.
-2. Frontend interaction policy: always-visible live counters on every textarea vs another presentation; conversion of every free-text note/reason/description to textarea; dense-table `pre-line` vs excerpts; inline minimum validation UX.
+2. <mark class="revision">Frontend interaction policy — counter presentation resolved: always-visible live counter on every textarea, rendered as compact muted field metadata to avoid form clutter. Remaining sub-decisions: conversion of all free-text notes/reasons/descriptions to textarea; dense-table read-only handling; inline minimum-validation UX.</mark>
 3. Legacy-data handling in the reduction migration: recommended preflight/report, deterministic truncation for free-text notes/reasons/descriptions/abstracts/justifications (preserving filename extensions), and abort-with-diagnostics for unique/structured over-limit values such as login IDs, codes, and references; alternatives are aborting on every over-limit value or another approved cleanup policy.
 4. Whether to rename/simplify `registrar_task.degree_codes` (column and/or list-shaped API) or keep the legacy contract while enforcing single-degree semantics.
 5. Confirmation of the `page` cap and truncation behavior for visible system-generated error messages (`scheduling_run.error_message`, CSV batch/row errors, `outbox_event.last_error`, and the existing outbox dispatcher error limit).
 6. Confirmation of the specification/document updates: CSV import field limits in spec-001, approval 300→320 in spec-003 and the approval copy, and the shared style/database conventions.
-7. <mark class="revision">Resolved — all relationship/snapshot coherence decisions in §2.6 are settled (title chain, full-name snapshots, generated task-item reference, and same-change validation alignment).</mark>
+7. Resolved — all relationship/snapshot coherence decisions in §2.6 are settled (title chain, full-name snapshots, generated task-item reference, and same-change validation alignment).
 
 ### 3.3 Proposed implementation design (after confirmation)
 
@@ -297,7 +298,7 @@ No implementation has been started. Record backend, migration, OpenAPI/client, f
 | Area | Job | Status |
 |---|---|---|
 | Policy | Finalise and sign off the field-classification tables in §2.3 | In review |
-| Policy | <mark class="revision">Relationship/snapshot coherence findings in §2.6 resolved; implement the settled mapping and validator alignment during delivery</mark> | <mark class="revision">Settled — implementation pending</mark> |
+| Policy | Relationship/snapshot coherence findings in §2.6 resolved; implement the settled mapping and validator alignment during delivery | Settled — implementation pending |
 | Policy | Confirm frontend interaction policy, legacy-data policy, `degree_codes` naming, system error cap, and spec impacts in §3.2 | Pending owner |
 | Backend | Add shared category constants, model/schema/service/CSV alignment, DB checks | Pending |
 | Migration | Add length-reduction migration with preflight/truncation/abort policy and tests | Pending |

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 20 | 2026-12-23 | Opened bugs-003 as the collection file for new Phase 3 follow-up bugs and improvements; no observations recorded yet. | — |
 | 19 | 2026-12-23 | Recorded implementation and verification of amend-001 (integral text-length categories). | — |
 | 18 | 2026-12-23 | Recorded owner acceptance of amend-001 (integral text-length categories); implementation pending. | — |
 | 17 | 2026-12-23 | Indexed amend-001 for the integral text-length category redesign moved from bugs-002 item 2. | — |
@@ -65,8 +66,9 @@ The plan is the implementation contract; the planning brief is the accepted poli
 | [spec-004-dossier-access-deadlines-reminders.md](spec-004-dossier-access-deadlines-reminders.md) | Spec | Active — frozen at P3.4 kickoff 2026-12-20 | Access grants, dossier projection/downloads, sensitive access log, approval/upload/expiry/replacement hooks, notifications, reminders, post-deadline reconciliation |
 | [spec-005-fixtures-volume-acceptance.md](spec-005-fixtures-volume-acceptance.md) | Spec | Active — frozen at P3.6 kickoff 2026-12-20 | Phase-wide verification, synthetic fixture files and limit boundaries, P2.9/volume submission/approval/dossier/expiry scenarios, query/volume thresholds, acceptance and handoff |
 | [bugs-001.md](bugs-001.md) | Bug report | Open | nginx request-body limit conflicts with the configured manuscript and auxiliary submission limits |
-| [bugs-002.md](bugs-002.md) | Bug report | <mark class="revision">Resolved</mark> | <mark class="revision">Cross-application required/optional field-marking standard and general text-field policy (split from bugs-001 item 4); all items resolved, item 2 via amend-001</mark> |
-| [amend-001.md](amend-001.md) | Amendment | <mark class="revision">Implemented</mark> | <mark class="revision">Integral text-length category redesign from bugs-002 item 2: shared six-category limits, field classification, full-stack enforcement, migration `0046_text_length_categories`, and completed implementation/verification</mark> |
+| [bugs-002.md](bugs-002.md) | Bug report | Resolved | Cross-application required/optional field-marking standard and general text-field policy (split from bugs-001 item 4); all items resolved, item 2 via amend-001 |
+| <mark class="revision">[bugs-003.md](bugs-003.md)</mark> | <mark class="revision">Bug report</mark> | <mark class="revision">Open — collecting observations</mark> | <mark class="revision">New Phase 3 follow-up bugs and improvements after bugs-001, bugs-002, and amend-001; no observations recorded yet</mark> |
+| [amend-001.md](amend-001.md) | Amendment | Implemented | Integral text-length category redesign from bugs-002 item 2: shared six-category limits, field classification, full-stack enforcement, migration `0046_text_length_categories`, and completed implementation/verification |
 
 Plan amendments, bugs, and acceptance/handoff records will be added to this directory as they are created.
 

@@ -6,20 +6,22 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-23 | Added the student-name length distribution (full display names and surname/given-name components) for all author entries and the 2023–2026 subset, with headroom under the current and proposed name limits. | — |
+| 4 | 2026-12-23 | Added the distribution of TFE title lengths for all records and the 2023–2026 subset, with candidate title limits and the longest titles, and linked the study to the text-length amendment. | — |
 | 3 | 2026-12-20 | Recorded the owner decision to adopt 200 MB manuscript and 1 GB auxiliary limits and aligned the nginx request-body guidance. | — |
 | 2 | 2026-12-20 | Added the auxiliary-material size distribution for items having auxiliary files, corrected the archive-only over-100 MB count, and recorded the auxiliary limit assessment. | — |
 | 1 | 2026-12-20 | New document. Measured EPSEM open-access TFE PDF sizes from UPCommons and evaluated candidate manuscript per-file limits. | — |
 
 # UPCommons TFE manuscript-size study (December 2026)
 
-- **Status:** Historical — point-in-time evidence for the Phase 3 manuscript limit decision (snapshot 2026-12-20)
-- **Scope:** Open-access TFE records in the EPSEM community on UPCommons; manuscript and auxiliary file size distributions and candidate per-file limits
+- **Status:** Historical — point-in-time evidence for the Phase 3 manuscript-limit, title-length, and <mark class="revision">name-length</mark> decisions (snapshot 2026-12-20)
+- **Scope:** Open-access TFE records in the EPSEM community on UPCommons; manuscript and auxiliary file size distributions, candidate per-file limits, and the TFE title-length distribution<mark class="revision">, plus the student-name length distribution</mark>
 - **Source:** [EPSEM community search, open access](https://upcommons.upc.edu/communities/5925b917-f1c3-4f1e-96b2-ab7802a0e1e5/search?spc.page=1&f.rights=Acc%C3%A9s%20obert)
-- **Related:** [spec-002 §5.3](../delivery/phase-3/spec-002-submission-storage-files.md#53-limits-budgets-and-configuration), [detail register Q-105](../delivery/phase-3/detail-register.md), [runbook §1.1](../operations/runbook.md#11-host-sizing-hint-order-of-magnitude), [architecture storage budgets](../architecture.md)
+- **Related:** [spec-002 §5.3](../delivery/phase-3/spec-002-submission-storage-files.md#53-limits-budgets-and-configuration), [detail register Q-105](../delivery/phase-3/detail-register.md), [runbook §1.1](../operations/runbook.md#11-host-sizing-hint-order-of-magnitude), [architecture storage budgets](../architecture.md), [amend-001](../delivery/phase-3/amend-001.md)
 
 ## 1. Question
 
-Phase 3 configures a per-file manuscript limit inside the advisory 40 GB manuscript budget. The initial default is 250,000,000 bytes. The question is what actual EPSEM TFE manuscripts look like in size, which candidate limits cover almost all real submissions, and how the limit relates to the storage-budget and reverse-proxy settings.
+Phase 3 configures a per-file manuscript limit inside the advisory 40 GB manuscript budget. The initial default is 250,000,000 bytes. The question is what actual EPSEM TFE manuscripts look like in size, which candidate limits cover almost all real submissions, and how the limit relates to the storage-budget and reverse-proxy settings. The same snapshot also measures TFE title lengths for the pending thesis-title length decision in [amend-001](../delivery/phase-3/amend-001.md). <mark class="revision">It also measures student-name lengths for the pending name-component and full-name snapshot decisions.</mark>
 
 ## 2. Method
 
@@ -30,6 +32,9 @@ Phase 3 configures a per-file manuscript limit inside the advisory 40 GB manuscr
   - 835 items have a single PDF, so the manuscript size is exact.
   - 231 items have multiple PDFs. For those, the main manuscript PDF was selected by description/name (`Memòria`, `Projecte`, `Document principal`, etc.). Sensitivity checks use the largest PDF, the sum of all PDFs, and the sum of every `ORIGINAL` bitstream.
 - **Units:** sizes are decimal MB (1 MB = 1,000,000 bytes); MiB values use 1 MiB = 1,048,576 bytes.
+- **Title length:** titles are the DSpace `dc.title` values (`name`) from the same metadata snapshot. Lengths are Unicode code-point counts after trimming and collapsing internal whitespace runs (including line breaks) to one space; accents and punctuation are preserved. All 1,092 records have a title. Eight metadata values contained extra internal whitespace or line breaks; normalization changes individual lengths by at most two characters and leaves the threshold counts unchanged.
+- **Student names:** <mark class="revision">student authors are the DSpace `dc.contributor.author` values from the same records, re-read on 2026-12-23; all 1,092 UUIDs, titles, handles, and dates match the 2026-12-20 snapshot. All 1,101 author entries use the catalogue `Surname(s), Given name(s)` form; nine records list two authors and the other 1,083 list one.</mark>
+- **Name parts and units:** <mark class="revision">the surname part before the comma maps to `last_name`, the given-name part after it maps to `first_name`, and the natural-order display name is `given + " " + surname`, matching `Person.display_name`. Lengths are Unicode code-point counts after trimming and collapsing whitespace to one space; one author value had a double space.</mark>
 
 ## 3. Dataset overview
 
@@ -45,7 +50,7 @@ Phase 3 configures a per-file manuscript limit inside the advisory 40 GB manuscr
 
 The 26 archive-only deposits range from 0.9 MB to 140.8 MB; two exceed 100 MB. Their `ORIGINAL` sizes are included only in the all-bundle sensitivity check.
 
-## 4. Manuscript and auxiliary size distribution
+## 4. <mark class="revision">Manuscript and auxiliary sizes, and title and student-name lengths</mark>
 
 All PDF items (n=1,066) and the recent 2023–2026 subset (n=485; 498 recent records, 13 archive-only):
 
@@ -155,6 +160,96 @@ Candidate auxiliary per-file limits, conditional on having auxiliary material:
 
 The 26 archive-only deposits have a median size of 10.2 MB, p90 of 57.1 MB and maximum of 140.8 MB (two over 100 MB).
 
+### 4.2 TFE title-length distribution
+
+All 1,092 records have a title, including the 26 archive-only deposits, so title statistics use the full result set; the recent subset is the 498 records issued 2023–2026. Lengths range from 9 to 222 characters (19 to 171 in 2023–2026). Recent titles are longer on average: the 2023–2026 median is 75 characters versus 68 across all records, and the mean is 78.7 versus 72.0.
+
+Title length statistics (characters):
+
+| Measure | All records (n=1,092) | 2023–2026 (n=498) |
+|---|---:|---:|
+| Mean | 72.0 | 78.7 |
+| Median (p50) | 68.0 | 75.0 |
+| p75 | 88.0 | 96.8 |
+| p90 | 110.0 | 118.3 |
+| p95 | 125.0 | 130.2 |
+| p99 | 157.2 | 151.0 |
+| p99.5 | 176.5 | 155.1 |
+| p99.9 | 201.5 | 170.5 |
+| Max | 222 | 171 |
+
+Histogram of TFE title length (all records):
+
+| Range | Items | Share |
+|---|---:|---:|
+| 0–39 chars | 124 | 11.4% |
+| 40–59 chars | 272 | 24.9% |
+| 60–79 chars | 317 | 29.0% |
+| 80–99 chars | 199 | 18.2% |
+| 100–119 chars | 109 | 10.0% |
+| 120–139 chars | 46 | 4.2% |
+| 140–159 chars | 16 | 1.5% |
+| 160–179 chars | 3 | 0.3% |
+| 180–199 chars | 4 | 0.4% |
+| 200–254 chars | 2 | 0.2% |
+| 255–300 chars | 0 | 0.0% |
+| Over 300 chars | 0 | 0.0% |
+
+Candidate title limits:
+
+| Limit | Accepted, all (1,092) | Accepted, 2023–2026 (498) | Rejected all / recent |
+|---|---:|---:|---:|
+| 80 chars (`reference`) | 66.30% | 57.83% | 368 / 210 |
+| 100 chars | 84.34% | 77.91% | 171 / 110 |
+| 140 chars (`line`) | 97.80% | 97.19% | 24 / 14 |
+| 160 chars | 99.18% | 99.60% | 9 / 2 |
+| 200 chars | 99.82% | 100% | 2 / 0 |
+| 255 chars (`file`) | 100% | 100% | 0 / 0 |
+| 300 chars (existing cap) | 100% | 100% | 0 / 0 |
+
+A 140-character `line` cap would exceed 24 observed titles (2.20%) and 14 recent titles (2.81%). The 255-character `file` cap covers every observed title, with the longest at 222 characters; the existing 300-character cap also covers every observed title. The two titles over 200 characters are both pre-Bologna master's theses from 2004 and 2010; the longest recent title is 171 characters (2023).
+
+The five longest titles are:
+
+| Length | Year | Handle | Title |
+|---:|---:|---|---|
+| 222 | 2004 | `2099.1/3877` | Estudio para tratar de identificar posibles aplicaciones industriales para los residuos generados en el proceso de corte y elaboración de piedra natural, en concreto del mármol, analizando su viabilidad técnica y ecomómica |
+| 202 | 2010 | `2099.1/9539` | Disseny i construcció d'un equip experimental basat en el conformat per moldeig mitjançant un sistema d'injecció a fi de validar un conjunt de simulacions realitzades amb un programari d'elements finits |
+| 196 | 2014 | `2099.1/21236` | Climatización y ACS del edificio del SSEI del aeropuerto de Girona, mediante la instalación de un sistema de energía geotérmica y mejora de la eficiencia energética y sostenibilidad medioambiental |
+| 189 | 2011 | `2099.1/13960` | Approfondissement de notions de mécanique des roches: Confrontation de modèles mécaniques et géologiques à la réalité d’un chantier du creusement d’un tunnel dans un massif rocheux fracturé |
+| 188 | 2015 | `2099.1/26159` | Estudi i projecte de la renovació d’una instal·lació solar fotovoltaica en un refugi de muntanya de Saldes (Berguedà), mitjançant energia solar fotovoltaica o connexió a la xarxa elèctrica |
+
+<div class="revision">
+
+### 4.3 Student-name length distribution
+
+The 1,092 records yield 1,101 student-author entries because nine records list two authors; the 2023–2026 subset has 498 entries, one per record. All entries use the `Surname(s), Given name(s)` catalogue form. Surnames include compound surnames and particles; given names include multi-part names. Lengths range from 8 to 36 characters for the natural-order display name, 2 to 26 for the surname part, and 3 to 18 for the given-name part.
+
+| Component | Scope | Mean | Median | p75 | p90 | p95 | p99 | Max |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Full display name (`given + " " + surname`) | All entries (n=1,101) | 20.5 | 20.0 | 22.0 | 25.0 | 27.0 | 32.0 | 36 |
+| Full display name (`given + " " + surname`) | 2023–2026 (n=498) | 20.5 | 20.0 | 22.0 | 25.0 | 27.0 | 30.0 | 35 |
+| Surname part (`last_name`) | All entries (n=1,101) | 13.8 | 14.0 | 15.0 | 17.0 | 18.0 | 20.0 | 26 |
+| Surname part (`last_name`) | 2023–2026 (n=498) | 13.9 | 14.0 | 16.0 | 17.0 | 18.0 | 20.0 | 25 |
+| Given-name part (`first_name`) | All entries (n=1,101) | 5.8 | 5.0 | 6.0 | 8.0 | 11.0 | 15.0 | 18 |
+| Given-name part (`first_name`) | 2023–2026 (n=498) | 5.6 | 5.0 | 6.0 | 8.0 | 12.0 | 14.0 | 18 |
+
+Histogram of the full display name (all entries):
+
+| Range | Entries | Share |
+|---|---:|---:|
+| 0–9 chars | 2 | 0.2% |
+| 10–14 chars | 21 | 1.9% |
+| 15–19 chars | 418 | 38.0% |
+| 20–24 chars | 529 | 48.0% |
+| 25–29 chars | 110 | 10.0% |
+| 30–34 chars | 19 | 1.7% |
+| 35–39 chars | 2 | 0.2% |
+
+The full display name is 8 to 36 characters; the longest surname is 26 characters and the longest given name is 18. Every observed name and component is well below both the current caps (`first_name` 100, `last_name` 150, `registrar_task.student_name` 250) and the proposed ones: the longest surname leaves 54 characters of headroom under the 80-character `reference` cap, the longest given name leaves 62, and the longest display name leaves 104 under the 140-character combined limit (125 under the 161-character maximum composed from two 80-character parts, and 214 under the 250-character snapshot cap).
+
+</div>
+
 ## 5. Candidate limits
 
 | Limit | Accepted, all (1,066) | Accepted, 2023–2026 (485) | Rejected all / recent |
@@ -193,13 +288,9 @@ A 100 MiB limit (104,857,600 bytes) has the same rejected counts as a 100 MB lim
 
 ## 8. Required operational alignment
 
-<div class="revision">
-
 **Owner decision (2026-12-20):** adopt **200,000,000 bytes (200 MB)** as the default manuscript per-file limit and keep **1,000,000,000 bytes (1 GB)** as the auxiliary per-file limit. This covers every observed manuscript and auxiliary payload; the advisory 40 GB manuscript budget remains unchanged and is not a hard upload rejection threshold.
 
 Because a submission is one multipart request that may contain both files, `deploy/nginx.conf` sets `client_max_body_size 1200m;` (1,200 MiB = 1,258,291,200 bytes). That exceeds the combined 1.2 GB decimal payload by roughly 58 MB for multipart framing overhead, so the API per-file limits remain reachable through the proxy. The defaults were aligned across `backend/config.py`, `.env.example`, `deploy/compose.yaml`, `deploy/nginx.conf`, and [spec-002 §5.3](../delivery/phase-3/spec-002-submission-storage-files.md#53-limits-budgets-and-configuration), with [bugs-001](../delivery/phase-3/bugs-001.md) tracking the fix and verification. Existing deployments that override `TFEM_SUBMISSION_MANUSCRIPT_MAX_BYTES` in a host environment file must update that override; Compose defaults apply only when it is unset. The storage sizing text in [runbook §1.1](../operations/runbook.md#11-host-sizing-hint-order-of-magnitude) remains based on the advisory 40 GB/60 GB budgets.
-
-</div>
 
 ## 9. Limitations
 
@@ -209,3 +300,5 @@ Because a submission is one multipart request that may contain both files, `depl
 - Archive-only deposits (26 items) have no PDF manuscript to measure; their archive sizes are reported separately and in the all-bundle sensitivity row.
 
 - Auxiliary statistics are conditional on having at least one non-manuscript `ORIGINAL` file and exclude the 26 archive-only deposits; the same main-PDF heuristic determines the manuscript/auxiliary split for multi-PDF items. UPCommons often stores annexes as several separate files whereas the application accepts at most one ZIP/TAR.GZ auxiliary file, so the per-item auxiliary sum is the appropriate proxy for a single consolidated auxiliary archive.
+- Title lengths use the catalogue `dc.title` metadata rather than titles entered directly in TFEM; cataloguing punctuation, accents, alternative-language titles, or Unicode composition can shift a count by a few characters. Whitespace-normalized lengths are reported, and no other normalization or transliteration is applied.
+- <mark class="revision">Student-name lengths use the catalogue `dc.contributor.author` metadata in `Surname, Given` order; they reflect the student authors recorded by UPCommons and exclude advisors, directors, and committee members. Compound surnames and multi-part given names are kept whole in their respective components; the split relies on the catalogue comma and does not normalize Unicode composition.</mark>

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 25 | 2026-12-23 | Filed bugs-003 item 5: dossier **Approved files** panel rename to **Manuscript and auxiliary material** with approved-version description; assessment confirmed, no fix applied. | — |
 | 24 | 2026-12-23 | Filed bugs-003 item 4: vice-dean `/overview?tab=theses` table column widths and Catalan header overlap; layout assessment confirmed, no fix applied. | — |
 | 23 | 2026-12-23 | Filed bugs-003 item 3: **Academic facts** **Call status** label assessed against the displayed attempt/thesis lifecycle and the separate operational **Submission** fact; naming decision required, no fix applied. | — |
 | 22 | 2026-12-23 | Filed bugs-003 item 2: student thesis workspace **Submission and versions** history table **Files** column overflow and stacked kind/filename/size layout with centered download button; assessment confirmed, no fix applied. | — |
@@ -71,7 +72,7 @@ The plan is the implementation contract; the planning brief is the accepted poli
 | [spec-005-fixtures-volume-acceptance.md](spec-005-fixtures-volume-acceptance.md) | Spec | Active — frozen at P3.6 kickoff 2026-12-20 | Phase-wide verification, synthetic fixture files and limit boundaries, P2.9/volume submission/approval/dossier/expiry scenarios, query/volume thresholds, acceptance and handoff |
 | [bugs-001.md](bugs-001.md) | Bug report | Open | nginx request-body limit conflicts with the configured manuscript and auxiliary submission limits |
 | [bugs-002.md](bugs-002.md) | Bug report | Resolved | Cross-application required/optional field-marking standard and general text-field policy (split from bugs-001 item 4); all items resolved, item 2 via amend-001 |
-| <mark class="revision">[bugs-003.md](bugs-003.md)</mark> | <mark class="revision">Bug report</mark> | <mark class="revision">Open — collecting observations</mark> | <mark class="revision">4 observations filed: **Thesis process** note spacing/footer treatment, **Submission and versions** **Files** column layout, **Academic facts** status label assessment, and **Theses overview** table column overlap; no fixes applied</mark> |
+| <mark class="revision">[bugs-003.md](bugs-003.md)</mark> | <mark class="revision">Bug report</mark> | <mark class="revision">Open — collecting observations</mark> | <mark class="revision">5 observations filed: **Thesis process** note spacing/footer treatment, **Submission and versions** **Files** column layout, **Academic facts** status label assessment, **Theses overview** table column overlap, and dossier file panel title/description; no fixes applied</mark> |
 | [amend-001.md](amend-001.md) | Amendment | Implemented | Integral text-length category redesign from bugs-002 item 2: shared six-category limits, field classification, full-stack enforcement, migration `0046_text_length_categories`, and completed implementation/verification |
 
 Plan amendments, bugs, and acceptance/handoff records will be added to this directory as they are created.

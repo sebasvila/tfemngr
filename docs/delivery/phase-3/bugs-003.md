@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 6 | 2026-12-23 | Filed item 5: vice-dean dossier **Approved files** panel should be renamed to **Manuscript and auxiliary material** and include an approved-version description; assessment confirmed, no fix applied. | — |
 | 5 | 2026-12-23 | Filed item 4: vice-dean `/overview?tab=theses` table column widths and Catalan header overlap; assessment confirmed layout review required, no fix applied. | — |
 | 4 | 2026-12-23 | Filed item 3: student thesis workspace **Academic facts** **Call status** label is misleading for the displayed attempt/thesis lifecycle state; assessed the proposed **Submission status** rename against the separate operational **Submission** fact and broader lifecycle values; naming decision required, no fix applied. | — |
 | 3 | 2026-12-23 | Filed item 2: student thesis workspace **Submission and versions** history table **Files** column can overflow the download control, especially with Catalan labels; proposed stacked file-kind and filename/size lines with a centered button; assessment confirmed, no fix applied. | — |
@@ -52,12 +53,17 @@ Triage and any fix require an explicit owner order.
    - Actual: the field is titled **Call status**, which does not describe the value it displays.
    - Context: “[student] /theses/{id}/workspace?tab=detail panel 'academic facts' field named 'CALL STATUS' is badly titled; field refers to the state of submission ot thesis; consider a more descriptive name as 'Submission status'. Assess this.”
 
-<div class="revision">
-
 4. **Theses overview table columns and Catalan title overlap** — vice-dean; `/overview?tab=theses`, theses table.
    - Expected: the table columns accommodate localized column titles and cell content without overlap at supported viewport widths, including Catalan.
    - Actual: some titles in Catalan overlap after column sizing.
    - Context: “[vicedean] /overview?tab=theses adjust table columns; some titles (Catalan) overlap;”
+
+<div class="revision">
+
+5. **Dossier “Approved files” panel title and description** — vice-dean; `/overview?tab=theses` → `/my-defence/dossier/{id}`, **Approved files** panel.
+   - Expected: the panel title names the contents — the manuscript and optional auxiliary material — rather than calling them approved files, and the panel description states that these are the files of the approved version.
+   - Actual: the panel is titled **Approved files** / **Fitxers aprovats** with no description of the approved-version condition.
+   - Context: “[vicedean] /overview?tab=theses > /my-defence/dossier/{id} panel 'Approved files' better renamed to 'Manuscript and auxiliary material'; as panel description it could be added the condition of approved version.”
 
 </div>
 
@@ -68,7 +74,8 @@ Triage and any fix require an explicit owner order.
 | 1 | Confirmed | S | `MyThesisWorkspacePage` renders the process note with `.panel-note-copy` immediately after `ProcessDiagram`; the shared `.panel-footnote` treatment adds footer separation. No fix applied. |
 | 2 | Confirmed | S | `VersionFiles` puts the kind label, filename, and size in one wrapping meta line beside the download button; longer Catalan labels compete with the button in the narrow Files column. Stack the kind above filename and size and vertically center the button; no fix applied. |
 | 3 | Confirmed — naming decision required | S | The **Call status** fact renders `displayedAttempt.status` (`ThesisAttemptStatus`), not the call's own status. **Submission status** is more descriptive than **Call status** for the student but overlaps the separate operational **Submission** fact and the lifecycle includes **Enrolled**, **Expired**, **Closed**, and **Cancelled**; choose the final label, then update i18n, tests, and terminology. No fix applied. |
-| <mark class="revision">4</mark> | <mark class="revision">Confirmed — layout review required</mark> | <mark class="revision">M</mark> | <mark class="revision">The fixed-layout theses overview table allocates only 9–10% to the Call column and varies widths by breakpoint/action count; long Catalan headers such as **Convocatòria** can overflow without a header wrapping/overflow guard. Rebalance columns and/or wrap headers safely with Catalan coverage; no fix applied.</mark> |
+| 4 | Confirmed — layout review required | M | The fixed-layout theses overview table allocates only 9–10% to the Call column and varies widths by breakpoint/action count; long Catalan headers such as **Convocatòria** can overflow without a header wrapping/overflow guard. Rebalance columns and/or wrap headers safely with Catalan coverage; no fix applied. |
+| <mark class="revision">5</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">The dossier files panel is titled **Approved files** / **Fitxers aprovats** and has no description tying its files to the approved version; rename it to **Manuscript and auxiliary material** / **Memòria i material complementari** and add an approved-version description. No fix applied.</mark> |
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -90,13 +97,19 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Pending label decision. Once chosen, update `tfe.thesis.callStatus` (or rename the key), the English and Catalan `tfe` catalogs, `ThesisFactsPanel`, frontend/visual tests, [the terminology register](../../guides/terminology.md), and the frontend style guide. No API, schema, or read-model change is required; the displayed value stays the current `ThesisAttemptStatus`.
 
-<div class="revision">
-
 ### 4. Theses overview table columns and Catalan title overlap
 
 **Confirmed — layout review required.** `OverviewPage` renders the theses table with `.overview-table-theses`, whose fixed-layout percentage widths vary by breakpoint and by action count (`has-extra-actions`, `has-many-actions`, `has-four-actions`). The **Call** column is constrained to 9–10%, while `.data-table th` uses the uppercase table-header style with `0.08em` letter spacing. Catalan labels such as **Convocatòria** — and other longer localized headers such as **Confidencialitat** — can exceed the allocated cell width. At desktop widths table header cells have no wrapping or overflow rule, so header text can spill into and overlap adjacent columns; at `<=980px` headers are forced to `white-space: nowrap`. Column sizing must account for both Catalan and English header widths and the varying action-cell widths.
 
 **Fix.** Rebalance the `/overview?tab=theses` column widths and/or allow safe header wrapping or an appropriate shorter localized label so headers and cell content do not overlap across desktop, medium, and mobile breakpoints, including the extra/many/four-action variants. Add frontend layout coverage and visual checks for Catalan and English in the allowed overview roles.
+
+<div class="revision">
+
+### 5. Dossier “Approved files” panel title and description
+
+**Confirmed.** `CommitteeDossierPage` renders the dossier file panel with only the `p35.dossier.files` title (`Approved files` / `Fitxers aprovats`) and the file list; there is no panel description. The approved version is shown separately in **Dossier metadata**. The panel contains the approved version's mandatory manuscript and optional auxiliary material, so its title should name those contents rather than implying that every file was individually approved, and a panel description should state that the listed files belong to the approved version. The terminology guide already defines **Manuscript / Memòria** and **Auxiliary file / Material complementari**.
+
+**Fix.** Rename `p35.dossier.files` to **Manuscript and auxiliary material** / **Memòria i material complementari** and add a localized panel description stating that the files belong to the approved version (for example “Files of the approved version.” / “Fitxers de la versió aprovada.”). Update dossier frontend tests, visual fixtures, and any documentation quoting the old panel title. No API, schema, or backend change is required.
 
 </div>
 
@@ -105,7 +118,8 @@ Triage and any fix require an explicit owner order.
 1. Apply `.panel-footnote` to the student thesis workspace process note and add frontend/visual coverage.
 2. Reflow the version-history **Files** column as a stacked file-kind/filename/size block with a vertically centered download button and coverage for Catalan labels and long filenames.
 3. Decide the **Academic facts** lifecycle-status label (assess **Submission status** versus **Thesis status**), then update the i18n key/catalogs, tests, terminology register, and visual coverage.
-4. <mark class="revision">Rebalance the `/overview?tab=theses` table columns and header wrapping for Catalan labels across viewport and action-count variants, with frontend and visual coverage.</mark>
+4. Rebalance the `/overview?tab=theses` table columns and header wrapping for Catalan labels across viewport and action-count variants, with frontend and visual coverage.
+5. <mark class="revision">Rename the dossier files panel to **Manuscript and auxiliary material** and add the approved-version panel description, updating i18n, tests, visual fixtures, and documentation.</mark>
 
 ## Resolution
 
@@ -114,7 +128,8 @@ Triage and any fix require an explicit owner order.
 | 1 | — | Open — no fix applied |
 | 2 | — | Open — no fix applied |
 | 3 | — | Open — naming decision required; no fix applied |
-| <mark class="revision">4</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 4 | — | Open — no fix applied |
+| <mark class="revision">5</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
 
 **Verification:** Not run; the report is open.
 

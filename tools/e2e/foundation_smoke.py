@@ -438,7 +438,7 @@ with database.write_session() as session:
         status=RegistrarTaskStatus.COMPLETED.value,
         thesis_id=thesis.id,
         student_name=student.person.display_name,
-        degree_codes=degree.code,
+        degree_code=degree.code,
         title=thesis.title,
         modality=thesis.modality,
         credits=thesis.credits,

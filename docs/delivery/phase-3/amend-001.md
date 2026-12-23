@@ -1,0 +1,266 @@
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 1 | 2026-12-23 | New document. Filed the integral text-length category redesign from bugs-002 item 2: current text-limit inventory, settled six-category policy, current field classification, backend/API/frontend/migration plan, and pending decisions and jobs. | — |
+
+# Amendment 001 — Shared text-length categories and integral text-field redesign
+
+- **Phase:** 3
+- **Type:** Amendment
+- **Status:** Proposed
+- **Opened:** 2026-12-23
+- **Applied:** —
+- **Supersedes:** the frontend-only bugs-002 item 2 assessment and seven-module draft
+- **Related:** [bugs-002](bugs-002.md), [plan.md](plan.md), [spec-001](../phase-2/spec-001-csv-exchange.md), [spec-003](spec-003-checks-advisor-evaluation-approval.md), [database conventions](../../guides/database-conventions.md), [frontend style guide](../../guides/frontend-style-guide.md)
+- **Commits:** —
+- **Verification:** —
+
+## 1. Proposal
+
+`bugs-002` item 2 originally described inconsistent text-field controls, hints, `maxLength` values, and line-preserving read-only rendering across the application. The follow-up inventory showed that the underlying problem is wider than the UI: the data model exposes 19 distinct user-visible text lengths between 32 and 10,000 characters, and the same content is bounded inconsistently across SQLAlchemy models, Alembic constraints, Pydantic schemas, service validation, CSV import validation, OpenAPI, and frontend controls.
+
+The owner directed an integral redesign rather than a frontend-only mirror of the existing limits:
+
+- rationalize lengths into a small set of named categories;
+- reduce many of the existing maxima;
+- apply one policy from database constraints through the API contract to controls and read-only display; and
+- record the full investigation, settled policy, open decisions, and implementation jobs in this amendment before implementation begins.
+
+This amendment is the working record for that redesign. The field classification tables below remain open for owner refinement; implementation is not authorized until the pending decisions are confirmed.
+
+## 2. Assessment
+
+### 2.1 Current implementation and evidence
+
+The previously reported user-visible fields used these 19 distinct character limits: `32`, `40`, `80`, `100`, `120`, `150`, `160`, `200`, `250`, `255`, `300`, `320`, `400`, `500`, `1000`, `2000`, `2500`, `4000`, and `10000`.
+
+Current enforcement is split:
+
+- Short scalar columns use SQLAlchemy `String(n)` for reference codes, identity/profile fields, titles, references, snapshots, and filenames.
+- Long-form and note fields use `Text` with effective limits in Pydantic schemas or services (for example 300 for approval check notes/exceptional reason, 1,000–2,000 for most reasons, 2,500 for the private notice, 4,000 for Registrar notes, and 10,000 for abstracts and confidentiality justification).
+- Only the review tables currently have explicit database length checks: `check_result.notes` ≤300, `exceptional_approval.reason` ≤300, and `private_approver_notice.content` ≤2,500 from migration `0045_review_text_limits`. SQLite does not enforce `VARCHAR(n)` lengths, so most `String(n)` bounds are application-level only.
+- Pydantic declarations generate OpenAPI `maxLength` values, but service validators and CSV import validators repeat limits independently. `reviews/limits.py` and `frontend/src/pages/approver/approvalRules.ts` duplicate the 300/300/2,500 review limits; the admin signature limit is another local constant (`EMAIL_SIGNATURE_MAX_LENGTH = 200`).
+- Frontend pages only partially mirror the backend limits. The approval pages and Settings signature field have explicit limits, counters, or read-only handling; most other forms lack `maxLength`, rows, live counters, minimum-length guidance, or line-preserving read-only rendering.
+
+### 2.2 Settled length categories
+
+The category names and exact maxima are settled:
+
+| Category | Max chars | Normal-line estimate | Intended use |
+|---|---:|---:|---|
+| `code` | 32 | ~0.4 line | Reference codes, code snapshots, identity-card number; single-line control |
+| `reference` | 80 | ~1 line | Single-line identifiers, references, names, positions, and short labels; single-line control |
+| `line` | 140 | ~2 lines | Single-line labels/titles/descriptions that may wrap in read-only display; single-line control |
+| `paragraph` | 320 | ~4 lines (3–5) | Short free text, notes, reasons, descriptions, decision notes; textarea for free text. Email also uses 320 and remains a single-line `type="email"` input. |
+| `page` | 2500 | ~31–35 lines (~350–420 words) | Long-form content: abstracts, justifications, private notice, longer notes, bounded system error text; textarea with internal scrolling |
+| `file` | 255 | ~1 filename line (~3.4 wrapped prose lines) | Filenames and `thesis.title`; category defines the length only, not a file upload control |
+
+Decisions embedded in the table:
+
+- A normal line is estimated at roughly 75–80 characters of prose; rendered lines vary with width and typography.
+- `paragraph` is 320 rather than 300 so email addresses fit without a separate email category. Email fields remain single-line `type="email"` controls and do not become textareas.
+- `line` was reduced from 200 to 140; `file` is a separate 255 category for filenames and `thesis.title`.
+- `page` is 2,500 characters, roughly one form page rather than a dense printed page. The existing private-notice limit of 2,500 therefore stays `page`.
+- The approval check-notes and exceptional-reason limits move from 300 to `paragraph` (320); this requires updating the approval copy and spec-003.
+- The `paragraph`/`page` minimums so far are: confidentiality justification minimum 10, People-policy access reason minimum 3. Existing other minimums of 1 remain.
+
+### 2.3 Current field classification (for owner review)
+
+The tables below record the classification as refined so far. `↑`/`↓` compare the proposed category cap with the old cap; `=` means unchanged. This is the current draft for continued owner review, not yet a frozen decision.
+
+#### People and access
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `person.first_name` | 100 | `reference` (80) | ↓ |
+| `person.last_name` | 150 | `reference` (80) | ↓ |
+| `person.email` | 320 | `paragraph` (320) | = · single-line email |
+| `person.id_card_number` | 40 | `code` (32) | ↓ |
+| `staff.position` | 120 | `reference` (80) | ↓ |
+| `staff.organisational_unit` | 160 | `reference` (80) | ↓ |
+| `staff.employee_id` | 80 | `reference` (80) | = |
+| `student.registrar_user_id` | 80 | `reference` (80) | = |
+| `external_person.organisation` | 200 | `line` (140) | ↓ |
+| `external_person.notes` | 2,000 | `paragraph` (320) | ↓ |
+| `student_topic_request_access.reason` | 3–2,000 | `paragraph` (320) | ↓ · min 3 kept |
+| `teacher_availability_exclusion.private_note` | 2,000 | `paragraph` (320) | ↓ |
+| `auth_user.login_id` | 120 | `reference` (80) | ↓ |
+
+#### Reference data and settings
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `academic_year.code` | 32 | `code` (32) | = |
+| `academic_year.name` | 200 | `reference` (80) | ↓ |
+| `term.code` | 32 | `code` (32) | = |
+| `term.name` | 200 | `reference` (80) | ↓ |
+| `degree.code` | 32 | `code` (32) | = |
+| `degree.name` | 200 | `line` (140) | ↓ |
+| `knowledge_area.code` | 32 | `code` (32) | = |
+| `knowledge_area.name` | 200 | `line` (140) | ↓ |
+| `knowledge_area.description` | 2,000 | `paragraph` (320) | ↓ |
+| `room.code` | 32 | `code` (32) | = |
+| `room.name` | 200 | `reference` (80) | ↓ |
+| `defence_call.code` | 32 | `code` (32) | = |
+| `defence_call.name` | 200 | `reference` (80) | ↓ |
+| `room_blackout.reason` | 500 | `reference` (80) | ↓ |
+| `foundation_setting.value` | unbounded; signature keys 200 | `line` (140) for signature keys | ↓ · other keys unaffected |
+
+#### Topics, theses, confidentiality
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `thesis_topic.title` | 300 | `line` (140) | ↓ |
+| `thesis_topic.abstract` | 10,000 | `page` (2,500) | ↓ |
+| `confidentiality_request.justification` | 10–10,000 | `page` (2,500) | ↓ · min 10 kept |
+| `confidentiality_request.decision_note` | 2,000 | `paragraph` (320) | ↓ |
+| `thesis.title` | 300 | `file` (255) | ↓ |
+| `thesis.abstract` | 10,000 | `page` (2,500) | ↓ |
+| `thesis.registrar_reference` | 80 | `reference` (80) | = |
+| `thesis_degree.code` | 32 | `code` (32) | = |
+| `thesis_degree.name` | 200 | `line` (140) | ↓ |
+
+#### Reviews and approvals
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `rubric.title` | 200 | `line` (140) | ↓ |
+| `rubric_dimension.title` | 200 | `line` (140) | ↓ |
+| `rubric_dimension.description` | 2,000 | `paragraph` (320) | ↓ |
+| `exceptional_approval.reason` | 300 | `paragraph` (320) | ↑ · +20 |
+| `check_result.notes` | 300 | `paragraph` (320) | ↑ · +20 |
+| `private_approver_notice.content` | 2,500 | `page` (2,500) | = |
+
+#### Registrar, enrolment, and imports
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `registrar_task.student_registrar_user_id` | 80 | `reference` (80) | = |
+| `registrar_task.student_name` | 250 | `reference` (80) | ↓ |
+| `registrar_task.degree_codes` | 400 | `code` (32) | ↓ · single primary degree code |
+| `registrar_task.title` | 300 | `line` (140) | ↓ |
+| `registrar_task.approver_name` | 250 | `line` (140) | ↓ |
+| `registrar_task.external_reference` | 80 | `reference` (80) | = |
+| `registrar_task.notes` | 4,000 | `paragraph` (320) | ↓ |
+| `registrar_event.external_reference` | 80 | `reference` (80) | = |
+| `registrar_event.notes` | 4,000 | `paragraph` (320) | ↓ |
+| `csv_import_batch.file_name` | 255 | `file` (255) | = |
+| `csv_import_batch.error_message` | unbounded | `page` (2,500) | cap added · system-generated |
+| `csv_import_row.external_reference` | 80 | `reference` (80) | = |
+| `csv_import_row.error_message` | unbounded | `page` (2,500) | cap added · system-generated |
+| `eligibility_decision.external_reference` | 80 | `reference` (80) | = |
+| `eligibility_decision.reason_text` | 1,000 | `paragraph` (320) | ↓ |
+| `eligibility_decision.correction_reason` | 2,000 | `paragraph` (320) | ↓ |
+| `thesis_attempt.late_reason` | 1,000 | `paragraph` (320) | ↓ |
+| `thesis_attempt.cancellation_reason` | 2,000 | `paragraph` (320) | ↓ |
+
+#### Committees and scheduling
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `committee_issue.reason` | 2,000 | `paragraph` (320) | ↓ |
+| `committee_issue.decision_reason` | 2,000 | `paragraph` (320) | ↓ |
+| `committee_replacement.reason` | 2,000 | `paragraph` (320) | ↓ |
+| `committee_replacement.decision_reason` | 2,000 | `paragraph` (320) | ↓ |
+| `defence_appointment.cancel_reason` | 2,000 user input | `paragraph` (320) | ↓ · internal system reason codes unaffected |
+| `scheduling_run.error_message` | unbounded | `page` (2,500) | cap added · system-generated |
+
+#### Files and notifications
+
+| Field | Old cap | Category | Change |
+|---|---:|---|---|
+| `file_object.original_filename` | 255 | `file` (255) | = |
+| `outbox_event.last_error` | unbounded | `page` (2,500) | cap added · system-generated |
+
+Additional model text fields not included in the earlier visible-field tables but to classify consistently if surfaced: `teacher.department` → `line` (140), `teacher.employee_id` → `reference` (80), `registrar_task_item.external_reference` → `reference` (80). Internal IDs, enum/status codes, hashes, storage keys, tokens, JSON snapshots, audit payloads, encrypted secrets, password/token/MFA policy fields, and non-visible technical columns remain out of scope.
+
+### 2.4 Important semantic detail: `registrar_task.degree_codes`
+
+A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a snapshot of that single degree code copied when the inscription task is created:
+
+- `create_inscription_task_in_transaction` calls `repository.thesis_degree_codes()`, which selects `ThesisDegree` rows with `kind = PRIMARY` and returns their codes; the service stores them comma-separated.
+- The API splits the stored string into `list[str]`, and the UI joins it with `·` in the Registrar queue, completion drawer, and home task metadata.
+- The plural name, list API, and `String(400)` width are leftovers from the earlier model that could store double-degree/base-degree snapshots. Migration `0035_remove_thesis_base_degrees` normalized existing inscription tasks to the single primary degree and removed `BASE` snapshots; base degrees remain reference configuration only.
+- Therefore the field is classified as `code` (32). Any historic row with more than one code is invalid against current semantics and must not drive sizing. Whether to rename the column/API/list-shaped contract to a singular form is a pending decision; until then, existing names stay unchanged.
+
+### 2.5 Frontend findings to carry into implementation
+
+- **Control/limit gaps:** `TopicFormDrawer` lacks limits on title/abstract; `ConfidentialityDrawer`/`ConfidentialityPage` lack max/rows/minimum guidance; Directory create/edit lack limits on all editable text fields; People-policy and Availability textareas lack minimum validation/counters; Registrar complete/actions render 1,000–2,000-character reasons as single-line inputs and omit reference/notes limits; Scheduling/Slots/Committees/thesis replacement reasons lack limits/rows/counters; Evaluation scheme dimension descriptions and Foundation `CrudPanel` fields lack `maxLength`/`minLength` configuration; approval/Settings already have partial patterns to generalize.
+- **Read-only line-break gaps:** confidentiality decision justification, committee review/replacement reason cells and drawers, availability private note, People-policy access-history reason, blackout reason, read-only rubric descriptions, cancellation reason, and area-description table text currently collapse line breaks where rendered as plain strings.
+- **Existing baselines:** approval pages have `ReadOnlyNote`, `approvalRules.ts` constants, and pre-wrap CSS; Settings email signature uses API `max_length`, the `{{used}} of {{max}} characters` counter, and `<pre>` preview; dossier has its own pre-wrap class. These should become shared primitives rather than be duplicated.
+- **Current proposed UI policy (still pending confirmation):** single-line inputs for `code`, `reference`, `line`, email, and name/filename surfaces; textareas for all free-text `paragraph`/`page` fields (rows 4 and 8–10 respectively, with CSS minimum height); live muted character counter on every textarea; no counters on single-line or secret fields; inline minimum validation and visible guidance; `pre-wrap`/`overflow-wrap` in details and notes, `pre-line` plus wrapping in dense tables; preserve Markdown rendering for abstracts and `<pre>` for signatures; shared `TextAreaField`, `ReadOnlyText`, `ReadOnlyNote`, and frontend limit module; CSRF/ARIA/required/help/error wiring preserved; auth/password/token and decimal fields remain governed by their existing policies.
+
+## 3. Decision
+
+### 3.1 Settled items
+
+- The integral redesign supersedes the frontend-only item 2 assessment and the earlier seven-module proposal.
+- The six categories and maxima are `code` 32, `reference` 80, `line` 140, `paragraph` 320, `page` 2500, and `file` 255. No separate email category is used.
+- `paragraph = 320` keeps email addresses within a category without turning them into textareas.
+- `registrar_task.degree_codes` is `code` 32 and represents one primary degree code; the plural/list/storage shape is legacy.
+- Minimum-length requirements already identified for confidentiality justification (10) and People-policy access reason (3) are retained and must become visible/inline validated.
+- The private-notice maximum stays 2,500 under `page`. Approval check notes and exceptional reason move from 300 to 320 under `paragraph`, requiring the corresponding spec/style-guide update.
+- `page` is 2,500 characters (~350–420 words), treated as about one normal form page rather than a dense printed page.
+
+### 3.2 Pending decisions (owner confirmation)
+
+1. Final sign-off on the full field-classification tables in §2.3, including system-generated error fields (`page` 2,500), email signatures (`line` 140), and the extra model fields listed after the tables.
+2. Frontend interaction policy: always-visible live counters on every textarea vs another presentation; conversion of every free-text note/reason/description to textarea; dense-table `pre-line` vs excerpts; inline minimum validation UX.
+3. Legacy-data handling in the reduction migration: recommended preflight/report, deterministic truncation for free-text notes/reasons/descriptions/abstracts/justifications (preserving filename extensions), and abort-with-diagnostics for unique/structured over-limit values such as login IDs, codes, and references; alternatives are aborting on every over-limit value or another approved cleanup policy.
+4. Whether to rename/simplify `registrar_task.degree_codes` (column and/or list-shaped API) or keep the legacy contract while enforcing single-degree semantics.
+5. Confirmation of the `page` cap and truncation behavior for visible system-generated error messages (`scheduling_run.error_message`, CSV batch/row errors, `outbox_event.last_error`, and the existing outbox dispatcher error limit).
+6. Confirmation of the specification/document updates: CSV import field limits in spec-001, approval 300→320 in spec-003 and the approval copy, and the shared style/database conventions.
+
+### 3.3 Proposed implementation design (after confirmation)
+
+**Backend and data model**
+
+- Add `backend/shared/text_limits.py` (or equivalent shared module) holding the six category values and required minimums, used by SQLAlchemy models/constraints, Pydantic schemas, service validators, CSV import validation, and admin signature validation.
+- Add portable database `CHECK` constraints for bounded content columns (`NULL OR length(col) <= N`, matching trimmed minimum semantics where applicable). Keep `String(module)` for `code`/`reference`/`line`/`file` and `Text` plus checks for `paragraph`/`page`, or another model/Alembic parity-equivalent scheme. SQLite length enforcement requires checks; `alembic check` and schema tests must remain green.
+- Regenerate OpenAPI and the generated SPA schema; add contract tests asserting category limits are present and aligned.
+- Add a linear migration (provisional name `0046_text_length_categories`) to reduce widths/add checks, with preflight and owner-approved legacy handling. Update seed/fixtures/volume data and cover fresh/populated/truncation/abort/downgrade paths. Document that truncation is irreversible.
+- Align CSV import validation and `spec-001` column rules, including student/teacher onboarding identities, references, email, codes, and notes.
+
+**Frontend**
+
+- Add shared limit constants mirrored from the categories, `TextAreaField` with explicit rows/max/min/required/error/help/counter wiring, and shared `ReadOnlyText`/`ReadOnlyNote`; reuse `FieldLabel`/`RequirementTag`.
+- Apply single-line vs textarea control rules, live counters for textareas, localized `form.characterCount`, minimum-length inline validation, conditional required/help behavior, and `pre-wrap`/`pre-line` read-only display across all affected pages.
+- Use category constants in `CrudPanel.FieldConfig` (`maxLength`/`minLength`) and replace local approval/settings constants and duplicate static limit hints.
+- Migrate in stages: shared primitives/approval/Settings; Topics/Confidentiality/Directory/People/Availability/Scheduling/Slots/MyDefence; Registrar/Committees/Evaluation/Foundation; final auth/outbox audit, tests, visual baselines, and docs.
+
+**Verification and documentation**
+
+- Backend tests for constants, schema/service/CSV boundaries, database checks, model/Alembic parity, OpenAPI limits, fixture validity, and migration paths.
+- Frontend tests for control choices, category limits, counters, minimum validation, conditional help, and read-only line preservation; desktop/mobile visual coverage in both locales.
+- Update this amendment's revision history and implementation record; update [database conventions](../../guides/database-conventions.md), [frontend style guide](../../guides/frontend-style-guide.md), spec-001, spec-003, and the affected delivery indexes. Run `make check`, `make schema-check`, `make api-check`, `make visual`, and migration/postgresql checks as applicable.
+
+## 4. Implementation record
+
+No implementation has been started. Record backend, migration, OpenAPI/client, frontend, fixture/test, and documentation changes here after the amendment is accepted and implemented.
+
+## 5. Verification
+
+- `make check`: pending
+- `make visual`: pending
+- `make schema-check`: pending
+- `make api-check`: pending
+- Migration/PostgreSQL checks: pending
+
+## 6. Pending jobs
+
+| Area | Job | Status |
+|---|---|---|
+| Policy | Finalise and sign off the field-classification tables in §2.3 | In review |
+| Policy | Confirm frontend interaction policy, legacy-data policy, `degree_codes` naming, system error cap, and spec impacts in §3.2 | Pending owner |
+| Backend | Add shared category constants, model/schema/service/CSV alignment, DB checks | Pending |
+| Migration | Add length-reduction migration with preflight/truncation/abort policy and tests | Pending |
+| API | Regenerate OpenAPI/client artifacts and add limit contract tests | Pending |
+| Frontend | Add shared primitives/limit constants/counter/read-only components and page migrations | Pending |
+| Verification | Update fixtures, unit/component/backend/migration/visual tests and baselines | Pending |
+| Docs | Update database conventions, frontend style guide, spec-001, spec-003, and indexes | Pending |
+| Tracking | Link resolution from bugs-002 item 2 and update Phase 3 index after implementation | Pending |

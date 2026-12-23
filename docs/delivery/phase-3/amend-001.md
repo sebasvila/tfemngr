@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-23 | Resolved coherence decision 3: `registrar_task_item.external_reference` is classified as `line` (140). | — |
 | 4 | 2026-12-23 | Resolved coherence decision 2: `person.first_name` and `person.last_name` use `code` (32), and both Registrar task name snapshots use `line` (140). | — |
 | 3 | 2026-12-23 | Resolved coherence decision 1: the title chain uses `line` (140) for topic, thesis, and Registrar task titles; `thesis.title` leaves `file`. | — |
 | 2 | 2026-12-23 | Added the relationship/snapshot coherence assessment (§2.6), corrected `registrar_task_item.external_reference` to `line`, and added coherence decisions to the pending list/jobs. | — |
@@ -56,7 +57,7 @@ The category names and exact maxima are settled:
 
 | Category | Max chars | Normal-line estimate | Intended use |
 |---|---:|---:|---|
-| `code` | 32 | ~0.4 line | Reference codes, code snapshots, identity-card number<mark class="revision">, and person given/family names</mark>; single-line control |
+| `code` | 32 | ~0.4 line | Reference codes, code snapshots, identity-card number, and person given/family names; single-line control |
 | `reference` | 80 | ~1 line | Single-line identifiers, references, names, positions, and short labels; single-line control |
 | `line` | 140 | ~2 lines | Single-line labels/titles/descriptions that may wrap in read-only display; single-line control |
 | `paragraph` | 320 | ~4 lines (3–5) | Short free text, notes, reasons, descriptions, decision notes; textarea for free text. Email also uses 320 and remains a single-line `type="email"` input. |
@@ -80,8 +81,8 @@ The tables below record the classification as refined so far. `↑`/`↓` compar
 
 | Field | Old cap | Category | Change |
 |---|---:|---|---|
-| `person.first_name` | 100 | <mark class="revision">`code` (32)</mark> | ↓ |
-| `person.last_name` | 150 | <mark class="revision">`code` (32)</mark> | ↓ |
+| `person.first_name` | 100 | `code` (32) | ↓ |
+| `person.last_name` | 150 | `code` (32) | ↓ |
 | `person.email` | 320 | `paragraph` (320) | = · single-line email |
 | `person.id_card_number` | 40 | `code` (32) | ↓ |
 | `staff.position` | 120 | `reference` (80) | ↓ |
@@ -144,7 +145,7 @@ The tables below record the classification as refined so far. `↑`/`↓` compar
 | Field | Old cap | Category | Change |
 |---|---:|---|---|
 | `registrar_task.student_registrar_user_id` | 80 | `reference` (80) | = |
-| `registrar_task.student_name` | 250 | <mark class="revision">`line` (140)</mark> | ↓ |
+| `registrar_task.student_name` | 250 | `line` (140) | ↓ |
 | `registrar_task.degree_codes` | 400 | `code` (32) | ↓ · single primary degree code |
 | `registrar_task.title` | 300 | `line` (140) | ↓ |
 | `registrar_task.approver_name` | 250 | `line` (140) | ↓ |
@@ -213,24 +214,24 @@ A thesis belongs to a single primary degree. `registrar_task.degree_codes` is a 
 | Relationship | Source | Derived/snapshot | Draft mapping | Finding |
 |---|---|---|---|---|
 | Thesis title chain | `thesis_topic.title` | `thesis.title` → `registrar_task.title` | `line` 140 → `file` 255 → `line` 140 | `thesis.title` has enough capacity but a different category; `registrar_task.title` (140) is smaller than its source (255), so a title of 141–255 characters would fail or truncate. |
-| Full name snapshots | `person.first_name` + `person.last_name` | `registrar_task.student_name`; `registrar_task.approver_name` | <mark class="revision">each `code` 32 → max display name 65; both snapshots `line` 140</mark> | <mark class="revision">Coherent: 65 ≤ 140. Historical name lengths were reviewed and fit `code` (32); no separate combined-name constraint is needed.</mark> |
+| Full name snapshots | `person.first_name` + `person.last_name` | `registrar_task.student_name`; `registrar_task.approver_name` | each `code` 32 → max display name 65; both snapshots `line` 140 | Coherent: 65 ≤ 140. Historical name lengths were reviewed and fit `code` (32); no separate combined-name constraint is needed. |
 | Degree code | `degree.code` | `thesis_degree.code`; `registrar_task.degree_codes` | `code` 32 → `code` 32; `code` 32 | Coherent after enforcing single primary-degree semantics; column shape/name and list API remain legacy. |
 | Degree name | `degree.name` | `thesis_degree.name` | `line` 140 → `line` 140 | Coherent once both limits are updated. |
 | Abstract | `thesis_topic.abstract` | `thesis.abstract` | `page` 2500 → `page` 2500 | Coherent. |
 | Registrar student ID | `student.registrar_user_id` | `registrar_task.student_registrar_user_id` | `reference` 80 → `reference` 80 | Coherent. |
-| External references | input/CSV references | task, event, thesis, eligibility, CSV row, late confirmation | `reference` 80 | Coherent once every input and CSV validator is capped at 80. `registrar_task_item.external_reference` is a generated-reference exception (max ~96), so it must be `line` 140 or treated as a technical key, not `reference` 80. |
+| External references | input/CSV references | task, event, thesis, eligibility, CSV row, late confirmation | `reference` 80 | Coherent once every input and CSV validator is capped at 80. <mark class="revision">`registrar_task_item.external_reference` is settled as `line` (140), which fits the generated-reference maximum (~96).</mark> |
 | Notes mirror | task notes and eligibility/enrolment reasons | `registrar_event.notes` | `paragraph` 320 | Coherent once all input and CSV validators are lowered to 320; they currently still allow 1,000–4,000 characters. |
 | Filenames | upload validation / CSV filename | `file_object.original_filename`; `csv_import_batch.file_name` | `file` 255 | Coherent; both validators already cap/truncate at 255. |
 | Email | `person.email` | `email_delivery.recipient` | `paragraph` 320 | Coherent; both use 320. |
 | Signature setting | per-key signature value | `foundation_setting.value` (key-scoped) | `line` 140 | Not a cross-column relationship, but the per-key validator currently allows 200; it must be reduced to 140 with the category change. |
 
-**Validation-layer coherence.** Every input schema, service validator, CSV validator, frontend `maxLength`, and OpenAPI constraint must use the same category cap as its stored column; otherwise a request can pass validation and fail at the database/on PostgreSQL. Current replicated limits that must change include: login ID 120→80; person first/last names <mark class="revision">100/150→32</mark>; ID-card 40→32; staff position/organisational unit 120/160→80; external organisation 200→140; notes and reasons 1,000/2,000/4,000→`paragraph` 320; rubric titles 200→140 and dimension descriptions 2,000→320; reference names 200→140 and area descriptions 2,000→320; blackout reason 500→80; email signature 200→140; approval check notes/exceptional reason 300→320; and CSV spec notes 2,000/4,000→320. CSV values must also be validated before creating `CsvImportRow` so an over-limit reference cannot reach a narrow column.
+**Validation-layer coherence.** Every input schema, service validator, CSV validator, frontend `maxLength`, and OpenAPI constraint must use the same category cap as its stored column; otherwise a request can pass validation and fail at the database/on PostgreSQL. Current replicated limits that must change include: login ID 120→80; person first/last names 100/150→32; ID-card 40→32; staff position/organisational unit 120/160→80; external organisation 200→140; notes and reasons 1,000/2,000/4,000→`paragraph` 320; rubric titles 200→140 and dimension descriptions 2,000→320; reference names 200→140 and area descriptions 2,000→320; blackout reason 500→80; email signature 200→140; approval check notes/exceptional reason 300→320; and CSV spec notes 2,000/4,000→320. CSV values must also be validated before creating `CsvImportRow` so an over-limit reference cannot reach a narrow column.
 
 **Coherence decisions required.**
 
 1. **Title chain.** Resolved — Option A: `thesis_topic.title`, `thesis.title`, and `registrar_task.title` all use `line` (140). `file` (255) remains filename-only.
-2. **Full-name snapshots.** <mark class="revision">Resolved — `person.first_name` and `person.last_name` use `code` (32), giving a maximum composed display name of 65 characters; both `registrar_task.student_name` and `registrar_task.approver_name` use `line` (140). Historical name lengths were reviewed and fit the 32-character name fields, so no separate combined-name constraint is needed.</mark>
-3. **Generated task-item reference.** Confirm `registrar_task_item.external_reference` as `line` 140 (fits generated references) or explicitly exclude it as an internal technical key alongside dedupe keys and JSON payloads.
+2. **Full-name snapshots.** Resolved — `person.first_name` and `person.last_name` use `code` (32), giving a maximum composed display name of 65 characters; both `registrar_task.student_name` and `registrar_task.approver_name` use `line` (140). Historical name lengths were reviewed and fit the 32-character name fields, so no separate combined-name constraint is needed.
+3. **Generated task-item reference.** <mark class="revision">Resolved — Option A: `registrar_task_item.external_reference` uses `line` (140), fitting generated references and 80-character user/CSV references.</mark>
 4. **Validation alignment.** Confirm that all Pydantic schemas, services, CSV validators, OpenAPI fields, and frontend controls will be lowered to the category caps in the same change, including the per-key signature validator and CSV pre-persistence validation.
 
 ## 3. Decision

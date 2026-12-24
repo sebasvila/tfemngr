@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 23 | 2026-12-24 | Added the Agenda page proposal artifact for Amendment 003 to the design artifacts index. |
 | 22 | 2026-12-24 | Added the normative iconography guide to the start-here index; recorded Amendment 002 implementation in Phase 3. |
 | 21 | 2026-12-22 | Added the supervision manual for Vicedegà and degree coordinators, linked it from the index, and refreshed the index date. |
 | 20 | 2026-12-21 | Added the application size baseline record and linked it from the product sources and history index; refreshed the documentation index date. |
@@ -32,7 +33,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-12-24</mark>
+**Last organized:** 2026-12-24
 
 ## 1. Start here
 
@@ -44,7 +45,7 @@
 | Security requirements and controls | [Security baseline](guides/security-baseline.md) |
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
-| <mark class="revision">Application iconography register and component</mark> | <mark class="revision">[Iconography guide](guides/iconography.md)</mark> |
+| Application iconography register and component | [Iconography guide](guides/iconography.md) |
 | Font stacks and Catalan ela geminada | [Font stacks guide](guides/font-stacks.md) |
 | Terminology and UI labels | [Terminology register](guides/terminology.md) |
 | Final evaluation values and Catalan labels | [Evaluation results](guides/evaluation-results.md) |
@@ -96,6 +97,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 ## 4. Design artifacts
 
 - [Frontend visual reference](design/frontend-style-reference.html)
+- <mark class="revision">[Agenda page proposal](design/agenda-page-proposal.html) — proposed page layout for Amendment 003.</mark>
 - [Directory layout proposal](design/directory-layout-proposal.html)
 - [Directory edit proposal](design/directory-edit-proposal.html)
 - [Directory table style proposal](design/directory-table-style-proposal.html)

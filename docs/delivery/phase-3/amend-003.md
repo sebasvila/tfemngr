@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-12-24 | Added the [Agenda page proposal](../../design/agenda-page-proposal.html) design artifact for the direct left-rail entry, desktop/mobile page layout, row anatomy, states, labels, and Amendment 003 alignment. | — |
 | 9 | 2026-12-24 | Added accepted access requirement: the teacher Agenda must be directly reachable from the left navigation rail through an **Agenda** menu entry opening the agenda without an intermediate page or submenu. | — |
 | 8 | 2026-12-24 | Resolved D7 and accepted Amendment 003: agenda/export window is upcoming plus the past 30 days; teacher duty only (dual-profile own student defence excluded); approved labels **Agenda** and **Download calendar (.ics) / Descarregar el calendari (.ics)** in the terminology register. All D1–D7 settled; implementation authorized. | — |
 | 7 | 2026-12-24 | Resolved D6: persist an explicit per-defence calendar event key and monotonic revision/change counter (with migration) rather than deriving UID/SEQUENCE from the appointment supersession chain. | — |
@@ -24,7 +25,7 @@
 - **Opened:** 2026-12-24
 - **Applied:** —
 - **Supersedes:** —
-- **Related:** [plan.md](plan.md), [terminology](../../guides/terminology.md), [authorization model](../../guides/authorization-model.md), [security baseline](../../guides/security-baseline.md), [notification policy](../../guides/notification-policy.md), [teacher manual](../../manuals/teacher.ca.md), [README](README.md)
+- **Related:** <mark class="revision">[Agenda page proposal](../../design/agenda-page-proposal.html)</mark>, [plan.md](plan.md), [terminology](../../guides/terminology.md), [authorization model](../../guides/authorization-model.md), [security baseline](../../guides/security-baseline.md), [notification policy](../../guides/notification-policy.md), [teacher manual](../../manuals/teacher.ca.md), [README](README.md)
 - **Commits:** —
 - **Verification:** —
 
@@ -69,7 +70,7 @@ This amendment records the assessment and proposed direction. The owner confirme
 3. **Unused endpoint.** The confirmed-appointment endpoint already includes supervision appointments but is not surfaced in the UI.
 4. **No calendar export contract.** There is no stable event identity, revision/sequence rule, cancellation representation, timezone serialization, or download/delivery mechanism.
 5. **Reschedule identity hazard.** Appointment rows and their versions are not suitable directly as calendar identity/revision because a reschedule creates a new row with a reset version. Using them would duplicate events or emit non-monotonic revisions.
-6. <mark class="revision">**No direct Agenda entry in the left rail.** The teacher rail currently links to `/my-defence` as **Committee participation**; the agenda needs a direct **Agenda** entry from the left navigation menu.</mark>
+6. **No direct Agenda entry in the left rail.** The teacher rail currently links to `/my-defence` as **Committee participation**; the agenda needs a direct **Agenda** entry from the left navigation menu.
 
 ### 2.3 Calendar update, deletion, and idempotence contract
 
@@ -96,7 +97,7 @@ The following is required of the calendar projection, whichever delivery mechani
 ### 2.5 Affected surfaces and contracts
 
 - Backend: `backend/modules/scheduling/service.py` and `schemas.py`; a new calendar read/export service or module with persisted per-defence event key/revision state and migration; OpenAPI/client regeneration; authorization and object-scope tests.
-- Frontend: `frontend/src/pages/MyDefencePage.tsx`, <mark class="revision">`frontend/src/components/layout/PrimaryNavigation.tsx`, `frontend/src/components/Layout.tsx`, `frontend/src/app/routeMeta.ts`,</mark> `frontend/src/features/scheduling/api.ts`, routes/i18n copy, and the authenticated download control<mark class="revision">, with a direct left-rail **Agenda** entry linking straight to the agenda</mark>.
+- Frontend: `frontend/src/pages/MyDefencePage.tsx`, `frontend/src/components/layout/PrimaryNavigation.tsx`, `frontend/src/components/Layout.tsx`, `frontend/src/app/routeMeta.ts`, `frontend/src/features/scheduling/api.ts`, routes/i18n copy, and the authenticated download control, with a direct left-rail **Agenda** entry linking straight to the agenda.
 - Documentation: terminology register (new labels such as the agenda and calendar download before introducing UI copy), authorization model, security baseline, teacher manual, architecture revision, and this amendment's implementation record.
 - Tests: golden ICS output, escaping/folding, UTF-8 names, DST, stable UID/revision across reschedule/cancel/replacement, idempotent duplicate download/import, ETag/304, role deduplication, authorization and disabled-account rejection for authenticated download, and client compatibility for update/delete.
 
@@ -122,7 +123,8 @@ All owner decisions D1–D7 are settled; Amendment 003 is accepted.
 ### 3.1 Accepted direction
 
 - Add a chronological **Agenda** section to `/my-defence`, showing upcoming confirmed appointments plus the past 30 days, keeping committee participation usable for issue filing and linking each agenda row to the thesis/dossier where authorized.
-- <mark class="revision">Expose the Agenda directly from the left navigation rail via an **Agenda** menu entry; selecting it opens the agenda without an intermediate page or submenu.</mark>
+- Expose the Agenda directly from the left navigation rail via an **Agenda** menu entry; selecting it opens the agenda without an intermediate page or submenu.
+- <mark class="revision">Design reference: the [Agenda page proposal](../../design/agenda-page-proposal.html) illustrates the direct left-rail entry, desktop/mobile layout, row anatomy, empty/loading/error states, approved labels, and decision alignment.</mark>
 - Include **confirmed** appointments where the teacher is a committee member or has an existing supervision relationship with a student (`ADVISOR`, `CO_ADVISOR`, or `TUTOR`), with the role shown; these supervision relationships are the complete scope. Keep provisional appointments out. A dual-profile user's own student defence is excluded.
 - Implement **one calendar projection** with stable per-defence UID, monotonic revision/`SEQUENCE`, state-based timestamps, explicit cancellation/tombstone semantics, bounded windows, deterministic output, and `ETag`/304 support.
 - Provide authenticated `.ics` download from the same projection. Support modification/deletion in the contract and verify which calendar clients apply it on re-import; state the supported behaviour rather than promising universal client re-import deletion.
@@ -159,7 +161,7 @@ Not verified — accepted policy and decisions only; implementation has not star
 | Job | Scope | Status |
 |---|---|---|
 | Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | Done — 2026-12-24 |
-| Extend the personal defence read model/agenda | Role context, confirmed-only teacher duty scope (exclude own student defence for dual-profile users), chronological **Agenda** with upcoming plus past 30 days on `/my-defence`, <mark class="revision">direct left-rail **Agenda** entry opening the agenda directly,</mark> links to authorized thesis/dossier targets | Pending |
+| Extend the personal defence read model/agenda | Role context, confirmed-only teacher duty scope (exclude own student defence for dual-profile users), chronological **Agenda** with upcoming plus past 30 days on `/my-defence`, direct left-rail **Agenda** entry opening the agenda directly, links to authorized thesis/dossier targets | Pending |
 | Define the calendar projection contract | Persisted event key/revision migration, stable UID, monotonic `SEQUENCE`, bounded cancellation/tombstone behaviour, timezone handling, deterministic output, and bounded window | Pending |
 | Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | Pending |
 | Decide and, if accepted, implement subscription | Dropped with D3: no subscription service, capability URL, feed endpoint, or token persistence | Dropped — 2026-12-24 |

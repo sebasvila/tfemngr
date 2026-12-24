@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-24 | Resolved D4: standard calendar event content only — thesis title, student name, role, room/time, and app link; no privacy-minimal export mode. Private content, other emails, and invitations remain excluded. | — |
 | 4 | 2026-12-24 | Resolved D2: teacher agenda and authenticated `.ics` export include confirmed appointments only; provisional appointments remain internal staff-only and provisional moves stay silent. | — |
 | 3 | 2026-12-24 | Resolved D3: authenticated `.ics` download only; no automatic subscription service, capability URL, feed endpoint, or token persistence. Removed subscription from proposal, confirmed gaps, affected surfaces, alternatives, and pending jobs; retained download idempotence and ETag/304 contract. | — |
 | 2 | 2026-12-24 | Resolved D1: the agenda covers committee service plus students with an existing advisor, co-advisor, or tutor relationship to the teacher; “co-students” was only descriptive wording. Removed the observer/co-student attendance gap and alternative; no separate attendance feature is proposed. | — |
@@ -78,13 +79,13 @@ The following is required of the calendar projection, whichever delivery mechani
 - **Idempotence.** Repeated authenticated downloads with unchanged state must not create duplicates, must not bump `SEQUENCE`, and should return `304 Not Modified` when the client presents the matching `ETag`. A teacher matching several relationships still gets one event per appointment.
 - **Bounded windows.** The export should include upcoming events plus a defined recent window and cancelled tombstones for a defined period, rather than unbounded history.
 - **Time handling.** Serialize with the configured school timezone and include correct timezone data (or canonical UTC times), with tests around DST changes.
-- **Content.** Use RFC 5545 escaping, UTF-8, and 75-octet folding. The event should carry room, thesis/student identity needed to recognise the duty, the teacher's role, and a link to the app. It must not include abstracts, private notices, evaluation data, other people's email addresses, or attendee/organizer invitations. The app remains the source of truth; calendar import delays and client reminders do not replace workflow notifications.
+- **Content.** Use RFC 5545 escaping, UTF-8, and 75-octet folding. <mark class="revision">The event carries the thesis title, student name, teacher role, room, start/end time, and an app link; this is the standard content only, with no privacy-minimal export mode.</mark> It must not include abstracts, private notices, evaluation data, other people's email addresses, or attendee/organizer invitations. The app remains the source of truth; calendar import delays and client reminders do not replace workflow notifications.
 
 ### 2.4 Security and privacy boundary
 
 - **Authenticated `.ics` download** from a logged-in session is low risk and straightforward. Re-importing a downloaded file may update existing entries in clients that honour UID/`SEQUENCE`/cancellation records, but client behaviour varies, especially for deletion and Outlook. This must be covered by an explicit supported-client verification rather than assumed.
 - **Automatic subscription is out of scope:** it would require an unauthenticated bearer capability URL because calendar clients cannot complete the application's session/MFA flow, which is an exception to the strict session/MFA baseline. By owner decision D3 (2026-12-24), no subscription URL, feed endpoint, capability token, or token-management surface is provided; authenticated `.ics` download is the sole delivery mechanism.
-- The teacher should be warned that the calendar provider will receive the event details. A privacy-minimal event option may be considered if student names or thesis titles are not acceptable to third-party calendar providers.
+- <mark class="revision">The teacher should be warned that the calendar provider will receive the standard event details, including thesis title and student name. No privacy-minimal event option is provided; a teacher who does not want third-party calendar processing can avoid importing the `.ics` file.</mark>
 - No calendar link may grant access to check/evaluation content, dossier downloads, or management views.
 
 ### 2.5 Affected surfaces and contracts
@@ -101,7 +102,8 @@ The following is required of the calendar projection, whichever delivery mechani
 - **Emailing `.ics` attachments or calendar invitations:** rejected as the primary mechanism; one-shot attachments go stale, leak data to recipients, and cannot reflect later changes or revocations. Existing workflow emails remain separate.
 - **Automatic subscription/capability URL:** rejected by owner decision D3; no feed endpoint, token persistence, or subscription service will be implemented. Authenticated `.ics` download is the only delivery mechanism.
 - **Separate co-student/classmate attendance:** rejected and dropped from scope; supervision through `ADVISOR`, `CO_ADVISOR`, or `TUTOR` is the complete relationship model, with no observer or invitation feature.
-- <mark class="revision">**Showing provisional appointments in the teacher agenda/calendar export:** rejected by owner decision D2 (2026-12-24); provisional appointments remain internal staff-only and provisional moves stay silent. A separate policy decision would be required to change this.</mark>
+- **Showing provisional appointments in the teacher agenda/calendar export:** rejected by owner decision D2 (2026-12-24); provisional appointments remain internal staff-only and provisional moves stay silent. A separate policy decision would be required to change this.
+- <mark class="revision">**Privacy-minimal event mode:** rejected by owner decision D4 (2026-12-24); one standard event content format is exported, carrying thesis title, student name, role, room/time, and app link.</mark>
 - **Full OAuth/CalDAV integration:** disproportionate for this single-school application unless the owner explicitly requires provider-native synchronisation.
 - **Including vice-dean/coordinator oversight rosters:** rejected for the personal agenda; oversight is a management view, not the teacher's own TFE duty.
 
@@ -115,19 +117,20 @@ No policy is settled yet. The following direction is proposed for owner confirma
 - Include **confirmed** appointments where the teacher is a committee member or has an existing supervision relationship with a student (`ADVISOR`, `CO_ADVISOR`, or `TUTOR`), with the role shown; these supervision relationships are the complete scope. Keep provisional appointments out.
 - Implement **one calendar projection** with stable per-defence UID, monotonic revision/`SEQUENCE`, state-based timestamps, explicit cancellation/tombstone semantics, bounded windows, deterministic output, and `ETag`/304 support.
 - Provide authenticated `.ics` download from the same projection. Support modification/deletion in the contract and verify which calendar clients apply it on re-import; state the supported behaviour rather than promising universal client re-import deletion.
+- <mark class="revision">Export standard event content only: thesis title, student name, teacher role, room, time, and an app link; do not provide a privacy-minimal mode.</mark>
 - Do not provide an automatic subscription service: authenticated `.ics` download is the sole calendar delivery mechanism, with no feed URL, capability token, or subscription-management UI.
 - Update terminology, teacher manual, authorization/security documentation, and the architecture record before user-facing labels are introduced.
 
 ### 3.2 Pending owner decisions
 
-<mark class="revision">D1, D2 and D3 are resolved below; D4–D7 remain pending owner confirmation.</mark>
+<mark class="revision">D1–D4 resolved below; D5–D7 remain pending owner confirmation.</mark>
 
 | # | Decision | Options / current draft |
 |---|---|---|
 | D1 | Scope of student-defence inclusion | **Resolved 2026-12-24** — committee service plus students with an existing `ADVISOR`, `CO_ADVISOR`, or `TUTOR` relationship to the teacher. “Co-students” was only descriptive wording; no separate co-student, classmate, observer, or invitation feature is introduced. |
-| D2 | <mark class="revision">Provisional appointments</mark> | <mark class="revision">**Resolved 2026-12-24** — confirmed appointments only in the teacher agenda and authenticated `.ics` export. Provisional appointments remain internal staff-only and provisional moves stay silent.</mark> |
+| D2 | Provisional appointments | **Resolved 2026-12-24** — confirmed appointments only in the teacher agenda and authenticated `.ics` export. Provisional appointments remain internal staff-only and provisional moves stay silent. |
 | D3 | Calendar delivery and automatic updates | **Resolved 2026-12-24** — authenticated `.ics` download only. No subscription URL, capability token, feed endpoint, or automatic subscription service is implemented. |
-| D4 | Event content and privacy | Include thesis title, student name, role, room, and app link (proposed); whether to offer a privacy-minimal mode that omits student name/title for third-party calendar providers |
+| D4 | <mark class="revision">Event content and privacy</mark> | <mark class="revision">**Resolved 2026-12-24** — standard event content only: thesis title, student name, teacher role, room, time, and an app link. No privacy-minimal export mode is provided; abstracts, private notices, evaluation data, other people's emails, and invitations remain excluded.</mark> |
 | D5 | Cancellation/tombstone contract | Explicit `STATUS:CANCELLED` tombstones for a bounded period, plus verified supported-client behaviour; or another deletion contract if client testing shows a better approach |
 | D6 | Event identity/revision storage | Persist an explicit event key/revision or monotonic change counter (recommended for reliable `UID`/`SEQUENCE`); or derive and test it from the appointment supersession chain without a migration |
 | D7 | Agenda window and terminology | Upcoming plus defined recent/past window; confirm whether teacher duty only or also a dual-profile teacher's own student defence; approve the user-facing agenda/calendar labels through the terminology register |
@@ -144,7 +147,7 @@ Not verified — proposal and assessment only.
 
 | Job | Scope | Status |
 |---|---|---|
-| Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | <mark class="revision">D1–D3 resolved — 2026-12-24; D4–D7 pending</mark> |
+| Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | <mark class="revision">D1–D4 resolved — 2026-12-24; D5–D7 pending</mark> |
 | Extend the personal defence read model/agenda | Role context, confirmed-only scope, chronological upcoming/past view on `/my-defence`, links to authorized thesis/dossier targets | Pending |
 | Define the calendar projection contract | Stable UID, monotonic revision/sequence, cancellation/tombstone behavior, timezone handling, deterministic output, bounded window, and privacy-minimal fields | Pending |
 | Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | Pending |

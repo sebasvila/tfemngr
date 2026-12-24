@@ -148,6 +148,7 @@ def test_clerk_review_provisional_move(
     database: Database,
     app_settings: Settings,
     superuser_client: tuple[object, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     del superuser_client
     from backend.cli.fixtures.workflows import (
@@ -155,6 +156,10 @@ def test_clerk_review_provisional_move(
         move_appointment,
         slot_for,
     )
+    from backend.modules.scheduling.service import SchedulingService
+
+    fixed_now = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
+    monkeypatch.setattr(SchedulingService, "_now", lambda _self: fixed_now)
 
     context = build_context(
         database,

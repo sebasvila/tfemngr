@@ -211,7 +211,6 @@ export const p35 = {
   "p35.exceptional.actionFor": "Aprovació excepcional per a {{title}}",
 
   "p35.dossier.actionFor": "Dossier de {{title}}",
-  "p35.dossier.action": "Dossier",
   "p35.dossier.kicker": "Dossier de defensa",
   "p35.dossier.title": "Dossier de defensa",
   "p35.dossier.metadataTitle": "Metadades del dossier",

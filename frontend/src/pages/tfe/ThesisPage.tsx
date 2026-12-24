@@ -83,9 +83,6 @@ export function ThesisPage() {
     ),
   );
   const isVice = Boolean(session?.user.roles.includes("VICEDEAN"));
-  const isCoordinator = Boolean(
-    session?.user.roles.includes("DEGREE_COORDINATOR"),
-  );
   const isOperationalSubmissionReader = Boolean(
     session?.user.roles.some((role) =>
       [
@@ -147,13 +144,6 @@ export function ThesisPage() {
   );
   const latestAttempt = thesis?.attempts?.at(-1);
   const isCoAdvisor = thesis?.your_role?.role === "CO_ADVISOR";
-  const oversightDossierAttempt =
-    (isVice || isCoordinator) &&
-    latestAttempt &&
-    (thesis?.visible_state === "APPROVED_FOR_DEFENCE" ||
-      thesis?.visible_state === "DEFENDED")
-      ? latestAttempt
-      : undefined;
   const submissionStatusQuery = useQuery({
     queryKey: ["submissions", "attempt", latestAttempt?.id],
     queryFn: () => getAttemptSubmission(latestAttempt!.id),
@@ -447,21 +437,6 @@ export function ThesisPage() {
               )}
             >
               {t("p35.exceptional.action")}
-            </Link>
-          </div>
-        ) : null}
-        {oversightDossierAttempt ? (
-          <div className="link-row">
-            <Link
-              className="button button-secondary"
-              to={withOverviewReturn(
-                `/my-defence/dossier/${oversightDossierAttempt.id}?thesisId=${thesis.id}`,
-              )}
-              aria-label={t("p35.dossier.actionFor", {
-                title: thesis.title,
-              })}
-            >
-              {t("p35.dossier.action")}
             </Link>
           </div>
         ) : null}

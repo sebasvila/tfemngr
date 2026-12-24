@@ -805,6 +805,7 @@ async function expectOverviewTableHeadersContained(
     ].filter(
       (header) =>
         !header.classList.contains("overview-detail-cell") &&
+        !header.classList.contains("committee-defence-actions-cell") &&
         getComputedStyle(header).display !== "none",
     );
     const issues: string[] = [];
@@ -1353,6 +1354,75 @@ test("committee and defence overview in Catalan", async ({ page }, testInfo) => 
   await capture(page, testInfo, "committee-defence-overview-ca");
 });
 
+test("committee and defence overview columns stay balanced at medium widths", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the desktop table layout at medium viewport widths.",
+  );
+  await installApi(page, sessionFor("VICEDEAN", "ca"), {
+    "/api/v1/tfe-overview/committee-defence": committeeDefenceOverview,
+  });
+  for (const width of [1184, 1024, 981]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/committee-defence");
+    await expect(page.locator(".committee-defence-table")).toBeVisible();
+    await expect(page.getByText("Reliable systems")).toBeVisible();
+    await expectOverviewTableHeadersContained(page, ".committee-defence-table");
+    const metrics = await page.evaluate(() => {
+      const table = document.querySelector<HTMLElement>(
+        ".committee-defence-table",
+      );
+      const wrapper = table?.closest<HTMLElement>(".overview-table-wrap");
+      const tableRect = table?.getBoundingClientRect();
+      const actionsCell = table?.querySelector<HTMLElement>(
+        "tbody td.committee-defence-actions-cell",
+      );
+      const actions = actionsCell?.querySelector<HTMLElement>(
+        ".committee-defence-actions",
+      );
+      const actionsRect = actions?.getBoundingClientRect();
+      const cellRect = actionsCell?.getBoundingClientRect();
+      const columns = table
+        ? [...table.querySelectorAll<HTMLElement>("thead th")].map((header) =>
+            Number((header.getBoundingClientRect().width / (tableRect?.width ?? 1)).toFixed(3)),
+          )
+        : [];
+      return {
+        docOverflow:
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth,
+        tableFits:
+          !tableRect || !wrapper
+            ? false
+            : tableRect.width <= wrapper.getBoundingClientRect().width + 1,
+        actionsFit:
+          !actionsRect ||
+          !cellRect ||
+          (actionsRect.left >= cellRect.left - 1 &&
+            actionsRect.right <= cellRect.right + 1),
+        columns,
+      };
+    });
+    expect(metrics.docOverflow).toBeLessThanOrEqual(1);
+    expect(metrics.tableFits).toBe(true);
+    expect(metrics.actionsFit).toBe(true);
+    expect(metrics.columns).toHaveLength(6);
+    expect(metrics.columns[0]).toBeGreaterThanOrEqual(0.17);
+    expect(metrics.columns[1]).toBeGreaterThanOrEqual(0.12);
+    expect(metrics.columns[2]).toBeGreaterThanOrEqual(0.16);
+    expect(metrics.columns[3]).toBeGreaterThanOrEqual(0.15);
+    expect(metrics.columns[4]).toBeGreaterThanOrEqual(0.25);
+    expect(metrics.columns[5]).toBeGreaterThanOrEqual(0.09);
+    await capture(
+      page,
+      testInfo,
+      `committee-defence-overview-${width}`,
+    );
+  }
+});
+
 test("overview keeps long titles inside the table", async ({
   page,
 }, testInfo) => {
@@ -1785,100 +1855,133 @@ test("theses in progress by visible state", async ({ page }, testInfo) => {
   await capture(page, testInfo, "theses-in-progress");
 });
 
-test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
-  const workspaceThesis = makeThesis({
-    status: "INSCRIBED",
-    visible_state: "SUBMISSION_PENDING",
-    registrar_confirmed_at: "2026-11-12T10:00:00Z",
-    registrar_reference: "HV-INSC-001",
-    agreement: {
-      id: "agreement-1",
-      student_accepted_at: "2026-11-05T09:00:00Z",
-      approver_accepted_at: "2026-11-04T09:00:00Z",
-      student_accepted_by_user_id: "user-student",
-      approver_accepted_by_user_id: "user-teacher",
-      student_accepted_thesis_version: 1,
-      approver_accepted_thesis_version: 1,
-      version: 2,
+const workspaceThesis = makeThesis({
+  status: "INSCRIBED",
+  visible_state: "SUBMISSION_PENDING",
+  registrar_confirmed_at: "2026-11-12T10:00:00Z",
+  registrar_reference: "HV-INSC-001",
+  agreement: {
+    id: "agreement-1",
+    student_accepted_at: "2026-11-05T09:00:00Z",
+    approver_accepted_at: "2026-11-04T09:00:00Z",
+    student_accepted_by_user_id: "user-student",
+    approver_accepted_by_user_id: "user-teacher",
+    student_accepted_thesis_version: 1,
+    approver_accepted_thesis_version: 1,
+    version: 2,
+  },
+  enrolment: {
+    attempt_id: "attempt-1",
+    source: "ORDINARY",
+    enrolment_confirmed_at: "2026-11-21T10:00:00Z",
+    call_code: "HV-ORD",
+    call_name: "Human fixture ordinary call",
+    call_kind: "ORDINARY" as const,
+    term_code: "HV-T1",
+    term_name: "Human fixture current term",
+    academic_year_code: "2026-2027",
+  },
+  committee: {
+    id: "committee-1",
+    status: "ACTIVE",
+    created_at: "2026-11-21T10:00:00Z",
+    members: [
+      {
+        member_id: "member-president",
+        teacher_id: "teacher-president",
+        display_name: "President Teacher",
+        role: "PRESIDENT",
+      },
+      {
+        member_id: "member-first",
+        teacher_id: "teacher-first",
+        display_name: "Replacement Teacher",
+        role: "FIRST_VOCAL",
+      },
+      {
+        member_id: "member-second",
+        teacher_id: "teacher-second",
+        display_name: "Second Vocal Teacher",
+        role: "SECOND_VOCAL",
+      },
+    ],
+  },
+  defence: {
+    id: "appointment-1",
+    state: "CONFIRMED",
+    slot_date: "2026-12-21",
+    start_time: "09:00:00",
+    end_time: "10:00:00",
+    room_code: "HV-R1",
+    room_name: "Human fixture room 1",
+    call_code: "HV-ORD",
+    call_name: "Human fixture ordinary call",
+    confirmed_at: "2026-11-21T10:00:00Z",
+  },
+});
+const workspaceCalendar = {
+  thesis_id: workspaceThesis.id,
+  academic_year_id: "year-1",
+  academic_year_code: "HV-2026-2027",
+  term_id: "term-1",
+  term_code: "HV-T1",
+  term_name: "Human fixture current term",
+  inscription_deadline: "2026-11-26T22:59:00Z",
+  timezone: "Europe/Madrid",
+  current_call_id: "call-1",
+  next_action: "ENROLLED",
+  calls: [
+    {
+      call_id: "call-1",
+      code: "HV-ORD",
+      name: "Human fixture ordinary call",
+      kind: "ORDINARY",
+      enrolment_opens_at: "2026-11-07T00:00:00Z",
+      enrolment_closes_at: "2026-11-28T22:59:00Z",
+      submission_deadline: "2026-12-06T22:59:00Z",
+      defence_starts_on: "2026-12-21",
+      defence_ends_on: "2027-01-04",
+      is_current: true,
     },
-    enrolment: {
-      attempt_id: "attempt-1",
-      source: "ORDINARY",
-      enrolment_confirmed_at: "2026-11-21T10:00:00Z",
-      call_code: "HV-ORD",
-      call_name: "Human fixture ordinary call",
-      call_kind: "ORDINARY" as const,
-      term_code: "HV-T1",
-      term_name: "Human fixture current term",
-      academic_year_code: "2026-2027",
-    },
-    committee: {
-      id: "committee-1",
-      status: "ACTIVE",
-      created_at: "2026-11-21T10:00:00Z",
-      members: [
-        {
-          member_id: "member-president",
-          teacher_id: "teacher-president",
-          display_name: "President Teacher",
-          role: "PRESIDENT",
-        },
-        {
-          member_id: "member-first",
-          teacher_id: "teacher-first",
-          display_name: "Replacement Teacher",
-          role: "FIRST_VOCAL",
-        },
-        {
-          member_id: "member-second",
-          teacher_id: "teacher-second",
-          display_name: "Second Vocal Teacher",
-          role: "SECOND_VOCAL",
-        },
-      ],
-    },
-    defence: {
-      id: "appointment-1",
-      state: "CONFIRMED",
-      slot_date: "2026-12-21",
-      start_time: "09:00:00",
-      end_time: "10:00:00",
-      room_code: "HV-R1",
-      room_name: "Human fixture room 1",
-      call_code: "HV-ORD",
-      call_name: "Human fixture ordinary call",
-      confirmed_at: "2026-11-21T10:00:00Z",
-    },
-  });
+  ],
+};
+
+test("my thesis process adapts at 820px width", async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the tablet-width process layout.",
+  );
+  await page.setViewportSize({ width: 820, height: 1000 });
   await installApi(page, sessionFor("STUDENT"), {
     "/api/v1/topic-requests": list([acceptedRequest]),
     [`/api/v1/theses/${workspaceThesis.id}`]: workspaceThesis,
-    "/api/v1/me/term-calendar": {
-      thesis_id: workspaceThesis.id,
-      academic_year_id: "year-1",
-      academic_year_code: "HV-2026-2027",
-      term_id: "term-1",
-      term_code: "HV-T1",
-      term_name: "Human fixture current term",
-      inscription_deadline: "2026-11-26T22:59:00Z",
-      timezone: "Europe/Madrid",
-      current_call_id: "call-1",
-      next_action: "ENROLLED",
-      calls: [
-        {
-          call_id: "call-1",
-          code: "HV-ORD",
-          name: "Human fixture ordinary call",
-          kind: "ORDINARY",
-          enrolment_opens_at: "2026-11-07T00:00:00Z",
-          enrolment_closes_at: "2026-11-28T22:59:00Z",
-          submission_deadline: "2026-12-06T22:59:00Z",
-          defence_starts_on: "2026-12-21",
-          defence_ends_on: "2027-01-04",
-          is_current: true,
-        },
-      ],
-    },
+    "/api/v1/me/term-calendar": workspaceCalendar,
+  });
+  await page.goto(`/theses/${workspaceThesis.id}/workspace`);
+  const processPanel = page.locator("section", { hasText: "Thesis process" });
+  await expect(processPanel.locator(".process-mobile")).toBeVisible();
+  await expect(processPanel.locator(".process-desktop")).toHaveCount(0);
+  const metrics = await processPanel.locator(".process-measure").evaluate((element) => {
+    const stages = [...element.querySelectorAll(".process-mobile-stage")];
+    const panel = element.closest("section") as HTMLElement;
+    return {
+      scrollFits: element.scrollWidth <= element.clientWidth + 1,
+      stageCount: stages.length,
+      lastStageRight: stages.at(-1)?.getBoundingClientRect().right ?? 0,
+      panelRight: panel.getBoundingClientRect().right,
+    };
+  });
+  expect(metrics.scrollFits).toBe(true);
+  expect(metrics.stageCount).toBe(7);
+  expect(metrics.lastStageRight).toBeLessThanOrEqual(metrics.panelRight);
+  await capture(page, testInfo, "my-thesis-state-820");
+});
+
+test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("STUDENT"), {
+    "/api/v1/topic-requests": list([acceptedRequest]),
+    [`/api/v1/theses/${workspaceThesis.id}`]: workspaceThesis,
+    "/api/v1/me/term-calendar": workspaceCalendar,
   });
   await page.goto(`/theses/${workspaceThesis.id}/workspace`);
   await expect(page.getByRole("tab", { name: "State and actions" })).toBeVisible();

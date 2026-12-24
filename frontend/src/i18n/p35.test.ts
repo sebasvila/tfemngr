@@ -79,6 +79,8 @@ describe("P3.5 bilingual catalogues", () => {
     expect(catalan["p35.dossier.files"]).toBe("Memòria i material complementari");
     expect(english["p35.dossier.filesDescription"]).toBe("Files of the approved version.");
     expect(catalan["p35.dossier.filesDescription"]).toBe("Fitxers de la versió aprovada.");
+    expect("p35.dossier.action" in englishP35).toBe(false);
+    expect("p35.dossier.action" in catalanP35).toBe(false);
     expect(english["p35.dossier.committee"]).toBe("Committee");
     expect(catalan["p35.dossier.committee"]).toBe("Tribunal");
     expect("p35.common.sha256" in englishP35).toBe(false);

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
@@ -228,6 +228,10 @@ function ProcessMobile({
   );
 }
 
+const PROCESS_DESKTOP_MIN_WIDTH = 980;
+// Approximate viewport fallback until ResizeObserver measures the process panel.
+const PROCESS_NARROW_VIEWPORT = "(max-width: 1179px)";
+
 function ProcessDiagram({
   commonStages,
   ordinaryStages,
@@ -237,19 +241,44 @@ function ProcessDiagram({
   ordinaryStages: ProcessStage[];
   additionalStages: ProcessStage[] | null;
 }) {
-  const mobile = useMediaQuery("(max-width: 760px)");
-  return mobile ? (
-    <ProcessMobile
-      commonStages={commonStages}
-      ordinaryStages={ordinaryStages}
-      additionalStages={additionalStages}
-    />
-  ) : (
-    <ProcessDesktop
-      commonStages={commonStages}
-      ordinaryStages={ordinaryStages}
-      additionalStages={additionalStages}
-    />
+  const containerRef = useRef<HTMLDivElement>(null);
+  const viewportNarrow = useMediaQuery(PROCESS_NARROW_VIEWPORT);
+  const [narrow, setNarrow] = useState(viewportNarrow);
+
+  useEffect(() => {
+    setNarrow(viewportNarrow);
+  }, [viewportNarrow]);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      if (element.clientWidth > 0) {
+        setNarrow(element.clientWidth < PROCESS_DESKTOP_MIN_WIDTH);
+      }
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="process-measure" ref={containerRef}>
+      {narrow ? (
+        <ProcessMobile
+          commonStages={commonStages}
+          ordinaryStages={ordinaryStages}
+          additionalStages={additionalStages}
+        />
+      ) : (
+        <ProcessDesktop
+          commonStages={commonStages}
+          ordinaryStages={ordinaryStages}
+          additionalStages={additionalStages}
+        />
+      )}
+    </div>
   );
 }
 

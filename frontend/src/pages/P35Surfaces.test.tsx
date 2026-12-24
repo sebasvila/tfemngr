@@ -580,7 +580,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     ).toHaveAttribute("href", "/overview?tab=theses");
   });
 
-  it("shows the oversight dossier link after approval and returns to the thesis", async () => {
+  it("omits the Dossier action from the thesis state panel", async () => {
     const coordinatorSession = makeSession(
       makeUserForRole("DEGREE_COORDINATOR", {
         roles: ["TEACHER", "DEGREE_COORDINATOR"],
@@ -622,14 +622,38 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
 
     renderRoute("/theses/thesis-1?from=overview&tab=theses");
 
-    const dossierLink = await screen.findByRole("link", {
-      name: "Dossier for Reliable systems",
-    });
-    expect(dossierLink).toHaveAttribute(
-      "href",
+    const statePanel = (
+      await screen.findByRole("heading", { level: 2, name: "Thesis state" })
+    ).closest("section") as HTMLElement;
+    expect(
+      within(statePanel).queryByRole("link", { name: /Dossier/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("returns to the thesis from a thesis-linked dossier route", async () => {
+    const coordinatorSession = makeSession(
+      makeUserForRole("DEGREE_COORDINATOR", {
+        roles: ["TEACHER", "DEGREE_COORDINATOR"],
+      }),
+    );
+    installFetchMock(
+      appRoutes(coordinatorSession, [
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse(dossier),
+        ),
+        listRoute("/api/v1/confidentiality-requests"),
+        listRoute("/api/v1/committee-issues"),
+        listRoute("/api/v1/me/committees"),
+        listRoute("/api/v1/topic-requests"),
+      ]),
+    );
+
+    renderRoute(
       "/my-defence/dossier/attempt-1?thesisId=thesis-1&from=overview&tab=theses",
     );
-    fireEvent.click(dossierLink);
 
     expect(
       await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),

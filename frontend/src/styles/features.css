@@ -31,6 +31,7 @@
 .my-thesis-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .my-thesis-process-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .my-thesis-process-call { display: inline-flex; flex: none; align-items: center; padding: 3px 9px; border: 1px solid #e4c8bd; border-radius: 999px; background: var(--clay-soft); color: var(--clay); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
+.process-measure { min-width: 0; }
 .process { margin-top: 2px; overflow-x: auto; }
 .process-canvas { --process-row-height: 58px; position: relative; min-width: 980px; }
 .process-track { display: grid; gap: 0; padding: 6px 0 0; }
@@ -331,15 +332,15 @@
 .committee-defence-summary strong { display: block; margin-top: 2px; font-family: var(--serif); font-size: 1.35rem; font-weight: 600; letter-spacing: -.04em; }
 .committee-defence-summary-note { margin: 7px 0 12px; color: var(--muted); font-size: var(--type-table-meta); }
 .committee-defence-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
-.committee-defence-table th { padding: 7px 8px; font-size: var(--type-table-header); }
+.committee-defence-table th { padding: 7px 8px; font-size: var(--type-table-header); line-height: 1.25; white-space: normal; overflow-wrap: anywhere; hyphens: auto; }
 .committee-defence-table td { padding: 8px; vertical-align: top; }
 .committee-defence-table td:not(.committee-defence-actions-cell) { overflow: hidden; text-overflow: ellipsis; }
-.committee-defence-thesis-cell { width: 23%; }
+.committee-defence-thesis-cell { width: 27%; }
 .committee-defence-student-cell { width: 13%; }
-.committee-defence-call-cell { width: 10%; }
-.committee-defence-committee-cell { width: 27%; }
+.committee-defence-call-cell { width: 11%; }
+.committee-defence-committee-cell { width: 21%; }
 .committee-defence-defence-cell { width: 20%; }
-.committee-defence-actions-cell { width: 7%; text-align: right; }
+.committee-defence-table .committee-defence-actions-cell { width: 8%; padding-left: 4px; padding-right: 4px; text-align: right; }
 .committee-defence-thesis-title { display: block; overflow: hidden; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-strong); line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
 .committee-defence-thesis-state { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.35; }
 .committee-defence-cell-main { display: block; color: var(--ink-3); font-weight: 600; line-height: 1.35; }
@@ -386,6 +387,16 @@
 .committee-defence-timeline-status { display: flex; align-items: center; gap: 6px; margin-top: 4px; color: var(--muted); font-size: 9px; }
 .committee-defence-history-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; width: 100%; color: var(--muted); font-size: var(--type-table-meta); }
 .committee-defence-history-footer .button { flex: none; }
+@media (min-width: 981px) and (max-width: 1200px) {
+  .committee-defence-table th,
+  .committee-defence-table td { padding-left: 6px; padding-right: 6px; }
+  .committee-defence-thesis-cell { width: 18%; }
+  .committee-defence-student-cell { width: 13%; }
+  .committee-defence-call-cell { width: 17%; }
+  .committee-defence-committee-cell { width: 16%; }
+  .committee-defence-defence-cell { width: 26%; }
+  .committee-defence-table .committee-defence-actions-cell { width: 10%; padding-left: 3px; padding-right: 3px; }
+}
 @media (max-width: 980px) {
   .committee-defence-head { align-items: flex-start; }
   .committee-defence-summary { grid-template-columns: 1fr 1fr; }

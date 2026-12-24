@@ -168,13 +168,14 @@ function installBase(overrides: MockRoute[] = []) {
 
 describe("student My thesis workspace", () => {
   beforeEach(() => {
+    setViewportWidth(1440);
     window.localStorage.setItem("tfemngr.locale", "en");
     document.cookie = "tfemngr_csrf=test-csrf; path=/";
   });
 
   afterEach(() => {
     vi.unstubAllGlobals();
-    setViewportWidth(1024);
+    setViewportWidth(1440);
     window.localStorage.removeItem("tfemngr.locale");
     document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
   });
@@ -807,6 +808,23 @@ describe("student My thesis workspace", () => {
     expect(
       stages[4]?.querySelector(".process-mobile-rail"),
     ).toHaveClass("process-mobile-rail");
+  });
+
+  it("adapts the process diagram to the narrow layout at 820px", async () => {
+    setViewportWidth(820);
+    const enrolled = makeScheduledThesis("ENROLLED");
+    installBase([
+      route("GET", "/api/v1/my-thesis", () => jsonResponse(enrolled)),
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(enrolled)),
+    ]);
+    renderRoute("/theses/thesis-1/workspace");
+
+    const processPanel = (await screen.findByText("Thesis process")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(processPanel.querySelector(".process-desktop")).toBeNull();
+    expect(processPanel.querySelector(".process-mobile")).not.toBeNull();
+    expect(processPanel.querySelectorAll(".process-mobile-stage")).toHaveLength(7);
   });
 
   it("uses Panel title headings across workspace panels", async () => {

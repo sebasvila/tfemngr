@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 3 | 2026-12-24 | Resolved D3: authenticated `.ics` download only; no automatic subscription service, capability URL, feed endpoint, or token persistence. Removed subscription from proposal, confirmed gaps, affected surfaces, alternatives, and pending jobs; retained download idempotence and ETag/304 contract. | — |
 | 2 | 2026-12-24 | Resolved D1: the agenda covers committee service plus students with an existing advisor, co-advisor, or tutor relationship to the teacher; “co-students” was only descriptive wording. Removed the observer/co-student attendance gap and alternative; no separate attendance feature is proposed. | — |
 | 1 | 2026-12-24 | New document. Filed the teacher TFE duty agenda and idempotent iCalendar export proposal: current visibility and appointment-model assessment, agenda and export contract, modification/deletion/idempotence semantics, security/privacy boundary, proposed direction, and pending owner decisions. | — |
 
@@ -28,9 +29,9 @@ A teacher has no single timetable or agenda showing all appointments related to 
 The desired outcome is:
 
 - a single agenda of the teacher's TFE duty appointments, including serving on a committee and attending defences of the students they supervise;
-- the ability to export that agenda as iCalendar (`.ics`), with a subscription option for automatic updates if the security decision accepts it;
+- <mark class="revision">the ability to export that agenda as iCalendar (`.ics`) through an authenticated download only, with no automatic subscription or feed service;</mark>
 - correct handling of an agenda that is **not immutable**: a defence may be reprogrammed, cancelled, expired, or moved to another committee member; and
-- **idempotent** export/synchronisation: repeated exports or polls for the same state must not duplicate events or create spurious revisions.
+- <mark class="revision">**idempotent** export: repeated authenticated downloads for the same state must not duplicate events or create spurious revisions.</mark>
 
 The owner clarified that the `.ics` contract itself must manage event modification and deletion as well as idempotence; a one-off snapshot of the current table is not sufficient.
 
@@ -52,17 +53,16 @@ This amendment records the assessment and a proposed direction. It is `Proposed`
 - Current authorization restricts plain teachers and students to their own confirmed appointments; provisional appointments and management reads are staff-only. Confirmed changes generate the existing notifications; provisional moves do not.
 - `DefenceSlot.slot_date`, `start_time`, and `end_time` are stored as local wall-clock values; the configured school timezone (default `Europe/Andorra`) defines the display context. Other instants are stored in UTC.
 - The terminology register already defines **My defence / La meva defensa** as “The teacher's defence calendar and committee participation”.
-- There is no calendar, ICS, feed-token, or subscription implementation anywhere in the application. The architecture mentions calendars as a future consumer of scheduling events, but no current module or endpoint serves them.
-- <mark class="revision">The agenda’s student-defence scope is the existing supervision relationship: every student with an `ADVISOR`, `CO_ADVISOR`, or `TUTOR` relationship to a teacher is already represented by `ThesisSupervisor`. “Co-students of tutorized students” was only descriptive wording for those supervised students; there is no separate co-student, classmate, observer, or attendance relationship, and none is being introduced.</mark>
+- <mark class="revision">There is no calendar or ICS implementation anywhere in the application.</mark> The architecture mentions calendars as a future consumer of scheduling events, but no current module or endpoint serves them.
+- The agenda’s student-defence scope is the existing supervision relationship: every student with an `ADVISOR`, `CO_ADVISOR`, or `TUTOR` relationship to a teacher is already represented by `ThesisSupervisor`. “Co-students of tutorized students” was only descriptive wording for those supervised students; there is no separate co-student, classmate, observer, or attendance relationship, and none is being introduced.
 
 ### 2.2 Confirmed gaps
 
 1. **No unified agenda.** The teacher cannot see committee service and supervised-student defences together in one chronological personal view.
 2. **No role context.** The existing read model cannot tell whether the teacher is president, first vocal, second vocal, advisor, co-advisor, or tutor on an appointment.
 3. **Unused endpoint.** The confirmed-appointment endpoint already includes supervision appointments but is not surfaced in the UI.
-4. **No calendar export contract.** There is no stable event identity, revision/sequence rule, cancellation representation, timezone serialization, or feed/delivery mechanism.
+4. **No calendar export contract.** There is no stable event identity, revision/sequence rule, cancellation representation, timezone serialization, or <mark class="revision">download</mark>/delivery mechanism.
 5. **Reschedule identity hazard.** Appointment rows and their versions are not suitable directly as calendar identity/revision because a reschedule creates a new row with a reset version. Using them would duplicate events or emit non-monotonic revisions.
-6. **No subscription security model.** Calendar clients cannot complete the application's session/MFA flow, so automatic updates require a capability URL or another delivery decision.
 
 ### 2.3 Calendar update, deletion, and idempotence contract
 
@@ -70,36 +70,37 @@ The following is required of the calendar projection, whichever delivery mechani
 
 - **Stable identity.** Use a stable `UID` per logical defence, for example derived from the attempt (`defence-<attempt_id>@tfemngr`). A reschedule keeps the same UID and changes time/room/location. A new attempt in the additional call is a new logical defence and receives a new UID.
 - **Monotonic revision.** `SEQUENCE` must increase for every real change and never decrease. Because appointment-row versions reset on replacement rows, the implementation needs an explicit per-event revision mechanism or a tested derivation across the supersession chain.
-- **State-based timestamps.** `DTSTAMP` and `LAST-MODIFIED` must come from the event's change time, not from download/poll time. Using `now()` on every request would make unchanged events look revised and defeat idempotence.
+- **State-based timestamps.** `DTSTAMP` and `LAST-MODIFIED` must come from the event's change time, not from <mark class="revision">download time</mark>. Using `now()` on every request would make unchanged events look revised and defeat idempotence.
 - **Deterministic output.** Event ordering, folding, and the rest of the serialization must be deterministic so the same state produces byte-identical output and the same `ETag`.
 - **Modification.** Confirmation, reschedule, room change, or committee replacement updates the event under the same UID with a higher `SEQUENCE`.
 - **Deletion/cancellation.** Cancellation, deadline expiry, or replacement of the teacher must not silently look like a new event. Emit an explicit cancellation (`STATUS:CANCELLED`, same UID, higher `SEQUENCE`) as a bounded tombstone, or use the agreed deletion semantics; test how supported clients handle a missing event versus a cancelled record. A replaced-out teacher must lose the event; a new committee member receives it.
-- **Idempotence.** Repeated downloads or polls with unchanged state must not create duplicates, must not bump `SEQUENCE`, and should return `304 Not Modified` when the client presents the matching `ETag`. A teacher matching several relationships still gets one event per appointment.
-- **Bounded windows.** The feed/export should include upcoming events plus a defined recent window and cancelled tombstones for a defined period, rather than unbounded history.
+- <mark class="revision">**Idempotence.** Repeated authenticated downloads with unchanged state must not create duplicates, must not bump `SEQUENCE`, and should return `304 Not Modified` when the client presents the matching `ETag`. A teacher matching several relationships still gets one event per appointment.</mark>
+- **Bounded windows.** <mark class="revision">The export should include upcoming events plus a defined recent window and cancelled tombstones for a defined period, rather than unbounded history.</mark>
 - **Time handling.** Serialize with the configured school timezone and include correct timezone data (or canonical UTC times), with tests around DST changes.
-- **Content.** Use RFC 5545 escaping, UTF-8, and 75-octet folding. The event should carry room, thesis/student identity needed to recognise the duty, the teacher's role, and a link to the app. It must not include abstracts, private notices, evaluation data, other people's email addresses, or attendee/organizer invitations. The app remains the source of truth; calendar polling delays and client reminders do not replace workflow notifications.
+- **Content.** Use RFC 5545 escaping, UTF-8, and 75-octet folding. The event should carry room, thesis/student identity needed to recognise the duty, the teacher's role, and a link to the app. It must not include abstracts, private notices, evaluation data, other people's email addresses, or attendee/organizer invitations. The app remains the source of truth; <mark class="revision">calendar import delays</mark> and client reminders do not replace workflow notifications.
 
 ### 2.4 Security and privacy boundary
 
 - **Authenticated `.ics` download** from a logged-in session is low risk and straightforward. Re-importing a downloaded file may update existing entries in clients that honour UID/`SEQUENCE`/cancellation records, but client behaviour varies, especially for deletion and Outlook. This must be covered by an explicit supported-client verification rather than assumed.
-- **Automatic subscription** requires an unauthenticated bearer capability URL because calendar clients cannot perform the application's login/MFA flow. That is an exception to the current strict session/MFA baseline and needs an explicit owner decision. If accepted, the controls should include: high-entropy token stored hashed; optional expiry; revocable and regenerable; creation only from a full authenticated session with fresh MFA; audit of token creation/rotation/revocation and last use; rate limiting; token redaction from logs; rejection when the account is disabled or the teacher profile is no longer active; no shared caching; and scope limited to that user's own confirmed TFE appointments.
+- <mark class="revision">**Automatic subscription is out of scope:** it would require an unauthenticated bearer capability URL because calendar clients cannot complete the application's session/MFA flow, which is an exception to the strict session/MFA baseline. By owner decision D3 (2026-12-24), no subscription URL, feed endpoint, capability token, or token-management surface is provided; authenticated `.ics` download is the sole delivery mechanism.</mark>
 - The teacher should be warned that the calendar provider will receive the event details. A privacy-minimal event option may be considered if student names or thesis titles are not acceptable to third-party calendar providers.
 - No calendar link may grant access to check/evaluation content, dossier downloads, or management views.
 
 ### 2.5 Affected surfaces and contracts
 
-- Backend: `backend/modules/scheduling/service.py` and `schemas.py`; likely a new calendar read/export service or module; optional token persistence migration; OpenAPI/client regeneration; authorization and object-scope tests.
-- Frontend: `frontend/src/pages/MyDefencePage.tsx`, `frontend/src/features/scheduling/api.ts`, routes/i18n copy, and possibly a subscription-management panel.
-- Documentation: terminology register (new labels such as the agenda and calendar subscription before introducing UI copy), authorization model, security baseline, teacher manual, architecture revision, and this amendment's implementation record.
-- Tests: golden ICS output, escaping/folding, UTF-8 names, DST, stable UID/revision across reschedule/cancel/replacement, idempotent duplicate import/poll, ETag/304, role deduplication, authorization/revocation/disabled-account behaviour, and client compatibility for update/delete.
+- <mark class="revision">Backend: `backend/modules/scheduling/service.py` and `schemas.py`; likely a new calendar read/export service or module; OpenAPI/client regeneration; authorization and object-scope tests.</mark>
+- <mark class="revision">Frontend: `frontend/src/pages/MyDefencePage.tsx`, `frontend/src/features/scheduling/api.ts`, routes/i18n copy, and the authenticated download control.</mark>
+- <mark class="revision">Documentation: terminology register (new labels such as the agenda and calendar download before introducing UI copy), authorization model, security baseline, teacher manual, architecture revision, and this amendment's implementation record.</mark>
+- <mark class="revision">Tests: golden ICS output, escaping/folding, UTF-8 names, DST, stable UID/revision across reschedule/cancel/replacement, idempotent duplicate download/import, ETag/304, role deduplication, authorization and disabled-account rejection for authenticated download, and client compatibility for update/delete.</mark>
 
 ### 2.6 Alternatives considered
 
 - **Static snapshot-only `.ics`:** rejected as the sole design because it does not satisfy the owner's requirement that modification, deletion, and idempotence be managed by the export contract. It remains useful as an authenticated download if it shares the same projection semantics.
 - **Using appointment id/version as UID/`SEQUENCE`:** rejected; rescheduling creates a new appointment row with version reset, so it produces duplicate events and non-monotonic revisions.
 - **Emailing `.ics` attachments or calendar invitations:** rejected as the primary mechanism; one-shot attachments go stale, leak data to recipients, and cannot reflect later changes or revocations. Existing workflow emails remain separate.
-- <mark class="revision">**Separate co-student/classmate attendance:** rejected and dropped from scope; supervision through `ADVISOR`, `CO_ADVISOR`, or `TUTOR` is the complete relationship model, with no observer or invitation feature.</mark>
-- **Showing provisional appointments in the teacher agenda/feed:** not proposed; current policy keeps provisional scheduling internal, provisional moves are silent, and provisional data would create noise and unconfirmed expectations. A separate policy decision would be required to change this.
+- <mark class="revision">**Automatic subscription/capability URL:** rejected by owner decision D3; no feed endpoint, token persistence, or subscription service will be implemented. Authenticated `.ics` download is the only delivery mechanism.</mark>
+- **Separate co-student/classmate attendance:** rejected and dropped from scope; supervision through `ADVISOR`, `CO_ADVISOR`, or `TUTOR` is the complete relationship model, with no observer or invitation feature.
+- **Showing provisional appointments in the teacher <mark class="revision">agenda/calendar export</mark>:** not proposed; current policy keeps provisional scheduling internal, provisional moves are silent, and provisional data would create noise and unconfirmed expectations. A separate policy decision would be required to change this.
 - **Full OAuth/CalDAV integration:** disproportionate for this single-school application unless the owner explicitly requires provider-native synchronisation.
 - **Including vice-dean/coordinator oversight rosters:** rejected for the personal agenda; oversight is a management view, not the teacher's own TFE duty.
 
@@ -110,21 +111,21 @@ No policy is settled yet. The following direction is proposed for owner confirma
 ### 3.1 Proposed direction (for owner confirmation)
 
 - Add a chronological **TFE duty agenda** to `/my-defence`, keeping committee participation usable for issue filing and linking each agenda row to the thesis/dossier where authorized.
-- <mark class="revision">Include **confirmed** appointments where the teacher is a committee member or has an existing supervision relationship with a student (`ADVISOR`, `CO_ADVISOR`, or `TUTOR`), with the role shown; these supervision relationships are the complete scope. Keep provisional appointments out.</mark>
+- Include **confirmed** appointments where the teacher is a committee member or has an existing supervision relationship with a student (`ADVISOR`, `CO_ADVISOR`, or `TUTOR`), with the role shown; these supervision relationships are the complete scope. Keep provisional appointments out.
 - Implement **one calendar projection** with stable per-defence UID, monotonic revision/`SEQUENCE`, state-based timestamps, explicit cancellation/tombstone semantics, bounded windows, deterministic output, and `ETag`/304 support.
 - Provide authenticated `.ics` download from the same projection. Support modification/deletion in the contract and verify which calendar clients apply it on re-import; state the supported behaviour rather than promising universal client re-import deletion.
-- Offer a revocable subscription URL as a separate decision and delivery slice. It uses the same projection and requires the token/security controls in §2.4.
+- <mark class="revision">Do not provide an automatic subscription service: authenticated `.ics` download is the sole calendar delivery mechanism, with no feed URL, capability token, or subscription-management UI.</mark>
 - Update terminology, teacher manual, authorization/security documentation, and the architecture record before user-facing labels are introduced.
 
 ### 3.2 Pending owner decisions
 
-<mark class="revision">D1 is resolved below; D2–D7 remain pending owner confirmation.</mark>
+<mark class="revision">D1 and D3 are resolved below; D2, D4–D7 remain pending owner confirmation.</mark>
 
 | # | Decision | Options / current draft |
 |---|---|---|
-| D1 | <mark class="revision">Scope of student-defence inclusion</mark> | <mark class="revision">**Resolved 2026-12-24** — committee service plus students with an existing `ADVISOR`, `CO_ADVISOR`, or `TUTOR` relationship to the teacher. “Co-students” was only descriptive wording; no separate co-student, classmate, observer, or invitation feature is introduced.</mark> |
-| D2 | Provisional appointments | Confirmed-only (proposed, consistent with current visibility and notifications); or allow teachers to see provisional appointments in the agenda/feed under a new policy |
-| D3 | Delivery and capability-URL risk | Authenticated `.ics` download only; or download plus revocable per-user subscription URL (proposed if automatic updates are required, subject to security acceptance) |
+| D1 | Scope of student-defence inclusion | **Resolved 2026-12-24** — committee service plus students with an existing `ADVISOR`, `CO_ADVISOR`, or `TUTOR` relationship to the teacher. “Co-students” was only descriptive wording; no separate co-student, classmate, observer, or invitation feature is introduced. |
+| D2 | Provisional appointments | Confirmed-only (proposed, consistent with current visibility and notifications); or allow teachers to see provisional appointments in the <mark class="revision">agenda/calendar export</mark> under a new policy |
+| D3 | <mark class="revision">Calendar delivery and automatic updates</mark> | <mark class="revision">**Resolved 2026-12-24** — authenticated `.ics` download only. No subscription URL, capability token, feed endpoint, or automatic subscription service is implemented.</mark> |
 | D4 | Event content and privacy | Include thesis title, student name, role, room, and app link (proposed); whether to offer a privacy-minimal mode that omits student name/title for third-party calendar providers |
 | D5 | Cancellation/tombstone contract | Explicit `STATUS:CANCELLED` tombstones for a bounded period, plus verified supported-client behaviour; or another deletion contract if client testing shows a better approach |
 | D6 | Event identity/revision storage | Persist an explicit event key/revision or monotonic change counter (recommended for reliable `UID`/`SEQUENCE`); or derive and test it from the appointment supersession chain without a migration |
@@ -142,9 +143,9 @@ Not verified — proposal and assessment only.
 
 | Job | Scope | Status |
 |---|---|---|
-| Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | <mark class="revision">D1 resolved — 2026-12-24; D2–D7 pending</mark> |
+| Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | <mark class="revision">D1 and D3 resolved — 2026-12-24; D2, D4–D7 pending</mark> |
 | Extend the personal defence read model/agenda | Role context, confirmed-only scope, chronological upcoming/past view on `/my-defence`, links to authorized thesis/dossier targets | Pending |
 | Define the calendar projection contract | Stable UID, monotonic revision/sequence, cancellation/tombstone behavior, timezone handling, deterministic output, bounded window, and privacy-minimal fields | Pending |
 | Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | Pending |
-| Decide and, if accepted, implement subscription | Token persistence/rotation/revocation, feed endpoint, rate limiting/log redaction, disabled-account rejection, and security tests | Pending |
+| Decide and, if accepted, implement subscription | <mark class="revision">Dropped with D3: no subscription service, capability URL, feed endpoint, or token persistence</mark> | <mark class="revision">Dropped — 2026-12-24</mark> |
 | Update documentation and tests | Terminology register, teacher manual, architecture revision, authorization/security guides, OpenAPI/client, and full-state/idempotence/DST/role matrix coverage | Pending |

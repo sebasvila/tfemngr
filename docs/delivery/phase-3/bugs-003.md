@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 15 | 2026-12-24 | Implemented Batch 3 (item 3): renamed the **Academic facts** attempt-lifecycle fact to **Thesis status / Estat del treball** (`tfe.thesis.thesisStatus`) and kept the operational **Submission / Lliurament** fact unchanged; updated tests, visuals, terminology, and style guide. | `7eb7618` |
 | 14 | 2026-12-24 | Implemented Batch 2 (items 4 and 7): rebalanced `/overview?tab=theses` columns with safe header wrapping in Catalan and English; `/my-defence` committee table uses icon-only Dossier action, normal-weight student names, truncated thesis titles with full-title tooltips, removes the Committee column, keeps replacement context in the Issue column, and uses Catalan **Informar incidència**; updated tests, visuals, guides, and manual. | `374697e` |
 | 13 | 2026-12-24 | Implemented Batch 1 (items 1, 2, 5, 6, 9, and 10): process-note footer, stacked version-history files, dossier **Manuscript and auxiliary material** and **Committee** panels, mobile panel-heading stacking, and stage-state mobile workflow rails; updated tests, visual fixtures, guides, and manuals. | `ecf9ffe` |
 | 12 | 2026-12-24 | Recorded owner decisions for bugs-003 (item 3 **Thesis status**, item 4 rebalance with safe wrapping, item 7 remove **Committee** column, item 8 deferred pending joint inventory/design work) and recorded the proposed solving batches. | — |
@@ -25,12 +26,12 @@
 
 - **Phase:** 3
 - **Type:** Bug report (multi-observation)
-- **Status:** <mark class="revision">Open — Batch 1 and Batch 2 implemented; item 3 and deferred item 8 remain open</mark>
+- **Status:** <mark class="revision">Open — Batches 1–3 implemented; deferred item 8 remains open</mark>
 - **Opened:** 2026-12-23
 - **Reported by:** Project owner
 - **Related:** [bugs-001](bugs-001.md); [bugs-002](bugs-002.md); [amend-001](amend-001.md); [plan.md](plan.md); [frontend style guide](../../guides/frontend-style-guide.md)
 - **Applied:** —
-- **Verification:** Batch 1 — 469 frontend tests passed; lint, typecheck, build, and audit passed; 83 visual passed, 3 skipped. <mark class="revision">Batch 2 — 470 frontend tests passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (84 passed, 4 skipped: 3 existing mobile/project skips plus the new desktop-only medium-width check). Backend unaffected.</mark>
+- **Verification:** Batch 1 — 469 frontend tests passed; lint, typecheck, build, and audit passed; 83 visual passed, 3 skipped. Batch 2 — 470 frontend tests passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (84 passed, 4 skipped: 3 existing mobile/project skips plus the new desktop-only medium-width check). Backend unaffected. <mark class="revision">Batch 3 — 470 frontend tests passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (84 passed, 4 skipped: 3 existing mobile/project skips plus the desktop-only medium-width check). Backend unaffected.</mark>
 
 ## Purpose
 
@@ -117,7 +118,7 @@ Triage and any fix require an explicit owner order.
 
 ## Owner decisions
 
-Recorded 2026-12-24. <mark class="revision">Batch 2 implemented; item 3 and deferred item 8 remain open.</mark>
+Recorded 2026-12-24. <mark class="revision">Batch 3 implemented; deferred item 8 remains open.</mark>
 
 - **Item 3 — status label:** use **Thesis status / Estat del treball** in **Academic facts**; keep the separate operational **Submission / Lliurament** fact unchanged.
 - **Item 4 — overview table layout:** use the recommended option: rebalance `/overview?tab=theses` column widths and allow safe header wrapping; do not introduce shorter localized labels.
@@ -212,8 +213,8 @@ Recorded 2026-12-24. <mark class="revision">Batch 2 implemented; item 3 and defe
 Proposed solving path after owner decisions:
 
 1. **Batch 1 — low-risk frontend fixes:** implemented; items 1, 2, 5, 6, 9, and 10. Change the process note to `.panel-footnote`; implement the stacked version-file cell scoped to `VersionFiles`; rename the dossier files panel and add its approved-version description; rename and restyle the dossier committee panel; stack mobile panel headings with actions; derive the mobile workflow progress line from actual stage geometry. Add frontend, manual, and visual coverage.
-2. **Batch 2 — table consistency and `/my-defence`:** <mark class="revision">implemented; items 4 and 7.</mark> Extract/reuse the truncated-title tooltip treatment; rebalance overview columns with safe header wrapping; apply the icon dossier action, normal student weight, truncated thesis title, remove the redundant **Committee** column, and change Catalan copy to **Informar incidència**. Test desktop, medium, and mobile in Catalan and English.
-3. **Batch 3 — status label:** item 3. Rename the **Academic facts** fact to **Thesis status / Estat del treball** and update tests, the terminology register, and the frontend style guide; no API or schema change.
+2. **Batch 2 — table consistency and `/my-defence`:** implemented; items 4 and 7. Extract/reuse the truncated-title tooltip treatment; rebalance overview columns with safe header wrapping; apply the icon dossier action, normal student weight, truncated thesis title, remove the redundant **Committee** column, and change Catalan copy to **Informar incidència**. Test desktop, medium, and mobile in Catalan and English.
+3. **Batch 3 — status label:** <mark class="revision">implemented; item 3.</mark> Rename the **Academic facts** fact to **Thesis status / Estat del treball** and update tests, the terminology register, and the frontend style guide; no API or schema change.
 4. **Batch 4 — item 8 deferred:** first complete the joint dropdown/cardinality inventory and replacement UI together with the pending large-set selection report; then build shared `SelectField` and searchable combobox primitives, add backend search/pagination where needed, and migrate high-risk people pickers before growth-risk lists.
 
 ## Resolution
@@ -222,16 +223,16 @@ Proposed solving path after owner decisions:
 |---|---|---|
 | 1 | `ecf9ffe` | Resolved — the process note uses the shared `.panel-footnote`; frontend/visual coverage added. |
 | 2 | `ecf9ffe` | Resolved — version-history files stack the kind above filename/size with the download control centered beside the block and a full-width mobile Files cell. |
-| 3 | — | Open — **Thesis status** agreed; no fix applied |
-| <mark class="revision">4</mark> | <mark class="revision">`374697e`</mark> | <mark class="revision">Resolved — `/overview?tab=theses` columns rebalanced across breakpoints and action counts with safe header wrapping; verified in Catalan and English at 1440, 1184, and 390 px.</mark> |
+| <mark class="revision">3</mark> | <mark class="revision">`7eb7618`</mark> | <mark class="revision">Resolved — the **Academic facts** attempt-lifecycle fact is labelled **Thesis status / Estat del treball** (`tfe.thesis.thesisStatus`); the operational **Submission / Lliurament** fact is unchanged.</mark> |
+| 4 | `374697e` | Resolved — `/overview?tab=theses` columns rebalanced across breakpoints and action counts with safe header wrapping; verified in Catalan and English at 1440, 1184, and 390 px. |
 | 5 | `ecf9ffe` | Resolved — dossier panel renamed **Manuscript and auxiliary material** with **Files of the approved version.** description. |
 | 6 | `ecf9ffe` | Resolved — dossier panel renamed **Committee** with members rendered as `.facts-tight` role/name rows. |
-| <mark class="revision">7</mark> | <mark class="revision">`374697e`</mark> | <mark class="revision">Resolved — `/my-defence` committee table uses the icon-only Dossier action, normal-weight student names, and truncated thesis titles with full-title tooltips; the **Committee** column is removed with replacement context kept in **Issue**; Catalan copy uses **Informar incidència**.</mark> |
+| 7 | `374697e` | Resolved — `/my-defence` committee table uses the icon-only Dossier action, normal-weight student names, and truncated thesis titles with full-title tooltips; the **Committee** column is removed with replacement context kept in **Issue**; Catalan copy uses **Informar incidència**. |
 | 8 | — | Open — deferred pending joint inventory/design work; no fix applied |
 | 9 | `ecf9ffe` | Resolved — mobile panel headings containing actions stack into a column so content uses the full width. |
 | 10 | `ecf9ffe` | Resolved — mobile workflow rails render per stage and colour from actual stage state and geometry. |
 
-**Verification:** Batch 1 — frontend tests 469 passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (83 passed, 3 existing mobile skips). Backend unaffected. <mark class="revision">Batch 2 — frontend tests 470 passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (84 passed, 4 skipped: 3 existing mobile/project skips plus the new desktop-only medium-width check). Backend unaffected.</mark>
+**Verification:** Batch 1 — frontend tests 469 passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (83 passed, 3 existing mobile skips). Backend unaffected. Batch 2 — frontend tests 470 passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (84 passed, 4 skipped: 3 existing mobile/project skips plus the new desktop-only medium-width check). Backend unaffected. <mark class="revision">Batch 3 — frontend tests 470 passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (84 passed, 4 skipped: 3 existing mobile/project skips plus the desktop-only medium-width check). Backend unaffected.</mark>
 
 ## Follow-ups
 

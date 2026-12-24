@@ -1667,7 +1667,7 @@ describe("thesis agreement screen", () => {
   });
 
 
-  it("renders full enrolment metadata and separates call status", async () => {
+  it("renders full enrolment metadata and separates thesis status", async () => {
     const detailedThesis = {
       ...thesis,
       status: "INSCRIBED" as const,
@@ -1707,10 +1707,10 @@ describe("thesis agreement screen", () => {
     expect(
       within(enrolmentRow).queryByText(/Approved for defence/),
     ).not.toBeInTheDocument();
-    const callStatusRow = within(facts)
-      .getByText("Call status")
+    const thesisStatusRow = within(facts)
+      .getByText("Thesis status")
       .closest("div") as HTMLElement;
-    expect(callStatusRow).toHaveTextContent("Approved for defence");
+    expect(thesisStatusRow).toHaveTextContent("Approved for defence");
   });
 
   it.each([
@@ -1722,7 +1722,7 @@ describe("thesis agreement screen", () => {
     ["CLOSED", "Closed", "CLOSED"],
     ["CANCELLED", "Cancelled", "CLOSED"],
   ] as const)(
-    "shows %s only as Call status",
+    "shows %s only as Thesis status",
     async (status, label, visibleState) => {
       const statusThesis = {
         ...thesis,
@@ -1758,14 +1758,14 @@ describe("thesis agreement screen", () => {
       expect(
         within(enrolmentRow).queryByText(label, { exact: true }),
       ).not.toBeInTheDocument();
-      const callStatusRow = within(facts)
-        .getByText("Call status")
+      const thesisStatusRow = within(facts)
+        .getByText("Thesis status")
         .closest("div") as HTMLElement;
-      expect(callStatusRow).toHaveTextContent(label);
+      expect(thesisStatusRow).toHaveTextContent(label);
     },
   );
 
-  it("renders enrolment metadata and call status in Catalan", async () => {
+  it("renders enrolment metadata and thesis status in Catalan", async () => {
     const catalanTeacherSession = {
       ...teacherSession,
       user: { ...teacherSession.user, locale: "ca" as const },
@@ -1808,10 +1808,10 @@ describe("thesis agreement screen", () => {
     expect(enrolmentRow).toHaveTextContent(
       "Confirmada el 21 de nov. 2026, 11:00",
     );
-    const callStatusRow = within(facts)
-      .getByText("Estat de la convocatòria")
+    const thesisStatusRow = within(facts)
+      .getByText("Estat del treball")
       .closest("div") as HTMLElement;
-    expect(callStatusRow).toHaveTextContent("En revisió");
+    expect(thesisStatusRow).toHaveTextContent("En revisió");
   });
 
 

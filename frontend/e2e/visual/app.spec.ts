@@ -1804,7 +1804,7 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
     "HV-T1 · Human fixture current term · 2026-2027",
   );
   await expect(facts).toContainText("Confirmed 21 Nov 2026, 11:00");
-  await expect(facts).toContainText("Call status");
+  await expect(facts).toContainText("Thesis status");
   await expect(facts.getByText("Enrolled", { exact: true })).toBeVisible();
   await capture(page, testInfo, "my-thesis-detail");
 });
@@ -2017,7 +2017,7 @@ test("my thesis additional-call history", async ({ page }, testInfo) => {
     "HV-T1 · Human fixture current term · 2026-2027",
   );
   await expect(facts).toContainText("Confirmed 2 Dec 2026, 11:00");
-  await expect(facts).toContainText("Call status");
+  await expect(facts).toContainText("Thesis status");
   await expect(facts.getByText("Enrolled", { exact: true })).toBeVisible();
   await capture(page, testInfo, "my-thesis-additional-call-detail");
 });
@@ -4032,7 +4032,7 @@ test("operational Academic facts replace the submission status panel", async ({
     "HV-T1 · Human fixture current term · 2026-2027",
   );
   await expect(facts).toContainText("Confirmed 21 Nov 2026, 11:00");
-  await expect(facts).toContainText("Call status");
+  await expect(facts).toContainText("Thesis status");
   await expect(
     facts.getByText("Approved for defence", { exact: true }),
   ).toBeVisible();
@@ -4064,7 +4064,7 @@ test("operational Academic facts in Catalan", async ({ page }, testInfo) => {
     "HV-T1 · Human fixture current term · 2026-2027",
   );
   await expect(facts).toContainText("Confirmada el 21 de nov. 2026, 11:00");
-  await expect(facts).toContainText("Estat de la convocatòria");
+  await expect(facts).toContainText("Estat del treball");
   await expect(
     facts.getByText("Autoritzat per a defensa", { exact: true }),
   ).toBeVisible();

@@ -661,7 +661,7 @@ describe("student My thesis workspace", () => {
       "HV-T1 · Human fixture current term · 2026-2027",
     );
     expect(facts).toHaveTextContent("Confirmed 2 Dec 2026, 11:00");
-    expect(facts).toHaveTextContent("Call status");
+    expect(facts).toHaveTextContent("Thesis status");
     expect(facts).toHaveTextContent("Enrolled");
     expect(screen.getByText("Ordinary enrolment")).toBeInTheDocument();
     expect(screen.getByText("Additional enrolment")).toBeInTheDocument();

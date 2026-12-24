@@ -164,7 +164,7 @@ export function ThesisFactsPanel({
         ) : null}
         {displayedAttempt ? (
           <div>
-            <dt>{t("tfe.thesis.callStatus")}</dt>
+            <dt>{t("tfe.thesis.thesisStatus")}</dt>
             <dd>{t(`status.${displayedAttempt.status}`)}</dd>
           </div>
         ) : null}

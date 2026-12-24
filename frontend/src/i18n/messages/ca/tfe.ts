@@ -443,7 +443,7 @@ export const tfe = {
   "tfe.thesis.enrolmentOrdinary": "Matrícula ordinària",
   "tfe.thesis.enrolmentAdditional": "Matrícula addicional",
   "tfe.thesis.enrolmentConfirmedAt": "Confirmada el {{date}}",
-  "tfe.thesis.callStatus": "Estat de la convocatòria",
+  "tfe.thesis.thesisStatus": "Estat del treball",
   "tfe.thesis.submission": "Lliurament",
   "tfe.thesis.submissionLoadFailed": "No s'ha pogut carregar l'estat del lliurament.",
   "tfe.thesis.submissionNoSubmission":

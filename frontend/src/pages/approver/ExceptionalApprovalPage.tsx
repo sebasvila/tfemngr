@@ -25,7 +25,7 @@ import {
   overviewOriginFromSearch,
   withOverviewOrigin,
 } from "../../features/tfe/overviewContext";
-import { FieldLabel } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import {
   ApprovalTextAreaField,
   CheckAcknowledgement,
@@ -699,28 +699,21 @@ export function ExceptionalApprovalPage() {
             </div>
           </div>
           <div className="form-stack">
-            <label className="approval-field">
-              <FieldLabel
-                label={t("p35.exceptional.reasonCategory")}
-                requirement="required"
-              />
-              <select
-                required
-                aria-required="true"
-                value={reasonCategory}
-                onChange={(event) =>
-                  setReasonCategory(
-                    event.target.value as ExceptionalApprovalReasonCategory,
-                  )
-                }
-              >
-                {REASON_CATEGORIES.map((category) => (
-                  <option key={category} value={category}>
-                    {t(`p35.exceptional.reasonCategory.${category}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              wrapperClassName="select-field approval-field"
+              label={t("p35.exceptional.reasonCategory")}
+              requirement="required"
+              value={reasonCategory}
+              onChange={(event) =>
+                setReasonCategory(
+                  event.target.value as ExceptionalApprovalReasonCategory,
+                )
+              }
+              options={REASON_CATEGORIES.map((category) => ({
+                value: category,
+                label: t(`p35.exceptional.reasonCategory.${category}`),
+              }))}
+            />
             <ApprovalTextAreaField
               id="exceptional-reason"
               label={t("p35.exceptional.reason")}

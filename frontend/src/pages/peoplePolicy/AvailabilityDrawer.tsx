@@ -4,18 +4,22 @@ import { ApiRequestError } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
+import { SearchableCombobox, type SearchableOption } from "../../components/SearchableCombobox";
+import { SelectField } from "../../components/SelectField";
 import { TextAreaField } from "../../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { LocalizedError } from "../../errors";
-import { createTeacherAvailability } from "../../features/peoplePolicy/api";
+import {
+  createTeacherAvailability,
+  listTeachersForPolicy,
+} from "../../features/peoplePolicy/api";
 import { parseDecimalInput, type DecimalFailure } from "../../forms/decimal";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/resources";
 import { findAvailabilityConflict } from "./availabilityOverlap";
 import { REASON_OPTIONS, reasonKey, type TeacherAvailabilityReason } from "./options";
 
-type Teacher = components["schemas"]["TeacherRead"];
 type Term = components["schemas"]["TermRead"];
 type DefenceCall = components["schemas"]["DefenceCallRead"];
 type AvailabilityExclusion =
@@ -59,14 +63,12 @@ function normalizedCapacity(raw: string): string | undefined {
 }
 
 export function AvailabilityDrawer({
-  teachers,
   terms,
   calls,
   availability,
   onClose,
   onSaved,
 }: {
-  teachers: Teacher[];
   terms: Term[];
   calls: DefenceCall[];
   availability: AvailabilityExclusion[];
@@ -74,7 +76,8 @@ export function AvailabilityDrawer({
   onSaved: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  const [teacherId, setTeacherId] = useState("");
+  const [teacher, setTeacher] = useState<SearchableOption | null>(null);
+  const teacherId = teacher?.id ?? "";
   const [termId, setTermId] = useState("");
   const [callId, setCallId] = useState("");
   const [reason, setReason] = useState<TeacherAvailabilityReason>("LEAVE");
@@ -144,6 +147,22 @@ export function AvailabilityDrawer({
     }
   }
 
+  async function searchTeachers(query: string) {
+    const result = await listTeachersForPolicy({
+      search: query,
+      limit: 20,
+      offset: 0,
+    });
+    return {
+      items: result.items.map((item) => ({
+        id: item.id,
+        label: `${item.last_name}, ${item.first_name}`,
+        secondary: item.email,
+      })),
+      total: result.total,
+    };
+  }
+
   return (
     <Drawer
       titleId="availability-exclusion-title"
@@ -181,75 +200,62 @@ export function AvailabilityDrawer({
           }
         />
       ) : null}
-      <label>
-        <FieldLabel label={t("people.policy.teacher")} requirement="required" />
-        <select
-          value={teacherId}
-          onChange={(event) => setTeacherId(event.target.value)}
-          required
-        >
-          <option value="">{t("people.policy.selectPlaceholder")}</option>
-          {teachers.map((teacher) => (
-            <option key={teacher.id} value={teacher.id}>
-              {teacher.last_name}, {teacher.first_name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <FieldLabel label={t("people.policy.term")} requirement="required" />
-        <select
-          value={termId}
-          onChange={(event) => {
-            setTermId(event.target.value);
-            setCallId("");
-          }}
-          required
-        >
-          <option value="">{t("people.policy.selectPlaceholder")}</option>
-          {terms.map((term) => (
-            <option key={term.id} value={term.id}>
-              {term.code} — {term.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <FieldLabel label={t("people.policy.call")} requirement="optional" />
-        <select
-          value={callId}
-          onChange={(event) => setCallId(event.target.value)}
-          disabled={!termId}
-        >
-          <option value="">{t("people.policy.wholeTerm")}</option>
-          {callsForTerm.map((call) => (
-            <option key={call.id} value={call.id}>
-              {call.code} — {call.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        <FieldLabel label={t("people.policy.reasonCategory")} requirement="required" />
-        <select
-          required
-          aria-required="true"
-          value={reason}
-          onChange={(event) => {
-            const nextReason = event.target.value as TeacherAvailabilityReason;
-            setReason(nextReason);
-            if (capacityError) {
-              setCapacityError(capacityMessage(capacity, nextReason));
-            }
-          }}
-        >
-          {REASON_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {t(option.key)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SearchableCombobox
+        id="availability-teacher"
+        label={t("people.policy.teacher")}
+        requirement="required"
+        value={teacherId}
+        selectedOption={teacher}
+        onChange={(option) => setTeacher(option)}
+        search={searchTeachers}
+        placeholder={t("common.combobox.searchPlaceholder")}
+      />
+      <SelectField
+        label={t("people.policy.term")}
+        requirement="required"
+        value={termId}
+        onChange={(event) => {
+          setTermId(event.target.value);
+          setCallId("");
+        }}
+        options={[
+          { value: "", label: t("people.policy.selectPlaceholder") },
+          ...terms.map((term) => ({
+            value: term.id,
+            label: `${term.code} — ${term.name}`,
+          })),
+        ]}
+      />
+      <SelectField
+        label={t("people.policy.call")}
+        requirement="optional"
+        value={callId}
+        disabled={!termId}
+        onChange={(event) => setCallId(event.target.value)}
+        options={[
+          { value: "", label: t("people.policy.wholeTerm") },
+          ...callsForTerm.map((call) => ({
+            value: call.id,
+            label: `${call.code} — ${call.name}`,
+          })),
+        ]}
+      />
+      <SelectField
+        label={t("people.policy.reasonCategory")}
+        requirement="required"
+        value={reason}
+        onChange={(event) => {
+          const nextReason = event.target.value as TeacherAvailabilityReason;
+          setReason(nextReason);
+          if (capacityError) {
+            setCapacityError(capacityMessage(capacity, nextReason));
+          }
+        }}
+        options={REASON_OPTIONS.map((option) => ({
+          value: option.value,
+          label: t(option.key),
+        }))}
+      />
       <label>
         <FieldLabel
           label={t("people.policy.capacity")}

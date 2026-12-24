@@ -86,8 +86,6 @@ export const topicFormOptions = {
     },
   ],
   areas: [{ id: "area-1", code: "CS", name: "Computer Science" }],
-  coadvisor_teachers: [],
-  external_persons: [],
 };
 
 export const topic = makeTopic();

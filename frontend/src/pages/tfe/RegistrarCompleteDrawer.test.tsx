@@ -57,7 +57,7 @@ describe("RegistrarCompleteDrawer requirements", () => {
     const outcome = screen.getByLabelText(/^Outcome\b/);
     expect(outcome).toBeRequired();
     expect(
-      outcome.closest("label")?.querySelector(".field-requirement"),
+      outcome.closest(".select-field")?.querySelector(".field-requirement"),
     ).toHaveTextContent("Required");
 
     const notes = screen.getByLabelText(/^Notes\b/);
@@ -77,7 +77,7 @@ describe("RegistrarCompleteDrawer requirements", () => {
     const rejectionReason = screen.getByLabelText(/^Structured rejection reason\b/);
     expect(
       rejectionReason
-        .closest("label")
+        .closest(".select-field")
         ?.querySelector(".field-requirement"),
     ).toHaveTextContent("Required");
     expect(rejectionReason).toBeRequired();

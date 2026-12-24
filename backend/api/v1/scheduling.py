@@ -135,8 +135,17 @@ def list_appointment_target_slots(
         Depends(require_permission(Permission.SCHEDULING_READ)),
     ],
     service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    slot_date: Annotated[date | None, Query()] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> AppointmentTargetSlotList:
-    return service.list_target_slots(actor, appointment_id)
+    return service.list_target_slots(
+        actor,
+        appointment_id,
+        slot_date=slot_date,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post(

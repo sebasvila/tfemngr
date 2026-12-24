@@ -267,6 +267,14 @@ def test_phase_one_role_and_object_surface_authorization(
         response = client.get("/api/v1/topics/form-options")
         expected = 200 if role in form_option_roles else 403
         assert response.status_code == expected, (role, response.text)
+        option_response = client.get(
+            "/api/v1/topics/advisor-options",
+            params={"group": "external"},
+        )
+        assert option_response.status_code == expected, (
+            role,
+            option_response.text,
+        )
 
     for role, client in role_clients.items():
         response = client.get("/api/v1/theses/00000000-0000-0000-0000-000000000000")

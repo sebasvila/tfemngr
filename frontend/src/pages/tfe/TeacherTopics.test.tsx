@@ -256,6 +256,225 @@ describe("teacher topic tabs", () => {
     ).toHaveAttribute("href", "/topics?tab=assigned");
   });
 
+  it("searches server advisor options and groups internal and external people", async () => {
+    const requests: string[] = [];
+    installTeacherTopics([], [
+      route("GET", "/api/v1/topics/advisor-options", (request) => {
+        const url = new URL(request.url);
+        requests.push(`${url.pathname}?${url.searchParams.toString()}`);
+        if (url.searchParams.get("group") === "teacher") {
+          return jsonResponse({
+            items: [
+              {
+                id: "teacher-2",
+                display_name: "Núria Mirabal",
+                email: "n.mirabal@example.com",
+                organisation: null,
+                degree_ids: [],
+              },
+            ],
+            total: 179,
+            limit: 10,
+            offset: 0,
+          });
+        }
+        return jsonResponse({
+          items: [
+            {
+              id: "external-2",
+              display_name: "Mireia Miralles",
+              email: "m.miralles@example.org",
+              organisation: "Fundació Innovació Digital",
+              degree_ids: [],
+            },
+          ],
+          total: 1150,
+          limit: 10,
+          offset: 0,
+        });
+      }),
+    ]);
+    renderTfe("/topics");
+
+    const newTopic = await screen.findByRole("button", { name: "New topic" });
+    await waitFor(() => expect(newTopic).toBeEnabled());
+    fireEvent.click(newTopic);
+    const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    fireEvent.click(
+      within(dialog).getByRole("combobox", { name: /^Co-advisor/ }),
+    );
+    const search = within(dialog).getByRole("combobox", {
+      name: /^Co-advisor/,
+    });
+    fireEvent.change(search, { target: { value: "mir" } });
+
+    expect(
+      await within(dialog).findByText("Internal teachers", {}, { timeout: 2000 }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText("External persons")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("option", { name: /Núria Mirabal/ }),
+    ).toBeInTheDocument();
+    const externalOption = within(dialog).getByRole("option", {
+      name: /Mireia Miralles/,
+    });
+    expect(externalOption).toHaveTextContent("Fundació Innovació Digital");
+    fireEvent.click(externalOption);
+    expect(
+      within(dialog).getByRole("combobox", { name: /^Co-advisor/ }),
+    ).toHaveTextContent("Mireia Miralles");
+    expect(
+      requests.some(
+        (value) => value.includes("group=teacher") && value.includes("search=mir"),
+      ),
+    ).toBe(true);
+    expect(
+      requests.some(
+        (value) => value.includes("group=external") && value.includes("search=mir"),
+      ),
+    ).toBe(true);
+  });
+
+  it("requires and submits the raw external advisor id for modality B", async () => {
+    let createdBody: unknown = null;
+    installTeacherTopics([], [
+      route("GET", "/api/v1/topics/advisor-options", (request) => {
+        const url = new URL(request.url);
+        if (url.searchParams.get("group") !== "external") {
+          return jsonResponse({ items: [], total: 0, limit: 10, offset: 0 });
+        }
+        return jsonResponse({
+          items: [
+            {
+              id: "external-2",
+              display_name: "Mireia Miralles",
+              email: "m.miralles@example.org",
+              organisation: "Fundació Innovació Digital",
+              degree_ids: [],
+            },
+          ],
+          total: 1,
+          limit: 20,
+          offset: 0,
+        });
+      }),
+      route("POST", "/api/v1/topics", async (request) => {
+        createdBody = await request.clone().json();
+        return jsonResponse(
+          {
+            ...topic,
+            id: "topic-new",
+            modality: "B",
+            external_advisor: {
+              display_name: "Mireia Miralles",
+              short_name: "M. Miralles",
+              email: "m.miralles@example.org",
+              external_person_id: "external-2",
+              organisation: "Fundació Innovació Digital",
+            },
+          },
+          201,
+        );
+      }),
+    ]);
+    renderTfe("/topics");
+
+    const newTopic = await screen.findByRole("button", { name: "New topic" });
+    await waitFor(() => expect(newTopic).toBeEnabled());
+    fireEvent.click(newTopic);
+    const dialog = await screen.findByRole("dialog", { name: "Create topic" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: /^Title\b/ }), {
+      target: { value: "External topic" },
+    });
+    fireEvent.change(
+      within(dialog).getByRole("textbox", { name: /^Abstract\b/ }),
+      { target: { value: "An external topic abstract." } },
+    );
+    fireEvent.change(
+      within(dialog).getByRole("combobox", { name: /^Modality\b/ }),
+      { target: { value: "B" } },
+    );
+    fireEvent.click(
+      within(dialog).getByRole("checkbox", { name: /^GINFComputer/ }),
+    );
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Create topic" }),
+    );
+    expect(
+      within(dialog).getByText("Select an external advisor to continue."),
+    ).toBeInTheDocument();
+    expect(createdBody).toBeNull();
+
+    fireEvent.click(
+      within(dialog).getByRole("combobox", { name: /^External advisor\b/ }),
+    );
+    const search = within(dialog).getByRole("combobox", {
+      name: /^External advisor\b/,
+    });
+    fireEvent.change(search, { target: { value: "mir" } });
+    const option = await within(dialog).findByRole(
+      "option",
+      { name: /Mireia Miralles/ },
+      { timeout: 2000 },
+    );
+    expect(option).toHaveTextContent("Fundació Innovació Digital");
+    fireEvent.click(option);
+    expect(
+      within(dialog).getByRole("combobox", { name: /^External advisor\b/ }),
+    ).toHaveTextContent("Mireia Miralles");
+    expect(
+      within(dialog).queryByText("Select an external advisor to continue."),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Create topic" }),
+    );
+    await waitFor(() =>
+      expect(createdBody).toEqual({
+        title: "External topic",
+        abstract: "An external topic abstract.",
+        modality: "B",
+        main_area_id: "area-1",
+        secondary_area_id: null,
+        degree_ids: ["degree-1"],
+        coadvisor_teacher_id: null,
+        coadvisor_external_person_id: null,
+        external_advisor_id: "external-2",
+      }),
+    );
+  });
+
+  it("keeps the stored external advisor label when editing a modality B topic", async () => {
+    const externalTopic = {
+      ...topic,
+      id: "topic-external",
+      title: "External supervision",
+      modality: "B",
+      status: "DRAFT",
+      external_advisor: {
+        display_name: "Mireia Miralles",
+        short_name: "M. Miralles",
+        email: "m.miralles@example.org",
+        external_person_id: "external-2",
+        organisation: "Fundació Innovació Digital",
+      },
+    };
+    installTeacherTopics([externalTopic]);
+    renderTfe("/topics");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit topic" });
+    const advisor = within(dialog).getByRole("combobox", {
+      name: /^External advisor\b/,
+    });
+    expect(advisor).toHaveTextContent("Mireia Miralles");
+    expect(advisor).toHaveTextContent("Fundació Innovació Digital");
+    expect(
+      within(dialog).getByRole("button", { name: "Clear selection" }),
+    ).toBeInTheDocument();
+  });
+
   it("prefills the new-offer form from an inscribed offer without creating it", async () => {
     let created = false;
     installTeacherTopics([assignedTopic], [

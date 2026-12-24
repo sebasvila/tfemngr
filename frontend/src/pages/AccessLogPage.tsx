@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
 import { ProblemAlert } from "../components/ProblemAlert";
+import { SelectField } from "../components/SelectField";
 import { useI18n } from "../i18n";
 import { formatSchoolDateTime } from "../i18n/format";
 import {
@@ -88,40 +89,36 @@ export function AccessLogPage() {
           </div>
         </div>
         <div className="filter-row">
-          <label>
-            <span>{t("p35.accessLog.filterKind")}</span>
-            <select
-              value={accessKind}
-              onChange={(event) => {
-                setAccessKind(event.target.value as SubmissionAccessKind | "");
-                setOffset(0);
-              }}
-            >
-              <option value="">{t("p35.accessLog.allKinds")}</option>
-              {ACCESS_KINDS.map((kind) => (
-                <option key={kind} value={kind}>
-                  {t(`p35.accessLog.kind.${kind}`)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>{t("p35.accessLog.filterScope")}</span>
-            <select
-              value={roleScope}
-              onChange={(event) => {
-                setRoleScope(event.target.value as SubmissionAccessRoleScope | "");
-                setOffset(0);
-              }}
-            >
-              <option value="">{t("p35.accessLog.allScopes")}</option>
-              {ROLE_SCOPES.map((scope) => (
-                <option key={scope} value={scope}>
-                  {t(`p35.accessLog.scope.${scope}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p35.accessLog.filterKind")}
+            value={accessKind}
+            onChange={(event) => {
+              setAccessKind(event.target.value as SubmissionAccessKind | "");
+              setOffset(0);
+            }}
+            options={[
+              { value: "", label: t("p35.accessLog.allKinds") },
+              ...ACCESS_KINDS.map((kind) => ({
+                value: kind,
+                label: t(`p35.accessLog.kind.${kind}`),
+              })),
+            ]}
+          />
+          <SelectField
+            label={t("p35.accessLog.filterScope")}
+            value={roleScope}
+            onChange={(event) => {
+              setRoleScope(event.target.value as SubmissionAccessRoleScope | "");
+              setOffset(0);
+            }}
+            options={[
+              { value: "", label: t("p35.accessLog.allScopes") },
+              ...ROLE_SCOPES.map((scope) => ({
+                value: scope,
+                label: t(`p35.accessLog.scope.${scope}`),
+              })),
+            ]}
+          />
         </div>
         {query.isError ? (
           <ProblemAlert

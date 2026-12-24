@@ -1810,6 +1810,40 @@ def test_replacement_candidate_list_excludes_current_and_discarded_members(
     assert original_teacher_id not in candidate_ids
     assert candidate_ids.isdisjoint(current_teacher_ids)
 
+    if body["items"]:
+        candidate = body["items"][0]
+        searched = admin.get(
+            f"/api/v1/committees/{committee_fixture.committee_id}/replacement-candidates",
+            params={
+                "replaced_member_id": original_member_id,
+                "search": candidate["display_name"].split()[0],
+            },
+        )
+        assert searched.status_code == 200, searched.text
+        searched_body = searched.json()
+        assert candidate["teacher_id"] in {item["teacher_id"] for item in searched_body["items"]}
+        paged = admin.get(
+            f"/api/v1/committees/{committee_fixture.committee_id}/replacement-candidates",
+            params={
+                "replaced_member_id": original_member_id,
+                "limit": 1,
+                "offset": 0,
+            },
+        )
+        assert paged.status_code == 200, paged.text
+        paged_body = paged.json()
+        assert paged_body["total"] == body["total"]
+        assert len(paged_body["items"]) <= 1
+    no_match = admin.get(
+        f"/api/v1/committees/{committee_fixture.committee_id}/replacement-candidates",
+        params={
+            "replaced_member_id": original_member_id,
+            "search": "NO-SUCH-REPLACEMENT-CANDIDATE",
+        },
+    )
+    assert no_match.status_code == 200, no_match.text
+    assert no_match.json() == {"items": [], "total": 0}
+
     first = admin.post(
         f"/api/v1/committees/{committee_fixture.committee_id}/replacements",
         headers=headers,

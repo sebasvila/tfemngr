@@ -1116,6 +1116,10 @@ class SchedulingService:
         self,
         actor: Actor,
         appointment_id: str,
+        *,
+        slot_date: date | None = None,
+        limit: int = 100,
+        offset: int = 0,
     ) -> AppointmentTargetSlotList:
         with self.database.read_session() as session:
             appointment = repository.get_appointment(session, appointment_id)
@@ -1137,13 +1141,13 @@ class SchedulingService:
             self._guard_no_active_run(session, call.id)
             attempt = session.get(ThesisAttempt, appointment.attempt_id)
             if attempt is None or attempt.status not in SCHEDULABLE_ATTEMPT_STATUSES:
-                return AppointmentTargetSlotList(items=[])
+                return AppointmentTargetSlotList(items=[], total=0, limit=limit, offset=offset)
             committee = committee_repository.active_committee_for_attempt(
                 session,
                 attempt.id,
             )
             if committee is None:
-                return AppointmentTargetSlotList(items=[])
+                return AppointmentTargetSlotList(items=[], total=0, limit=limit, offset=offset)
             members = committee_repository.list_members(session, committee.id)
             member_ids = {member.teacher_id for member in members}
             member_roles = {member.role for member in members}
@@ -1152,7 +1156,7 @@ class SchedulingService:
                 "FIRST_VOCAL",
                 "SECOND_VOCAL",
             }:
-                return AppointmentTargetSlotList(items=[])
+                return AppointmentTargetSlotList(items=[], total=0, limit=limit, offset=offset)
             teachers = {
                 teacher.id: teacher
                 for teacher in session.scalars(
@@ -1164,7 +1168,7 @@ class SchedulingService:
                 or teachers[teacher_id].status != RecordStatus.ACTIVE.value
                 for teacher_id in member_ids
             ):
-                return AppointmentTargetSlotList(items=[])
+                return AppointmentTargetSlotList(items=[], total=0, limit=limit, offset=offset)
             factors = _availability_factors(
                 session,
                 teacher_ids=member_ids,
@@ -1172,11 +1176,13 @@ class SchedulingService:
                 call_id=call.id,
             )
             if any(factor == 0 for factor in factors.values()):
-                return AppointmentTargetSlotList(items=[])
+                return AppointmentTargetSlotList(items=[], total=0, limit=limit, offset=offset)
 
             old = _booking_for(session, appointment)
             supervisor_ids = set(old.supervisor_teacher_ids)
             slots = repository.list_slots_for_call(session, call.id)
+            if slot_date is not None:
+                slots = [slot for slot in slots if slot.slot_date == slot_date]
             current = self._now()
             rooms = repository.list_active_rooms(session)
             blackouts = {
@@ -1236,7 +1242,14 @@ class SchedulingService:
                         end_time=slot.end_time,
                     )
                 )
-            return AppointmentTargetSlotList(items=candidates)
+            total = len(candidates)
+            page = candidates[offset : offset + limit]
+            return AppointmentTargetSlotList(
+                items=page,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
 
     def move_appointment(
         self,

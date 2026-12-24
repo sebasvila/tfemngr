@@ -967,17 +967,21 @@ describe("thesis agreement screen", () => {
       await screen.findByRole("button", { name: "Exceptional replacement" }),
     );
     const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByRole("option", {
-        name: "Eligible Teacher · eligible@example.com",
-      }),
-    ).toBeInTheDocument();
-    fireEvent.change(
+    fireEvent.click(
       within(dialog).getByRole("combobox", {
         name: /Requested teacher/,
       }),
-      { target: { value: "teacher-9" } },
     );
+    const teacherSearch = await within(dialog).findByRole("combobox", {
+      name: /Requested teacher/,
+    });
+    fireEvent.change(teacherSearch, { target: { value: "Eligible" } });
+    const candidateOption = await within(dialog).findByRole(
+      "option",
+      { name: /Eligible Teacher/ },
+      { timeout: 2000 },
+    );
+    fireEvent.click(candidateOption);
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "The president cannot continue." },
     });
@@ -1055,9 +1059,20 @@ describe("thesis agreement screen", () => {
       await screen.findByRole("button", { name: "Exceptional replacement" }),
     );
     const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("combobox", {
+        name: /Requested teacher/,
+      }),
+    );
+    const teacherSearch = await within(dialog).findByRole("combobox", {
+      name: /Requested teacher/,
+    });
+    fireEvent.change(teacherSearch, { target: { value: "nobody" } });
     expect(
       await within(dialog).findByText(
-        "No teacher currently meets the committee rules for this role.",
+        "No matches for “nobody”.",
+        {},
+        { timeout: 2000 },
       ),
     ).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox"), {
@@ -1157,12 +1172,15 @@ describe("thesis agreement screen", () => {
     const result = scope.getByLabelText(/^Result\b/);
     expect(result).toBeRequired();
     expect(
-      result.closest("label")?.querySelector(".field-requirement"),
+      result.closest(".select-field")?.querySelector(".field-requirement"),
     ).toHaveTextContent("Required");
 
     fireEvent.change(result, { target: { value: "NOT_ELIGIBLE" } });
     const reasonCode = scope.getByLabelText(/^Reason code\b/);
     expect(reasonCode).toBeRequired();
+    expect(
+      reasonCode.closest(".select-field")?.querySelector(".field-requirement"),
+    ).toHaveTextContent("Required");
     const reasonText = scope
       .getAllByLabelText(/^Reason\b/)
       .find((element) => element.tagName === "TEXTAREA") as HTMLTextAreaElement;

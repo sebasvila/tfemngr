@@ -10,6 +10,7 @@ import { FieldLabel } from "../components/FieldRequirement";
 import { TextAreaField } from "../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { SelectField } from "../components/SelectField";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
 import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
@@ -233,25 +234,22 @@ export function CommitteeReplacementsPage() {
           </div>
         </div>
         <div className="filter-row">
-          <label>
-            {t("p27.review.filterStatus")}
-            <select
-              value={filter}
-              onChange={(event) => {
-                setFilter(event.target.value as ReplacementFilter);
-                setNotice(null);
-                setError(null);
-              }}
-            >
-              {FILTERS.map((value) => (
-                <option key={value} value={value}>
-                  {value === "ALL"
-                    ? t("p27.review.allStatuses")
-                    : t(`p27.replacementStatus.${value}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p27.review.filterStatus")}
+            value={filter}
+            onChange={(event) => {
+              setFilter(event.target.value as ReplacementFilter);
+              setNotice(null);
+              setError(null);
+            }}
+            options={FILTERS.map((value) => ({
+              value,
+              label:
+                value === "ALL"
+                  ? t("p27.review.allStatuses")
+                  : t(`p27.replacementStatus.${value}`),
+            }))}
+          />
         </div>
         <ActionFeedback error={error} notice={notice} />
         {loadError ? (

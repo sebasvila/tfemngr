@@ -7,7 +7,8 @@ import { ApiRequestError } from "../api/client";
 import { ActionFeedback } from "../components/ActionFeedback";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
-import { FieldLabel } from "../components/FieldRequirement";
+import { SelectField } from "../components/SelectField";
+import { SlotPickerField, type SlotOption } from "../components/SlotPickerField";
 import { TextAreaField } from "../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
@@ -35,7 +36,6 @@ type DefenceCall = components["schemas"]["DefenceCallRead"];
 type SchedulingRun = components["schemas"]["SchedulingRunRead"];
 type Appointment = components["schemas"]["DefenceAppointmentRead"];
 type AppointmentState = components["schemas"]["DefenceAppointmentState"];
-type TargetSlot = components["schemas"]["AppointmentTargetSlotRead"];
 
 const APPOINTMENT_STATES: AppointmentState[] = [
   "PROVISIONAL",
@@ -90,6 +90,7 @@ export function SchedulingPage() {
     null,
   );
   const [slotId, setSlotId] = useState("");
+  const [selectedSlot, setSelectedSlot] = useState<SlotOption | null>(null);
   const [reason, setReason] = useState("");
   const [actionError, setActionError] = useState<Error | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -179,21 +180,6 @@ export function SchedulingPage() {
     [roomsQuery.data?.items],
   );
 
-  const targetSlotsQuery = useQuery({
-    queryKey: [
-      "scheduling",
-      "target-slots",
-      action?.appointment.id,
-      action?.appointment.version,
-    ],
-    queryFn: () => listAppointmentTargetSlots(action!.appointment.id),
-    enabled: Boolean(action && action.kind !== "cancel"),
-  });
-  const targetSlots: TargetSlot[] = useMemo(
-    () => targetSlotsQuery.data?.items ?? [],
-    [targetSlotsQuery.data?.items],
-  );
-
   useEffect(() => {
     setSelectedRunId("");
     setRunOffset(0);
@@ -211,6 +197,7 @@ export function SchedulingPage() {
   useEffect(() => {
     if (!action) {
       setSlotId("");
+      setSelectedSlot(null);
       setReason("");
       setActionError(null);
     }
@@ -285,9 +272,6 @@ export function SchedulingPage() {
     },
     onError: (error: Error) => {
       setActionError(error);
-      if (action?.kind !== "cancel") {
-        void targetSlotsQuery.refetch();
-      }
     },
   });
 
@@ -313,6 +297,15 @@ export function SchedulingPage() {
   function openAction(kind: ActionKind, appointment: Appointment) {
     setNotice(null);
     setAction({ kind, appointment });
+  }
+
+  function loadTargetSlots(params: {
+    slotDate?: string;
+    limit: number;
+    offset: number;
+  }) {
+    if (!action) return Promise.resolve({ items: [], total: 0 });
+    return listAppointmentTargetSlots(action.appointment.id, params);
   }
 
   function submitAction() {
@@ -383,37 +376,31 @@ export function SchedulingPage() {
           </div>
         </div>
         <div className="filter-row">
-          <label>
-            {t("p27.scheduling.call")}
-            <select
-              value={effectiveCallId}
-              onChange={(event) => setSelectedCallId(event.target.value)}
-            >
-              {calls.map((call) => (
-                <option key={call.id} value={call.id}>
-                  {call.code} · {call.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p27.scheduling.call")}
+            value={effectiveCallId}
+            onChange={(event) => setSelectedCallId(event.target.value)}
+            options={calls.map((call) => ({
+              value: call.id,
+              label: `${call.code} · ${call.name}`,
+            }))}
+          />
           {canReadRuns ? (
-            <label>
-              {t("p27.scheduling.runStatusFilter")}
-              <select
-                value={runStatus}
-                onChange={(event) => {
-                  setRunStatus(event.target.value);
-                  setRunOffset(0);
-                }}
-              >
-                <option value="">{t("p27.scheduling.allStatuses")}</option>
-                {RUN_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {t(`status.${status}`)}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={t("p27.scheduling.runStatusFilter")}
+              value={runStatus}
+              onChange={(event) => {
+                setRunStatus(event.target.value);
+                setRunOffset(0);
+              }}
+              options={[
+                { value: "", label: t("p27.scheduling.allStatuses") },
+                ...RUN_STATUSES.map((status) => ({
+                  value: status,
+                  label: t(`status.${status}`),
+                })),
+              ]}
+            />
           ) : null}
         </div>
         {selectedCall ? (
@@ -645,23 +632,21 @@ export function SchedulingPage() {
           </button>
         </div>
         <div className="filter-row">
-          <label>
-            {t("p27.scheduling.state")}
-            <select
-              value={appointmentState}
-              onChange={(event) => {
-                setAppointmentState(event.target.value as AppointmentState | "");
-                setAppointmentOffset(0);
-              }}
-            >
-              <option value="">{t("p27.scheduling.allStatuses")}</option>
-              {APPOINTMENT_STATES.map((state) => (
-                <option key={state} value={state}>
-                  {t(`status.${state}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p27.scheduling.state")}
+            value={appointmentState}
+            onChange={(event) => {
+              setAppointmentState(event.target.value as AppointmentState | "");
+              setAppointmentOffset(0);
+            }}
+            options={[
+              { value: "", label: t("p27.scheduling.allStatuses") },
+              ...APPOINTMENT_STATES.map((state) => ({
+                value: state,
+                label: t(`status.${state}`),
+              })),
+            ]}
+          />
           <label>
             {t("p27.scheduling.appointmentDate")}
             <input
@@ -673,23 +658,21 @@ export function SchedulingPage() {
               }}
             />
           </label>
-          <label>
-            {t("p27.scheduling.room")}
-            <select
-              value={appointmentRoomId}
-              onChange={(event) => {
-                setAppointmentRoomId(event.target.value);
-                setAppointmentOffset(0);
-              }}
-            >
-              <option value="">{t("p27.scheduling.allRooms")}</option>
-              {rooms.map((room) => (
-                <option key={room.id} value={room.id}>
-                  {room.code} — {room.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p27.scheduling.room")}
+            value={appointmentRoomId}
+            onChange={(event) => {
+              setAppointmentRoomId(event.target.value);
+              setAppointmentOffset(0);
+            }}
+            options={[
+              { value: "", label: t("p27.scheduling.allRooms") },
+              ...rooms.map((room) => ({
+                value: room.id,
+                label: `${room.code} — ${room.name}`,
+              })),
+            ]}
+          />
         </div>
         {appointmentsQuery.error ? (
           <ProblemAlert
@@ -840,45 +823,20 @@ export function SchedulingPage() {
             {formatClock(action.appointment.start_time)}
           </p>
           {action.kind !== "cancel" ? (
-            targetSlotsQuery.isLoading ? (
-              <p className="loading-line" role="status">
-                {t("common.loading")}
-              </p>
-            ) : targetSlotsQuery.isError ? (
-              <ProblemAlert
-                error={targetSlotsQuery.error as Error}
-                message={t("p27.scheduling.targetSlotsLoadFailed")}
-              />
-            ) : targetSlots.length === 0 ? (
-              <p className="panel-note-copy">
-                {t("p27.scheduling.noTargetSlots")}
-              </p>
-            ) : (
-              <label>
-                <FieldLabel
-                  label={t("p27.scheduling.slotCandidates")}
-                  requirement="required"
-                />
-                <select
-                  value={slotId}
-                  onChange={(event) => setSlotId(event.target.value)}
-                  required
-                  aria-required="true"
-                >
-                  <option value="">{t("p27.scheduling.selectSlot")}</option>
-                  {targetSlots.map((slot) => (
-                    <option key={slot.id} value={slot.id}>
-                      {formatSchoolDate(slot.slot_date, locale)}{" "}
-                      {formatClock(slot.start_time)} –{" "}
-                      {formatClock(slot.end_time)}
-                    </option>
-                  ))}
-                </select>
-                <span className="field-help">
-                  {t("p27.scheduling.slotCandidatesHelp")}
-                </span>
-              </label>
-            )
+            <SlotPickerField
+              id="scheduling-target-slot"
+              label={t("p27.scheduling.slotCandidates")}
+              requirement="required"
+              value={slotId}
+              selectedSlot={selectedSlot}
+              onChange={(slot) => {
+                setSlotId(slot?.id ?? "");
+                setSelectedSlot(slot);
+                setActionError(null);
+              }}
+              loadSlots={loadTargetSlots}
+              help={t("p27.scheduling.slotCandidatesHelp")}
+            />
           ) : null}
           <TextAreaField
             id="scheduling-reason"

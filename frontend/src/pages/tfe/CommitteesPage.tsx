@@ -9,6 +9,7 @@ import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CountChip } from "../../components/CountChip";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { SelectField } from "../../components/SelectField";
 import { RowActions } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
 import { ThesisLinkIcon } from "../../components/ThesisLinkIcon";
@@ -203,27 +204,23 @@ export function CommitteesPage() {
           <p className="panel-note-copy">{t("tfe.committees.noCalls")}</p>
         ) : (
           <div className="filter-row">
-            <label>
-              {t("tfe.committees.call")}
-              <select
-                value={callId}
-                onChange={(event) => {
-                  setCallId(event.target.value);
-                  setRunOffset(0);
-                  setCommitteeOffset(0);
-                  setSelectedRunId(null);
-                  setSelectedCommittee(null);
-                  setNotice(null);
-                  setError(null);
-                }}
-              >
-                {calls.map((call: CommitteeCall) => (
-                  <option key={call.id} value={call.id}>
-                    {call.code} — {call.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={t("tfe.committees.call")}
+              value={callId}
+              onChange={(event) => {
+                setCallId(event.target.value);
+                setRunOffset(0);
+                setCommitteeOffset(0);
+                setSelectedRunId(null);
+                setSelectedCommittee(null);
+                setNotice(null);
+                setError(null);
+              }}
+              options={calls.map((call: CommitteeCall) => ({
+                value: call.id,
+                label: `${call.code} — ${call.name}`,
+              }))}
+            />
           </div>
         )}
 
@@ -244,23 +241,21 @@ export function CommitteesPage() {
           </div>
         </div>
         <div className="filter-row filter-row-single">
-          <label>
-            {t("tfe.committees.runStatusFilter")}
-            <select
-              value={runStatusFilter}
-              onChange={(event) => {
-                setRunStatusFilter(event.target.value as CommitteeRunStatus | "");
-                setRunOffset(0);
-              }}
-            >
-              <option value="">{t("common.allStatuses")}</option>
-              {RUN_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {t(statusKey(status))}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("tfe.committees.runStatusFilter")}
+            value={runStatusFilter}
+            onChange={(event) => {
+              setRunStatusFilter(event.target.value as CommitteeRunStatus | "");
+              setRunOffset(0);
+            }}
+            options={[
+              { value: "", label: t("common.allStatuses") },
+              ...RUN_STATUSES.map((status) => ({
+                value: status,
+                label: t(statusKey(status)),
+              })),
+            ]}
+          />
         </div>
         {runsQuery.isError ? (
           <ProblemAlert
@@ -360,25 +355,23 @@ export function CommitteesPage() {
           </div>
         </div>
         <div className="filter-row filter-row-single">
-          <label>
-            {t("tfe.committees.committeeStatusFilter")}
-            <select
-              value={committeeStatusFilter}
-              onChange={(event) => {
-                setCommitteeStatusFilter(
-                  event.target.value as CommitteeStatus | "",
-                );
-                setCommitteeOffset(0);
-              }}
-            >
-              <option value="">{t("common.allStatuses")}</option>
-              {COMMITTEE_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {t(statusKey(status))}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("tfe.committees.committeeStatusFilter")}
+            value={committeeStatusFilter}
+            onChange={(event) => {
+              setCommitteeStatusFilter(
+                event.target.value as CommitteeStatus | "",
+              );
+              setCommitteeOffset(0);
+            }}
+            options={[
+              { value: "", label: t("common.allStatuses") },
+              ...COMMITTEE_STATUSES.map((status) => ({
+                value: status,
+                label: t(statusKey(status)),
+              })),
+            ]}
+          />
         </div>
         {committeesQuery.isError ? (
           <ProblemAlert

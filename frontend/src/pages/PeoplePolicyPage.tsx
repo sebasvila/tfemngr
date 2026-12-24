@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { components } from "../api/schema";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ProblemAlert } from "../components/ProblemAlert";
-import { FieldLabel } from "../components/FieldRequirement";
+import { SearchableCombobox, type SearchableOption } from "../components/SearchableCombobox";
+import { SelectField } from "../components/SelectField";
 import { TextAreaField } from "../components/TextAreaField";
 import { ACCESS_REASON_MIN_CHARS, PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { Tabs } from "../components/Tabs";
@@ -16,7 +17,6 @@ import {
   listCallsForPolicy,
   listStudentsForPolicy,
   listTeacherAvailability,
-  listTeachersForPolicy,
   listTermsForPolicy,
   updateStudentTopicRequestAccess,
   updateTeacherAvailability,
@@ -33,12 +33,21 @@ import {
 
 type TopicRequestAccess =
   components["schemas"]["StudentTopicRequestAccessRead"];
+type Student = components["schemas"]["StudentRead"];
 type TeacherAvailability =
   components["schemas"]["TeacherAvailabilityExclusionRead"];
 type PolicyTab = "topicRequests" | "availability";
 
 function studentLabel(student: components["schemas"]["StudentRead"]): string {
   return `${student.last_name}, ${student.first_name}`;
+}
+
+function studentOption(student: Student): SearchableOption {
+  return {
+    id: student.id,
+    label: studentLabel(student),
+    secondary: student.email,
+  };
 }
 
 export function PeoplePolicyPage() {
@@ -49,7 +58,10 @@ export function PeoplePolicyPage() {
     searchParams.get("tab") === "availability" ? "availability" : "topicRequests",
   );
 
-  const [studentId, setStudentId] = useState("");
+  const studentRecords = useRef(new Map<string, Student>());
+  const [studentSelection, setStudentSelection] = useState<
+    Student | null | undefined
+  >(undefined);
   const [accessDraft, setAccessDraft] =
     useState<TopicRequestAccessStatus | null>(null);
   const [reason, setReason] = useState("");
@@ -69,13 +81,9 @@ export function PeoplePolicyPage() {
     null,
   );
 
-  const studentsQuery = useQuery({
-    queryKey: ["people-policy", "students"],
-    queryFn: listStudentsForPolicy,
-  });
-  const teachersQuery = useQuery({
-    queryKey: ["people-policy", "teachers"],
-    queryFn: () => listTeachersForPolicy(),
+  const studentsSeedQuery = useQuery({
+    queryKey: ["people-policy", "student-default"],
+    queryFn: () => listStudentsForPolicy({ limit: 1, offset: 0 }),
   });
   const termsQuery = useQuery({
     queryKey: ["people-policy", "terms"],
@@ -90,15 +98,14 @@ export function PeoplePolicyPage() {
     queryFn: listTeacherAvailability,
   });
 
-  const students = studentsQuery.data?.items ?? [];
-  const teachers = teachersQuery.data?.items ?? [];
+  const initialStudent = studentsSeedQuery.data?.items[0] ?? null;
+  const selectedStudent = studentSelection === undefined ? initialStudent : studentSelection;
   const terms = termsQuery.data?.items ?? [];
   const calls = callsQuery.data?.items ?? [];
   const availability: TeacherAvailability[] =
     availabilityQuery.data?.items ?? [];
 
-  const effectiveStudentId = studentId || students[0]?.id || "";
-  const selectedStudent = students.find((item) => item.id === effectiveStudentId);
+  const effectiveStudentId = selectedStudent?.id ?? "";
   const stateQuery = useQuery({
     queryKey: ["people-policy", "topic-request-access", effectiveStudentId],
     queryFn: () => getStudentTopicRequestAccess(effectiveStudentId),
@@ -209,10 +216,23 @@ export function PeoplePolicyPage() {
     }
   }
 
+  async function searchStudents(query: string) {
+    const result = await listStudentsForPolicy({
+      search: query,
+      limit: 20,
+      offset: 0,
+    });
+    for (const item of result.items) {
+      studentRecords.current.set(item.id, item);
+    }
+    return {
+      items: result.items.map(studentOption),
+      total: result.total,
+    };
+  }
+
   const createDisabled =
-    teachersQuery.isLoading ||
     termsQuery.isLoading ||
-    teachers.length === 0 ||
     terms.length === 0;
   const cancelTeacher = cancelTarget
     ? `${cancelTarget.teacher_last_name}, ${cancelTarget.teacher_first_name}`
@@ -247,8 +267,8 @@ export function PeoplePolicyPage() {
                 <p className="panel-note-copy">{t("people.policy.topicRequestLede")}</p>
               </div>
             </div>
-            {studentsQuery.isError ? (
-              <ProblemAlert error={studentsQuery.error} />
+            {studentsSeedQuery.isError ? (
+              <ProblemAlert error={studentsSeedQuery.error} />
             ) : null}
             {stateQuery.isError ? <ProblemAlert error={stateQuery.error} /> : null}
             {stateError ? (
@@ -263,21 +283,24 @@ export function PeoplePolicyPage() {
               </p>
             ) : null}
             <div className="form-stack">
-              <label>
-                <FieldLabel label={t("people.policy.student")} requirement="required" />
-                <select
-                  aria-required="true"
-                  value={effectiveStudentId}
-                  onChange={(event) => setStudentId(event.target.value)}
-                >
-                  {students.map((student) => (
-                    <option key={student.id} value={student.id}>
-                      {studentLabel(student)} · {student.email}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {studentsQuery.isPending ? (
+              <SearchableCombobox
+                id="policy-student"
+                label={t("people.policy.student")}
+                requirement="required"
+                value={effectiveStudentId}
+                selectedOption={selectedStudent ? studentOption(selectedStudent) : null}
+                onChange={(option) => {
+                  if (!option) {
+                    setStudentSelection(null);
+                    return;
+                  }
+                  setStudentSelection(studentRecords.current.get(option.id) ?? null);
+                }}
+                search={searchStudents}
+                placeholder={t("common.combobox.searchPlaceholder")}
+                disabled={studentsSeedQuery.isPending}
+              />
+              {studentsSeedQuery.isPending ? (
                 <p className="loading-line" role="status">
                   {t("common.loading")}
                 </p>
@@ -321,24 +344,18 @@ export function PeoplePolicyPage() {
                     className="form-stack"
                     onSubmit={submitTopicRequestAccess}
                   >
-                    <label>
-                      <FieldLabel label={t("people.policy.accessField")} requirement="required" />
-                      <select
-                        aria-required="true"
-                        value={accessStatus}
-                        onChange={(event) =>
-                          setAccessDraft(
-                            event.target.value as TopicRequestAccessStatus,
-                          )
-                        }
-                      >
-                        {ACCESS_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {t(option.key)}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <SelectField
+                      label={t("people.policy.accessField")}
+                      requirement="required"
+                      value={accessStatus}
+                      onChange={(event) =>
+                        setAccessDraft(event.target.value as TopicRequestAccessStatus)
+                      }
+                      options={ACCESS_OPTIONS.map((option) => ({
+                        value: option.value,
+                        label: t(option.key),
+                      }))}
+                    />
                     {accessStatus !== topicRequestAccess.status ? (
                       <p className="field-help">
                         {t("people.policy.savedAccess", {
@@ -533,7 +550,6 @@ export function PeoplePolicyPage() {
 
       {drawerOpen ? (
         <AvailabilityDrawer
-          teachers={teachers}
           terms={terms}
           calls={calls}
           availability={availability}

@@ -17,10 +17,24 @@ type TeacherList = components["schemas"]["TeacherList"];
 type TermList = components["schemas"]["TermList"];
 type DefenceCallList = components["schemas"]["DefenceCallList"];
 
-export async function listStudentsForPolicy(): Promise<StudentList> {
+export async function listStudentsForPolicy(
+  params: {
+    search?: string;
+    status?: components["schemas"]["RecordStatus"];
+    limit?: number;
+    offset?: number;
+  } = {},
+): Promise<StudentList> {
   return unwrap(
     await api.GET("/api/v1/students", {
-      params: { query: { limit: 100, offset: 0 } },
+      params: {
+        query: {
+          limit: params.limit ?? 100,
+          offset: params.offset ?? 0,
+          search: params.search || undefined,
+          status: params.status,
+        },
+      },
     }),
   );
 }
@@ -30,6 +44,7 @@ export async function listTeachersForPolicy(
     search?: string;
     status?: components["schemas"]["RecordStatus"];
     limit?: number;
+    offset?: number;
   } = {},
 ): Promise<TeacherList> {
   return unwrap(
@@ -37,8 +52,8 @@ export async function listTeachersForPolicy(
       params: {
         query: {
           limit: params.limit ?? 100,
-          offset: 0,
-          search: params.search,
+          offset: params.offset ?? 0,
+          search: params.search || undefined,
           status: params.status,
         },
       },

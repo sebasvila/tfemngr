@@ -1135,6 +1135,75 @@ def test_candidate_target_slots_filter_current_and_blackout_slots(
     assert scheduling_fixture.slot_ids[2] in ids
 
 
+def test_candidate_target_slots_filter_by_date_and_paginate(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=0,
+    )
+
+    response = admin.get(
+        f"/api/v1/defence-appointments/{appointment_id}/target-slots",
+        params={"limit": 1, "offset": 0},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["limit"] == 1
+    assert body["offset"] == 0
+    assert body["total"] >= len(body["items"])
+    assert len(body["items"]) <= 1
+    if body["items"]:
+        first = body["items"][0]
+        by_date = admin.get(
+            f"/api/v1/defence-appointments/{appointment_id}/target-slots",
+            params={"slot_date": first["slot_date"], "limit": 100},
+        )
+        assert by_date.status_code == 200, by_date.text
+        date_body = by_date.json()
+        assert date_body["total"] == len(date_body["items"])
+        assert any(item["id"] == first["id"] for item in date_body["items"])
+        assert all(item["slot_date"] == first["slot_date"] for item in date_body["items"])
+
+    second_page = admin.get(
+        f"/api/v1/defence-appointments/{appointment_id}/target-slots",
+        params={"limit": 1, "offset": 1},
+    )
+    assert second_page.status_code == 200, second_page.text
+    assert second_page.json()["offset"] == 1
+    assert len(second_page.json()["items"]) <= 1
+
+
+def test_candidate_target_slots_dates_without_candidates_return_empty(
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, _, _ = superuser_client
+    appointment_id = _create_appointment(
+        database,
+        scheduling_fixture,
+        state=DefenceAppointmentState.CONFIRMED,
+        slot_index=0,
+    )
+    response = admin.get(
+        f"/api/v1/defence-appointments/{appointment_id}/target-slots",
+        params={"slot_date": "1999-01-01"},
+    )
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "items": [],
+        "total": 0,
+        "limit": 100,
+        "offset": 0,
+    }
+
+
 def test_candidate_target_slots_exclude_past_slots(
     database: Database,
     scheduling_fixture: SchedulingFixture,

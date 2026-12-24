@@ -90,6 +90,9 @@
   .auth-intro .lede { margin-top: 9px; }
   .auth-links { gap: 8px; margin-top: 17px; }
   .form-stack input, .form-stack select, .form-stack textarea, .filter-row input, .filter-row select { min-height: 44px; }
+  .combobox-control, .combobox-trigger, .combobox-input { min-height: 44px; }
+  .combobox-clear { width: 32px; height: 32px; }
+  .combobox-option, .slot-option { min-height: 44px; }
   .form-stack label.checkbox-row input { min-height: auto; height: auto; }
   .admin-grid { gap: 14px; }
   .admin-grid > .panel:first-child { order: 2; }

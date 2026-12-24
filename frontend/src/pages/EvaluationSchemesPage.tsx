@@ -7,6 +7,7 @@ import { FieldLabel } from "../components/FieldRequirement";
 import { TextAreaField } from "../components/TextAreaField";
 import { LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { SelectField } from "../components/SelectField";
 import { LocalizedError } from "../errors";
 import {
   activateEvaluationScheme,
@@ -540,34 +541,32 @@ export function EvaluationSchemesPage() {
           <ProblemAlert error={createError} message={t("p33.schemes.createFailed")} />
         ) : null}
         <form className="form-stack" onSubmit={(event) => void createDraft(event)}>
-          <label>
-            <FieldLabel label={t("p33.schemes.level")} requirement="required" />
-            <select
-              aria-required="true"
-              value={level}
-              onChange={(event) => {
-                setLevel(event.target.value as DegreeLevel);
-                setSourceId("");
-              }}
-            >
-              <option value="UNDERGRADUATE">{t("p33.schemes.LEVEL.UNDERGRADUATE")}</option>
-              <option value="MASTER">{t("p33.schemes.LEVEL.MASTER")}</option>
-            </select>
-          </label>
-          <label>
-            <FieldLabel label={t("p33.schemes.source")} requirement="optional" />
-            <select
-              value={sourceId}
-              onChange={(event) => setSourceId(event.target.value)}
-            >
-              <option value="">{t("p33.schemes.sourceNone")}</option>
-              {sources.map((item) => (
-                <option key={item.id} value={item.id}>
-                  v{item.version_number} · {item.advisor_rubric_title} ({item.status})
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p33.schemes.level")}
+            requirement="required"
+            value={level}
+            onChange={(event) => {
+              setLevel(event.target.value as DegreeLevel);
+              setSourceId("");
+            }}
+            options={[
+              { value: "UNDERGRADUATE", label: t("p33.schemes.LEVEL.UNDERGRADUATE") },
+              { value: "MASTER", label: t("p33.schemes.LEVEL.MASTER") },
+            ]}
+          />
+          <SelectField
+            label={t("p33.schemes.source")}
+            requirement="optional"
+            value={sourceId}
+            onChange={(event) => setSourceId(event.target.value)}
+            options={[
+              { value: "", label: t("p33.schemes.sourceNone") },
+              ...sources.map((item) => ({
+                value: item.id,
+                label: `v${item.version_number} · ${item.advisor_rubric_title} (${item.status})`,
+              })),
+            ]}
+          />
           <div>
             <button className="button" type="submit" disabled={creating}>
               {creating ? t("p33.schemes.creating") : t("p33.schemes.create")}
@@ -584,33 +583,31 @@ export function EvaluationSchemesPage() {
           </div>
         </div>
         <div className="filter-row">
-          <label>
-            <span>{t("p33.schemes.filterLevel")}</span>
-            <select
-              value={listLevel}
-              onChange={(event) =>
-                setListLevel(event.target.value as "" | DegreeLevel)
-              }
-            >
-              <option value="">{t("p33.schemes.allLevels")}</option>
-              <option value="UNDERGRADUATE">{t("p33.schemes.LEVEL.UNDERGRADUATE")}</option>
-              <option value="MASTER">{t("p33.schemes.LEVEL.MASTER")}</option>
-            </select>
-          </label>
-          <label>
-            <span>{t("p33.schemes.filterStatus")}</span>
-            <select
-              value={listStatus}
-              onChange={(event) =>
-                setListStatus(event.target.value as "" | EvaluationSchemeStatus)
-              }
-            >
-              <option value="">{t("common.allStatuses")}</option>
-              <option value="DRAFT">{t("p33.schemes.STATUS.DRAFT")}</option>
-              <option value="ACTIVE">{t("p33.schemes.STATUS.ACTIVE")}</option>
-              <option value="RETIRED">{t("p33.schemes.STATUS.RETIRED")}</option>
-            </select>
-          </label>
+          <SelectField
+            label={t("p33.schemes.filterLevel")}
+            value={listLevel}
+            onChange={(event) =>
+              setListLevel(event.target.value as "" | DegreeLevel)
+            }
+            options={[
+              { value: "", label: t("p33.schemes.allLevels") },
+              { value: "UNDERGRADUATE", label: t("p33.schemes.LEVEL.UNDERGRADUATE") },
+              { value: "MASTER", label: t("p33.schemes.LEVEL.MASTER") },
+            ]}
+          />
+          <SelectField
+            label={t("p33.schemes.filterStatus")}
+            value={listStatus}
+            onChange={(event) =>
+              setListStatus(event.target.value as "" | EvaluationSchemeStatus)
+            }
+            options={[
+              { value: "", label: t("common.allStatuses") },
+              { value: "DRAFT", label: t("p33.schemes.STATUS.DRAFT") },
+              { value: "ACTIVE", label: t("p33.schemes.STATUS.ACTIVE") },
+              { value: "RETIRED", label: t("p33.schemes.STATUS.RETIRED") },
+            ]}
+          />
         </div>
         {schemesQuery.isError ? (
           <ProblemAlert

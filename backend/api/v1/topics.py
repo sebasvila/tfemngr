@@ -19,6 +19,8 @@ from backend.modules.topics.schemas import (
     ConfidentialityDecision,
     ConfidentialityList,
     ConfidentialityRequestCreate,
+    TopicAdvisorGroup,
+    TopicAdvisorOptionList,
     TopicCreate,
     TopicFormOptions,
     TopicList,
@@ -79,6 +81,31 @@ def topic_form_options(
     service: Annotated[TopicService, Depends(get_topic_service)],
 ) -> TopicFormOptions:
     return service.form_options(actor)
+
+
+@router.get(
+    "/topics/advisor-options",
+    response_model=TopicAdvisorOptionList,
+    summary="Search topic advisor options",
+)
+def topic_advisor_options(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.TOPIC_WRITE)),
+    ],
+    service: Annotated[TopicService, Depends(get_topic_service)],
+    group: Annotated[TopicAdvisorGroup, Query()],
+    search: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> TopicAdvisorOptionList:
+    return service.advisor_options(
+        actor,
+        group=group,
+        search=search,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/topics/{topic_id}", response_model=TopicRead, summary="Read a thesis topic")

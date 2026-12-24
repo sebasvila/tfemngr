@@ -5,6 +5,7 @@ import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { Drawer } from "../../components/Drawer";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { SelectField } from "../../components/SelectField";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { useI18n } from "../../i18n";
@@ -279,73 +280,70 @@ export function CommitteeDefenceOverviewPage() {
               }
             />
           </label>
-          <label className="overview-filter-degree">
-            <span>{t("tfe.committeeDefence.degree")}</span>
-            <select
-              value={filters.degreeId}
-              onChange={(event) =>
-                setFilters({ ...filters, degreeId: event.target.value })
-              }
-            >
-              <option value="">{t("tfe.committeeDefence.allDegrees")}</option>
-              {degrees.map((degree) => (
-                <option key={degree.degree_id} value={degree.degree_id}>
-                  {degree.code}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="overview-filter-call-term">
-            <span>{t("tfe.committeeDefence.callTerm")}</span>
-            <select
-              value={filters.callId}
-              onChange={(event) =>
-                setFilters({ ...filters, callId: event.target.value })
-              }
-            >
-              <option value="">{t("tfe.committeeDefence.allCalls")}</option>
-              {calls.map((call) => (
-                <option key={call.call_id} value={call.call_id}>
-                  {shortCall(call.call_kind, t)} · {call.term_code} ·{" "}
-                  {call.academic_year_code}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="overview-filter-committee">
-            <span>{t("tfe.committeeDefence.committee")}</span>
-            <select
-              value={filters.committee}
-              onChange={(event) =>
-                setFilters({
-                  ...filters,
-                  committee: event.target.value as CommitteeDefenceFilter,
-                })
-              }
-            >
-              <option value="ANY">{t("tfe.committeeDefence.allCommittees")}</option>
-              <option value="ASSIGNED">{t("tfe.committeeDefence.assigned")}</option>
-              <option value="NONE">{t("tfe.committeeDefence.notAssigned")}</option>
-            </select>
-          </label>
-          <label className="overview-filter-appointment">
-            <span>{t("tfe.committeeDefence.appointment")}</span>
-            <select
-              value={filters.appointment}
-              onChange={(event) =>
-                setFilters({
-                  ...filters,
-                  appointment: event.target.value as CommitteeDefenceAppointmentFilter,
-                })
-              }
-            >
-              <option value="ANY">{t("tfe.committeeDefence.allAppointments")}</option>
-              <option value="CONFIRMED">{t("status.CONFIRMED")}</option>
-              <option value="PROVISIONAL">{t("status.PROVISIONAL")}</option>
-              <option value="CANCELLED">{t("status.CANCELLED")}</option>
-              <option value="NONE">{t("tfe.committeeDefence.notScheduled")}</option>
-            </select>
-          </label>
+          <SelectField
+            wrapperClassName="select-field overview-filter-degree"
+            label={t("tfe.committeeDefence.degree")}
+            value={filters.degreeId}
+            onChange={(event) =>
+              setFilters({ ...filters, degreeId: event.target.value })
+            }
+            options={[
+              { value: "", label: t("tfe.committeeDefence.allDegrees") },
+              ...degrees.map((degree) => ({
+                value: degree.degree_id,
+                label: degree.code,
+              })),
+            ]}
+          />
+          <SelectField
+            wrapperClassName="select-field overview-filter-call-term"
+            label={t("tfe.committeeDefence.callTerm")}
+            value={filters.callId}
+            onChange={(event) =>
+              setFilters({ ...filters, callId: event.target.value })
+            }
+            options={[
+              { value: "", label: t("tfe.committeeDefence.allCalls") },
+              ...calls.map((call) => ({
+                value: call.call_id,
+                label: `${shortCall(call.call_kind, t)} · ${call.term_code} · ${call.academic_year_code}`,
+              })),
+            ]}
+          />
+          <SelectField
+            wrapperClassName="select-field overview-filter-committee"
+            label={t("tfe.committeeDefence.committee")}
+            value={filters.committee}
+            onChange={(event) =>
+              setFilters({
+                ...filters,
+                committee: event.target.value as CommitteeDefenceFilter,
+              })
+            }
+            options={[
+              { value: "ANY", label: t("tfe.committeeDefence.allCommittees") },
+              { value: "ASSIGNED", label: t("tfe.committeeDefence.assigned") },
+              { value: "NONE", label: t("tfe.committeeDefence.notAssigned") },
+            ]}
+          />
+          <SelectField
+            wrapperClassName="select-field overview-filter-appointment"
+            label={t("tfe.committeeDefence.appointment")}
+            value={filters.appointment}
+            onChange={(event) =>
+              setFilters({
+                ...filters,
+                appointment: event.target.value as CommitteeDefenceAppointmentFilter,
+              })
+            }
+            options={[
+              { value: "ANY", label: t("tfe.committeeDefence.allAppointments") },
+              { value: "CONFIRMED", label: t("status.CONFIRMED") },
+              { value: "PROVISIONAL", label: t("status.PROVISIONAL") },
+              { value: "CANCELLED", label: t("status.CANCELLED") },
+              { value: "NONE", label: t("tfe.committeeDefence.notScheduled") },
+            ]}
+          />
         </div>
 
         {summary ? (

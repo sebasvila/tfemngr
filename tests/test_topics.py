@@ -10,7 +10,7 @@ from sqlalchemy import select
 
 from backend.modules.identity.roles import Role
 from backend.modules.notifications.models import OutboxEvent
-from backend.modules.people.models import Student, Teacher, TeacherDegree
+from backend.modules.people.models import Person, Student, Teacher, TeacherDegree
 from backend.modules.theses.models import ThesisAgreement
 from backend.platform.db import Database
 from backend.shared.domain import RecordStatus
@@ -1423,3 +1423,110 @@ def test_topic_request_access_blocks_new_requests_but_not_existing_work(
     )
     assert candidates.status_code == 200, candidates.text
     assert thesis_id in {item["thesis_id"] for item in candidates.json()["candidates"]}
+
+
+def test_topic_advisor_options_search_groups_and_pagination(
+    superuser_client: tuple[TestClient, dict[str, str], str],
+    database: Database,
+) -> None:
+    admin, headers, _ = superuser_client
+    owner_email = "advisor.search.owner@example.com"
+    create_account(
+        database,
+        email=owner_email,
+        password="Teacher-Search-2026!Aa",
+        roles=(Role.TEACHER,),
+    )
+    with database.write_session() as session:
+        owner_person = session.scalar(select(Person).where(Person.email == owner_email))
+        assert owner_person is not None
+        owner_person.first_name = "Owner"
+        owner_person.last_name = "Teacher"
+    for email, first_name, last_name in (
+        ("advisor.search.alice@example.com", "Alice", "Advisor"),
+        ("advisor.search.bob@example.com", "Bob", "Colleague"),
+    ):
+        response = admin.post(
+            "/api/v1/teachers",
+            headers=headers,
+            json={
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": email,
+            },
+        )
+        assert response.status_code == 201, response.text
+    external_ids: list[str] = []
+    for first_name, last_name, organisation in (
+        ("Clara", "External", "Northwind Labs"),
+        ("David", "Partner", "Contoso Research"),
+    ):
+        response = admin.post(
+            "/api/v1/external-persons",
+            headers=headers,
+            json={
+                "first_name": first_name,
+                "last_name": last_name,
+                "email": f"{first_name.lower()}.{last_name.lower()}@example.org",
+                "organisation": organisation,
+            },
+        )
+        assert response.status_code == 201, response.text
+        external_ids.append(response.json()["id"])
+
+    teacher = TestClient(admin.app)
+    with teacher:
+        login(teacher, owner_email, "Teacher-Search-2026!Aa")
+        searched_teachers = teacher.get(
+            "/api/v1/topics/advisor-options",
+            params={"group": "teacher", "search": "Alice Advisor", "limit": 10},
+        )
+        assert searched_teachers.status_code == 200, searched_teachers.text
+        teacher_body = searched_teachers.json()
+        assert teacher_body["total"] == 1
+        assert teacher_body["items"][0]["display_name"] == "Alice Advisor"
+        assert teacher_body["items"][0]["email"] == "advisor.search.alice@example.com"
+        assert teacher_body["limit"] == 10
+        assert teacher_body["offset"] == 0
+
+        self_search = teacher.get(
+            "/api/v1/topics/advisor-options",
+            params={"group": "teacher", "search": "Owner Teacher"},
+        )
+        assert self_search.status_code == 200, self_search.text
+        assert self_search.json()["total"] == 0
+
+        paged = teacher.get(
+            "/api/v1/topics/advisor-options",
+            params={"group": "external", "limit": 1, "offset": 0},
+        )
+        assert paged.status_code == 200, paged.text
+        page_body = paged.json()
+        assert page_body["total"] == 2
+        assert len(page_body["items"]) == 1
+        assert page_body["limit"] == 1
+        assert page_body["offset"] == 0
+        assert page_body["items"][0]["organisation"] == "Contoso Research"
+
+        second_page = teacher.get(
+            "/api/v1/topics/advisor-options",
+            params={"group": "external", "limit": 1, "offset": 1},
+        )
+        assert second_page.status_code == 200, second_page.text
+        second_body = second_page.json()
+        assert second_body["offset"] == 1
+        assert len(second_body["items"]) == 1
+        assert second_body["items"][0]["organisation"] == "Northwind Labs"
+
+        by_organisation = teacher.get(
+            "/api/v1/topics/advisor-options",
+            params={"group": "external", "search": "northwind"},
+        )
+        assert by_organisation.status_code == 200, by_organisation.text
+        org_body = by_organisation.json()
+        assert org_body["total"] == 1
+        assert org_body["items"][0]["id"] == external_ids[0]
+        assert org_body["items"][0]["display_name"] == "Clara External"
+
+        missing_group = teacher.get("/api/v1/topics/advisor-options")
+        assert missing_group.status_code == 422

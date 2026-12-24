@@ -5,6 +5,7 @@ import { isStaleVersionError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import { TextAreaField } from "../../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -328,20 +329,19 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
               onChange={(event) => setSearchInput(event.target.value)}
             />
           </label>
-          <label>
-            <span>{t("common.status")}</span>
-            <select
-              value={statusFilter}
-              onChange={(event) => {
-                setOffset(0);
-                setStatusFilter(event.target.value as RecordStatus | "");
-              }}
-            >
-              <option value="">{t("common.allStatuses")}</option>
-              <option value="ACTIVE">{t("common.statusActive")}</option>
-              <option value="DISABLED">{t("common.statusDisabled")}</option>
-            </select>
-          </label>
+          <SelectField
+            label={t("common.status")}
+            value={statusFilter}
+            onChange={(event) => {
+              setOffset(0);
+              setStatusFilter(event.target.value as RecordStatus | "");
+            }}
+            options={[
+              { value: "", label: t("common.allStatuses") },
+              { value: "ACTIVE", label: t("common.statusActive") },
+              { value: "DISABLED", label: t("common.statusDisabled") },
+            ]}
+          />
           <button className="button button-secondary" type="submit">
             {t("common.apply")}
           </button>
@@ -535,27 +535,28 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
                 const selected = asString(values, field.name);
                 const options = optionsFor(field);
                 return (
-                  <label className={field.name.endsWith("_id") ? "" : "field-span"} key={field.name}>
-                    <FieldLabel label={field.label} requirement={requirement} />
-                    <select
-                      name={field.name}
-                      aria-required={required ? true : undefined}
-                      required={required}
-                      value={selected}
-                      disabled={fieldDisabled(field)}
-                      onChange={(event) => setField(field.name, event.target.value)}
-                    >
-                      <option value="">
-                        {required ? t("common.select") : t("common.none")}
-                      </option>
-                      {options.map((option) => (
-                        <option value={option.value} key={option.value}>
-                          {option.label}
-                        </option>
-                      ))}
-                    </select>
-                    {field.help ? <span className="field-help">{field.help}</span> : null}
-                  </label>
+                  <SelectField
+                    key={field.name}
+                    wrapperClassName={
+                      field.name.endsWith("_id")
+                        ? "select-field"
+                        : "select-field field-span"
+                    }
+                    name={field.name}
+                    label={field.label}
+                    requirement={requirement}
+                    value={selected}
+                    disabled={fieldDisabled(field)}
+                    onChange={(event) => setField(field.name, event.target.value)}
+                    help={field.help}
+                    options={[
+                      {
+                        value: "",
+                        label: required ? t("common.select") : t("common.none"),
+                      },
+                      ...options,
+                    ]}
+                  />
                 );
               }
               if (field.type === "textarea") {

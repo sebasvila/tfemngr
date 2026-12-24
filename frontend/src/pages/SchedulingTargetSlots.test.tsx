@@ -67,6 +67,22 @@ const targetSlot = {
   end_time: "11:00:00",
 };
 
+async function chooseSlot(
+  dialog: HTMLElement,
+  optionName = /10:00 – 11:00/,
+) {
+  const picker = within(dialog).getByRole("combobox", {
+    name: /Candidate target slots/,
+  });
+  fireEvent.click(picker);
+  const option = await within(dialog).findByRole(
+    "option",
+    { name: optionName },
+    { timeout: 2000 },
+  );
+  fireEvent.click(option);
+}
+
 function clerkSession() {
   return makeSession(
     makeUserForRole("CLERK_ADMIN", {
@@ -169,9 +185,6 @@ describe("appointment candidate target slots", () => {
     expect(
       await within(dialog).findByText("Candidate target slots"),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText(/3 Dec 2026 10:00/),
-    ).toBeInTheDocument();
     const reason = within(dialog).getByLabelText(/^Reason\b/);
     expect(reason).toBeRequired();
     expect(
@@ -183,9 +196,8 @@ describe("appointment candidate target slots", () => {
       ),
     ).toBeInTheDocument();
     expect(reason.getAttribute("aria-describedby")).toContain("scheduling-reason-help");
-    fireEvent.change(within(dialog).getByRole("combobox"), {
-      target: { value: "slot-2" },
-    });
+    await chooseSlot(dialog);
+    expect(await within(dialog).findByText(/3 Dec 2026/)).toBeInTheDocument();
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "Room conflict on the original date." },
     });
@@ -200,6 +212,126 @@ describe("appointment candidate target slots", () => {
     expect(
       await screen.findByText("The appointment was rescheduled."),
     ).toBeInTheDocument();
+  });
+
+  it("filters target slots by date, loads more dates, and submits the chosen slot", async () => {
+    const requests: URLSearchParams[] = [];
+    let rescheduleBody: unknown = null;
+    const laterSlot = {
+      ...targetSlot,
+      id: "slot-3",
+      slot_date: "2026-12-04",
+      start_time: "09:00:00",
+      end_time: "10:00:00",
+    };
+    installFetchMock(
+      baseRoutes(clerkSession(), [
+        route(
+          "GET",
+          "/api/v1/defence-appointments/appt-1/target-slots",
+          (request) => {
+            const params = new URL(request.url).searchParams;
+            requests.push(params);
+            const slotDate = params.get("slot_date");
+            const offset = Number(params.get("offset") ?? "0");
+            if (slotDate === "2026-12-04") {
+              return jsonResponse({
+                items: [laterSlot],
+                total: 1,
+                limit: 50,
+                offset: 0,
+              });
+            }
+            return jsonResponse({
+              items: offset > 0 ? [laterSlot] : [targetSlot],
+              total: 2,
+              limit: 50,
+              offset,
+            });
+          },
+        ),
+        route(
+          "POST",
+          "/api/v1/defence-appointments/appt-1/reschedule",
+          async (request) => {
+            rescheduleBody = await request.clone().json();
+            return jsonResponse({
+              ...appointment,
+              slot_id: "slot-3",
+              slot_date: "2026-12-04",
+              start_time: "09:00:00",
+              end_time: "10:00:00",
+              version: 2,
+            });
+          },
+        ),
+      ]),
+    );
+    renderRoute("/scheduling");
+
+    await screen.findByText("Reliable systems");
+    fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("combobox", {
+        name: /Candidate target slots/,
+      }),
+    );
+    await within(dialog).findByRole(
+      "option",
+      { name: /10:00 – 11:00/ },
+      { timeout: 2000 },
+    );
+    expect(requests[0].get("slot_date")).toBeNull();
+    expect(requests[0].get("limit")).toBe("50");
+    expect(requests[0].get("offset")).toBe("0");
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Load more dates" }),
+    );
+    await within(dialog).findByRole(
+      "option",
+      { name: /09:00 – 10:00/ },
+      { timeout: 2000 },
+    );
+    expect(
+      requests.some((params) => params.get("offset") === "1"),
+    ).toBe(true);
+
+    fireEvent.change(within(dialog).getByLabelText("Filter by date"), {
+      target: { value: "2026-12-04" },
+    });
+    await waitFor(() =>
+      expect(
+        requests.some(
+          (params) =>
+            params.get("slot_date") === "2026-12-04" &&
+            params.get("offset") === "0",
+        ),
+      ).toBe(true),
+    );
+    const filtered = await within(dialog).findByRole(
+      "option",
+      { name: /09:00 – 10:00/ },
+      { timeout: 2000 },
+    );
+    fireEvent.click(filtered);
+    expect(
+      within(dialog).getByRole("combobox", {
+        name: /Candidate target slots/,
+      }),
+    ).toHaveTextContent("09:00 – 10:00");
+    fireEvent.change(within(dialog).getByRole("textbox"), {
+      target: { value: "Room conflict on the original date." },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Apply change" }));
+    await waitFor(() =>
+      expect(rescheduleBody).toEqual({
+        version: 1,
+        slot_id: "slot-3",
+        reason: "Room conflict on the original date.",
+      }),
+    );
   });
 
   it("marks the scheduling reason optional for move and required for cancel", async () => {
@@ -260,14 +392,17 @@ describe("appointment candidate target slots", () => {
     await screen.findByText("Reliable systems");
     fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
     const dialog = await screen.findByRole("dialog");
+    fireEvent.click(
+      within(dialog).getByRole("combobox", {
+        name: /Candidate target slots/,
+      }),
+    );
     expect(
       await within(dialog).findByText(
-        "No candidate target slot is currently available. Try again after the schedule changes.",
+        "No candidate slot is currently available. Try again after the schedule changes.",
       ),
     ).toBeInTheDocument();
-    expect(
-      within(dialog).queryByRole("combobox"),
-    ).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole("option")).not.toBeInTheDocument();
   });
 
   it("explains a final constraint failure after saving", async () => {
@@ -298,8 +433,7 @@ describe("appointment candidate target slots", () => {
     await screen.findByText("Reliable systems");
     fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
     const dialog = await screen.findByRole("dialog");
-    const slotSelect = await within(dialog).findByRole("combobox");
-    fireEvent.change(slotSelect, { target: { value: "slot-2" } });
+    await chooseSlot(dialog);
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "Try the candidate slot." },
     });
@@ -339,8 +473,7 @@ describe("appointment candidate target slots", () => {
     await screen.findByText("Reliable systems");
     fireEvent.click(screen.getByRole("button", { name: "Reschedule" }));
     const dialog = await screen.findByRole("dialog");
-    const slotSelect = await within(dialog).findByRole("combobox");
-    fireEvent.change(slotSelect, { target: { value: "slot-2" } });
+    await chooseSlot(dialog);
     fireEvent.change(within(dialog).getByRole("textbox"), {
       target: { value: "Try the candidate slot." },
     });

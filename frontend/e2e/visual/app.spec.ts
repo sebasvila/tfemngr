@@ -39,7 +39,6 @@ const topic = makeTopic({
 
 const topicOptions = {
   areas: [{ id: "area-1", code: "CS", name: "Computer Science" }],
-  coadvisor_teachers: [],
   current_teacher_id: "teacher-1",
   degrees: [
     {
@@ -51,7 +50,6 @@ const topicOptions = {
       tfe_credits: 12,
     },
   ],
-  external_persons: [],
 };
 
 const directoryPerson = makeDirectoryPerson({
@@ -1037,10 +1035,15 @@ test("people policy tabs and availability drawer", async ({ page }, testInfo) =>
   const addButton = page.getByRole("button", { name: "Add exclusion" });
   await expect(addButton).toBeEnabled();
   await addButton.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Add availability exclusion" }),
   ).toBeVisible();
+  const teacherCombobox = drawer.getByRole("combobox", { name: /^Teacher\b/ });
+  await teacherCombobox.click();
+  await teacherCombobox.fill("Ana");
+  await drawer.getByRole("option", { name: /Pérez, Ana/ }).click();
   const capacity = page.getByLabel("Capacity factor");
   await expect(
     capacity.locator("xpath=..").locator(".field-requirement"),
@@ -1087,8 +1090,11 @@ test("people policy availability in Catalan", async ({ page }, testInfo) => {
       name: "Afegeix una exclusió de disponibilitat",
     }),
   ).toBeVisible();
-  await drawer.getByLabel("Professor").selectOption("teacher-policy");
-  await drawer.getByLabel("Període acadèmic").selectOption("term-policy");
+  const teacherCombobox = drawer.getByRole("combobox", { name: /^Professor\b/ });
+  await teacherCombobox.click();
+  await teacherCombobox.fill("Ana");
+  await drawer.getByRole("option", { name: /Pérez, Ana/ }).click();
+  await drawer.getByLabel(/^Període acadèmic/).selectOption("term-policy");
   await drawer.getByLabel("Categoria del motiu").selectOption("OTHER");
   const capacity = drawer.getByLabel("Factor de capacitat");
   const catalanRequired = capacity
@@ -1436,6 +1442,110 @@ test("overview keeps long titles inside the table", async ({
   expect(theses!.cellRight).toBeLessThanOrEqual(theses!.nextLeft + 1);
 
   await capture(page, testInfo, "overview-long-title");
+});
+
+test("searchable advisor combobox with large synthetic dataset", async ({
+  page,
+}, testInfo) => {
+  const teacherNames = [
+    "Núria Mirabal",
+    "Oriol Mir",
+    "Laia Miró",
+    "Marta Miralles",
+    "Jordi Mir",
+    "Clara Mir",
+    "Pau Miró",
+    "Anna Mira",
+    "David Miralles",
+    "Elena Mir",
+    "Roger Miró",
+    "Sofia Mira",
+    "Albert Miralles",
+    "Helena Mir",
+    "Víctor Miró",
+  ];
+  const externalNames = [
+    "Mireia Miralles",
+    "Jordi Mir",
+    "Laura Miró",
+    "Xavier Mira",
+    "Núria Mir",
+    "Pau Miralles",
+    "Clara Miró",
+    "Sergi Mir",
+    "Aina Mira",
+    "Marc Miralles",
+    "Berta Mir",
+    "Ivan Miró",
+  ];
+  const teachers = Array.from({ length: 180 }, (_, index) => ({
+    id: `teacher-syn-${index}`,
+    display_name: teacherNames[index] ?? `Teacher ${index + 1}`,
+    email: `teacher${index + 1}@example.com`,
+    organisation: null,
+    degree_ids: [],
+  }));
+  const externals = Array.from({ length: 1150 }, (_, index) => ({
+    id: `external-syn-${index}`,
+    display_name: externalNames[index] ?? `External Advisor ${index + 1}`,
+    email: `external${index + 1}@example.org`,
+    organisation:
+      index % 2 === 0
+        ? "Fundació Innovació Digital"
+        : "Consultoria Tècnica del Vallès",
+    degree_ids: [],
+  }));
+
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/topics": list(),
+    "/api/v1/topic-requests": list(),
+  });
+  await page.route("**/api/v1/topics/advisor-options**", async (route) => {
+    const url = new URL(route.request().url());
+    const group = url.searchParams.get("group");
+    const search = (url.searchParams.get("search") ?? "").toLocaleLowerCase();
+    const limit = Number(url.searchParams.get("limit") ?? "10");
+    const offset = Number(url.searchParams.get("offset") ?? "0");
+    const source = group === "teacher" ? teachers : externals;
+    const matches = source.filter((item) =>
+      [item.display_name, item.email, item.organisation ?? ""]
+        .join(" ")
+        .toLocaleLowerCase()
+        .includes(search),
+    );
+    await route.fulfill({
+      json: {
+        items: matches.slice(offset, offset + limit),
+        total: matches.length,
+        limit,
+        offset,
+      },
+    });
+  });
+
+  await page.goto("/topics");
+  const newTopic = page.getByRole("button", { name: "New topic" });
+  await expect(newTopic).toBeEnabled();
+  await newTopic.click();
+  const dialog = page.getByRole("dialog", { name: "Create topic" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("combobox", { name: /^Co-advisor/ }).click();
+  const search = dialog.getByRole("combobox", { name: /^Co-advisor/ });
+  await search.fill("mir");
+  await expect(dialog.getByText("Internal teachers")).toBeVisible();
+  await expect(dialog.getByText("External persons")).toBeVisible();
+  await expect(dialog.getByText("10 of 15")).toBeVisible();
+  await expect(dialog.getByText("10 of 12")).toBeVisible();
+  await expect(
+    dialog.getByText("Showing 20 of 27 matches"),
+  ).toBeVisible();
+  await expect(dialog.locator('.combobox-panel [role="option"]')).toHaveCount(20);
+  await capture(page, testInfo, "selection-combobox-large");
+  await dialog.getByRole("option", { name: /Mireia Miralles/ }).click();
+  await expect(
+    dialog.getByRole("combobox", { name: /^Co-advisor/ }),
+  ).toContainText("Mireia Miralles");
+  await capture(page, testInfo, "selection-combobox-selected");
 });
 
 test("topics and the lazy topic drawer", async ({ page }, testInfo) => {
@@ -2630,6 +2740,29 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
       appointments: [p27Appointment],
     },
     "/api/v1/defence-calls/call-1/appointments": list([p27Appointment]),
+    "/api/v1/defence-appointments/appt-1/target-slots": list([
+      {
+        id: "slot-2",
+        call_id: "call-1",
+        slot_date: "2026-12-03",
+        start_time: "10:00:00",
+        end_time: "11:00:00",
+      },
+      {
+        id: "slot-3",
+        call_id: "call-1",
+        slot_date: "2026-12-03",
+        start_time: "11:00:00",
+        end_time: "12:00:00",
+      },
+      {
+        id: "slot-4",
+        call_id: "call-1",
+        slot_date: "2026-12-04",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+      },
+    ]),
   });
   await page.goto("/scheduling");
   await expect(
@@ -2654,6 +2787,24 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: "Close run details" }).click();
   await expect(page.getByText("Plan diagnostics")).not.toBeVisible();
   await expect(reviewRun).toBeFocused();
+
+  await page.getByRole("button", { name: "Move" }).click();
+  const moveDialog = page.getByRole("dialog");
+  await moveDialog
+    .getByRole("combobox", { name: /Candidate target slots/ })
+    .click();
+  await expect(
+    moveDialog.getByRole("option", { name: /10:00 – 11:00/ }),
+  ).toBeVisible();
+  await expect(moveDialog.getByText(/3 Dec 2026/).first()).toBeVisible();
+  await capture(page, testInfo, "scheduling-slot-picker");
+  await moveDialog
+    .getByRole("option", { name: /10:00 – 11:00/ })
+    .click();
+  await expect(
+    moveDialog.getByRole("combobox", { name: /Candidate target slots/ }),
+  ).toContainText("10:00 – 11:00");
+  await moveDialog.getByRole("button", { name: "Cancel" }).click();
 });
 
 test("committee participation and availability exclusions", async ({ page }, testInfo) => {

@@ -218,10 +218,18 @@ export async function cancelAppointment(
 
 export async function listAppointmentTargetSlots(
   appointmentId: string,
+  params: { slotDate?: string; limit?: number; offset?: number } = {},
 ): Promise<AppointmentTargetSlotList> {
   return unwrap(
     await api.GET("/api/v1/defence-appointments/{appointment_id}/target-slots", {
-      params: { path: { appointment_id: appointmentId } },
+      params: {
+        path: { appointment_id: appointmentId },
+        query: {
+          slot_date: params.slotDate || undefined,
+          limit: params.limit ?? 50,
+          offset: params.offset ?? 0,
+        },
+      },
     }),
   );
 }

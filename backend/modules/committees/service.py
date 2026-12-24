@@ -1463,6 +1463,9 @@ class CommitteeService:
         *,
         replaced_member_id: str,
         mode: CommitteeReplacementMode | None,
+        search: str | None = None,
+        limit: int = 20,
+        offset: int = 0,
     ) -> CommitteeReplacementCandidateList:
         self._require(actor, Permission.COMMITTEE_REPLACE)
         with self.database.read_session() as session:
@@ -1553,7 +1556,16 @@ class CommitteeService:
                 for teacher in teachers
             ]
             items.sort(key=lambda item: item.display_name.casefold())
-            return CommitteeReplacementCandidateList(items=items, total=len(items))
+            if search and search.strip():
+                needle = search.strip().casefold()
+                items = [
+                    item
+                    for item in items
+                    if needle in item.display_name.casefold() or needle in item.email.casefold()
+                ]
+            total = len(items)
+            page = items[offset : offset + limit]
+            return CommitteeReplacementCandidateList(items=page, total=total)
 
     def accept_issue(
         self,

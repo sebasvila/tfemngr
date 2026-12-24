@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import { TextAreaField } from "../../components/TextAreaField";
 import { CODE_MAX_CHARS, EMAIL_MAX_CHARS, LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -300,28 +301,20 @@ export function DirectoryCreateDrawer({
           <p className="drawer-section-title">
             {t("directory.sectionProfile")}
           </p>
-          <label>
-            <FieldLabel label={t("directory.profileKind")} requirement="required" />
-            <select
-              value={relationship}
-              aria-required="true"
-              onChange={(event) => {
-                setRelationship(
-                  event.target.value as PersonRelationship,
-                );
-                setSelectedRoles([]);
-                setRoleScopes({});
-              }}
-            >
-              {(Object.keys(RELATIONSHIP_KEYS) as PersonRelationship[]).map(
-                (value) => (
-                  <option key={value} value={value}>
-                    {t(RELATIONSHIP_KEYS[value])}
-                  </option>
-                ),
-              )}
-            </select>
-          </label>
+          <SelectField
+            label={t("directory.profileKind")}
+            requirement="required"
+            value={relationship}
+            onChange={(event) => {
+              setRelationship(event.target.value as PersonRelationship);
+              setSelectedRoles([]);
+              setRoleScopes({});
+            }}
+            options={(Object.keys(RELATIONSHIP_KEYS) as PersonRelationship[]).map((value) => ({
+              value,
+              label: t(RELATIONSHIP_KEYS[value]),
+            }))}
+          />
 
           {relationship === "STAFF" ? (
             <div className="form-grid">
@@ -419,25 +412,20 @@ export function DirectoryCreateDrawer({
                   onChange={(event) => setRegistrar(event.target.value)}
                 />
               </label>
-              <label>
-                <FieldLabel label={t("people.student.degree")} requirement="required" />
-                <select
-                  required
-                  value={studentDegree}
-                  onChange={(event) => setStudentDegree(event.target.value)}
-                >
-                  <option value="">{t("common.select")}</option>
-                  {degrees.map((degree) => (
-                    <option
-                      value={degree.id}
-                      key={degree.id}
-                      title={degree.name}
-                    >
-                      {degree.code}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={t("people.student.degree")}
+                requirement="required"
+                value={studentDegree}
+                onChange={(event) => setStudentDegree(event.target.value)}
+                options={[
+                  { value: "", label: t("common.select") },
+                  ...degrees.map((degree) => ({
+                    value: degree.id,
+                    label: degree.code,
+                    title: degree.name,
+                  })),
+                ]}
+              />
             </>
           ) : null}
 

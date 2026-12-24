@@ -196,6 +196,9 @@ export async function listCommitteeReplacementCandidates(
   params: {
     replacedMemberId: string;
     mode?: CommitteeReplacementMode;
+    search?: string;
+    limit?: number;
+    offset?: number;
   },
 ): Promise<CommitteeReplacementCandidateList> {
   return unwrap(
@@ -207,6 +210,9 @@ export async function listCommitteeReplacementCandidates(
           query: {
             replaced_member_id: params.replacedMemberId,
             mode: params.mode,
+            search: params.search || undefined,
+            limit: params.limit ?? 20,
+            offset: params.offset ?? 0,
           },
         },
       },

@@ -1,5 +1,6 @@
 import type { FormEventHandler } from "react";
 
+import { SelectField } from "../../components/SelectField";
 import { useI18n } from "../../i18n";
 import {
   RELATIONSHIP_KEYS,
@@ -38,42 +39,32 @@ export function DirectoryFilters({
           onChange={(event) => onSearchInputChange(event.target.value)}
         />
       </label>
-      <label>
-        <span>{t("directory.relationship")}</span>
-        <select
-          value={relationshipFilter}
-          onChange={(event) =>
-            onRelationshipFilterChange(
-              event.target.value as PersonRelationship | "",
-            )
-          }
-        >
-          <option value="">{t("directory.allRelationships")}</option>
-          {(Object.keys(RELATIONSHIP_KEYS) as PersonRelationship[]).map(
-            (value) => (
-              <option value={value} key={value}>
-                {t(RELATIONSHIP_KEYS[value])}
-              </option>
-            ),
-          )}
-        </select>
-      </label>
-      <label>
-        <span>{t("directory.accessHeader")}</span>
-        <select
-          value={stateFilter}
-          onChange={(event) =>
-            onStateFilterChange(event.target.value as AccessState | "")
-          }
-        >
-          <option value="">{t("directory.allStates")}</option>
-          {(Object.keys(STATE_KEYS) as AccessState[]).map((value) => (
-            <option value={value} key={value}>
-              {t(STATE_KEYS[value])}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label={t("directory.relationship")}
+        value={relationshipFilter}
+        onChange={(event) =>
+          onRelationshipFilterChange(event.target.value as PersonRelationship | "")
+        }
+        options={[
+          { value: "", label: t("directory.allRelationships") },
+          ...(Object.keys(RELATIONSHIP_KEYS) as PersonRelationship[]).map((value) => ({
+            value,
+            label: t(RELATIONSHIP_KEYS[value]),
+          })),
+        ]}
+      />
+      <SelectField
+        label={t("directory.accessHeader")}
+        value={stateFilter}
+        onChange={(event) => onStateFilterChange(event.target.value as AccessState | "")}
+        options={[
+          { value: "", label: t("directory.allStates") },
+          ...(Object.keys(STATE_KEYS) as AccessState[]).map((value) => ({
+            value,
+            label: t(STATE_KEYS[value]),
+          })),
+        ]}
+      />
       <button className="button button-secondary" type="submit">
         {t("common.apply")}
       </button>

@@ -320,12 +320,18 @@ def list_committee_replacement_candidates(
     service: Annotated[CommitteeService, Depends(get_committee_service)],
     replaced_member_id: Annotated[str, Query(min_length=1)],
     mode: Annotated[CommitteeReplacementMode | None, Query()] = None,
+    search: Annotated[str | None, Query(max_length=200)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> CommitteeReplacementCandidateList:
     return service.list_replacement_candidates(
         actor,
         committee_id,
         replaced_member_id=replaced_member_id,
         mode=mode,
+        search=search,
+        limit=limit,
+        offset=offset,
     )
 
 

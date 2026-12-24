@@ -4,6 +4,7 @@ import { isStaleVersionError } from "../../api/client";
 import type { Role } from "../../auth/session";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import { TextAreaField } from "../../components/TextAreaField";
 import { CODE_MAX_CHARS, EMAIL_MAX_CHARS, LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -830,26 +831,17 @@ export function DirectoryEditDrawer({
                   onChange={(event) => setEditRegistrar(event.target.value)}
                 />
               </label>
-              <label>
-                <FieldLabel label={t("people.student.degree")} requirement="required" />
-                <select
-                  aria-required="true"
-                  value={editStudentDegree}
-                  onChange={(event) =>
-                    setEditStudentDegree(event.target.value)
-                  }
-                >
-                  {degrees.map((degree) => (
-                    <option
-                      key={degree.id}
-                      value={degree.id}
-                      title={degree.name}
-                    >
-                      {degree.code}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={t("people.student.degree")}
+                requirement="required"
+                value={editStudentDegree}
+                onChange={(event) => setEditStudentDegree(event.target.value)}
+                options={degrees.map((degree) => ({
+                  value: degree.id,
+                  label: degree.code,
+                  title: degree.name,
+                }))}
+              />
               {profileStatusField("STUDENT")}
             </fieldset>
           ) : null}
@@ -886,51 +878,34 @@ export function DirectoryEditDrawer({
                     name: person.display_name,
                   })}
                 </legend>
-                <label>
-                  <FieldLabel label={t("directory.profileKind")} requirement="required" />
-                  <select
-                    aria-required="true"
-                    value={addKind}
-                    onChange={(event) =>
-                      setAddKind(
-                        event.target.value as PersonRelationship,
-                      )
-                    }
-                  >
-                    {missingEditProfiles.map((kind) => (
-                      <option key={kind} value={kind}>
-                        {t(RELATIONSHIP_KEYS[kind])}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SelectField
+                  label={t("directory.profileKind")}
+                  requirement="required"
+                  value={addKind}
+                  onChange={(event) =>
+                    setAddKind(event.target.value as PersonRelationship)
+                  }
+                  options={missingEditProfiles.map((kind) => ({
+                    value: kind,
+                    label: t(RELATIONSHIP_KEYS[kind]),
+                  }))}
+                />
                 {addKind === "STUDENT" ? (
-                  <label>
-                    <FieldLabel label={t("people.student.degree")} requirement="required" />
-                    <select
-                      aria-required="true"
-                      value={addStudentDegree}
-                      onChange={(event) =>
-                        setAddStudentDegree(event.target.value)
-                      }
-                    >
-                      <option value="">{t("common.select")}</option>
-                      {degrees.map((degree) => (
-                        <option
-                          key={degree.id}
-                          value={degree.id}
-                          title={degree.name}
-                        >
-                          {degree.code}
-                        </option>
-                      ))}
-                    </select>
-                    {!addStudentDegree ? (
-                      <span className="field-help">
-                        {t("directory.addProfileDegreeRequired")}
-                      </span>
-                    ) : null}
-                  </label>
+                  <SelectField
+                    label={t("people.student.degree")}
+                    requirement="required"
+                    value={addStudentDegree}
+                    onChange={(event) => setAddStudentDegree(event.target.value)}
+                    options={[
+                      { value: "", label: t("common.select") },
+                      ...degrees.map((degree) => ({
+                        value: degree.id,
+                        label: degree.code,
+                        title: degree.name,
+                      })),
+                    ]}
+                    help={!addStudentDegree ? t("directory.addProfileDegreeRequired") : undefined}
+                  />
                 ) : null}
                 {addKind === "EXTERNAL" ? (
                   <label>

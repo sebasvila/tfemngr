@@ -6,8 +6,14 @@ import { TextAreaField } from "../../../components/TextAreaField";
 import { LINE_MAX_CHARS, PAGE_MAX_CHARS } from "../../../forms/textLimits";
 import { MarkdownText } from "../../../components/MarkdownText";
 import { ProblemAlert } from "../../../components/ProblemAlert";
+import { SearchableCombobox, type SearchableOption } from "../../../components/SearchableCombobox";
+import { SelectField } from "../../../components/SelectField";
 import { LocalizedError } from "../../../errors";
-import { createTopic, updateTopic } from "../../../features/tfe/api";
+import {
+  createTopic,
+  listTopicAdvisorOptions,
+  updateTopic,
+} from "../../../features/tfe/api";
 import { useI18n } from "../../../i18n";
 import {
   buildTopicFormBody,
@@ -17,8 +23,41 @@ import {
 } from "./topicForm";
 import type {
   ThesisModality,
+  Topic,
   TopicFormOptions,
 } from "./topicTypes";
+
+function coadvisorOption(topic: Topic): SearchableOption | null {
+  const coadvisor = topic.coadvisor;
+  if (!coadvisor) return null;
+  if (coadvisor.teacher_id) {
+    return {
+      id: `teacher:${coadvisor.teacher_id}`,
+      label: coadvisor.display_name,
+      secondary: coadvisor.email ?? undefined,
+      group: "internal",
+    };
+  }
+  if (coadvisor.external_person_id) {
+    return {
+      id: `external:${coadvisor.external_person_id}`,
+      label: coadvisor.display_name,
+      secondary: coadvisor.organisation ?? coadvisor.email ?? undefined,
+      group: "external",
+    };
+  }
+  return null;
+}
+
+function externalAdvisorOption(topic: Topic): SearchableOption | null {
+  const advisor = topic.external_advisor;
+  if (!advisor) return null;
+  return {
+    id: advisor.external_person_id,
+    label: advisor.display_name,
+    secondary: advisor.organisation ?? advisor.email ?? undefined,
+  };
+}
 
 export function TopicFormDrawer({
   draft,
@@ -38,6 +77,14 @@ export function TopicFormDrawer({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Error | null>(null);
   const [degreeError, setDegreeError] = useState(false);
+  const [externalAdvisorError, setExternalAdvisorError] = useState(false);
+  const [selectedCoadvisor, setSelectedCoadvisor] = useState<SearchableOption | null>(() =>
+    draft.kind === "new" ? null : coadvisorOption(draft.topic),
+  );
+  const [selectedExternalAdvisor, setSelectedExternalAdvisor] =
+    useState<SearchableOption | null>(() =>
+      draft.kind === "new" ? null : externalAdvisorOption(draft.topic),
+    );
 
   function setField<K extends keyof TopicFormState>(
     name: K,
@@ -78,6 +125,11 @@ export function TopicFormDrawer({
       setDegreeError(true);
       return;
     }
+    if (values.modality === "B" && !values.external_advisor_id) {
+      setExternalAdvisorError(true);
+      return;
+    }
+    setExternalAdvisorError(false);
     setBusy(true);
     setError(null);
     try {
@@ -101,6 +153,47 @@ export function TopicFormDrawer({
     } finally {
       setBusy(false);
     }
+  }
+
+  async function searchCoadvisors(query: string) {
+    const [teachers, externals] = await Promise.all([
+      listTopicAdvisorOptions({ group: "teacher", search: query, limit: 10 }),
+      listTopicAdvisorOptions({ group: "external", search: query, limit: 10 }),
+    ]);
+    return {
+      items: [
+        ...teachers.items.map((item) => ({
+          id: `teacher:${item.id}`,
+          label: item.display_name,
+          secondary: item.email,
+          group: "internal",
+        })),
+        ...externals.items.map((item) => ({
+          id: `external:${item.id}`,
+          label: item.display_name,
+          secondary: item.organisation ?? item.email,
+          group: "external",
+        })),
+      ],
+      total: teachers.total + externals.total,
+      groupTotals: { internal: teachers.total, external: externals.total },
+    };
+  }
+
+  async function searchExternalAdvisors(query: string) {
+    const result = await listTopicAdvisorOptions({
+      group: "external",
+      search: query,
+      limit: 20,
+    });
+    return {
+      items: result.items.map((item) => ({
+        id: item.id,
+        label: item.display_name,
+        secondary: [item.organisation, item.email].filter(Boolean).join(" · "),
+      })),
+      total: result.total,
+    };
   }
 
   return (
@@ -164,54 +257,41 @@ export function TopicFormDrawer({
         </div>
       ) : null}
       <div className="form-grid">
-        <label>
-          <FieldLabel label={t("tfe.form.modality")} requirement="required" />
-          <select
-            aria-required="true"
-            value={values.modality}
-            onChange={(event) =>
-              setField(
-                "modality",
-                event.target.value as ThesisModality,
-              )
-            }
-          >
-            <option value="A">{t("tfe.modality.A")}</option>
-            <option value="B">{t("tfe.modality.B")}</option>
-          </select>
-        </label>
-        <label>
-          <FieldLabel label={t("tfe.form.mainArea")} requirement="required" />
-          <select
-            value={values.main_area_id}
-            onChange={(event) =>
-              setField("main_area_id", event.target.value)
-            }
-            required
-          >
-            {options.areas.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.code} — {area.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <FieldLabel label={t("tfe.form.secondaryArea")} requirement="optional" />
-          <select
-            value={values.secondary_area_id}
-            onChange={(event) =>
-              setField("secondary_area_id", event.target.value)
-            }
-          >
-            <option value="">{t("common.none")}</option>
-            {options.areas.map((area) => (
-              <option key={area.id} value={area.id}>
-                {area.code} — {area.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label={t("tfe.form.modality")}
+          requirement="required"
+          value={values.modality}
+          onChange={(event) =>
+            setField("modality", event.target.value as ThesisModality)
+          }
+          options={[
+            { value: "A", label: t("tfe.modality.A") },
+            { value: "B", label: t("tfe.modality.B") },
+          ]}
+        />
+        <SelectField
+          label={t("tfe.form.mainArea")}
+          requirement="required"
+          value={values.main_area_id}
+          onChange={(event) => setField("main_area_id", event.target.value)}
+          options={options.areas.map((area) => ({
+            value: area.id,
+            label: `${area.code} — ${area.name}`,
+          }))}
+        />
+        <SelectField
+          label={t("tfe.form.secondaryArea")}
+          requirement="optional"
+          value={values.secondary_area_id}
+          onChange={(event) => setField("secondary_area_id", event.target.value)}
+          options={[
+            { value: "", label: t("common.none") },
+            ...options.areas.map((area) => ({
+              value: area.id,
+              label: `${area.code} — ${area.name}`,
+            })),
+          ]}
+        />
       </div>
       <fieldset
         className="checkbox-panel"
@@ -241,74 +321,64 @@ export function TopicFormDrawer({
         ) : null}
       </fieldset>
       {values.modality === "A" ? (
-        <label>
-          <FieldLabel label={t("tfe.form.coadvisor")} requirement="optional" />
-          <select
-            value={
-              values.coadvisor_teacher_id
-                ? `teacher:${values.coadvisor_teacher_id}`
-                : values.coadvisor_external_person_id
-                  ? `external:${values.coadvisor_external_person_id}`
-                  : ""
-            }
-            onChange={(event) => {
-              const [kind, id = ""] = event.target.value.split(":", 2);
+        <SearchableCombobox
+          id="topic-coadvisor"
+          label={t("tfe.form.coadvisor")}
+          requirement="optional"
+          value={
+            values.coadvisor_teacher_id
+              ? `teacher:${values.coadvisor_teacher_id}`
+              : values.coadvisor_external_person_id
+                ? `external:${values.coadvisor_external_person_id}`
+                : ""
+          }
+          selectedOption={selectedCoadvisor}
+          onChange={(option) => {
+            setSelectedCoadvisor(option);
+            if (!option) {
               setValues((current) => ({
                 ...current,
-                coadvisor_teacher_id: kind === "teacher" ? id : "",
-                coadvisor_external_person_id:
-                  kind === "external" ? id : "",
+                coadvisor_teacher_id: "",
+                coadvisor_external_person_id: "",
               }));
-            }}
-          >
-            <option value="">{t("common.none")}</option>
-            {options.coadvisor_teachers.length > 0 ? (
-              <optgroup label={t("tfe.form.coadvisorInternalGroup")}>
-                {options.coadvisor_teachers.map((teacher) => (
-                  <option key={teacher.id} value={`teacher:${teacher.id}`}>
-                    {teacher.display_name} — {teacher.email}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-            {options.external_persons.length > 0 ? (
-              <optgroup label={t("tfe.form.coadvisorExternalGroup")}>
-                {options.external_persons.map((person) => (
-                  <option
-                    key={person.id}
-                    value={`external:${person.id}`}
-                  >
-                    {person.display_name} — {person.organisation}
-                  </option>
-                ))}
-              </optgroup>
-            ) : null}
-          </select>
-          <small className="field-help">
-            {t("tfe.form.coadvisorHint")}
-          </small>
-        </label>
-      ) : (
-        <label>
-          <FieldLabel label={t("tfe.form.externalAdvisor")} requirement="required" />
-          <select
-            value={values.external_advisor_id}
-            onChange={(event) =>
-              setField("external_advisor_id", event.target.value)
+              return;
             }
-            required
-          >
-            <option value="">{t("common.select")}</option>
-            {options.external_persons.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.display_name} — {person.organisation}
-              </option>
-            ))}
-          </select>
-          <small className="field-help">
-            {t("tfe.form.externalAdvisorHint")}
-          </small>
-        </label>
+            const [kind, id = ""] = option.id.split(":", 2);
+            setValues((current) => ({
+              ...current,
+              coadvisor_teacher_id: kind === "teacher" ? id : "",
+              coadvisor_external_person_id: kind === "external" ? id : "",
+            }));
+          }}
+          search={searchCoadvisors}
+          groups={[
+            { key: "internal", label: t("tfe.form.coadvisorInternalGroup") },
+            { key: "external", label: t("tfe.form.coadvisorExternalGroup") },
+          ]}
+          placeholder={t("common.combobox.searchPlaceholder")}
+          help={t("tfe.form.coadvisorHint")}
+        />
+      ) : (
+        <SearchableCombobox
+          id="topic-external-advisor"
+          label={t("tfe.form.externalAdvisor")}
+          requirement="required"
+          value={values.external_advisor_id}
+          selectedOption={selectedExternalAdvisor}
+          onChange={(option) => {
+            setSelectedExternalAdvisor(option);
+            setExternalAdvisorError(false);
+            setField("external_advisor_id", option?.id ?? "");
+          }}
+          search={searchExternalAdvisors}
+          placeholder={t("common.combobox.searchPlaceholder")}
+          help={t("tfe.form.externalAdvisorHint")}
+          error={
+            externalAdvisorError
+              ? t("tfe.form.externalAdvisorRequired")
+              : null
+          }
+        />
       )}
     </Drawer>
   );

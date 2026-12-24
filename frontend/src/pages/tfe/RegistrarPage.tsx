@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { SelectField } from "../../components/SelectField";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
 import {
@@ -96,45 +97,37 @@ export function RegistrarPage() {
         </div>
         {downloadError ? <ProblemAlert error={downloadError} /> : null}
         <div className="filter-row registrar-download-row">
-          <label>
-            <span>{t("tfe.registrar.actions.term")}</span>
-            <select
-              value={effectiveDownloadTermId}
-              onChange={(event) => {
-                setDownloadTermId(event.target.value);
-                setDownloadCallId("");
-              }}
-              disabled={terms.length === 0}
-            >
-              {terms.length === 0 ? (
-                <option value="">{t("tfe.registrar.downloads.noTerms")}</option>
-              ) : (
-                terms.map((term) => (
-                  <option key={term.id} value={term.id}>
-                    {term.code} — {term.name}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
-          <label>
-            <span>{t("tfe.registrar.actions.call")}</span>
-            <select
-              value={effectiveDownloadCallId}
-              onChange={(event) => setDownloadCallId(event.target.value)}
-              disabled={calls.length === 0}
-            >
-              {calls.length === 0 ? (
-                <option value="">{t("tfe.registrar.downloads.noCalls")}</option>
-              ) : (
-                calls.map((call) => (
-                  <option key={call.id} value={call.id}>
-                    {call.code} — {call.name}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
+          <SelectField
+            label={t("tfe.registrar.actions.term")}
+            value={effectiveDownloadTermId}
+            onChange={(event) => {
+              setDownloadTermId(event.target.value);
+              setDownloadCallId("");
+            }}
+            disabled={terms.length === 0}
+            options={
+              terms.length === 0
+                ? [{ value: "", label: t("tfe.registrar.downloads.noTerms") }]
+                : terms.map((term) => ({
+                    value: term.id,
+                    label: `${term.code} — ${term.name}`,
+                  }))
+            }
+          />
+          <SelectField
+            label={t("tfe.registrar.actions.call")}
+            value={effectiveDownloadCallId}
+            onChange={(event) => setDownloadCallId(event.target.value)}
+            disabled={calls.length === 0}
+            options={
+              calls.length === 0
+                ? [{ value: "", label: t("tfe.registrar.downloads.noCalls") }]
+                : calls.map((call) => ({
+                    value: call.id,
+                    label: `${call.code} — ${call.name}`,
+                  }))
+            }
+          />
           <button className="button button-secondary" type="button" onClick={() => void download("inscription")}>
             {t("tfe.registrar.downloads.inscription")}
           </button>
@@ -169,19 +162,15 @@ export function RegistrarPage() {
               {t("nav.registrarImports")}
             </Link>
             <div className="filter-row filter-row-single">
-              <label>
-                <span>{t("common.status")}</span>
-                <select
-                  value={statusFilter}
-                  onChange={(event) => setStatusFilter(event.target.value as RegistrarTaskStatus | "")}
-                >
-                  {STATUS_FILTERS.map((status) => (
-                    <option key={status || "all"} value={status}>
-                      {status ? t(statusKey(status)) : t("common.allStatuses")}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={t("common.status")}
+                value={statusFilter}
+                onChange={(event) => setStatusFilter(event.target.value as RegistrarTaskStatus | "")}
+                options={STATUS_FILTERS.map((status) => ({
+                  value: status,
+                  label: status ? t(statusKey(status)) : t("common.allStatuses"),
+                }))}
+              />
             </div>
           </div>
         </div>

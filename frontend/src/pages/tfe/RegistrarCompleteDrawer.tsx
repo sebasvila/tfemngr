@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 import type { components } from "../../api/schema";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import { TextAreaField } from "../../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
@@ -110,32 +111,29 @@ export function RegistrarCompleteDrawer({
           <dd>{task.approver_name ?? "—"}</dd>
         </div>
       </dl>
-      <label>
-        <FieldLabel label={t("tfe.registrar.outcome")} requirement="required" />
-        <select
-          aria-required="true"
-          value={outcome}
-          onChange={(event) => setOutcome(event.target.value as RegistrarOutcome)}
-        >
-          <option value="CONFIRMED">{t("tfe.registrar.confirmed")}</option>
-          <option value="REJECTED">{t("tfe.registrar.rejected")}</option>
-        </select>
-      </label>
-      <label>
-        <FieldLabel label={t("tfe.registrar.academicYear")} requirement="required" />
-        <select
-          value={academicYearId}
-          onChange={(event) => setAcademicYearId(event.target.value)}
-          required
-        >
-          <option value="">{t("common.select")}</option>
-          {years.map((year) => (
-            <option key={year.id} value={year.id}>
-              {year.code} — {year.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label={t("tfe.registrar.outcome")}
+        requirement="required"
+        value={outcome}
+        onChange={(event) => setOutcome(event.target.value as RegistrarOutcome)}
+        options={[
+          { value: "CONFIRMED", label: t("tfe.registrar.confirmed") },
+          { value: "REJECTED", label: t("tfe.registrar.rejected") },
+        ]}
+      />
+      <SelectField
+        label={t("tfe.registrar.academicYear")}
+        requirement="required"
+        value={academicYearId}
+        onChange={(event) => setAcademicYearId(event.target.value)}
+        options={[
+          { value: "", label: t("common.select") },
+          ...years.map((year) => ({
+            value: year.id,
+            label: `${year.code} — ${year.name}`,
+          })),
+        ]}
+      />
       <label>
         <FieldLabel label={t("tfe.registrar.externalReference")} requirement="required" />
         <input
@@ -146,22 +144,18 @@ export function RegistrarCompleteDrawer({
         />
       </label>
       {outcome === "REJECTED" ? (
-        <label>
-          <FieldLabel label={t("tfe.registrar.rejectionReason")} requirement="required" />
-          <select
-            aria-required="true"
-            value={rejectionReason}
-            onChange={(event) =>
-              setRejectionReason(event.target.value as RegistrarRejectionReason)
-            }
-          >
-            {REJECTION_REASONS.map((reason) => (
-              <option key={reason} value={reason}>
-                {t(REGISTRAR_REASON_KEYS[reason])}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label={t("tfe.registrar.rejectionReason")}
+          requirement="required"
+          value={rejectionReason}
+          onChange={(event) =>
+            setRejectionReason(event.target.value as RegistrarRejectionReason)
+          }
+          options={REJECTION_REASONS.map((reason) => ({
+            value: reason,
+            label: t(REGISTRAR_REASON_KEYS[reason]),
+          }))}
+        />
       ) : null}
       <TextAreaField
         id="registrar-complete-notes"

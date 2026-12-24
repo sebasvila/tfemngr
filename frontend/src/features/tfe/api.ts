@@ -19,6 +19,7 @@ export type CommitteeDefenceList =
   components["schemas"]["CommitteeDefenceListRead"];
 export type CommitteeDefenceHistory =
   components["schemas"]["CommitteeDefenceHistoryRead"];
+export type TopicAdvisorGroup = components["schemas"]["TopicAdvisorGroup"];
 
 export type CommitteeDefenceQuery = {
   search?: string;
@@ -168,6 +169,31 @@ export async function listTopics({
 
 export async function getTopicFormOptions() {
   return unwrap(await api.GET("/api/v1/topics/form-options"));
+}
+
+export async function listTopicAdvisorOptions({
+  group,
+  search,
+  limit = 10,
+  offset = 0,
+}: {
+  group: TopicAdvisorGroup;
+  search?: string;
+  limit?: number;
+  offset?: number;
+}) {
+  return unwrap(
+    await api.GET("/api/v1/topics/advisor-options", {
+      params: {
+        query: {
+          group,
+          search: search || undefined,
+          limit,
+          offset,
+        },
+      },
+    }),
+  );
 }
 
 export async function listCommitteeDefenceOverview({

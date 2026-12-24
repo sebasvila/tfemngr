@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -28,7 +28,7 @@ from backend.modules.notifications.workflow import (
     vice_dean_recipients,
 )
 from backend.modules.people import repository as people_repository
-from backend.modules.people.models import ExternalPerson, Student, Teacher
+from backend.modules.people.models import ExternalPerson, Person, Student, Teacher
 from backend.modules.reference import repository as reference_repository
 from backend.modules.reference.models import Degree, KnowledgeArea
 from backend.modules.registrar import repository as registrar_repository
@@ -51,7 +51,9 @@ from backend.modules.topics.schemas import (
     ConfidentialityRead,
     ConfidentialityRequestCreate,
     OverviewConfidentialityFilter,
+    TopicAdvisorGroup,
     TopicAdvisorOption,
+    TopicAdvisorOptionList,
     TopicAreaRead,
     TopicCoadvisorRead,
     TopicCreate,
@@ -990,23 +992,6 @@ class TopicService:
                     .order_by(KnowledgeArea.name, KnowledgeArea.code)
                 ).all()
             )
-            teachers = list(
-                session.scalars(
-                    select(Teacher)
-                    .where(Teacher.status == RecordStatus.ACTIVE.value)
-                    .order_by(Teacher.id)
-                ).all()
-            )
-            teacher_degrees = people_repository.degree_ids_for_teachers(
-                session, [teacher.id for teacher in teachers]
-            )
-            externals = list(
-                session.scalars(
-                    select(ExternalPerson)
-                    .where(ExternalPerson.status == RecordStatus.ACTIVE.value)
-                    .order_by(ExternalPerson.organisation, ExternalPerson.id)
-                ).all()
-            )
             return TopicFormOptions(
                 current_teacher_id=teacher.id,
                 degrees=[
@@ -1021,27 +1006,129 @@ class TopicService:
                     for degree in allowed_degrees
                 ],
                 areas=[TopicAreaRead(id=area.id, code=area.code, name=area.name) for area in areas],
-                coadvisor_teachers=[
+            )
+
+    def advisor_options(
+        self,
+        actor: Actor,
+        *,
+        group: TopicAdvisorGroup,
+        search: str | None,
+        limit: int,
+        offset: int,
+    ) -> TopicAdvisorOptionList:
+        self._require(actor, Permission.TOPIC_WRITE)
+        with self.database.read_session() as session:
+            teacher = self._teacher(session, actor)
+            pattern = f"%{search.strip()}%" if search and search.strip() else None
+            name_expr = func.trim(Person.first_name + " " + Person.last_name)
+            if group is TopicAdvisorGroup.TEACHER:
+                conditions = [
+                    Teacher.status == RecordStatus.ACTIVE.value,
+                    Teacher.id != teacher.id,
+                ]
+                if pattern is not None:
+                    conditions.append(
+                        or_(
+                            Person.first_name.ilike(pattern),
+                            Person.last_name.ilike(pattern),
+                            Person.email.ilike(pattern),
+                            name_expr.ilike(pattern),
+                        )
+                    )
+                base = (
+                    select(Teacher).join(Person, Person.id == Teacher.person_id).where(*conditions)
+                )
+                count_base = (
+                    select(func.count())
+                    .select_from(Teacher)
+                    .join(Person, Person.id == Teacher.person_id)
+                    .where(*conditions)
+                )
+                total = int(session.scalar(count_base) or 0)
+                rows = list(
+                    session.scalars(
+                        base.order_by(
+                            Person.last_name,
+                            Person.first_name,
+                            Person.email,
+                            Teacher.id,
+                        )
+                        .limit(limit)
+                        .offset(offset)
+                    ).all()
+                )
+                degree_map = people_repository.degree_ids_for_teachers(
+                    session, [row.id for row in rows]
+                )
+                items = [
                     TopicAdvisorOption(
-                        id=value.id,
-                        display_name=value.person.display_name,
-                        email=value.person.email,
+                        id=row.id,
+                        display_name=row.person.display_name,
+                        email=row.person.email,
                         organisation=None,
-                        degree_ids=teacher_degrees.get(value.id, []),
+                        degree_ids=degree_map.get(row.id, []),
                     )
-                    for value in teachers
-                    if value.id != teacher.id
-                ],
-                external_persons=[
-                    TopicAdvisorOption(
-                        id=value.id,
-                        display_name=value.person.display_name,
-                        email=value.person.email,
-                        organisation=value.organisation,
-                        degree_ids=[],
+                    for row in rows
+                ]
+                return TopicAdvisorOptionList(
+                    items=items,
+                    total=total,
+                    limit=limit,
+                    offset=offset,
+                )
+
+            conditions = [ExternalPerson.status == RecordStatus.ACTIVE.value]
+            if pattern is not None:
+                conditions.append(
+                    or_(
+                        Person.first_name.ilike(pattern),
+                        Person.last_name.ilike(pattern),
+                        Person.email.ilike(pattern),
+                        ExternalPerson.organisation.ilike(pattern),
+                        name_expr.ilike(pattern),
                     )
-                    for value in externals
-                ],
+                )
+            external_base = (
+                select(ExternalPerson)
+                .join(Person, Person.id == ExternalPerson.person_id)
+                .where(*conditions)
+            )
+            external_count_base = (
+                select(func.count())
+                .select_from(ExternalPerson)
+                .join(Person, Person.id == ExternalPerson.person_id)
+                .where(*conditions)
+            )
+            external_total = int(session.scalar(external_count_base) or 0)
+            external_rows = list(
+                session.scalars(
+                    external_base.order_by(
+                        ExternalPerson.organisation,
+                        Person.last_name,
+                        Person.first_name,
+                        Person.email,
+                        ExternalPerson.id,
+                    )
+                    .limit(limit)
+                    .offset(offset)
+                ).all()
+            )
+            external_items = [
+                TopicAdvisorOption(
+                    id=row.id,
+                    display_name=row.person.display_name,
+                    email=row.person.email,
+                    organisation=row.organisation,
+                    degree_ids=[],
+                )
+                for row in external_rows
+            ]
+            return TopicAdvisorOptionList(
+                items=external_items,
+                total=external_total,
+                limit=limit,
+                offset=offset,
             )
 
     def get_topic(self, actor: Actor, topic_id: str) -> TopicRead:

@@ -22,6 +22,15 @@ const student = {
   version: 1,
 };
 
+const graceStudent = {
+  id: "student-2",
+  first_name: "Grace",
+  last_name: "Hopper",
+  email: "grace@example.com",
+  status: "ACTIVE",
+  version: 1,
+};
+
 const teachers = [
   {
     id: "teacher-1",
@@ -116,12 +125,32 @@ function list(items: unknown[], limit = 100) {
   return { items, total: items.length, limit, offset: 0 };
 }
 
+async function chooseTeacher(
+  container: HTMLElement,
+  query: string,
+  optionName: RegExp,
+  label = /^Teacher\b/,
+) {
+  const trigger = within(container).getByRole("combobox", { name: label });
+  fireEvent.click(trigger);
+  const search = await within(container).findByRole("combobox", { name: label });
+  fireEvent.change(search, { target: { value: query } });
+  const option = await within(container).findByRole(
+    "option",
+    { name: optionName },
+    { timeout: 2000 },
+  );
+  fireEvent.click(option);
+}
+
 describe("people policy", () => {
   let createdBody: unknown = null;
   let cancelledBody: unknown = null;
   let stateBody: unknown = null;
   let conflictResponse = false;
   let availabilityItems: unknown[] = [];
+  let studentRequests: URLSearchParams[] = [];
+  let teacherRequests: URLSearchParams[] = [];
 
   beforeEach(() => {
     window.localStorage.setItem("tfemngr.locale", "en");
@@ -131,6 +160,8 @@ describe("people policy", () => {
     stateBody = null;
     conflictResponse = false;
     availabilityItems = [availability];
+    studentRequests = [];
+    teacherRequests = [];
   });
 
   afterEach(() => {
@@ -142,9 +173,25 @@ describe("people policy", () => {
   function installRoutes(userSession = session) {
     installFetchMock(
       appRoutes(userSession, [
-        route("GET", "/api/v1/students", () => jsonResponse(list([student]))),
-        route("GET", "/api/v1/teachers", () =>
-          jsonResponse(list(teachers)),
+        route("GET", "/api/v1/students", (request) => {
+          const search = new URL(request.url).searchParams;
+          studentRequests.push(search);
+          return jsonResponse(
+            list(search.get("search") ? [graceStudent] : [student]),
+          );
+        }),
+        route("GET", "/api/v1/teachers", (request) => {
+          teacherRequests.push(new URL(request.url).searchParams);
+          return jsonResponse(list(teachers));
+        }),
+        route(
+          "GET",
+          "/api/v1/students/student-2/topic-request-access",
+          () =>
+            jsonResponse({
+              ...topicRequestAccess,
+              student_id: "student-2",
+            }),
         ),
         route("GET", "/api/v1/terms", () => jsonResponse(list([term]))),
         route("GET", "/api/v1/defence-calls", () =>
@@ -216,8 +263,8 @@ describe("people policy", () => {
       await screen.findByRole("tab", { name: "Topic requests" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByRole("option", { name: /Student, Ada/ }),
-    ).toBeInTheDocument();
+      await screen.findByRole("combobox", { name: /^Student\b/ }),
+    ).toHaveTextContent("Student, Ada");
     expect(
       screen.getByRole("combobox", { name: /^Topic requests\b/ }),
     ).toHaveValue("ALLOWED");
@@ -268,9 +315,16 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
-      target: { value: "teacher-1" },
-    });
+    await chooseTeacher(drawer, "Ana", /Pérez, Ana/);
+    expect(
+      teacherRequests.some((params) => {
+        return (
+          params.get("search") === "Ana" &&
+          params.get("limit") === "20" &&
+          params.get("offset") === "0"
+        );
+      }),
+    ).toBe(true);
     fireEvent.change(within(drawer).getByLabelText(/^Term\b/), {
       target: { value: "term-1" },
     });
@@ -310,6 +364,51 @@ describe("people policy", () => {
     ).toBeInTheDocument();
   });
 
+  it("searches students on the server and preserves the selected label", async () => {
+    installRoutes();
+    renderRoute("/admin/people-policy");
+
+    const studentPicker = await screen.findByRole("combobox", {
+      name: /^Student\b/,
+    });
+    await waitFor(() =>
+      expect(studentPicker).toHaveTextContent("Student, Ada"),
+    );
+    expect(studentRequests[0].get("limit")).toBe("1");
+    expect(studentRequests[0].get("offset")).toBe("0");
+
+    fireEvent.click(studentPicker);
+    const search = await screen.findByRole("combobox", {
+      name: /^Student\b/,
+    });
+    fireEvent.change(search, { target: { value: "Hopper" } });
+    const option = await screen.findByRole(
+      "option",
+      { name: /Hopper, Grace/ },
+      { timeout: 2000 },
+    );
+    expect(
+      studentRequests.some((params) => {
+        return (
+          params.get("search") === "Hopper" &&
+          params.get("limit") === "20" &&
+          params.get("offset") === "0"
+        );
+      }),
+    ).toBe(true);
+
+    fireEvent.click(option);
+    expect(
+      screen.getByRole("combobox", { name: /^Student\b/ }),
+    ).toHaveTextContent("Hopper, Grace");
+    expect(
+      await screen.findByText(/Current access:/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("combobox", { name: /^Student\b/ }),
+    ).toHaveTextContent("Hopper, Grace");
+  });
+
   it("blocks a known overlap locally and explains a server conflict", async () => {
     availabilityItems = [
       {
@@ -331,9 +430,7 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
-      target: { value: "teacher-1" },
-    });
+    await chooseTeacher(drawer, "Ana", /Pérez, Ana/);
     fireEvent.change(within(drawer).getByLabelText(/^Term\b/), {
       target: { value: "term-1" },
     });
@@ -345,9 +442,7 @@ describe("people policy", () => {
       within(drawer).getByRole("button", { name: "Add exclusion" }),
     ).toBeDisabled();
 
-    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
-      target: { value: "teacher-2" },
-    });
+    await chooseTeacher(drawer, "John", /Doe, John/);
     expect(
       within(drawer).queryByText(/already has an active availability exclusion/),
     ).not.toBeInTheDocument();
@@ -372,9 +467,7 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText(/^Teacher\b/), {
-      target: { value: "teacher-1" },
-    });
+    await chooseTeacher(drawer, "Ana", /Pérez, Ana/);
     fireEvent.change(within(drawer).getByLabelText(/^Term\b/), {
       target: { value: "term-1" },
     });
@@ -480,9 +573,7 @@ describe("people policy", () => {
     await waitFor(() => expect(addButton).toBeEnabled());
     fireEvent.click(addButton);
     const drawer = await screen.findByRole("dialog");
-    fireEvent.change(within(drawer).getByLabelText(/^Professor\b/), {
-      target: { value: "teacher-1" },
-    });
+    await chooseTeacher(drawer, "Ana", /Pérez, Ana/, /^Professor\b/);
     fireEvent.change(within(drawer).getByLabelText(/^Període acadèmic\b/), {
       target: { value: "term-1" },
     });

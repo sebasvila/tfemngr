@@ -1,7 +1,7 @@
 import { type FormEvent, useState } from "react";
 
 import { Drawer } from "../../../components/Drawer";
-import { FieldLabel } from "../../../components/FieldRequirement";
+import { SelectField } from "../../../components/SelectField";
 import { TextAreaField } from "../../../components/TextAreaField";
 import { CONFIDENTIALITY_JUSTIFICATION_MIN_CHARS, PAGE_MAX_CHARS } from "../../../forms/textLimits";
 import { ProblemAlert } from "../../../components/ProblemAlert";
@@ -94,22 +94,18 @@ export function ConfidentialityDrawer({
           message={t("tfe.confidentiality.failed")}
         />
       ) : null}
-      <label>
-        <FieldLabel label={t("tfe.confidentiality.reason")} requirement="required" />
-        <select
-          aria-required="true"
-          value={reason}
-          onChange={(event) =>
-            setReason(event.target.value as ConfidentialityReason)
-          }
-        >
-          {REASONS.map((value) => (
-            <option key={value} value={value}>
-              {t(CONFIDENTIALITY_REASON_KEYS[value])}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SelectField
+        label={t("tfe.confidentiality.reason")}
+        requirement="required"
+        value={reason}
+        onChange={(event) =>
+          setReason(event.target.value as ConfidentialityReason)
+        }
+        options={REASONS.map((value) => ({
+          value,
+          label: t(CONFIDENTIALITY_REASON_KEYS[value]),
+        }))}
+      />
       <TextAreaField
         id="confidentiality-justification"
         label={t("tfe.confidentiality.justification")}

@@ -7,6 +7,7 @@ import { ActionFeedback } from "../../components/ActionFeedback";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { RowActions } from "../../components/RowActions";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -298,23 +299,17 @@ export function RegistrarImportsPage() {
         ) : (
           <form className="form-stack" onSubmit={submitUpload}>
             <div className="form-grid">
-              <label>
-                <FieldLabel label={t("tfe.imports.template")} requirement="required" />
-                <select
-                  aria-required="true"
-                  value={uploadTemplateId}
-                  onChange={(event) => setUploadTemplateId(event.target.value)}
-                >
-                  {templates.map((template) => (
-                    <option key={template.id} value={template.id}>
-                      {template.filename}
-                    </option>
-                  ))}
-                </select>
-                <span className="field-help">
-                  {t("tfe.imports.templateHelp")}
-                </span>
-              </label>
+              <SelectField
+                label={t("tfe.imports.template")}
+                requirement="required"
+                value={uploadTemplateId}
+                onChange={(event) => setUploadTemplateId(event.target.value)}
+                options={templates.map((template) => ({
+                  value: template.id,
+                  label: template.filename,
+                }))}
+                help={t("tfe.imports.templateHelp")}
+              />
               <div className="import-template-actions">
                 <button
                   className="button button-secondary"
@@ -393,36 +388,32 @@ export function RegistrarImportsPage() {
           </div>
         </div>
         <div className="filter-row">
-          <label>
-            {t("tfe.imports.filterTemplate")}
-            <select
-              value={templateFilter}
-              onChange={(event) => setTemplateFilter(event.target.value)}
-            >
-              <option value="">{t("tfe.imports.allTemplates")}</option>
-              {templates.map((template) => (
-                <option key={template.id} value={template.id}>
-                  {template.filename}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {t("tfe.imports.filterStatus")}
-            <select
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value as ImportStatus | "")
-              }
-            >
-              <option value="">{t("tfe.imports.allStatuses")}</option>
-              {FILTER_STATUSES.map((status) => (
-                <option key={status} value={status}>
-                  {t(importStatusKey(status))}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("tfe.imports.filterTemplate")}
+            value={templateFilter}
+            onChange={(event) => setTemplateFilter(event.target.value)}
+            options={[
+              { value: "", label: t("tfe.imports.allTemplates") },
+              ...templates.map((template) => ({
+                value: template.id,
+                label: template.filename,
+              })),
+            ]}
+          />
+          <SelectField
+            label={t("tfe.imports.filterStatus")}
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value as ImportStatus | "")
+            }
+            options={[
+              { value: "", label: t("tfe.imports.allStatuses") },
+              ...FILTER_STATUSES.map((status) => ({
+                value: status,
+                label: t(importStatusKey(status)),
+              })),
+            ]}
+          />
         </div>
 
         {batchesQuery.isError ? (

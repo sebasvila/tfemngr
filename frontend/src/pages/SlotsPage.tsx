@@ -8,6 +8,7 @@ import { FieldLabel } from "../components/FieldRequirement";
 import { REFERENCE_MAX_CHARS } from "../forms/textLimits";
 import { CountChip } from "../components/CountChip";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { SelectField } from "../components/SelectField";
 import { LocalizedError } from "../errors";
 import {
   createBlackouts,
@@ -506,19 +507,15 @@ export function SlotsPage() {
           <p className="empty-state">{t("slots.noCalls")}</p>
         ) : (
           <div className="form-stack">
-            <label>
-              <span>{t("slots.call")}</span>
-              <select
-                value={effectiveCallId}
-                onChange={(event) => setSelectedCallId(event.target.value)}
-              >
-                {calls.map((call) => (
-                  <option key={call.id} value={call.id}>
-                    {call.code} — {call.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={t("slots.call")}
+              value={effectiveCallId}
+              onChange={(event) => setSelectedCallId(event.target.value)}
+              options={calls.map((call) => ({
+                value: call.id,
+                label: `${call.code} — ${call.name}`,
+              }))}
+            />
             {selectedCall ? (
               <dl className="facts facts-tight">
                 <div>
@@ -755,21 +752,19 @@ export function SlotsPage() {
         ) : (
           <form className="form-stack" onSubmit={(event) => void saveBlackout(event)}>
             <div className="form-grid">
-              <label>
-                <FieldLabel label={t("slots.room")} requirement="required" />
-                <select
-                  value={roomId}
-                  onChange={(event) => setRoomId(event.target.value)}
-                  required
-                >
-                  <option value="">{t("slots.selectPlaceholder")}</option>
-                  {rooms.map((room) => (
-                    <option key={room.id} value={room.id}>
-                      {room.code} — {room.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                label={t("slots.room")}
+                requirement="required"
+                value={roomId}
+                onChange={(event) => setRoomId(event.target.value)}
+                options={[
+                  { value: "", label: t("slots.selectPlaceholder") },
+                  ...rooms.map((room) => ({
+                    value: room.id,
+                    label: `${room.code} — ${room.name}`,
+                  })),
+                ]}
+              />
               <label>
                 <FieldLabel label={t("slots.reason")} requirement="required" />
                 <input

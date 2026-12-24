@@ -3,6 +3,7 @@ import { type FormEvent, useState } from "react";
 
 import type { components } from "../api/schema";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { SelectField } from "../components/SelectField";
 import { FieldLabel } from "../components/FieldRequirement";
 import { TitleWithCount } from "../components/TitleWithCount";
 import { LocalizedError } from "../errors";
@@ -153,17 +154,16 @@ export function OutboxPage() {
                 placeholder={t("outbox.recipientPlaceholder")}
               />
             </label>
-            <label>
-              <FieldLabel label={t("outbox.emailLanguage")} requirement="required" />
-              <select
-                aria-required="true"
-                value={emailLocale}
-                onChange={(event) => setEmailLocale(event.target.value as EmailLocale)}
-              >
-                <option value="ca">{t("language.ca")}</option>
-                <option value="en">{t("language.en")}</option>
-              </select>
-            </label>
+            <SelectField
+              label={t("outbox.emailLanguage")}
+              requirement="required"
+              value={emailLocale}
+              onChange={(event) => setEmailLocale(event.target.value as EmailLocale)}
+              options={[
+                { value: "ca", label: t("language.ca") },
+                { value: "en", label: t("language.en") },
+              ]}
+            />
             <button className="button" type="submit" disabled={busy}>
               {busy ? t("common.queueing") : t("outbox.queueTest")}
             </button>
@@ -180,24 +180,22 @@ export function OutboxPage() {
             </div>
           </div>
           <div className="filter-row">
-            <label>
-              <span>{t("common.status")}</span>
-              <select
-                aria-label={t("outbox.statusFilter")}
-                value={statusFilter}
-                onChange={(event) => {
-                  setStatusFilter(event.target.value as OutboxStatus | "");
-                  setOffset(0);
-                }}
-              >
-                <option value="">{t("common.allStatuses")}</option>
-                {(Object.keys(OUTBOX_STATUS_KEYS) as OutboxStatus[]).map((status) => (
-                  <option key={status} value={status}>
-                    {t(OUTBOX_STATUS_KEYS[status])}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <SelectField
+              label={t("common.status")}
+              ariaLabel={t("outbox.statusFilter")}
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value as OutboxStatus | "");
+                setOffset(0);
+              }}
+              options={[
+                { value: "", label: t("common.allStatuses") },
+                ...(Object.keys(OUTBOX_STATUS_KEYS) as OutboxStatus[]).map((status) => ({
+                  value: status,
+                  label: t(OUTBOX_STATUS_KEYS[status]),
+                })),
+              ]}
+            />
           </div>
 
           {eventsQuery.isLoading ? (

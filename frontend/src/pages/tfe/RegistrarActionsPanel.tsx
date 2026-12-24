@@ -7,6 +7,7 @@ import { FieldLabel } from "../../components/FieldRequirement";
 import { TextAreaField } from "../../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS, REFERENCE_MAX_CHARS } from "../../forms/textLimits";
 import { ProblemAlert } from "../../components/ProblemAlert";
+import { SelectField } from "../../components/SelectField";
 import { useAcademicYears } from "../../features/tfe/queries";
 import {
   cancelRegistrarAttempt,
@@ -347,33 +348,25 @@ export function RegistrarActionsPanel({
           </p>
           {canShowEligibilityForm ? (
           <form className="registrar-action-form" onSubmit={(event) => void submitEligibility(event)}>
-            <label>
-              <FieldLabel label={t("tfe.registrar.actions.result")} requirement="required" />
-              <select
-                aria-required="true"
-                value={result}
-                onChange={(event) => setResult(event.target.value as EligibilityResult)}
-              >
-                <option value="ELIGIBLE">{t("tfe.registrar.actions.eligible")}</option>
-                <option value="NOT_ELIGIBLE">{t("tfe.registrar.actions.notEligible")}</option>
-              </select>
-            </label>
+            <SelectField
+              label={t("tfe.registrar.actions.result")}
+              requirement="required"
+              value={result}
+              onChange={(event) => setResult(event.target.value as EligibilityResult)}
+              options={[
+                { value: "ELIGIBLE", label: t("tfe.registrar.actions.eligible") },
+                { value: "NOT_ELIGIBLE", label: t("tfe.registrar.actions.notEligible") },
+              ]}
+            />
             {result === "NOT_ELIGIBLE" ? (
               <>
-                <label>
-                  <FieldLabel label={t("tfe.registrar.actions.reasonCode")} requirement="required" />
-                  <select
-                    aria-required="true"
-                    value={reasonCode}
-                    onChange={(event) => setReasonCode(event.target.value)}
-                  >
-                    {REASON_CODES.map((code) => (
-                      <option key={code} value={code}>
-                        {code}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <SelectField
+                  label={t("tfe.registrar.actions.reasonCode")}
+                  requirement="required"
+                  value={reasonCode}
+                  onChange={(event) => setReasonCode(event.target.value)}
+                  options={REASON_CODES.map((code) => ({ value: code, label: code }))}
+                />
                 <TextAreaField
                   id="registrar-reason-text"
                   label={t("tfe.registrar.actions.reasonText")}
@@ -442,50 +435,43 @@ export function RegistrarActionsPanel({
             <p className="registrar-action-note">{t("tfe.registrar.actions.expectedAttempt")}</p>
           ) : null}
           <form className="registrar-action-form" onSubmit={(event) => void submitEnrolment(event)}>
-            <label>
-              <FieldLabel label={t("tfe.registrar.actions.term")} requirement="required" />
-              <select
-                aria-required="true"
-                value={effectiveTermId}
-                onChange={(event) => {
-                  setTermId(event.target.value);
-                  setCallId("");
-                }}
-              >
-                {context.terms.map((term) => (
-                  <option key={term.id} value={term.id}>
-                    {term.academic_year_code} · {term.code} — {term.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <FieldLabel label={t("tfe.registrar.actions.call")} requirement="required" />
-              <select aria-required="true" value={effectiveCallId} onChange={(event) => setCallId(event.target.value)}>
-                {termCalls.map((call) => (
-                  <option key={call.id} value={call.id}>
-                    {call.code} — {call.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <FieldLabel label={t("tfe.registrar.actions.enrolmentSource")} requirement="required" />
-              <select
-                aria-required="true"
-                value={source}
-                onChange={(event) => setSource(event.target.value as EnrolmentSource)}
-              >
-                {selectedCall?.kind === "ADDITIONAL" ? (
-                  <option value="ADDITIONAL">{t("tfe.registrar.actions.additional")}</option>
-                ) : (
-                  <>
-                    <option value="ORDINARY">{t("tfe.registrar.actions.ordinary")}</option>
-                    <option value="LATE_ORDINARY">{t("tfe.registrar.actions.lateOrdinary")}</option>
-                  </>
-                )}
-              </select>
-            </label>
+            <SelectField
+              label={t("tfe.registrar.actions.term")}
+              requirement="required"
+              value={effectiveTermId}
+              onChange={(event) => {
+                setTermId(event.target.value);
+                setCallId("");
+              }}
+              options={context.terms.map((term) => ({
+                value: term.id,
+                label: `${term.academic_year_code} · ${term.code} — ${term.name}`,
+              }))}
+            />
+            <SelectField
+              label={t("tfe.registrar.actions.call")}
+              requirement="required"
+              value={effectiveCallId}
+              onChange={(event) => setCallId(event.target.value)}
+              options={termCalls.map((call) => ({
+                value: call.id,
+                label: `${call.code} — ${call.name}`,
+              }))}
+            />
+            <SelectField
+              label={t("tfe.registrar.actions.enrolmentSource")}
+              requirement="required"
+              value={source}
+              onChange={(event) => setSource(event.target.value as EnrolmentSource)}
+              options={
+                selectedCall?.kind === "ADDITIONAL"
+                  ? [{ value: "ADDITIONAL", label: t("tfe.registrar.actions.additional") }]
+                  : [
+                      { value: "ORDINARY", label: t("tfe.registrar.actions.ordinary") },
+                      { value: "LATE_ORDINARY", label: t("tfe.registrar.actions.lateOrdinary") },
+                    ]
+              }
+            />
             <label>
               <FieldLabel label={t("tfe.registrar.actions.enrolledOn")} requirement="required" />
               <input

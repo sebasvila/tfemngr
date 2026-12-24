@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { ConfirmDialog } from "../../components/ConfirmDialog";
-import { FieldLabel } from "../../components/FieldRequirement";
+import { SelectField } from "../../components/SelectField";
 import { useDialogFocus } from "../../components/useDialogFocus";
 import { useI18n } from "../../i18n";
 import {
@@ -168,23 +168,18 @@ export function DirectoryAccountDialogs({
           onCancel={onCancelDisable}
           onConfirm={onConfirmDisable}
         >
-          <label>
-            <FieldLabel label={t("directory.disableReason")} requirement="required" />
-            <select
-              required
-              aria-required="true"
-              value={disableReason}
-              onChange={(event) =>
-                onDisableReasonChange(event.target.value as DisabledReason)
-              }
-            >
-              {(Object.keys(REASON_KEYS) as DisabledReason[]).map((reason) => (
-                <option value={reason} key={reason}>
-                  {t(REASON_KEYS[reason])}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("directory.disableReason")}
+            requirement="required"
+            value={disableReason}
+            onChange={(event) =>
+              onDisableReasonChange(event.target.value as DisabledReason)
+            }
+            options={(Object.keys(REASON_KEYS) as DisabledReason[]).map((reason) => ({
+              value: reason,
+              label: t(REASON_KEYS[reason]),
+            }))}
+          />
         </ConfirmDialog>
       ) : null}
 

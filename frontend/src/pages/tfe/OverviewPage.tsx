@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { CountChip } from "../../components/CountChip";
+import { SelectField } from "../../components/SelectField";
 import { DossierIcon } from "../../components/DossierLinkIcon";
 import { Drawer } from "../../components/Drawer";
 import { MarkdownText } from "../../components/MarkdownText";
@@ -214,77 +215,70 @@ function OverviewFilters({
         />
       </label>
       {degrees.length > 1 ? (
-        <label className="overview-filter-degree">
-          <span>{t("tfe.overview.degree")}</span>
-          <select
-            value={value.degree}
-            onChange={(event) =>
-              onChange({ ...value, degree: event.target.value })
-            }
-          >
-            <option value="">{t("tfe.overview.allDegrees")}</option>
-            {degrees.map((degree) => (
-              <option key={degree} value={degree}>
-                {degree}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          wrapperClassName="select-field overview-filter-degree"
+          label={t("tfe.overview.degree")}
+          value={value.degree}
+          onChange={(event) =>
+            onChange({ ...value, degree: event.target.value })
+          }
+          options={[
+            { value: "", label: t("tfe.overview.allDegrees") },
+            ...degrees.map((degree) => ({ value: degree, label: degree })),
+          ]}
+        />
       ) : null}
       {callTerms ? (
-        <label className="overview-filter-call-term">
-          <span>{t("tfe.overview.callTerm")}</span>
-          <select
-            value={value.callTerm}
-            onChange={(event) =>
-              onChange({ ...value, callTerm: event.target.value })
-            }
-          >
-            <option value="">{t("tfe.overview.allCallTerms")}</option>
-            {callTerms.map((option) => (
-              <option key={option.value} value={option.value}>
-                {callTermOptionLabel(option, t)}
-              </option>
-            ))}
-            {hasNoCall ? (
-              <option value={NO_CALL}>{t("tfe.overview.noCall")}</option>
-            ) : null}
-          </select>
-        </label>
-      ) : null}
-      <label className="overview-filter-confidentiality">
-        <span>{t("tfe.overview.confidentiality")}</span>
-        <select
-          value={value.confidentiality}
+        <SelectField
+          wrapperClassName="select-field overview-filter-call-term"
+          label={t("tfe.overview.callTerm")}
+          value={value.callTerm}
           onChange={(event) =>
-            onChange({ ...value, confidentiality: event.target.value })
+            onChange({ ...value, callTerm: event.target.value })
           }
-        >
-          <option value="">{t("tfe.overview.allConfidentiality")}</option>
-          {CONFIDENTIALITY_VALUES.map((status) => (
-            <option key={status} value={status}>
-              {confidentialityLabel(status, t)}
-            </option>
-          ))}
-        </select>
-      </label>
+          options={[
+            { value: "", label: t("tfe.overview.allCallTerms") },
+            ...callTerms.map((option) => ({
+              value: option.value,
+              label: callTermOptionLabel(option, t),
+            })),
+            ...(hasNoCall
+              ? [{ value: NO_CALL, label: t("tfe.overview.noCall") }]
+              : []),
+          ]}
+        />
+      ) : null}
+      <SelectField
+        wrapperClassName="select-field overview-filter-confidentiality"
+        label={t("tfe.overview.confidentiality")}
+        value={value.confidentiality}
+        onChange={(event) =>
+          onChange({ ...value, confidentiality: event.target.value })
+        }
+        options={[
+          { value: "", label: t("tfe.overview.allConfidentiality") },
+          ...CONFIDENTIALITY_VALUES.map((status) => ({
+            value: status,
+            label: confidentialityLabel(status, t),
+          })),
+        ]}
+      />
       {states ? (
-        <label className="overview-filter-state">
-          <span>{t("common.status")}</span>
-          <select
-            value={value.state}
-            onChange={(event) =>
-              onChange({ ...value, state: event.target.value })
-            }
-          >
-            <option value="">{t("common.allStatuses")}</option>
-            {states.map((state) => (
-              <option key={state} value={state}>
-                {t(VISIBLE_STATE_KEYS[state])}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          wrapperClassName="select-field overview-filter-state"
+          label={t("common.status")}
+          value={value.state}
+          onChange={(event) =>
+            onChange({ ...value, state: event.target.value })
+          }
+          options={[
+            { value: "", label: t("common.allStatuses") },
+            ...states.map((state) => ({
+              value: state,
+              label: t(VISIBLE_STATE_KEYS[state]),
+            })),
+          ]}
+        />
       ) : null}
     </div>
   );

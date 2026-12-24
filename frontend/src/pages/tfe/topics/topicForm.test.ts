@@ -12,10 +12,8 @@ import type { TopicFormOptions } from "./topicTypes";
 
 const options: TopicFormOptions = {
   areas: [{ id: "area-first", code: "CS", name: "Computer Science" }],
-  coadvisor_teachers: [],
   current_teacher_id: "teacher-1",
   degrees: [],
-  external_persons: [],
 };
 
 const values: TopicFormState = {

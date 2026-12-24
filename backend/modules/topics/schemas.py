@@ -193,12 +193,22 @@ class TopicAdvisorOption(BaseModel):
     degree_ids: list[str]
 
 
+class TopicAdvisorGroup(StrEnum):
+    TEACHER = "teacher"
+    EXTERNAL = "external"
+
+
+class TopicAdvisorOptionList(BaseModel):
+    items: list[TopicAdvisorOption]
+    total: int
+    limit: int
+    offset: int
+
+
 class TopicFormOptions(BaseModel):
     current_teacher_id: str
     degrees: list[TopicDegreeRead]
     areas: list[TopicAreaRead]
-    coadvisor_teachers: list[TopicAdvisorOption]
-    external_persons: list[TopicAdvisorOption]
 
 
 class ConfidentialityRequestCreate(BaseModel):

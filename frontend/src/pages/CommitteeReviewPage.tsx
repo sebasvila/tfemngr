@@ -7,6 +7,7 @@ import { Drawer } from "../components/Drawer";
 import { TextAreaField } from "../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
+import { SelectField } from "../components/SelectField";
 import { ReplacementStatusNotice } from "../components/ReplacementStatusNotice";
 import { StatusBadge } from "../components/StatusBadge";
 import { ThesisLinkIcon } from "../components/ThesisLinkIcon";
@@ -124,24 +125,20 @@ export function CommitteeReviewPage() {
           </div>
         </div>
         <div className="filter-row">
-          <label>
-            {t("p27.review.filterStatus")}
-            <select
-              value={issueFilter}
-              onChange={(event) => {
-                setIssueFilter(event.target.value as IssueFilter);
-                setNotice(null);
-                setError(null);
-                setPendingReplacement(null);
-              }}
-            >
-              {ISSUE_FILTERS.map((filter) => (
-                <option key={filter} value={filter}>
-                  {filterLabel(t, filter)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <SelectField
+            label={t("p27.review.filterStatus")}
+            value={issueFilter}
+            onChange={(event) => {
+              setIssueFilter(event.target.value as IssueFilter);
+              setNotice(null);
+              setError(null);
+              setPendingReplacement(null);
+            }}
+            options={ISSUE_FILTERS.map((filter) => ({
+              value: filter,
+              label: filterLabel(t, filter),
+            }))}
+          />
         </div>
         <ActionFeedback error={error} notice={notice} />
         {loadError ? (

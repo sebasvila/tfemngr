@@ -3004,6 +3004,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topics/advisor-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search topic advisor options */
+        get: operations["topic_advisor_options_api_v1_topics_advisor_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/topics/form-options": {
         parameters: {
             query?: never;
@@ -3377,6 +3394,21 @@ export interface components {
         AppointmentTargetSlotList: {
             /** Items */
             items: components["schemas"]["AppointmentTargetSlotRead"][];
+            /**
+             * Limit
+             * @default 100
+             */
+            limit: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
         };
         /** AppointmentTargetSlotRead */
         AppointmentTargetSlotRead: {
@@ -8830,6 +8862,11 @@ export interface components {
          * @enum {string}
          */
         TokenPurpose: "ACTIVATION" | "PASSWORD_RESET";
+        /**
+         * TopicAdvisorGroup
+         * @enum {string}
+         */
+        TopicAdvisorGroup: "teacher" | "external";
         /** TopicAdvisorOption */
         TopicAdvisorOption: {
             /** Degree Ids */
@@ -8842,6 +8879,17 @@ export interface components {
             id: string;
             /** Organisation */
             organisation: string | null;
+        };
+        /** TopicAdvisorOptionList */
+        TopicAdvisorOptionList: {
+            /** Items */
+            items: components["schemas"]["TopicAdvisorOption"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
         };
         /** TopicAreaRead */
         TopicAreaRead: {
@@ -8917,14 +8965,10 @@ export interface components {
         TopicFormOptions: {
             /** Areas */
             areas: components["schemas"]["TopicAreaRead"][];
-            /** Coadvisor Teachers */
-            coadvisor_teachers: components["schemas"]["TopicAdvisorOption"][];
             /** Current Teacher Id */
             current_teacher_id: string;
             /** Degrees */
             degrees: components["schemas"]["TopicDegreeRead"][];
-            /** External Persons */
-            external_persons: components["schemas"]["TopicAdvisorOption"][];
         };
         /** TopicInactivitySettingRead */
         TopicInactivitySettingRead: {
@@ -16087,6 +16131,9 @@ export interface operations {
             query: {
                 replaced_member_id: string;
                 mode?: components["schemas"]["CommitteeReplacementMode"] | null;
+                search?: string | null;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path: {
@@ -17052,7 +17099,11 @@ export interface operations {
     };
     list_appointment_target_slots_api_v1_defence_appointments__appointment_id__target_slots_get: {
         parameters: {
-            query?: never;
+            query?: {
+                slot_date?: string | null;
+                limit?: number;
+                offset?: number;
+            };
             header?: never;
             path: {
                 appointment_id: string;
@@ -28024,6 +28075,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TopicRead"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description RFC 9457 problem details */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    topic_advisor_options_api_v1_topics_advisor_options_get: {
+        parameters: {
+            query: {
+                group: components["schemas"]["TopicAdvisorGroup"];
+                search?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicAdvisorOptionList"];
                 };
             };
             /** @description RFC 9457 problem details */

@@ -106,6 +106,9 @@ class AppointmentTargetSlotRead(BaseModel):
 
 class AppointmentTargetSlotList(BaseModel):
     items: list[AppointmentTargetSlotRead]
+    total: int = 0
+    limit: int = 100
+    offset: int = 0
 
 
 class SchedulingRunRead(BaseModel):

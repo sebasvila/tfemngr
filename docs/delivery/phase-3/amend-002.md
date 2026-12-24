@@ -1,0 +1,138 @@
+<div class="revision-legend">
+
+**Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
+
+</div>
+
+| # | Date | Change set | Commit |
+|---|---|---|---|
+| 1 | 2026-12-24 | New document. Filed the iconography audit: current SVG and text-glyph inventory with reproduced icons, confirmed semantic/duplication/accessibility/definition gaps, proposed direction, and pending owner decisions. | — |
+
+# Amendment 002 — Application iconography definition and current icon audit
+
+- **Phase:** 3
+- **Type:** Amendment
+- **Status:** Proposed
+- **Opened:** 2026-12-24
+- **Applied:** —
+- **Supersedes:** —
+- **Related:** [frontend style guide](../../guides/frontend-style-guide.md), [visual reference](../../design/frontend-style-reference.html), [bugs-003](bugs-003.md) item 7, [README](README.md)
+- **Commits:** —
+- **Verification:** —
+
+## 1. Proposal
+
+The owner observed that icons used across the application for different actions are not clearly defined as an icon–meaning–graphism mapping: the same action may not look the same everywhere, the same drawing may stand for different things, and there is no accepted register that says which meaning each glyph carries.
+
+The audit confirmed the concern. The application has no icon library, no shared icon component, no typed icon registry, and no iconography section in the frontend style guide. Icons are ad-hoc inline SVGs and text glyphs defined page by page. Their meaning lives only in scattered accessible labels and page context, while their size, stroke, colour and container styling depend on each call site.
+
+This amendment records the current inventory, the confirmed gaps, and a proposed direction for a normative icon–meaning–graphism definition and a consolidated shared icon set. It is a working record: policy decisions are not settled and no implementation is authorized until the owner confirms the pending decisions in §3.2.
+
+## 2. Assessment
+
+### 2.1 Current implementation and evidence
+
+- `frontend/package.json` has no icon dependency. Icons are hand-authored inline `<svg>` elements inside React components.
+- There are 16 distinct inline SVG path sets covering 15 icon meanings (the thesis document exists in two variants), spread across eight source files: `CompactNavIcon.tsx`, `ThesisLinkIcon.tsx`, `TopicDetailButton.tsx`, `pages/home/HomeCards.tsx`, `pages/tfe/OverviewPage.tsx`, `pages/tfe/CommitteeDefenceOverviewPage.tsx`, `pages/tfe/ThesesInProgressPage.tsx`, and `SlotsPage.tsx`.
+- The same glyph is duplicated rather than shared: the thesis document appears five times in two slightly different variants, the close `×` appears three times, and the check mark exists both as an SVG (`StateIcon "check"`) and as a text glyph (`✓` in MFA setup, process stages and stamp markers).
+- Eleven files use text characters as controls or state markers (`☰`, `×`, `↪`, `···`, `↑`/`↓`, `✓`, `!`, `•`, `–`, `+`) alongside the SVG set.
+- Visual treatment is not centralized. Stroke styling is split between inline SVG attributes (`strokeWidth="2"` in `ThesisLinkIcon`, `ThesesInProgressPage`, `SlotsPage`) and container CSS rules (`.app-nav.compact svg`, `.overview-detail-link svg`, `.home-state-icon svg`). Moving a glyph to another container can silently drop or change its stroke styling.
+- Measurements vary for the same kind of control: glyph sizes 15, 16 and 18 px; containers 27, 28 and 32 px (`.row-icon-link` 32 px, `.overview-detail-link` 28 px with a 27 px committee-defence override, `.icon-button` 32 px); strokes 1.7, 1.8 and 2.
+- The frontend style guide has no iconography section. It only mentions placement of specific icons ("thesis-access icon", "history icon", "dossier icon") in page rules. Design prototypes embed their own SVGs and have diverged from production: `frontend-style-reference.html` uses a different thesis document path and a folder "Documents" icon, and `account-rail-proposal.html` uses shield/key icons where production uses person/gear.
+- There is no guardrail (typed icon name union, unit test, shared component or lint check) preventing a new one-off inline SVG or text glyph.
+- The icon images in §2.2 and §2.3 are vector reproductions of the current production paths and stroke widths from `frontend/src`, rendered in neutral ink for legibility; the release padlock keeps its current danger colour.
+
+### 2.2 Current SVG icon inventory
+
+| Meaning / action | Current glyph | Locations and treatment | Definition gap |
+|---|---|---|---|
+| Home | <img src="assets/iconography/nav-home.svg" width="22" height="22" alt="House outline"> House outline | `CompactNavIcon "home"` in the student compact rail; 18 px, CSS stroke 1.7 | No register entry; only the compact rail uses it |
+| Account | <img src="assets/iconography/nav-account.svg" width="22" height="22" alt="Person bust"> Person bust | `CompactNavIcon "account"` in the compact rail; 18 px, CSS stroke 1.7 | Diverges from the account-rail proposal's shield/key icon set |
+| Topics catalogue / explore topics | <img src="assets/iconography/nav-topics.svg" width="22" height="22" alt="Notebook or book"> Notebook/book | `CompactNavIcon "topics"` for every Topics rail entry (18 px, stroke 1.7), and `HomeCards` `StateIcon` default for the `"search"` kind and unknown kinds (15 px, CSS stroke 1.8) | One glyph means the Topics catalogue and generic search/explore/empty states; the `"search"` kind has no magnifier, and any future kind silently falls back to the book |
+| Thesis (nav and page variant) | <img src="assets/iconography/nav-thesis.svg" width="22" height="22" alt="Document with folded corner and two text lines"> Document with folded corner and two lines | `CompactNavIcon "thesis"`, inline in `OverviewPage` thesis link, and `CommitteeDefenceOverviewPage` `ThesisIcon`; 15 or 18 px, stroke 1.7 | Duplicated three times; same meaning as the row variant below but a different drawing |
+| Thesis (row action variant) | <img src="assets/iconography/thesis-row.svg" width="22" height="22" alt="Document with folded corner and shorter second text line"> Same document with shorter second line | `ThesisLinkIcon` (committee, review, replacement and defence rows) and inline in `ThesesInProgressPage`; `.row-icon-link` 32 px with inline stroke 2 | Duplicated twice; same action as the variant above rendered with a different glyph, size, class and stroke |
+| My requests | <img src="assets/iconography/nav-requests.svg" width="22" height="22" alt="Envelope"> Envelope | `CompactNavIcon "requests"` in the compact rail; 18 px, CSS stroke 1.7 | No register entry |
+| Registrar's Office | <img src="assets/iconography/nav-registrar.svg" width="22" height="22" alt="Clipboard with check mark"> Clipboard with check | `CompactNavIcon "registrar"` in the compact rail; 18 px, CSS stroke 1.7 | Reads as a completed checklist rather than an office |
+| Foundation settings | <img src="assets/iconography/nav-settings.svg" width="22" height="22" alt="Radial gear or sun"> Radial gear/sun | `CompactNavIcon "settings"` in the compact rail; 18 px, CSS stroke 1.7 | Reads like a sun/asterisk; no register entry |
+| Offer/topic detail drawer | <img src="assets/iconography/topic-detail-eye.svg" width="22" height="22" alt="Eye"> Eye | `TopicDetailButton` in Overview topics, TeacherTopics and Requests; `.overview-detail-link` 28 px, CSS stroke 1.7 | Opens a drawer while the document icon opens a page; the eye/document distinction is undocumented |
+| Dossier | <img src="assets/iconography/dossier-folder.svg" width="22" height="22" alt="Folder with text lines"> Folder with lines | `OverviewPage` `DossierIcon`; `.overview-detail-link` 28 px, CSS stroke 1.7 | `/my-defence` still renders a named **Dossier** button for the same action ([bugs-003](bugs-003.md) item 7) |
+| Access log | <img src="assets/iconography/access-log-magnifier.svg" width="22" height="22" alt="Document with magnifier"> Document with magnifier | `OverviewPage` `AccessLogIcon`; `.overview-detail-link` 28 px, CSS stroke 1.7 | No register entry; magnifier overlaps the document content |
+| Exceptional approval | <img src="assets/iconography/exceptional-approval-shield.svg" width="22" height="22" alt="Shield with exclamation mark"> Shield with exclamation mark | `OverviewPage` `ExceptionalApprovalIcon`; `.overview-detail-link` 28 px, CSS stroke 1.7 | Common security-alert/warning metaphor, not an approval action; meaning relies entirely on label/tooltip |
+| Committee and appointment history | <img src="assets/iconography/history-clock.svg" width="22" height="22" alt="Clock with counter-clockwise arrow"> Clock with counter-clockwise arrow | `CommitteeDefenceOverviewPage` `HistoryIcon`; `.overview-detail-link` 28 px with a 27 px override, CSS stroke 1.7 | Close to the waiting-state clock at small size; difference is the arrow only |
+| Waiting/pending state | <img src="assets/iconography/state-clock.svg" width="22" height="22" alt="Clock"> Clock | `HomeCards` `StateIcon "clock"`; `.home-state-icon` 28 px circle, glyph 15 px, CSS stroke 1.8 | Separate drawing of a clock from the history icon; colour/tone applied by card state |
+| Success/clear state | <img src="assets/iconography/state-check.svg" width="22" height="22" alt="Check mark"> Check mark | `HomeCards` `StateIcon "check"`; `.home-state-icon` 28 px circle, glyph 15 px, CSS stroke 1.8 | Same meaning drawn here as SVG and elsewhere as text `✓` |
+| Release room blackout | <img src="assets/iconography/blackout-release-padlock.svg" width="22" height="22" alt="Open padlock"> Open padlock | `SlotsPage` `.icon-button`; 32 px, glyph 16 px, inline stroke 2; base class forced to danger red with danger-soft hover and a confirmation dialog | Reads as destructive/locked-danger; `.icon-button` hardwires danger styling even though the class asserts no danger meaning |
+
+### 2.3 Text glyphs used as controls or state markers
+
+| Use | Glyph | Locations | Notes |
+|---|---|---|---|
+| Open menu | `☰` | `AppTopbar` | Inside a labelled button with `aria-hidden`; font-dependent rendering |
+| Close | `×` | `Drawer`, `LocaleSwitcher`, `AuthenticatedSidebar` | Three implementations; labelled buttons; does not match the SVG stroke style |
+| Sign out | `↪` | `AuthenticatedSidebar` | In compact mode the button has no visible text and only a `title` (no `aria-label`), so its accessible name depends on title fallback |
+| More row actions | `···` | `RowMenu` | Labelled trigger; font glyph used as an icon |
+| Move dimension up/down | `↑` / `↓` | `EvaluationSchemesPage` | Labelled buttons; font glyphs used as reorder icons |
+| Complete / done | `✓` | `MfaSetupPage` done mark, `MyThesisWorkspacePage` process stages, `ThesisStampList` done markers | Decorative beside visible text in MFA; state marker in process diagram and stamp list |
+| Failed / waiting / absent | `!` / `•` / `–` | `MyThesisWorkspacePage` process stages, `ThesisStampList` | Diagram and stamp notation; tone comes from state styling |
+| Add | `+` prefix | `DirectoryPage`, `CrudPanel` | Decorative inline prefix beside the visible action label |
+
+### 2.4 Confirmed gaps
+
+1. **No canonical icon–meaning–graphism definition.** There is no register mapping icon name → meaning/action → glyph → allowed contexts → control treatment → accessible label/tooltip pattern. Placement rules are scattered in the style guide, and design prototypes disagree with production.
+2. **Semantic mismatches and ambiguous metaphors.** `"search"` renders a notebook; shield-alert means exceptional approval; clipboard-check means the Registrar's Office; an open padlock under danger styling means "release blackout"; eye versus document for "open detail" is undocumented; the history and pending clocks differ only by an arrow.
+3. **Duplication and visual drift.** The thesis document exists five times in two variants; close `×` exists three times; the check mark exists as SVG and text glyph; sizes, strokes and containers vary; stroke styling depends on container CSS; the same dossier action is an icon in Overview and a named button in `/my-defence`.
+4. **Inconsistent accessible naming and tooltips.** All SVG icons are `aria-hidden` with labelled controls, but the same action carries different labels and tooltip patterns across surfaces: Overview uses "Open the thesis description for {{title}}" for both label and title; `ThesisLinkIcon` uses "Open thesis: {{thesis}}" as label and generic "Open thesis" as title; committee-defence combines the descriptive label with generic "Open thesis"; dossier labels say "Dossier for {{title}}" with no verb. The compact sign-out button relies on `title` only.
+5. **No guardrails.** Nothing prevents adding another inline SVG or text-glyph icon, and no test asserts that an icon name has a glyph and an accessible label.
+
+### 2.5 Affected files and keys
+
+- SVG definitions and controls: `frontend/src/components/layout/CompactNavIcon.tsx`, `frontend/src/components/ThesisLinkIcon.tsx`, `frontend/src/components/TopicDetailButton.tsx`, `frontend/src/pages/home/HomeCards.tsx`, `frontend/src/pages/tfe/OverviewPage.tsx`, `frontend/src/pages/tfe/CommitteeDefenceOverviewPage.tsx`, `frontend/src/pages/tfe/ThesesInProgressPage.tsx`, `frontend/src/pages/SlotsPage.tsx`.
+- Text-glyph controls and markers: `frontend/src/components/layout/AppTopbar.tsx`, `frontend/src/components/Drawer.tsx`, `frontend/src/components/LocaleSwitcher.tsx`, `frontend/src/components/layout/AuthenticatedSidebar.tsx`, `frontend/src/components/RowMenu.tsx`, `frontend/src/pages/EvaluationSchemesPage.tsx`, `frontend/src/pages/MfaSetupPage.tsx`, `frontend/src/pages/tfe/MyThesisWorkspacePage.tsx`, `frontend/src/pages/tfe/ThesisStampList.tsx`, `frontend/src/pages/DirectoryPage.tsx`, `frontend/src/pages/foundation/CrudPanel.tsx`.
+- Styling: `frontend/src/styles/shell.css`, `frontend/src/styles/components.css`, `frontend/src/styles/features.css`.
+- Copy keys: `tfe.overview.openThesis`, `p27.committees.openThesis`, `p27.committees.openThesisFor`, `tfe.committeeDefence.openThesis`, `tfe.committeeDefence.openThesisAction`, `tfe.committeeDefence.history`, `tfe.committeeDefence.historyAction`, `tfe.topic.openDetails`, `tfe.overview.openOffer`, `p35.exceptional.actionFor`, `p35.dossier.action`, `p35.dossier.actionFor`, `p35.accessLog.actionFor`, `slots.release`, `common.close`, `nav.menu`, `common.moreActionsFor`, `p33.schemes.moveUp`, `p33.schemes.moveDown`.
+- Documentation: `docs/guides/frontend-style-guide.md`, `docs/design/frontend-style-reference.html`, and the page proposals that embed their own SVGs.
+
+## 3. Decision
+
+No policy is settled yet. The following direction is proposed for owner confirmation.
+
+### 3.1 Proposed direction (for owner confirmation)
+
+- Maintain one normative icon register — icon name → meaning/action → glyph → allowed contexts → control treatment → accessible label/tooltip pattern — either as an **Iconography** section in the frontend style guide or as a linked `docs/guides/iconography.md` referenced from the guide.
+- One glyph has one meaning. Do not reuse a glyph for a different action without an explicit registered exception.
+- Icon-only controls are allowed only for an established, registered meaning and always carry a visible tooltip and an accessible label naming the object. Icons do not replace a visible text action when the action is novel or destructive.
+- Codify one monochrome 24×24 rounded-stroke style with shared size and stroke tokens; container CSS must not be required for a glyph to render correctly.
+- Centralize glyphs in a shared `Icon` component with a typed `IconName` union. Page components must not define their own inline `<svg>` icons; new icons require a register entry and a visual check.
+- Migrate control text glyphs (`×`, `☰`, `↪`, `↑`/`↓`, `···`) to the shared icon set; keep process-diagram and stamp-state markers (`✓`, `!`, `•`, `–`) typographic as documented notation unless the owner decides otherwise.
+- Standardize row-action control sizes/classes and the accessible label/tooltip pattern for repeated actions (open thesis, offer detail, dossier, access log, exceptional approval, history, release blackout).
+- Resolve the semantic mismatches listed in §2.4: `"search"` versus the book glyph, exceptional approval, dossier, access log, blackout release, and eye-versus-document detail actions. Coordinate the `/my-defence` dossier icon action with [bugs-003](bugs-003.md) item 7.
+
+### 3.2 Pending owner decisions
+
+| # | Decision | Options / current draft |
+|---|---|---|
+| D1 | Scope of the amendment | Documentation-only register, or register + shared `Icon` component + migration of all current usages in one pass (proposed) |
+| D2 | Visual language | Keep and codify the current hand-drawn 24×24 rounded-stroke style, or adopt a maintained open stroke set (e.g. Lucide/Feather) as a curated registered subset |
+| D3 | Ambiguous glyphs | Keep or redesign: shield-alert for exceptional approval, folder for dossier, document+magnifier for access log, open padlock with danger styling for blackout release, book for search/explore |
+| D4 | Text glyphs | Migrate control glyphs (`×`, `☰`, `↪`, `↑`/`↓`, `···`, `+`) to SVG; keep diagram/stamp markers (`✓`, `!`, `•`, `–`) typographic as documented notation, or migrate them too |
+| D5 | Register location | New **Iconography** section in the frontend style guide, or a dedicated `docs/guides/iconography.md` linked from the guide |
+| D6 | Naming and tooltip standard | Whether the tooltip stays short and generic ("Open thesis") while the accessible label names the object, or both include the object name as the Overview actions currently do |
+
+## 4. Implementation record
+
+Not implemented. `Status: Proposed`; this section will record the accepted changes, commits and affected files after the owner confirms §3.2 and implementation begins.
+
+## 5. Verification
+
+Not verified — proposal and audit record only.
+
+## 6. Pending jobs
+
+| Job | Scope | Status |
+|---|---|---|
+| Confirm owner decisions D1–D6 | Resolve §3.2 and promote the amendment to `Accepted` | Pending |
+| Publish the normative icon register | Icon–meaning–graphism table, control rules, size/stroke tokens and accessible label/tooltip patterns in the agreed guide location | Pending |
+| Add the shared `Icon` component and styles | Typed `IconName` union, centralized paths and styles, no per-container stroke rules; replace the eight inline SVG definitions and duplicated thesis/close glyphs | Pending |
+| Migrate text-glyph controls | Replace agreed control glyphs with registered icons; document retained diagram/stamp notation | Pending |
+| Resolve semantics and surface drift | Settle ambiguous glyphs, unify row-action sizes/classes and label/tooltip copy, and align the `/my-defence` dossier action with bugs-003 item 7 | Pending |
+| Guardrails and verification | Unit coverage for icon rendering and accessible names, a lint/static check forbidding inline `<svg>` outside `Icon`, style-guide revision marking, and visual checks at 390/768/1440 px | Pending |

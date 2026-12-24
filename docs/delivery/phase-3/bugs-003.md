@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 12 | 2026-12-24 | Recorded owner decisions for bugs-003 (item 3 **Thesis status**, item 4 rebalance with safe wrapping, item 7 remove **Committee** column, item 8 deferred pending joint inventory/design work) and recorded the proposed solving batches. | — |
 | 11 | 2026-12-24 | Filed item 10: student `/theses/{id}` mobile **Thesis process** workflow diagram current-state line is shorter than expected because mobile progress gradients use fixed percentages; assessment confirmed, no fix applied. | — |
 | 10 | 2026-12-24 | Filed item 9: `/theses/{id}` **Prepare for your defence** panel description is squeezed into a very narrow column on small viewports beside the details action; assessment confirmed, no fix applied. | — |
 | 9 | 2026-12-24 | Filed item 8: application-wide dropdown usability limit and selector control audit — proposed count-based selector guidance, confirmed absence of shared select/combobox components across 69 native selects in 26 files, identified high-risk people pickers and capped list fetches, and required a complete dropdown/cardinality inventory and replacement plan; no fix applied. | — |
@@ -92,14 +93,10 @@ Triage and any fix require an explicit owner order.
    - Actual: on small viewports the text “Your defence is confirmed...” is rendered in a very narrow column.
    - Context: “On small viewports /theses/{id} 'prepare your defence' panel : the content text "Your defence is confirmed..." is rendered in a very narrow column. File as new bug in bugs-003”
 
-<div class="revision">
-
 10. **Mobile workflow diagram current-state progress line is too short** — student; `/theses/{id}` workspace, **Thesis process** workflow diagram panel, small viewport.
    - Expected: the line that shows the current state extends to the current stage marker and reflects the actual stage states on small viewports.
    - Actual: the line that shows the current state is shorter than it must be.
    - Context: “On small viewports /theses/{id} workflow diagram panel : the thick line that show current state is shorter than it must be. File as new bug in bugs-003”
-
-</div>
 
 ## Assessment
 
@@ -114,7 +111,20 @@ Triage and any fix require an explicit owner order.
 | 7 | Confirmed — UI/copy review required | M | The dossier action is a named button, the student name is bold, and the thesis title lacks truncation/tooltip. The **Committee** column shows hardcoded **Appointed** and a member count despite active-only rows; backend statuses are ACTIVE/SUPERSEDED/CANCELLED but only ACTIVE is displayed. Catalan issue copy uses **Informar d'una incidència**. No fix applied. |
 | 8 | Confirmed — selector policy, component review, and dropdown audit required | L | No shared select/combobox component exists; 69 raw `<select>` controls are spread across 26 files. High-risk people pickers (topic co-advisor and external advisor, availability teacher, people-policy student, replacement candidates) exceed the dropdown comfort range and some list fetches cap at 100; small enums can remain native selects. Need a complete cardinality inventory, shared components, and server-side search where needed. No fix applied. |
 | 9 | Confirmed | S | On small viewports the next-action panel heading stays a horizontal flex row between `.panel-heading-text` and the nowrap **View defence details** button; column stacking applies only to headings containing `.filter-row`. The description text is squeezed into the remaining narrow column. Stack the heading/actions on small viewports. No fix applied. |
-| <mark class="revision">10</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">Mobile workflow progress lines use hard-coded gradient percentages (60% on a plain track, 42% on a forked stem, 22%/52% on the additional branch) rather than the actual stage positions, so the current-state segment can end before the current stage marker. Derive line segments from stage states/positions. No fix applied.</mark> |
+| 10 | Confirmed | S | Mobile workflow progress lines use hard-coded gradient percentages (60% on a plain track, 42% on a forked stem, 22%/52% on the additional branch) rather than the actual stage positions, so the current-state segment can end before the current stage marker. Derive line segments from stage states/positions. No fix applied. |
+
+## Owner decisions
+
+<div class="revision">
+
+Recorded 2026-12-24. No fixes applied yet.
+
+- **Item 3 — status label:** use **Thesis status / Estat del treball** in **Academic facts**; keep the separate operational **Submission / Lliurament** fact unchanged.
+- **Item 4 — overview table layout:** use the recommended option: rebalance `/overview?tab=theses` column widths and allow safe header wrapping; do not introduce shorter localized labels.
+- **Item 7 — Committee column:** remove the entire **Committee** column, including the redundant **Appointed** and member-count content; keep any meaningful replacement state with the relevant issue/appointment context during implementation.
+- **Item 8 — selectors:** agree the proposed cardinality thresholds, shared `SelectField`/searchable-combobox direction, and server-side search need, but item 8 must be preceded by joint inventory/cardinality and replacement-UI work together with the pending large-set selection report; keep item 8 deferred from the immediate fix batches.
+
+</div>
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -192,28 +202,25 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** On small viewports, stack panel headings that contain `.panel-heading-actions` (or this next-action heading specifically) into a column so the title and description use the full panel width, with the action wrapping or sitting below using the existing mobile action alignment. Add responsive frontend/visual coverage at mobile width. No API or schema change is required.
 
-<div class="revision">
-
 ### 10. Mobile workflow diagram current-state progress line is too short
 
 **Confirmed.** `ProcessMobile` in `frontend/src/pages/tfe/MyThesisWorkspacePage.tsx` draws the vertical workflow line as one pseudo-element behind the stages, and `frontend/src/styles/features.css` colours it with fixed gradient stops independent of the actual stages: `.process-mobile-track::before` changes from `--ok` to `--line` at 60%; `.process-mobile.has-fork::before` changes at 42%; and `.process-mobile-branch.is-additional::before` uses fixed 22% and 52% stops. Because stage count and current state vary by thesis state and call, the highlighted/current-state segment can end before the current stage marker. The desktop diagram avoids this by colouring line segments per stage through `.stage.is-done` / `.is-current` / `.is-failed`.
 
 **Fix.** Derive the mobile progress line from the actual stage states and positions — for example render connector segments per stage or expose stage-index/count CSS custom properties — so the highlighted segment reaches the current stage marker and future stages remain neutral, including the forked common stem and both ordinary/additional branches. Add frontend/visual coverage at mobile width for ordinary and additional-call current states. No API or schema change is required.
 
-</div>
 
 ## Implementation order
 
-1. Apply `.panel-footnote` to the student thesis workspace process note and add frontend/visual coverage.
-2. Reflow the version-history **Files** column as a stacked file-kind/filename/size block with a vertically centered download button and coverage for Catalan labels and long filenames.
-3. Decide the **Academic facts** lifecycle-status label (assess **Submission status** versus **Thesis status**), then update the i18n key/catalogs, tests, terminology register, and visual coverage.
-4. Rebalance the `/overview?tab=theses` table columns and header wrapping for Catalan labels across viewport and action-count variants, with frontend and visual coverage.
-5. Rename the dossier files panel to **Manuscript and auxiliary material** and add the approved-version panel description, updating i18n, tests, visual fixtures, and documentation.
-6. Rename the dossier committee panel to **Committee** / **Tribunal** and render members with the shared `.facts-tight` label/value layout, updating i18n, tests, visual fixtures, and documentation.
-7. Apply the `/my-defence` committees table review: icon dossier action, normal-weight student name, truncated title with full tooltip, simplified/removed redundant **Committee** column content, and Catalan **Informar incidència** copy with frontend/visual coverage.
-8. Complete the dropdown inventory/cardinality artifact and selector policy, agree and build shared select and searchable-combobox components, then migrate the large-set people pickers with server-side search and add frontend/API/visual coverage.
-9. Stack the **Prepare for your defence** panel heading/actions on small viewports so the description uses the full panel width, with responsive frontend/visual coverage.
-10. <mark class="revision">Fix the mobile **Thesis process** progress line so its highlighted current-state segment follows the actual stage positions, including forked/additional branches, with mobile frontend/visual coverage.</mark>
+<div class="revision">
+
+Proposed solving path after owner decisions:
+
+1. **Batch 1 — low-risk frontend fixes:** items 1, 2, 5, 6, 9, and 10. Change the process note to `.panel-footnote`; implement the stacked version-file cell scoped to `VersionFiles`; rename the dossier files panel and add its approved-version description; rename and restyle the dossier committee panel; stack mobile panel headings with actions; derive the mobile workflow progress line from actual stage geometry. Add frontend, manual, and visual coverage.
+2. **Batch 2 — table consistency and `/my-defence`:** items 4 and 7. Extract/reuse the truncated-title tooltip treatment; rebalance overview columns with safe header wrapping; apply the icon dossier action, normal student weight, truncated thesis title, remove the redundant **Committee** column, and change Catalan copy to **Informar incidència**. Test desktop, medium, and mobile in Catalan and English.
+3. **Batch 3 — status label:** item 3. Rename the **Academic facts** fact to **Thesis status / Estat del treball** and update tests, the terminology register, and the frontend style guide; no API or schema change.
+4. **Batch 4 — item 8 deferred:** first complete the joint dropdown/cardinality inventory and replacement UI together with the pending large-set selection report; then build shared `SelectField` and searchable combobox primitives, add backend search/pagination where needed, and migrate high-risk people pickers before growth-risk lists.
+
+</div>
 
 ## Resolution
 
@@ -221,14 +228,14 @@ Triage and any fix require an explicit owner order.
 |---|---|---|
 | 1 | — | Open — no fix applied |
 | 2 | — | Open — no fix applied |
-| 3 | — | Open — naming decision required; no fix applied |
+| 3 | — | <mark class="revision">Open — **Thesis status** agreed; no fix applied</mark> |
 | 4 | — | Open — no fix applied |
 | 5 | — | Open — no fix applied |
 | 6 | — | Open — no fix applied |
 | 7 | — | Open — no fix applied |
-| 8 | — | Open — dropdown audit and selector policy required; no fix applied |
+| 8 | — | <mark class="revision">Open — deferred pending joint inventory/design work; no fix applied</mark> |
 | 9 | — | Open — no fix applied |
-| <mark class="revision">10</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 10 | — | Open — no fix applied |
 
 **Verification:** Not run; the report is open.
 

@@ -334,6 +334,23 @@ export const p27 = {
   "p27.myDefence.description":
     "Les vostres defenses confirmades i les dates rellevants del període acadèmic.",
   "p27.myDefence.appointmentsTitle": "Defenses confirmades",
+  "p27.myDefence.tabsLabel": "Pestanyes de la meva defensa",
+  "p27.myDefence.agendaTitle": "Agenda",
+  "p27.myDefence.downloadCalendar": "Descarregar el calendari (.ics)",
+  "p27.myDefence.agendaPanelTitle": "Les properes defenses i les recents",
+  "p27.myDefence.agendaDescription":
+    "Defenses confirmades de les tasques TFE, properes i dels darrers 30 dies.",
+  "p27.myDefence.agendaUpcoming": "Properes",
+  "p27.myDefence.agendaPastGroup": "Defenses passades · darrers 30 dies",
+  "p27.myDefence.agendaPastBadge": "Passada",
+  "p27.myDefence.agendaEmpty":
+    "No hi ha cap defensa confirmada de les tasques TFE en aquest període.",
+  "p27.myDefence.agendaLoadFailed":
+    "No s'ha pogut carregar l'agenda. Actualitzeu la pàgina i torneu-ho a provar.",
+  "p27.myDefence.agendaDownloadFailed":
+    "No s'ha pogut descarregar el calendari. Torneu-ho a provar.",
+  "p27.myDefence.agendaWhen": "Quan",
+  "p27.myDefence.agendaThesisStudent": "Treball i estudiant",
   "p27.myDefence.noAppointments": "Encara no hi ha cap defensa confirmada.",
   "p27.myDefence.noCalendar": "No hi ha cap calendari del període acadèmic disponible.",
   "p27.myDefence.term": "Període acadèmic",
@@ -382,4 +399,5 @@ export const p27 = {
   "nav.committeeReview": "Incidències de tribunals",
   "nav.committeeReplacements": "Substitucions de tribunals",
   "nav.committeeService": "Participació en tribunals",
+  "nav.agenda": "Agenda",
 };

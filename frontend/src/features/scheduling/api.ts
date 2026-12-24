@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 
 import { api } from "../../api/client";
-import { unwrap } from "../../api/request";
+import { downloadFile, unwrap } from "../../api/request";
 import type { components } from "../../api/schema";
 
 type SchedulingRunCreate = components["schemas"]["SchedulingRunCreate"];
@@ -240,6 +240,18 @@ export async function listMyDefenceAppointments(): Promise<MyDefenceAppointmentL
       params: { query: { limit: 100, offset: 0 } },
     }),
   );
+}
+
+export async function listMyDefenceAgenda(): Promise<MyDefenceAppointmentList> {
+  return unwrap(
+    await api.GET("/api/v1/me/defence-agenda", {
+      params: { query: { limit: 100, offset: 0 } },
+    }),
+  );
+}
+
+export async function downloadMyDefenceAgenda(): Promise<void> {
+  await downloadFile("/api/v1/me/defence-agenda.ics", "tfe-duty-agenda.ics");
 }
 
 export async function getMyTermCalendar(): Promise<

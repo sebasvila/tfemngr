@@ -331,6 +331,23 @@ export const p27 = {
   "p27.myDefence.description":
     "Your confirmed defence appointments and relevant term dates.",
   "p27.myDefence.appointmentsTitle": "Confirmed appointments",
+  "p27.myDefence.tabsLabel": "Defence tabs",
+  "p27.myDefence.agendaTitle": "Agenda",
+  "p27.myDefence.downloadCalendar": "Download calendar (.ics)",
+  "p27.myDefence.agendaPanelTitle": "Your upcoming and recent duty",
+  "p27.myDefence.agendaDescription":
+    "Confirmed TFE duty appointments, upcoming and from the past 30 days.",
+  "p27.myDefence.agendaUpcoming": "Upcoming",
+  "p27.myDefence.agendaPastGroup": "Past appointments · last 30 days",
+  "p27.myDefence.agendaPastBadge": "Past",
+  "p27.myDefence.agendaEmpty":
+    "No confirmed TFE duty appointments in this window.",
+  "p27.myDefence.agendaLoadFailed":
+    "Your agenda could not be loaded. Refresh and try again.",
+  "p27.myDefence.agendaDownloadFailed":
+    "The calendar could not be downloaded. Try again.",
+  "p27.myDefence.agendaWhen": "When",
+  "p27.myDefence.agendaThesisStudent": "Thesis and student",
   "p27.myDefence.noAppointments": "No confirmed defence appointment yet.",
   "p27.myDefence.noCalendar": "No term calendar is available.",
   "p27.myDefence.term": "Term",
@@ -379,4 +396,5 @@ export const p27 = {
   "nav.committeeReview": "Committee issues",
   "nav.committeeReplacements": "Committee replacements",
   "nav.committeeService": "Committee participation",
+  "nav.agenda": "Agenda",
 };

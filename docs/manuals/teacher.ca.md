@@ -2,13 +2,13 @@
 
 **Estat:** Esborrany per revisar  
 **Públic:** Professorat amb rol `TEACHER`  
-**Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunal i defensa<br>
+**Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunal, defensa i agenda docent<br>
 **Versió:** 24 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
 
-> **Nota d'abast.** Aquesta versió cobreix les funcions disponibles actualment: ofertes, sol·licituds, acord, inscripció, matrícula, lliurament i versions, revisió i aprovació per a defensa, dossier de defensa, tribunal i defensa. L'avaluació final del tribunal, la qualificació, les actes de defensa i els resultats acadèmics no formen part d'aquest manual; l'avaluació de la rúbrica del director o tutor sí que s'hi inclou com a part de la revisió del lliurament.
+> **Nota d'abast.** Aquesta versió cobreix les funcions disponibles actualment: ofertes, sol·licituds, acord, inscripció, matrícula, lliurament i versions, revisió i aprovació per a defensa, dossier de defensa, tribunal, defensa i agenda docent amb exportació `.ics`. L'avaluació final del tribunal, la qualificació, les actes de defensa i els resultats acadèmics no formen part d'aquest manual; l'avaluació de la rúbrica del director o tutor sí que s'hi inclou com a part de la revisió del lliurament.
 
 > **Sobre les captures.** Les figures utilitzen dades de demostració. Els noms, títols i dates serveixen per il·lustrar el circuit i no corresponen a expedients reals.
 
@@ -20,6 +20,7 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 14 | 2026-12-24 | Afegida la pàgina **La meva defensa** amb dues pestanyes (**Agenda** per defecte i **Participació en tribunals**), l'accés directe **Agenda** al menú lateral, la finestra de defenses properes i dels darrers 30 dies amb la marca **Passada**, la descàrrega autenticada **Descarregar el calendari (.ics)** i els retorns a l'agenda; actualitzats navegació, circuit, glossari i preguntes freqüents. |
 | 13 | 2026-12-24 | Actualitzada la taula de participació en tribunals: acció **Dossier** com a icona, estudiant en text normal, títol retallat amb el títol complet en tooltip, columna **Tribunal** eliminada i estat de substitució mogut a **Incidència**; unificada la retolació catalana **Informar incidència**. |
 | 12 | 2026-12-24 | Actualitzats els panells del dossier de defensa: **Memòria i material complementari** (Fitxers de la versió aprovada) i **Tribunal** amb el mateix estil de fets que el nomenament de defensa. |
 | 11 | 2026-12-23 | Unificada la terminologia catalana del professorat a «director o tutor» a les rúbriques, l'avaluació i l'informe privat. |
@@ -68,10 +69,10 @@ Podeu canviar l'idioma amb el selector de la barra superior. La preferència es 
 | **Safata de sol·licituds** | Acceptar o rebutjar les sol·licituds de les ofertes que dirigiu o tutoritzeu. |
 | **Els meus TFEs** | Treballs en què participeu com a director, tutor o codirector. |
 | **Lliuraments per revisar** | Lliuraments pendents de revisió dels treballs on sou director o tutor actual, amb el comptador de pendents. |
-| **Participació en tribunals** | Tribunals en què participeu, defenses confirmades, dossier de defensa, incidències i disponibilitat. |
+| **Agenda** | Agenda de les defenses confirmades de les tasques TFE (tribunal i estudiants que superviseu), exportació `.ics` i segona pestanya **Participació en tribunals** amb els tribunals, la disponibilitat, les incidències i el dossier de defensa. |
 | **Compte** | Resum del compte, contrasenya i seguretat (inclosa l'autenticació de doble factor). |
 
-Les seccions **Les meves ofertes**, **Safata de sol·licituds**, **Els meus TFEs**, **Lliuraments per revisar** i **Participació en tribunals** apareixen al grup **El meu TFE** del menú lateral. El comptador de **Lliuraments per revisar** indica quants lliuraments teniu pendents de revisió. Aquest manual es refereix al professorat amb rol bàsic. Els rols opcionals de Vicedegà i de coordinador de titulació es tracten al manual complementari de supervisió acadèmica.
+Les seccions **Les meves ofertes**, **Safata de sol·licituds**, **Els meus TFEs**, **Lliuraments per revisar** i **Agenda** apareixen al grup **El meu TFE** del menú lateral. L'entrada **Agenda** obre directament la pestanya **Agenda** de **La meva defensa**, sense cap pàgina intermèdia ni submenú. El comptador de **Lliuraments per revisar** indica quants lliuraments teniu pendents de revisió. Aquest manual es refereix al professorat amb rol bàsic. Els rols opcionals de Vicedegà i de coordinador de titulació es tracten al manual complementari de supervisió acadèmica.
 
 ### 2.3 Notificacions
 
@@ -167,7 +168,7 @@ A més, durant el procediment apareixen aquests elements:
 | **4. Inscripció** | La Secretaria acadèmica comprova i confirma la inscripció del treball a l'expedient acadèmic. Si la rebutja, el treball es cancel·la, l'oferta torna a publicar-se i la sol·licitud torna a estar pendent. | Secretaria acadèmica; estudiant i supervisió com a observadors | **Els meus TFEs** i detall del treball |
 | **5. Matrícula** | L'estudiant completa la matrícula oficial a l'expedient acadèmic per a una convocatòria. La Secretaria acadèmica o la Gestió acadèmica en registren la confirmació a l'aplicació. La inscripció i la matrícula són passos diferents: la inscripció reconeix el treball a l'expedient; la matrícula el vincula a una convocatòria de defensa. | Estudiant, Secretaria acadèmica i Gestió acadèmica | **Els meus TFEs** |
 | **6. Lliurament i aprovació** | L'estudiant puja una memòria PDF i, opcionalment, material complementari. El director o tutor actual fa les comprovacions de plagi i format, completa l'avaluació de la rúbrica, pot afegir un informe privat i aprova per a la defensa abans de la data límit. L'aprovació bloqueja el lliurament i obre el dossier al tribunal; si el termini passa sense aprovació, la matrícula de la convocatòria caduca. | Estudiantat, director o tutor actual i Vicedegà en l'aprovació excepcional | **Lliuraments per revisar**, detall del treball i **Els meus TFEs** |
-| **7. Tribunal i defensa** | La Gestió acadèmica assigna un tribunal de tres membres als treballs matriculats i programa les defenses en franges i aules. Les cites provisionals no són fermes fins que es confirmen. Un cop aprovat el lliurament, el tribunal actual consulta el dossier de defensa. | Gestió acadèmica, tribunal i professorat supervisor | **Els meus TFEs** i **Participació en tribunals** |
+| **7. Tribunal i defensa** | La Gestió acadèmica assigna un tribunal de tres membres als treballs matriculats i programa les defenses en franges i aules. Les cites provisionals no són fermes fins que es confirmen. Un cop aprovat el lliurament, el tribunal actual consulta el dossier de defensa. | Gestió acadèmica, tribunal i professorat supervisor | **Els meus TFEs**, **Agenda** i **Participació en tribunals** |
 
 > **Per què de vegades no podeu fer una acció?** Cada pantalla només mostra les accions que el vostre rol i l'estat actual permeten. A més, l'aplicació aplica permisos i comprovacions de propietat: només el titular de l'oferta decideix les sol·licituds, només el director o tutor actual revisa i aprova el lliurament, el codirector té accés de només lectura i les dades del treball assignat es corregeixen amb la Gestió acadèmica. Si una acció no apareix o és rebutjada, comproveu l'estat i el rol abans de repetir-la.
 
@@ -192,7 +193,7 @@ La pàgina **Inici** us dona la benvinguda, resumeix les accions pendents i us d
 - sol·licituds pendents de decisió;
 - lliuraments pendents de revisió, amb l'acció **Revisa el lliurament**;
 - el resum de les vostres ofertes, amb els comptadors **Publicades**, **Esborranys** i **Assignades**;
-- el context de **Participació en tribunals** quan teniu alguna participació activa.
+- el context de **Participació en tribunals** quan teniu alguna participació activa, que obre directament la pestanya **Participació en tribunals** de **La meva defensa**.
 
 Les targetes de revisió mostren el treball, l'estudiant, la titulació, la convocatòria, la versió i la data límit de lliurament. Si no teniu cap oferta, la pàgina us proposa **Crear oferta**. Si teniu ofertes i no teniu cap acció pendent, veureu **Tot al dia**. Quan hi ha més de tres accions pendents, en veureu tres i un enllaç a la resta de la cua.
 
@@ -476,7 +477,7 @@ Els treballs en codirecció es mostren amb la indicació **Vista de codirecció 
 | **Pendent de matrícula** | El treball està inscrit i falta la matrícula a la convocatòria. | L'estudiant completa la matrícula oficial; la Secretaria o la Gestió acadèmica en registren la confirmació. No teniu cap acció. |
 | **Pendent de lliurament** | La matrícula està confirmada i falta el lliurament del treball abans de la data límit. | Si sou director o tutor actual, espereu que l'estudiant pugi la memòria; un cop pujada, apareixerà a **Lliuraments per revisar**. Seguiu el termini i l'estat del treball. |
 | **En revisió** | L'estudiant ha pujat una versió activa i el lliurament espera la revisió del director o tutor actual. | Si sou director o tutor actual, obriu **Lliuraments per revisar**, reviseu el lliurament i completeu les comprovacions, l'avaluació i, si escau, l'informe privat abans d'aprovar. Si sou codirector, consulteu el lliurament en mode de només lectura. Si el termini passa sense aprovació, la matrícula de la convocatòria caduca. |
-| **Autoritzat per a defensa** | El lliurament s'ha aprovat abans del termini o per aprovació excepcional. El lliurament està bloquejat i el dossier ja és disponible per al tribunal actual. | Consulteu **Els meus TFEs** per veure'n el tribunal i la defensa, i **Participació en tribunals** si formeu part del tribunal. La Gestió acadèmica assigna el tribunal i programa la defensa. |
+| **Autoritzat per a defensa** | El lliurament s'ha aprovat abans del termini o per aprovació excepcional. El lliurament està bloquejat i el dossier ja és disponible per al tribunal actual. | Consulteu **Els meus TFEs** per veure'n el tribunal i la defensa, **Agenda** per a les properes defenses i **Participació en tribunals** si formeu part del tribunal. La Gestió acadèmica assigna el tribunal i programa la defensa. |
 | **Defensat** | La defensa ja s'ha fet. | El registre es manté visible temporalment. |
 | **Tancat** | El treball ha acabat el circuit, s'ha cancel·lat o la matrícula ha caducat perquè no es va aprovar abans del termini. | No apareix a la llista de treballs actius; el podeu consultar des de l'oferta assignada o l'historial. Si el lliurament tenia una versió pujada i el director o tutor no la va aprovar a temps, la via excepcional correspon al Vicedegà. |
 
@@ -617,13 +618,33 @@ No hi ha escalat automàtic dels recordatoris. Si el termini passa sense aprovac
 | No puc editar l'informe privat. | L'informe està congelat perquè el lliurament ja s'ha aprovat. | No es pot modificar; consulteu el dossier de la versió aprovada. |
 | El dossier encara no és disponible. | El lliurament encara no s'ha aprovat o no sou membre del tribunal actual. | Espereu l'aprovació o comproveu la vostra participació; una substitució pot retirar l'accés anterior. |
 
-## 10. Participació en tribunals
+## 10. Agenda i participació en tribunals
 
-> **Com funciona la participació en tribunals.** Quan un treball està matriculat, la Gestió acadèmica assigna un tribunal de tres membres: **President**, **Primer vocal** i **Segon vocal**. La selecció té en compte la titulació, els àmbits de coneixement, la disponibilitat, la càrrega de participacions i la dedicació del professorat; els supervisors del treball no poden formar part del seu tribunal. Si us assignen un tribunal, la fila apareix a **Participació en tribunals** només mentre la participació és activa. La programació de la defensa és un procés separat: primer hi ha una cita provisional interna i, quan la Gestió acadèmica la confirma, la data, l'hora i l'aula esdevenen fermes i es mostren a la vostra taula i a la de l'estudiant. Un cop el lliurament del treball està aprovat, el tribunal actual pot consultar el **Dossier de defensa**, encara que la defensa encara no estigui programada.
+> **Com funciona la defensa i la participació en tribunals.** La pàgina **La meva defensa** té dues pestanyes: **Agenda**, oberta per defecte, i **Participació en tribunals**. L'**Agenda** reuneix en una sola llista cronològica totes les defenses confirmades de les tasques TFE: aquelles en què formeu part del tribunal i aquelles dels estudiants amb qui teniu una relació vigent de direcció, codirecció o tutoria. Les defenses provisionals no són fermes i no hi apareixen; si també teniu perfil d'estudiant, la vostra pròpia defensa tampoc no hi apareix. L'**Agenda** inclou les defenses properes i les dels darrers 30 dies, separades en dos grups; les passades porten la marca **Passada** i un tractament atenuat. La pestanya **Participació en tribunals** continua sent el lloc on consulteu els tribunals actius, informeu una incidència, consulteu la disponibilitat aprovada i obriu el dossier de defensa.
 
-### 10.1 Els meus tribunals
+Quan un treball està matriculat, la Gestió acadèmica assigna un tribunal de tres membres: **President**, **Primer vocal** i **Segon vocal**. La selecció té en compte la titulació, els àmbits de coneixement, la disponibilitat, la càrrega de participacions i la dedicació del professorat; els supervisors del treball no poden formar part del seu tribunal. Si us assignen un tribunal, la fila apareix a **Participació en tribunals** només mentre la participació és activa. La programació de la defensa és un procés separat: primer hi ha una cita provisional interna i, quan la Gestió acadèmica la confirma, la data, l'hora i l'aula esdevenen fermes i es mostren a la vostra agenda, a la taula de participació i a la de l'estudiant. Un cop el lliurament del treball està aprovat, el tribunal actual pot consultar el **Dossier de defensa**, encara que la defensa encara no estigui programada.
 
-Obriu **Participació en tribunals** per veure els tribunals en què participeu. La taula mostra:
+### 10.1 Agenda
+
+Obriu **Agenda** al menú lateral o seleccioneu la pestanya **Agenda** de **La meva defensa**. La taula mostra:
+
+- la data, l'hora d'inici i l'hora de final;
+- el treball i l'estudiant;
+- el vostre rol: **President**, **Primer vocal**, **Segon vocal**, **Director**, **Codirector** o **Tutor**;
+- l'aula;
+- les accions per obrir el treball i, si formeu part del tribunal, el **Dossier**.
+
+Les defenses properes apareixen al grup **Properes**. Les defenses confirmades que ja han finalitzat i tenen la data dins dels darrers 30 dies apareixen al grup **Defenses passades · darrers 30 dies**, amb la marca **Passada** i un tractament visual atenuat. Les defenses anteriors a aquesta finestra no es mostren. Si una defensa confirmada es cancel·la o es reprograma, l'agenda s'actualitza en la propera actualització de la pàgina; les cites provisionals no hi apareixen.
+
+El botó **Descarregar el calendari (.ics)** descarregla un fitxer iCalendar amb les mateixes defenses confirmades de l'agenda. La descàrrega requereix la vostra sessió autenticada; no hi ha cap subscripció automàtica, adreça de subscripció ni enllaç amb clau. El fitxer conté el títol del treball, el nom de l'estudiant, el vostre rol, l'aula, la data i l'hora, i un enllaç a l'aplicació. No conté resums, informes privats, avaluacions, adreces d'altres persones ni invitacions. Si importeu el fitxer al vostre calendari, el proveïdor del calendari rebrà aquestes dades estàndard de l'esdeveniment; l'aplicació continua sent la font de veritat.
+
+Podeu tornar a descarregar el fitxer quan vulgueu: si l'agenda no ha canviat, el contingut és el mateix i no es dupliquen esdeveniments. Quan una defensa es reprograma o cancela, el fitxer conserva la identitat de l'esdeveniment i n'augmenta la revisió; els calendaris compatibles poden actualitzar o retirar l'entrada en tornar-lo a importar, però el comportament depèn del client. Les defenses cancel·lades es mantenen com a cancel·lació durant un període limitat dins de la finestra de l'agenda i després desapareixen de l'exportació. Si una substitució de tribunal us retira d'una defensa, l'esdeveniment desapareix de la vostra agenda i el fitxer següent ho reflecteix; el nou membre rep l'esdeveniment actiu.
+
+Si obriu un treball o un dossier des de l'**Agenda**, el botó de tornada us retorna a l'**Agenda**. Si obriu el dossier des de **Participació en tribunals**, el botó us retorna a aquella pestanya.
+
+### 10.2 Els meus tribunals
+
+Obriu **Agenda** i seleccioneu la pestanya **Participació en tribunals** per veure els tribunals en què participeu. La taula mostra:
 
 - el treball i la modalitat;
 - l'estudiant;
@@ -641,9 +662,9 @@ Si una substitució us retira del tribunal, la fila deixa de mostrar-se perquè 
   <figcaption><strong>Figura 7.</strong> Participació en tribunals: el treball, el rol, la defensa, la incidència i les accions <strong>Dossier</strong> i obrir el treball. La columna <strong>Incidència</strong> permet informar una incidència sobre la vostra pròpia participació mentre el període és obert. Dades de demostració.</figcaption>
 </figure>
 
-### 10.2 Dossier de defensa
+### 10.3 Dossier de defensa
 
-Quan el lliurament del treball s'ha aprovat, el tribunal actual rep accés al **Dossier de defensa**. Podeu obrir-lo des de l'acció **Dossier** de **Participació en tribunals**. La pàgina **Dossier de defensa** mostra:
+Quan el lliurament del treball s'ha aprovat, el tribunal actual rep accés al **Dossier de defensa**. Podeu obrir-lo des de l'acció **Dossier** de l'**Agenda** o de la pestanya **Participació en tribunals**. La pàgina **Dossier de defensa** mostra:
 
 - l'estudiant, la titulació, la convocatòria, el període i la data límit de lliurament;
 - la **Versió aprovada** del lliurament;
@@ -661,7 +682,7 @@ El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rú
 
 Si el dossier encara no és disponible, veureu **El dossier de defensa encara no és disponible.** i l'explicació que estarà disponible per al tribunal actual i la supervisió acadèmica quan el lliurament s'hagi aprovat per a la defensa.
 
-### 10.3 Informar incidència
+### 10.4 Informar incidència
 
 > **Què és una incidència.** Una incidència és un avís puntual que no podreu participar en el tribunal o en la defensa que us han assignat (per exemple, una malaltia o un conflicte sobrevingut). No és una exclusió de disponibilitat: les exclusions es demanen abans de l'assignació i les gestiona la Gestió acadèmica. La incidència només pot afectar la vostra pròpia participació, es presenta per servei de tribunal i la decideix el Vicedegà. Si l'accepta, l'aplicació intenta executar la substitució immediatament; si no es pot completar, la Gestió acadèmica la reintenta o la rebutja.
 
@@ -683,7 +704,7 @@ Després d'enviar-la:
 
 No gestioneu la substitució des de la vostra pantalla. Rebeu les notificacions i consulteu l'estat. Si ja s'havia aprovat el lliurament, la substitució també actualitza l'accés al dossier.
 
-### 10.4 Període d'incidències
+### 10.5 Període d'incidències
 
 > **Per què hi ha un termini.** El període d'incidències es fixa per convocatòria perquè la Gestió acadèmica tingui temps de substituir el membre i reprogramar la defensa abans que comenci el període de defensa. Fora d'aquest termini, l'aplicació no us deixa informar la incidència per la pantalla, però la Gestió acadèmica pot resoldre una situació greu de manera excepcional.
 
@@ -691,11 +712,11 @@ El **període d'incidències** es tanca a les 00:00 del dia que mostra la taula 
 
 Si teniu una incidència greu després del termini, contacteu immediatament amb la Gestió acadèmica. No espereu que la substitució es faci sola.
 
-### 10.5 Disponibilitat
+### 10.6 Disponibilitat
 
 > **Com funciona la disponibilitat.** Les exclusions de disponibilitat són el filtre previ perquè no us assignin a un tribunal o a una defensa en un període en què no hi podeu participar. Les crea la Gestió acadèmica i poden afectar tot el període acadèmic (**Període complet**) o una convocatòria concreta. El factor de capacitat pot anar de 0,00 a 1,00: 0,00 exclou la participació; els valors intermedis redueixen la capacitat de càrrega. La nota privada només la veuen les persones que gestionen la disponibilitat i el propi professorat; no s'inclou al tribunal ni als diagnòstics.
 
-A **Participació en tribunals** també veieu les **Exclusions de disponibilitat aprovades**:
+A la pestanya **Participació en tribunals** també veieu les **Exclusions de disponibilitat aprovades**:
 
 - àmbit: el període acadèmic complet (**Període complet**) o una convocatòria;
 - motiu;
@@ -706,18 +727,21 @@ Només es mostren les exclusions aprovades vigents; les cancel·lades i les pass
 
 Les exclusions les crea la Gestió acadèmica. Si necessiteu una exclusió, contacteu-hi; no es crea des d'aquesta pantalla.
 
-### 10.6 Canvis de defensa
+### 10.7 Canvis de defensa
 
 > **Com funcionen els canvis.** Mentre una defensa és provisional, la Gestió acadèmica pot moure-la o cancel·lar-la sense que sigui ferma. Quan una defensa ja és confirmada, qualsevol reprogramació o cancel·lació és un canvi ferm que genera avís a l'estudiant, al tribunal i a la supervisió. Per això la data, l'hora i l'aula de la taula són sempre la referència bona; no us refieu d'un correu antic si la taula ja ha canviat.
 
-Si una defensa confirmada es reprograma o es cancel·la, la llista s'actualitza i rebeu l'avís corresponent. Reviseu la data, l'hora i l'aula abans de la defensa. Si la matrícula caduca perquè el lliurament no es va aprovar a temps, la cita es cancel·la automàticament i el tribunal es conserva per a la convocatòria addicional; no cal que feu cap acció.
+Si una defensa confirmada es reprograma o es cancel·la, l'**Agenda**, la llista de participació i el dossier s'actualitzen i rebeu l'avís corresponent. Reviseu la data, l'hora i l'aula abans de la defensa. Si una substitució de tribunal us retira d'una defensa, l'esdeveniment desapareix de la vostra agenda i el fitxer `.ics` següent ho reflecteix. Si la matrícula caduca perquè el lliurament no es va aprovar a temps, la cita es cancel·la automàticament i el tribunal es conserva per a la convocatòria addicional; no cal que feu cap acció.
 
 Si veieu un conflicte que no podeu resoldre, contacteu amb la Gestió acadèmica immediatament. Si no podeu assistir a la defensa, informeu-ne una incidència si el període és obert; no deixeu d'assistir-hi sense avisar.
 
-### 10.7 Si no veieu el que espereu
+### 10.8 Si no veieu el que espereu
 
 | Què veieu | Causa habitual | Què feu |
 |---|---|---|
+| No apareix cap defensa a l'**Agenda**. | La defensa encara és provisional, és la vostra pròpia defensa com a estudiant o queda fora de la finestra de les properes i dels darrers 30 dies. | Comproveu que la defensa sigui confirmada i dins de la finestra; les properes i els darrers 30 dies són l'única llista de l'agenda. |
+| Una defensa surt marcada com a **Passada**. | La defensa ja ha finalitzat i encara és dins dels darrers 30 dies. | És normal; la fila es manté atenuada amb la marca **Passada** fins que surt de la finestra. |
+| El calendari importat no reflecteix un canvi. | El client no ha tornat a importar el fitxer o no aplica actualitzacions o cancel·lacions. | Torneu a descarregar i importar el `.ics`; l'Agenda de l'aplicació és sempre la referència bona. |
 | No hi ha cap tribunal. | No teniu cap participació activa assignada. | És normal si encara no us han nomenat. |
 | No apareix la defensa. | La defensa encara és provisional o no s'ha programat. | Consulteu-ho més endavant; només les defenses confirmades són fermes. |
 | No apareix l'acció **Dossier** o el dossier no és disponible. | El lliurament encara no s'ha aprovat o no sou membre del tribunal actual. | Consulteu l'estat del lliurament i la vostra participació; si us han substituït, ja no hi teniu accés. |
@@ -844,6 +868,9 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | **Període d'incidències** | Termini fins al qual es pot informar una incidència. |
 | **Confidencialitat** | Restricció d'accés al treball aprovada pel Vicedegà. |
 | **Embargament** | Període durant el qual un treball confidencial no es pot fer públic. |
+| **Agenda** | Llista cronològica de les defenses confirmades de les tasques TFE (tribunal i estudiants que superviseu), properes i dels darrers 30 dies. |
+| **Passada** | Marca explícita d'una defensa confirmada que ja ha finalitzat i que es mostra atenuada dins dels darrers 30 dies. |
+| **Exportació `.ics`** | Fitxer iCalendar autenticat amb les defenses confirmades de l'agenda, sense subscripció automàtica. |
 | **Cita de defensa** | Defensa programada amb data, hora i aula; pot ser provisional o confirmada. |
 | **Exclusió de disponibilitat** | Període aprovat pel qual no podeu ser assignat a un tribunal o a una defensa. |
 | **Modalitat A** | Treball amb direcció interna i codirecció opcional. |
@@ -985,12 +1012,18 @@ No des de la vostra pantalla. Contacteu amb la Gestió acadèmica.
 **Puc informar una incidència després del termini?**<br>
 No des de l'aplicació. Contacteu immediatament amb la Gestió acadèmica.
 
+**On veig les meves defenses com a membre del tribunal i com a director o tutor?**<br>
+A l'**Agenda** de **La meva defensa**. Hi apareixen totes les defenses confirmades de les tasques TFE en què formeu part del tribunal o en què teniu una relació vigent de direcció, codirecció o tutoria, amb les properes i les dels darrers 30 dies. Les defenses passades porten la marca **Passada**.
+
+**Puc subscriure el calendari perquè s'actualitzi sol?**<br>
+No. L'aplicació ofereix només la descàrrega autenticada **Descarregar el calendari (.ics)**, sense subscripció, adreça de subscripció ni enllaç amb clau. Heu de tornar a importar el fitxer quan vulgueu actualitzar el calendari; l'**Agenda** de l'aplicació és sempre la font de veritat.
+
 **On veig les notificacions?**  
 Al correu corporatiu. No hi ha cap safata de notificacions dins de l'aplicació.
 
 ## 15. Comentaris sobre aquest esborrany
 
-Aquesta versió recull la revisió de contingut feta el 22 de desembre de 2026 i incorpora el lliurament, la revisió i l'aprovació per a defensa, el dossier i la caducitat de les matrícules. Els comentaris més útils són:
+Aquesta versió recull la revisió de contingut feta el 22 de desembre de 2026 i les actualitzacions del 24 de desembre de 2026, i incorpora el lliurament, la revisió i l'aprovació per a defensa, el dossier, la caducitat de les matrícules i l'agenda docent amb exportació `.ics`. Els comentaris més útils són:
 
 - passos que no coincideixen amb la pantalla;
 - situacions que falten o que no s'expliquen prou;

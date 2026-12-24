@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, Header, Query, Response, status
 
 from backend.api.deps import (
     get_request_context,
@@ -217,6 +217,59 @@ def list_my_defence_appointments(
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> MyDefenceAppointmentList:
     return service.list_my_appointments(actor, limit=limit, offset=offset)
+
+
+@router.get(
+    "/me/defence-agenda",
+    response_model=MyDefenceAppointmentList,
+    summary="List the teacher's confirmed TFE duty agenda",
+)
+def list_my_defence_agenda(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    limit: Annotated[int, Query(ge=1, le=100)] = 100,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> MyDefenceAppointmentList:
+    return service.list_my_agenda(actor, limit=limit, offset=offset)
+
+
+@router.get(
+    "/me/defence-agenda.ics",
+    response_class=Response,
+    responses={
+        200: {
+            "description": "Authenticated iCalendar export of the teacher duty agenda",
+            "content": {"text/calendar": {"schema": {"type": "string"}}},
+        },
+        304: {"description": "Not modified for the presented ETag"},
+    },
+    summary="Download the teacher's confirmed TFE duty agenda as iCalendar",
+)
+def download_my_defence_agenda_ics(
+    actor: Annotated[
+        Actor,
+        Depends(require_permission(Permission.SCHEDULING_READ)),
+    ],
+    service: Annotated[SchedulingService, Depends(get_scheduling_service)],
+    if_none_match: Annotated[str | None, Header(alias="If-None-Match")] = None,
+) -> Response:
+    download = service.download_my_agenda_ics(actor, if_none_match=if_none_match)
+    headers = {
+        "ETag": download.etag,
+        "Cache-Control": "private, no-cache",
+        "X-Content-Type-Options": "nosniff",
+    }
+    if download.not_modified:
+        return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
+    headers["Content-Disposition"] = f'attachment; filename="{download.filename}"'
+    return Response(
+        content=download.content,
+        media_type="text/calendar",
+        headers=headers,
+    )
 
 
 @router.get(

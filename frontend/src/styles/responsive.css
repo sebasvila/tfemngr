@@ -151,6 +151,9 @@
   .pagination .button { flex: 1; }
   .pagination span { order: -1; width: 100%; text-align: center; }
   .table-wrap { overflow: visible; margin: 0; padding: 0; }
+  .my-defence-agenda-table tr.is-past { border-left: 3px solid var(--line-strong); background: var(--surface-2); }
+  .my-defence-agenda-table tr.is-past td { background: transparent; }
+  .my-defence-agenda-table tr.is-past td:first-child { box-shadow: none; }
   .admin-users-table { display: block; }
 }
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -44,7 +44,7 @@ from backend.modules.reference.schemas import (
     RoomList,
     RoomRead,
 )
-from backend.modules.scheduling import repository
+from backend.modules.scheduling import calendar, repository
 from backend.modules.scheduling.constraints import (
     Booking as _Booking,
 )
@@ -269,9 +269,11 @@ class SchedulingService:
         self,
         database: Database,
         timezone: str = "Europe/Andorra",
+        public_base_url: str = "http://localhost:8080",
     ) -> None:
         self.database = database
         self.timezone = timezone
+        self.public_base_url = public_base_url.rstrip("/")
 
     def _now(self) -> datetime:
         return datetime.now(ZoneInfo(self.timezone))
@@ -621,20 +623,6 @@ class SchedulingService:
                 )
 
             ids: set[str] = set()
-            if student is not None:
-                ids.update(
-                    session.scalars(
-                        select(DefenceAppointment.id)
-                        .join(
-                            ThesisAttempt,
-                            ThesisAttempt.id == DefenceAppointment.attempt_id,
-                        )
-                        .where(
-                            ThesisAttempt.student_id == student.id,
-                            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
-                        )
-                    ).all()
-                )
             if teacher is not None:
                 ids.update(
                     session.scalars(
@@ -662,6 +650,20 @@ class SchedulingService:
                         )
                         .where(
                             ThesisSupervisor.teacher_id == teacher.id,
+                            DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
+                        )
+                    ).all()
+                )
+            elif student is not None:
+                ids.update(
+                    session.scalars(
+                        select(DefenceAppointment.id)
+                        .join(
+                            ThesisAttempt,
+                            ThesisAttempt.id == DefenceAppointment.attempt_id,
+                        )
+                        .where(
+                            ThesisAttempt.student_id == student.id,
                             DefenceAppointment.state == DefenceAppointmentState.CONFIRMED.value,
                         )
                     ).all()
@@ -715,6 +717,17 @@ class SchedulingService:
                     row.id,
                 )
             )
+            role_contexts = (
+                calendar.role_contexts(
+                    session,
+                    teacher_id=teacher.id,
+                    rows=rows,
+                    attempts=attempts,
+                )
+                if teacher is not None
+                else {}
+            )
+            now_utc = self._now().astimezone(UTC)
             total = len(rows)
             page = rows[offset : offset + limit]
             items: list[MyDefenceAppointmentRead] = []
@@ -733,9 +746,12 @@ class SchedulingService:
                     or room is None
                 ):
                     continue
+                role_context = role_contexts.get(row.id)
+                _starts, ends_at = calendar.slot_interval_utc(slot, self.timezone)
                 items.append(
                     MyDefenceAppointmentRead(
                         id=row.id,
+                        attempt_id=attempt.id,
                         thesis_id=thesis.id,
                         thesis_title=thesis.title,
                         student_name=(
@@ -753,6 +769,9 @@ class SchedulingService:
                         committee_id=row.committee_id,
                         state=DefenceAppointmentState(row.state),
                         version=row.version,
+                        role_kind=(role_context[0] if role_context is not None else None),
+                        role=role_context[1] if role_context is not None else None,
+                        is_past=ends_at <= now_utc,
                     )
                 )
             return MyDefenceAppointmentList(
@@ -761,6 +780,90 @@ class SchedulingService:
                 limit=limit,
                 offset=offset,
             )
+
+    def list_my_agenda(
+        self,
+        actor: Actor,
+        *,
+        limit: int,
+        offset: int,
+    ) -> MyDefenceAppointmentList:
+        self._require(actor, Permission.SCHEDULING_READ)
+        with self.database.read_session() as session:
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            if teacher is None:
+                return MyDefenceAppointmentList(
+                    items=[],
+                    total=0,
+                    limit=limit,
+                    offset=offset,
+                )
+            entries = calendar.list_agenda_entries(
+                session,
+                teacher_id=teacher.id,
+                now=self._now(),
+                timezone=self.timezone,
+            )
+            total = len(entries)
+            items = [
+                MyDefenceAppointmentRead(
+                    id=entry.appointment_id,
+                    attempt_id=entry.attempt_id,
+                    thesis_id=entry.thesis_id,
+                    thesis_title=entry.thesis_title,
+                    student_name=entry.student_name,
+                    call_id=entry.call_id,
+                    call_name=entry.call_name,
+                    slot_id=entry.slot_id,
+                    slot_date=entry.slot_date,
+                    start_time=entry.start_time,
+                    end_time=entry.end_time,
+                    room_id=entry.room_id,
+                    room_code=entry.room_code,
+                    room_name=entry.room_name,
+                    committee_id=entry.committee_id,
+                    state=entry.state,
+                    version=entry.version,
+                    role_kind=entry.role_kind,
+                    role=entry.role,
+                    is_past=entry.is_past,
+                )
+                for entry in entries[offset : offset + limit]
+            ]
+            return MyDefenceAppointmentList(
+                items=items,
+                total=total,
+                limit=limit,
+                offset=offset,
+            )
+
+    def download_my_agenda_ics(
+        self,
+        actor: Actor,
+        *,
+        if_none_match: str | None = None,
+    ) -> calendar.IcsDownload:
+        self._require(actor, Permission.SCHEDULING_READ)
+        with self.database.read_session() as session:
+            teacher = session.scalar(
+                select(Teacher).where(Teacher.person_id == actor.user.person_id)
+            )
+            content = calendar.build_calendar_ics(
+                session,
+                teacher_id=teacher.id if teacher is not None else None,
+                now=self._now(),
+                timezone=self.timezone,
+                public_base_url=self.public_base_url,
+                locale=actor.user.locale,
+            )
+        etag = calendar.etag_for_content(content)
+        return calendar.IcsDownload(
+            content=content,
+            etag=etag,
+            not_modified=calendar.etag_matches(if_none_match, etag),
+        )
 
     @staticmethod
     def _run_summary_list(
@@ -997,6 +1100,12 @@ class SchedulingService:
                     "room_id": appointment.room_id,
                 },
             )
+            calendar.record_defence_calendar_change(
+                session,
+                attempt_id=appointment.attempt_id,
+                appointment_id=appointment.id,
+                changed_at=now,
+            )
             _notify_appointment(
                 session,
                 actor=actor,
@@ -1088,6 +1197,12 @@ class SchedulingService:
                 appointment.confirmed_by_user_id = actor.user_id
                 appointment.confirmed_at = now
                 appointment.updated_at = now
+                calendar.record_defence_calendar_change(
+                    session,
+                    attempt_id=appointment.attempt_id,
+                    appointment_id=appointment.id,
+                    changed_at=now,
+                )
                 record_audit(
                     session,
                     action="defence.appointment.confirmed",
@@ -1452,6 +1567,12 @@ class SchedulingService:
             session.add(successor)
             session.flush()
             appointment.superseded_by_id = successor.id
+            calendar.record_defence_calendar_change(
+                session,
+                attempt_id=appointment.attempt_id,
+                appointment_id=successor.id,
+                changed_at=now,
+            )
             record_audit(
                 session,
                 action="defence.appointment.superseded",
@@ -1547,6 +1668,13 @@ class SchedulingService:
             appointment.cancelled_at = now
             appointment.cancel_reason = reason
             appointment.updated_at = now
+            if was_confirmed:
+                calendar.record_defence_calendar_change(
+                    session,
+                    attempt_id=appointment.attempt_id,
+                    appointment_id=appointment.id,
+                    changed_at=now,
+                )
             record_audit(
                 session,
                 action="defence.appointment.cancelled",

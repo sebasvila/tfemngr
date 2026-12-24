@@ -4688,6 +4688,15 @@
         "title": "DefenceAppointmentState",
         "type": "string"
       },
+      "DefenceCalendarRoleKind": {
+        "description": "Why a teacher sees a defence in the personal agenda.",
+        "enum": [
+          "COMMITTEE",
+          "SUPERVISION"
+        ],
+        "title": "DefenceCalendarRoleKind",
+        "type": "string"
+      },
       "DefenceCallCreate": {
         "properties": {
           "code": {
@@ -8800,6 +8809,10 @@
       },
       "MyDefenceAppointmentRead": {
         "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
           "call_id": {
             "title": "Call Id",
             "type": "string"
@@ -8820,6 +8833,32 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "is_past": {
+            "default": false,
+            "title": "Is Past",
+            "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "role_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DefenceCalendarRoleKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "room_code": {
             "title": "Room Code",
@@ -8869,6 +8908,7 @@
         },
         "required": [
           "id",
+          "attempt_id",
           "thesis_id",
           "thesis_title",
           "student_name",
@@ -32998,6 +33038,254 @@
         "summary": "List the caller's committee services",
         "tags": [
           "committees"
+        ]
+      }
+    },
+    "/api/v1/me/defence-agenda": {
+      "get": {
+        "operationId": "list_my_defence_agenda_api_v1_me_defence_agenda_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyDefenceAppointmentList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          }
+        },
+        "summary": "List the teacher's confirmed TFE duty agenda",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/me/defence-agenda.ics": {
+      "get": {
+        "operationId": "download_my_defence_agenda_ics_api_v1_me_defence_agenda_ics_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/calendar": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Authenticated iCalendar export of the teacher duty agenda"
+          },
+          "304": {
+            "description": "Not modified for the presented ETag"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "RFC 9457 problem details"
+          }
+        },
+        "summary": "Download the teacher's confirmed TFE duty agenda as iCalendar",
+        "tags": [
+          "scheduling"
         ]
       }
     },

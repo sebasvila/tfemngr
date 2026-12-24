@@ -28,6 +28,7 @@ export function CommitteeDossierPage() {
   const { attemptId = "" } = useParams();
   const [searchParams] = useSearchParams();
   const thesisId = searchParams.get("thesisId");
+  const fromAgenda = searchParams.get("from") === "agenda";
   const overviewOrigin = overviewOriginFromSearch(searchParams);
   const backHref = thesisId
     ? overviewOrigin
@@ -35,7 +36,9 @@ export function CommitteeDossierPage() {
       : `/theses/${thesisId}`
     : overviewOrigin
       ? overviewHref(overviewOrigin)
-      : "/my-defence";
+      : fromAgenda
+        ? "/my-defence"
+        : "/my-defence?tab=committee";
   const { t, locale } = useI18n();
   const query = useQuery({
     queryKey: ["dossier", attemptId],
@@ -59,7 +62,9 @@ export function CommitteeDossierPage() {
             ? t("p35.dossier.backToThesis")
             : overviewOrigin
               ? t("tfe.thesis.backOverview")
-              : t("p35.dossier.backToCommittees")}
+              : fromAgenda
+                ? t("p35.dossier.backToAgenda")
+                : t("p35.dossier.backToCommittees")}
         </Link>
       </div>
 

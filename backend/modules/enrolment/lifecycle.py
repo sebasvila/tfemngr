@@ -19,6 +19,7 @@ from backend.modules.enrolment.models import (
 from backend.modules.identity.context import Actor
 from backend.modules.identity.roles import Permission, Role
 from backend.modules.reference.models import DefenceCall
+from backend.modules.scheduling import calendar as scheduling_calendar
 from backend.modules.scheduling.models import DefenceAppointment
 from backend.shared.domain import (
     DefenceAppointmentState,
@@ -802,10 +803,19 @@ def cancel_active_appointments(
     cancelled: list[str] = []
     for appointment in appointments:
         before = {"state": appointment.state}
+        was_confirmed = appointment.state == DefenceAppointmentState.CONFIRMED.value
         appointment.state = DefenceAppointmentState.CANCELLED.value
         appointment.cancelled_by_user_id = actor_user_id
         appointment.cancelled_at = now
         appointment.cancel_reason = reason
+        appointment.updated_at = now
+        if was_confirmed:
+            scheduling_calendar.record_defence_calendar_change(
+                session,
+                attempt_id=appointment.attempt_id,
+                appointment_id=appointment.id,
+                changed_at=now,
+            )
         cancelled.append(appointment.id)
         record_audit(
             session,

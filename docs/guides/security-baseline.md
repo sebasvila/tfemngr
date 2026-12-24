@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-24 | Added the authenticated teacher duty agenda and iCalendar export controls: object-scoped confirmed teacher duty, provisional and dual-profile own-defence exclusion, authenticated download only with no subscription/feed/capability URL, bounded tombstones, and migration `0047_defence_calendar_agenda`. | — |
 | 4 | 2026-12-21 | Recorded read-only co-advisor submission-file controls and grantless, scope-checked approved-dossier oversight for `VICEDEAN` and `DEGREE_COORDINATOR`, with explicit access-log scopes and Phase 4 result-view deferral. | — |
 | 3 | 2026-12-20 | Extended scope and controls summary for implemented Phase 2/3 academic workflows: term lifecycle, file upload/storage and authorized downloads, review/approval and exceptional approval, dossier access grants, append-only access log, notifications, and reminders. | — |
 | 2 | 2026-11-04 | Extended baseline through Phase 1 with authorization-model link, MFA/break-glass controls, and security control results. | f778ee0 |
@@ -13,8 +14,8 @@
 
 # Security and quality baseline
 
-**Date:** <mark class="revision">2026-12-21</mark>
-**Scope:** Phase 0 foundation plus Phase 1 topics/theses, Phase 2 academic/enrolment/committee/scheduling workflows, and Phase 3 term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, normal/exceptional approval, evaluation-scheme administration, dossier access grants, access logging, notifications/reminders, and operational surfaces.
+**Date:** <mark class="revision">2026-12-24</mark>
+**Scope:** Phase 0 foundation plus Phase 1 topics/theses, Phase 2 academic/enrolment/committee/scheduling workflows, and Phase 3 term-enrolment lifecycle, submission storage/versioning, checks and advisor evaluation, normal/exceptional approval, evaluation-scheme administration, dossier access grants, access logging, notifications/reminders, <mark class="revision">teacher duty agenda and authenticated iCalendar export,</mark> and operational surfaces.
 **Status:** Baseline accepted through Phase 1 and extended for the implemented Phase 2/3 surfaces; revisit at each phase handover and whenever a dependency or base image changes.
 
 ## 1. Assets and trust boundaries
@@ -24,6 +25,7 @@ Protected assets:
 - Account credentials, MFA secrets, session tokens, CSRF tokens, and first-login/reset tokens.
 - Audit history and academic reference/people records.
 - Submitted manuscript/auxiliary files, file metadata, advisor evaluations, private approver notices, check declarations, exceptional approval records, dossier access grants, and the append-only sensitive access log.
+- <mark class="revision">Teacher duty agenda appointments and authenticated iCalendar exports (standard event content only, including thesis title, student name, role, room/time, and app link).</mark>
 - Outbox payloads, delivery attempts, and backups.
 - The SQLite database, reserved file volume, backups, and TLS private key.
 - Administrative capabilities: bootstrap, role assignment, account disablement and re-enablement, superuser-only in-app MFA reset, per-account MFA requirement changes, host-only break-glass MFA recovery, temporary-password fallback, and reference/people mutation, and outbox resend.
@@ -59,7 +61,8 @@ The API is not published to the host; only the unprivileged web edge is exposed.
 | Unauthorized foundation reads/writes | Explicit `REFERENCE_*` and `PEOPLE_*` permissions on every route and service | `test_authorization_matrix`, `test_reference_and_people_permissions` |
 | Unauthorized outbox/account access | `OUTBOX_*`, `USERS_*`, and `ROLES_*` permissions; outbox/account UI hidden for non-admin roles | Matrix, `test_worker_loop_dispatches_test_email_and_permissions` |
 | Malicious or invalid manuscript upload | Streamed size/type/extension/magic validation, mandatory single PDF plus optional allowed auxiliary, no active version on failure, fsync/atomic content-addressed storage, SHA-256 verification, deferred AV/archive validation port, no binary content in DB or public file keys in responses | `test_submissions_flow.py`, `test_submission_operations.py` |
-| <mark class="revision">Unauthorized manuscript, evaluation, notice, or dossier access</mark> | <mark class="revision">Code-defined Phase 3 permissions plus object checks: student ownership, current internal approver, internal teacher co-advisor read-only access, current active committee membership with unrevoked `SubmissionAccessGrant`, or approved-dossier oversight for `VICEDEAN` (all degrees) and degree-scoped `DEGREE_COORDINATOR` without a grant; co-advisors have no review/check/evaluation/notice/approval/dossier/access-log rights; private evaluation/checks/exceptional reason excluded from dossier; superseded versions hidden from committee; append-only access log with explicit role scopes and grant linkage; revoked grants deny access immediately</mark> | <mark class="revision">`test_reviews_contract.py`, `test_p34_dossier.py`, `test_visibility_access.py`, `test_authorization_matrix.py`</mark> |
+| Unauthorized manuscript, evaluation, notice, or dossier access | Code-defined Phase 3 permissions plus object checks: student ownership, current internal approver, internal teacher co-advisor read-only access, current active committee membership with unrevoked `SubmissionAccessGrant`, or approved-dossier oversight for `VICEDEAN` (all degrees) and degree-scoped `DEGREE_COORDINATOR` without a grant; co-advisors have no review/check/evaluation/notice/approval/dossier/access-log rights; private evaluation/checks/exceptional reason excluded from dossier; superseded versions hidden from committee; append-only access log with explicit role scopes and grant linkage; revoked grants deny access immediately | `test_reviews_contract.py`, `test_p34_dossier.py`, `test_visibility_access.py`, `test_authorization_matrix.py` |
+| <mark class="revision">Unauthorized teacher duty agenda or iCalendar disclosure</mark> | <mark class="revision">Session-authenticated `SCHEDULING_READ` endpoints scoped to the active Teacher profile's committee service and `ADVISOR`/`CO_ADVISOR`/`TUTOR` theses; provisional appointments and a dual-profile user's own student defence excluded; `.ics` is an authenticated attachment only with no subscription, feed, capability URL, or token; deterministic standard content with no abstracts, private notices, evaluations, other emails, or invitations; private/no-cache responses and `nosniff`; bounded 30-day window and tombstone expiry</mark> | <mark class="revision">`tests/test_defence_agenda.py`</mark> |
 | Unauthorized exceptional approval or review intervention | `SUBMISSION_EXCEPTIONAL_APPROVAL` reserved to `VICEDEAN` explicitly, mandatory reason/category/audit, later-attempt guard, active-version eligibility, same freeze/lock/no-reversal; clerks and stale-review overrides denied | `test_reviews_exceptional.py`, `test_reviews_flow.py` |
 | Duplicate or self-notifying workflow email / reminder replay | Transactional outbox with unique dedupe keys, canonical-person actor-silent recipient resolution, one consolidated expiry/approval message, bounded state-derived reminder worker with outbox idempotency and no email I/O in transactions | `test_p34_notifications.py`, `test_p34_reminders.py` |
 | SQL injection / unsafe raw SQL | SQLAlchemy parameter binding; raw SQL limited to migration/test infrastructure | Code review; persistence tests |
@@ -136,7 +139,8 @@ It also verifies the superuser path after MFA completion, rather than relying on
 | Audit | State changes write actor/request/entity before/after records in the same transaction; audit rows are database-immutable. |
 | Outbox | Dedupe, retry, dead-letter, and correlation handling are covered by WP5/WP7 tests. |
 | File storage | Content-addressed under `files_root`, SHA-256 on write and integrity rehash, backup/restore includes/verifies files, access logged, no client-controlled paths or public storage keys. |
-| Phase 3 lifecycle/review/access | Term-enrolment global one-active constraint and correction gates; approval prerequisites and freeze; commit-time hooks and outbox; dossier grant revocation history; access-log append-only triggers. <mark class="revision">Migration `0044_co_advisor_and_oversight_access` adds `co_advisor`, `vicdean_oversight`, and `degree_coordinator_oversight` scopes and preserves grant linkage for current-committee dossier rows.</mark> |
+| Phase 3 lifecycle/review/access | Term-enrolment global one-active constraint and correction gates; approval prerequisites and freeze; commit-time hooks and outbox; dossier grant revocation history; access-log append-only triggers. Migration `0044_co_advisor_and_oversight_access` adds `co_advisor`, `vicdean_oversight`, and `degree_coordinator_oversight` scopes and preserves grant linkage for current-committee dossier rows. |
+| Teacher agenda and calendar export | <mark class="revision">Authenticated teacher duty reads and `.ics` downloads are object-scoped and confirmed-only; projection UIDs and monotonic revisions are persisted by migration `0047_defence_calendar_agenda`; deterministic output supports ETag/304 and bounded `STATUS:CANCELLED` tombstones; no subscription, feed, capability URL, or token is issued.</mark> |
 
 ## 5. SQLite concurrency baseline
 

@@ -722,6 +722,7 @@ async function installApi(
         "/api/v1/tfe-overview/theses",
         "/api/v1/approver/submissions",
         "/api/v1/me/committees",
+        "/api/v1/me/defence-agenda",
       ].includes(pathname)
     ) {
       await route.fulfill({ json: list() });
@@ -2942,6 +2943,104 @@ test("scheduling runs and appointments", async ({ page }, testInfo) => {
   await moveDialog.getByRole("button", { name: "Cancel" }).click();
 });
 
+test("teacher Agenda page and past marker", async ({ page }, testInfo) => {
+  await installApi(page, sessionFor("TEACHER"), {
+    "/api/v1/me/defence-agenda": list([
+      {
+        id: "appt-1",
+        attempt_id: "attempt-1",
+        thesis_id: "thesis-1",
+        thesis_title: "Reliable systems",
+        student_name: "A. Student",
+        call_id: "call-1",
+        call_name: "Ordinary call",
+        slot_id: "slot-1",
+        slot_date: "2027-01-12",
+        start_time: "09:00:00",
+        end_time: "10:00:00",
+        room_id: "room-1",
+        room_code: "AULA-1",
+        room_name: "Aula 1",
+        committee_id: "committee-1",
+        state: "CONFIRMED",
+        version: 1,
+        role_kind: "COMMITTEE",
+        role: "PRESIDENT",
+        is_past: false,
+      },
+      {
+        id: "appt-2",
+        attempt_id: "attempt-2",
+        thesis_id: "thesis-2",
+        thesis_title: "Secure telemetry for embedded devices",
+        student_name: "M. Puig",
+        call_id: "call-1",
+        call_name: "Ordinary call",
+        slot_id: "slot-2",
+        slot_date: "2027-01-13",
+        start_time: "10:30:00",
+        end_time: "11:30:00",
+        room_id: "room-2",
+        room_code: "AULA-2",
+        room_name: "Aula 2",
+        committee_id: "committee-2",
+        state: "CONFIRMED",
+        version: 1,
+        role_kind: "SUPERVISION",
+        role: "ADVISOR",
+        is_past: false,
+      },
+      {
+        id: "appt-3",
+        attempt_id: "attempt-3",
+        thesis_id: "thesis-3",
+        thesis_title: "Energy-aware scheduling for edge nodes",
+        student_name: "J. Soler",
+        call_id: "call-1",
+        call_name: "Ordinary call",
+        slot_id: "slot-3",
+        slot_date: "2026-12-18",
+        start_time: "11:00:00",
+        end_time: "12:00:00",
+        room_id: "room-3",
+        room_code: "AULA-3",
+        room_name: "Aula 3",
+        committee_id: "committee-3",
+        state: "CONFIRMED",
+        version: 1,
+        role_kind: "COMMITTEE",
+        role: "SECOND_VOCAL",
+        is_past: true,
+      },
+    ]),
+    "/api/v1/me/committees": list([p27MyCommittee]),
+    "/api/v1/me/teacher-availability-exclusions": list(),
+  });
+  await page.goto("/my-defence");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Agenda" }),
+  ).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Agenda" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(
+    page.getByRole("button", { name: "Download calendar (.ics)" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: /Past appointments · last 30 days/ }),
+  ).toBeVisible();
+  await expect(page.locator(".my-defence-agenda-table tr.is-past")).toHaveCount(1);
+  await expect(
+    page.locator(".my-defence-agenda-table tr.is-past .agenda-past-badge"),
+  ).toHaveText("Past");
+  await capture(page, testInfo, "my-defence-agenda");
+  await page.getByRole("tab", { name: /Committee participation/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "Active committee memberships" }),
+  ).toBeVisible();
+});
+
 test("committee participation and availability exclusions", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/me/committees": list([
@@ -2976,7 +3075,7 @@ test("committee participation and availability exclusions", async ({ page }, tes
       },
     ]),
   });
-  await page.goto("/my-defence");
+  await page.goto("/my-defence?tab=committee");
   await expect(
     page.getByRole("heading", { name: "Active committee memberships" }),
   ).toBeVisible();
@@ -3018,7 +3117,7 @@ test("committee participation without availability exclusions", async ({ page },
     "/api/v1/me/committees": list([p27MyCommittee]),
     "/api/v1/me/teacher-availability-exclusions": list(),
   });
-  await page.goto("/my-defence");
+  await page.goto("/my-defence?tab=committee");
   await expect(
     page.getByRole("heading", { name: "Active committee memberships" }),
   ).toBeVisible();

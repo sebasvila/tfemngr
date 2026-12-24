@@ -87,6 +87,17 @@ describe("thesis agreement screen", () => {
 
     expect(
       await screen.findByRole("link", { name: "Back to Committee participation" }),
+    ).toHaveAttribute("href", "/my-defence?tab=committee");
+  });
+
+  it("returns to Agenda when opened from the agenda", async () => {
+    installTfe(teacherSession, [
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(thesis)),
+    ]);
+    renderTfe("/theses/thesis-1?from=agenda");
+
+    expect(
+      await screen.findByRole("link", { name: "Back to Agenda" }),
     ).toHaveAttribute("href", "/my-defence");
   });
 

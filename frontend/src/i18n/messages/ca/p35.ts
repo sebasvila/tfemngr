@@ -220,6 +220,7 @@ export const p35 = {
   "p35.dossier.notAvailable": "El dossier de defensa encara no és disponible.",
   "p35.dossier.notAvailableHelp": "El dossier estarà disponible per al tribunal actual i la supervisió acadèmica quan el lliurament s'hagi aprovat per a la defensa.",
   "p35.dossier.backToCommittees": "Torna a la participació en tribunals",
+  "p35.dossier.backToAgenda": "Torna a l'agenda",
   "p35.dossier.backToThesis": "Torna al treball",
   "p35.dossier.student": "Estudiant",
   "p35.dossier.degree": "Titulació",

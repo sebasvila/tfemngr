@@ -11,6 +11,7 @@ from backend.modules.reference.schemas import DefenceCallList, RoomList
 from backend.shared.domain import (
     DefenceAppointmentSource,
     DefenceAppointmentState,
+    DefenceCalendarRoleKind,
     SchedulingRunScope,
     SchedulingRunStatus,
     SchedulingRunTrigger,
@@ -140,6 +141,7 @@ class SchedulingRunRead(BaseModel):
 
 class MyDefenceAppointmentRead(BaseModel):
     id: str
+    attempt_id: str
     thesis_id: str
     thesis_title: str
     student_name: str
@@ -155,6 +157,9 @@ class MyDefenceAppointmentRead(BaseModel):
     committee_id: str
     state: DefenceAppointmentState
     version: int
+    role_kind: DefenceCalendarRoleKind | None = None
+    role: str | None = None
+    is_past: bool = False
 
 
 class MyDefenceAppointmentList(BaseModel):

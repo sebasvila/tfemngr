@@ -508,6 +508,13 @@ class DefenceAppointmentSource(StrEnum):
     REPLACEMENT = "REPLACEMENT"
 
 
+class DefenceCalendarRoleKind(StrEnum):
+    """Why a teacher sees a defence in the personal agenda."""
+
+    COMMITTEE = "COMMITTEE"
+    SUPERVISION = "SUPERVISION"
+
+
 class TopicRequestAccessStatus(StrEnum):
     """Clerk-controlled access to create new topic requests."""
 

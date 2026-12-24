@@ -130,6 +130,7 @@ const committee = {
 
 const myAppointment = {
   id: "appt-1",
+  attempt_id: "attempt-1",
   thesis_id: "thesis-1",
   thesis_title: "Reliable systems",
   student_name: "Ada Student",
@@ -145,6 +146,9 @@ const myAppointment = {
   committee_id: "committee-1",
   state: "CONFIRMED",
   version: 1,
+  role_kind: "COMMITTEE",
+  role: "PRESIDENT",
+  is_past: false,
 };
 
 const issueSummary = {
@@ -621,7 +625,7 @@ describe("P2.7 scheduling and committee screens", () => {
             offset: 0,
           }),
         ),
-        route("GET", "/api/v1/me/defence-appointments", () =>
+        route("GET", "/api/v1/me/defence-agenda", () =>
           jsonResponse({
             items: [myAppointment],
             total: 1,
@@ -649,7 +653,7 @@ describe("P2.7 scheduling and committee screens", () => {
         }),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     const committeeHeading = await screen.findByRole("heading", {
       name: "Active committee memberships",
     });
@@ -702,7 +706,7 @@ describe("P2.7 scheduling and committee screens", () => {
     });
     expect(dossierLink).toHaveAttribute(
       "href",
-      "/my-defence/dossier/attempt-1",
+      "/my-defence/dossier/attempt-1?from=committee",
     );
     expect(dossierLink).toHaveClass("icon-action");
     expect(dossierLink).toHaveAttribute("title", "Open dossier");
@@ -719,10 +723,13 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(screen.queryByText("Past thesis")).not.toBeInTheDocument();
     expect(screen.queryByText("My own student thesis")).not.toBeInTheDocument();
     const primaryNav = screen.getByRole("navigation", { name: "Primary" });
-    const committeeLink = within(primaryNav).getByRole("link", {
-      name: /Committee participation/,
+    const agendaLink = within(primaryNav).getByRole("link", {
+      name: "Agenda",
     });
-    expect(within(committeeLink).getByText("2")).toBeInTheDocument();
+    expect(agendaLink).toHaveAttribute("href", "/my-defence");
+    expect(
+      within(screen.getByRole("tab", { name: /Committee participation/ })).getByText("2"),
+    ).toHaveClass("count-chip");
     const reportButtons = screen.getAllByRole("button", {
       name: /^Report issue:/,
     });
@@ -774,7 +781,7 @@ describe("P2.7 scheduling and committee screens", () => {
         ),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     const button = await screen.findByRole("button", {
       name: /^Informar incidència:/,
     });
@@ -838,7 +845,7 @@ describe("P2.7 scheduling and committee screens", () => {
         ),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     expect(
       await screen.findByText("Replacement pending"),
     ).toBeInTheDocument();
@@ -898,7 +905,7 @@ describe("P2.7 scheduling and committee screens", () => {
         ),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     expect(
       await screen.findByRole("button", { name: /^Report issue:/ }),
     ).toBeInTheDocument();
@@ -964,7 +971,7 @@ describe("P2.7 scheduling and committee screens", () => {
         ),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     const availabilityHeading = await screen.findByRole("heading", {
       name: "Approved availability exclusions",
     });
@@ -1018,7 +1025,7 @@ describe("P2.7 scheduling and committee screens", () => {
         ),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     expect(
       await screen.findByText(
         "Your availability exclusions could not be loaded.",
@@ -1071,7 +1078,7 @@ describe("P2.7 scheduling and committee screens", () => {
         }),
       ]),
     );
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     expect(
       await screen.findByRole("heading", {
         name: "Active committee memberships",
@@ -1098,7 +1105,7 @@ describe("P2.7 scheduling and committee screens", () => {
     );
     installFetchMock(baseRoutes(session));
 
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
 
     expect(
       await screen.findByRole("heading", {
@@ -1107,7 +1114,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
     const nav = screen.getByRole("navigation", { name: "Primary" });
     expect(
-      within(nav).queryByRole("link", { name: "Committee participation" }),
+      within(nav).queryByRole("link", { name: "Agenda" }),
     ).not.toBeInTheDocument();
   });
 

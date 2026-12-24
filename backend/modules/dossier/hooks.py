@@ -28,6 +28,7 @@ from backend.modules.enrolment.lifecycle import (
 from backend.modules.enrolment.models import ThesisAttempt
 from backend.modules.reviews.lifecycle import ApprovalLifecycleHook
 from backend.modules.reviews.models import ExceptionalApproval
+from backend.modules.scheduling import calendar as scheduling_calendar
 from backend.modules.scheduling.models import DefenceAppointment
 from backend.modules.submissions.lifecycle import SubmissionLifecycleHook
 from backend.modules.submissions.models import SubmissionVersion
@@ -309,6 +310,13 @@ def reconcile_exceptional_approval(session: Session, attempt: ThesisAttempt) -> 
         appointment.cancelled_at = now
         appointment.cancel_reason = "EXCEPTIONAL_APPROVAL_RECONCILIATION"
         appointment.updated_at = now
+        if before_state == DefenceAppointmentState.CONFIRMED.value:
+            scheduling_calendar.record_defence_calendar_change(
+                session,
+                attempt_id=appointment.attempt_id,
+                appointment_id=appointment.id,
+                changed_at=now,
+            )
         session.flush()
         cancelled_ids.append(appointment.id)
         changed = True

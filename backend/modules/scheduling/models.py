@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -265,3 +266,95 @@ class DefenceAppointment(Base):
 
     def __repr__(self) -> str:
         return f"DefenceAppointment(attempt_id={self.attempt_id!r}, state={self.state!r})"
+
+
+class DefenceCalendarEvent(Base):
+    """Stable per-defence identity and monotonic calendar revision."""
+
+    __tablename__ = "defence_calendar_event"
+    __table_args__ = (
+        CheckConstraint("revision >= 1", name="ck_defence_calendar_event_revision"),
+        UniqueConstraint("attempt_id", name="uq_defence_calendar_event_attempt"),
+        UniqueConstraint("event_key", name="uq_defence_calendar_event_key"),
+        Index("ix_defence_calendar_event_modified", "last_modified_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    attempt_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("thesis_attempt.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    event_key: Mapped[str] = mapped_column(String(64), nullable=False)
+    revision: Mapped[int] = mapped_column(Integer(), nullable=False, default=1)
+    last_modified_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    def __repr__(self) -> str:
+        return f"DefenceCalendarEvent(attempt_id={self.attempt_id!r}, revision={self.revision!r})"
+
+
+class DefenceCalendarParticipant(Base):
+    """Teacher participation and bounded removal tombstone for one calendar event."""
+
+    __tablename__ = "defence_calendar_participant"
+    __table_args__ = (
+        CheckConstraint(
+            "removed_revision IS NULL OR removed_revision >= 1",
+            name="ck_defence_calendar_participant_removed_revision",
+        ),
+        CheckConstraint(
+            "(removed_at IS NULL AND removed_revision IS NULL) OR "
+            "(removed_at IS NOT NULL AND removed_revision IS NOT NULL)",
+            name="ck_defence_calendar_participant_removal",
+        ),
+        UniqueConstraint(
+            "event_id",
+            "teacher_id",
+            name="uq_defence_calendar_participant_teacher",
+        ),
+        Index("ix_defence_calendar_participant_teacher", "teacher_id"),
+        Index("ix_defence_calendar_participant_removed_at", "removed_at"),
+        Index(
+            "ix_defence_calendar_participant_last_appointment",
+            "last_appointment_id",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_uuid7_str)
+    event_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("defence_calendar_event.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    teacher_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("teacher.id", ondelete="RESTRICT"),
+        nullable=False,
+    )
+    last_appointment_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("defence_appointment.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    removed_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), nullable=True)
+    removed_revision: Mapped[int | None] = mapped_column(Integer(), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=utc_now)
+    updated_at: Mapped[datetime] = mapped_column(
+        UTCDateTime(),
+        nullable=False,
+        default=utc_now,
+        onupdate=utc_now,
+    )
+
+    def __repr__(self) -> str:
+        return (
+            "DefenceCalendarParticipant("
+            f"event_id={self.event_id!r}, teacher_id={self.teacher_id!r})"
+        )

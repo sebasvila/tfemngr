@@ -217,18 +217,24 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       ]),
     );
 
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
 
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     const dossierLink = screen.getByRole("link", {
       name: "Open dossier for Reliable systems",
     });
-    expect(dossierLink).toHaveAttribute("href", "/my-defence/dossier/attempt-1");
+    expect(dossierLink).toHaveAttribute(
+      "href",
+      "/my-defence/dossier/attempt-1?from=committee",
+    );
     fireEvent.click(dossierLink);
 
     expect(
       await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to committee participation" }),
+    ).toHaveAttribute("href", "/my-defence?tab=committee");
     for (const name of [
       "Manuscript and auxiliary material",
       "Private approver notice",
@@ -313,6 +319,25 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     expect(screen.getByText("Provisional")).toBeInTheDocument();
     expect(screen.queryByText(/^Confirmed/)).not.toBeInTheDocument();
     expect(screen.queryByText("SHA-256")).not.toBeInTheDocument();
+  });
+
+  it("returns to Agenda when the dossier is opened from the agenda", async () => {
+    installFetchMock(
+      appRoutes(teacherSession, [
+        route("GET", "/api/v1/attempts/attempt-1/dossier", () =>
+          jsonResponse(dossier),
+        ),
+      ]),
+    );
+
+    renderRoute("/my-defence/dossier/attempt-1?from=agenda");
+
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Back to Agenda" }),
+    ).toHaveAttribute("href", "/my-defence");
   });
 
   it("shows an unscheduled dossier appointment with standard panel headings", async () => {
@@ -440,7 +465,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       ]),
     );
 
-    renderRoute("/my-defence");
+    renderRoute("/my-defence?tab=committee");
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Open dossier for Reliable systems" }),

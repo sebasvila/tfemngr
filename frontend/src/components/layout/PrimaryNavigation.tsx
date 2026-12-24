@@ -22,7 +22,6 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
     teacherWorkspace,
     approverQueueReader,
     pendingApproverCount,
-    activeCommitteeCount,
     pendingDecisionCount,
     unresolvedIssueCount,
     pendingReplacementCount,
@@ -116,13 +115,10 @@ export function PrimaryNavigation({ model }: { model: LayoutNavModel }) {
             <NavLink
               to="/my-defence"
               className={navLink}
-              title={compact ? t("nav.committeeService") : undefined}
+              title={compact ? t("nav.agenda") : undefined}
             >
               {compact ? <CompactNavIcon name="thesis" /> : null}
-              <span>{t("nav.committeeService")}</span>
-              {activeCommitteeCount > 0 ? (
-                <span className="nav-count">{activeCommitteeCount}</span>
-              ) : null}
+              <span>{t("nav.agenda")}</span>
             </NavLink>
           ) : null}
           {approverQueueReader ? (

@@ -269,7 +269,7 @@ describe("action-first home", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open committee participation" }),
-    ).toHaveAttribute("href", "/my-defence");
+    ).toHaveAttribute("href", "/my-defence?tab=committee");
   });
 
   it("shows pending submission reviews in the home action list", async () => {

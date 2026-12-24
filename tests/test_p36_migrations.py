@@ -19,6 +19,7 @@ PHASE3_REVISIONS = (
     "0044_co_advisor_and_oversight_access",
     "0045_review_text_limits",
     "0046_text_length_categories",
+    "0047_defence_calendar_agenda",
 )
 
 

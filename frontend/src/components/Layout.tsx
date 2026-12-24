@@ -6,13 +6,8 @@ import { isSuperuser, nextStepPath, useAuth } from "../auth/session";
 import { useDialogFocus } from "./useDialogFocus";
 import { useI18n } from "../i18n";
 import {
-  activeCommitteeMemberships,
-  myCommitteesQueryKey,
-} from "../features/committees/active";
-import {
   listCommitteeIssues,
   listCommitteeReplacements,
-  listMyCommittees,
 } from "../features/committees/api";
 import { useApproverQueueSummary } from "../features/reviews/queries";
 import { useConfidentialityRequests, useTopicRequests } from "../features/tfe/queries";
@@ -159,14 +154,6 @@ export function Layout() {
   }, [pageLabel, t]);
   const accountLabel = session?.user.display_name ?? "";
   const separateWorkspace = location.pathname.endsWith("/workspace");
-  const activeCommitteesQuery = useQuery({
-    queryKey: myCommitteesQueryKey(session?.user.id),
-    queryFn: () => listMyCommittees(),
-    enabled: Boolean(fullSession && teacherWorkspace),
-  });
-  const activeCommitteeCount = activeCommitteeMemberships(
-    activeCommitteesQuery.data?.items ?? [],
-  ).length;
   const approverQueueQuery = useApproverQueueSummary({
     enabled: Boolean(fullSession && approverQueueReader),
   });
@@ -231,7 +218,6 @@ export function Layout() {
     teacherWorkspace,
     approverQueueReader,
     pendingApproverCount,
-    activeCommitteeCount,
     pendingDecisionCount,
     unresolvedIssueCount,
     pendingReplacementCount,

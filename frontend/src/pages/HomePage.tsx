@@ -50,7 +50,7 @@ export function HomePage() {
       titleKey: "p27.home.staffTitle",
       bodyKey: "p27.home.staffBody",
       actionKey: "p27.home.staffAction",
-      actionHref: "/my-defence",
+      actionHref: "/my-defence?tab=committee",
       actionSecondary: true,
       icon: "clock",
     });

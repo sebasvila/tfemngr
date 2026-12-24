@@ -622,6 +622,7 @@ export const tfe = {
   "tfe.thesis.backRegistrar": "Tornar a la Secretaria acadèmica",
   "tfe.thesis.backMyThesis": "Tornar al meu TFE",
   "tfe.thesis.backCommitteeService": "Tornar a la participació en tribunals",
+  "tfe.thesis.backAgenda": "Tornar a l'agenda",
   "tfe.thesis.backCommitteeReview": "Tornar a les incidències de tribunals",
   "tfe.thesis.backCommitteeReplacements":
     "Tornar a les substitucions de tribunals",

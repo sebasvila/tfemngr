@@ -111,6 +111,7 @@ from backend.modules.registrar.service import (
     create_task_item_in_transaction,
     update_task_item_status,
 )
+from backend.modules.scheduling import calendar as scheduling_calendar
 from backend.modules.scheduling import repository as scheduling_repository
 from backend.modules.scheduling.constraints import (
     appointment_rules_error,
@@ -2221,6 +2222,13 @@ class CommitteeService:
             session.flush()
             appointment.superseded_by_id = new_appointment.id
             replacement.new_appointment_id = new_appointment.id
+            if new_appointment.state == DefenceAppointmentState.CONFIRMED.value:
+                scheduling_calendar.record_defence_calendar_change(
+                    session,
+                    attempt_id=target.attempt_id,
+                    appointment_id=new_appointment.id,
+                    changed_at=now,
+                )
             record_audit(
                 session,
                 action="defence.appointment.superseded",

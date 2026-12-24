@@ -111,6 +111,25 @@
 .my-defence-committees-table th:nth-child(4) { width: 19%; }
 .my-defence-committees-table th:nth-child(5) { width: 16%; }
 .my-defence-committees-table th:nth-child(6) { width: 100px; }
+.my-defence-agenda-panel .panel-heading-actions { flex: none; }
+.my-defence-agenda-group + .my-defence-agenda-group { margin-top: 18px; }
+.my-defence-agenda-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--ink-3); font-family: var(--sans); font-size: var(--type-table-header); font-weight: 800; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }
+.my-defence-agenda-table { table-layout: fixed; }
+.my-defence-agenda-table .overview-title { display: block; }
+.my-defence-agenda-table th:nth-child(1) { width: 18%; }
+.my-defence-agenda-table th:nth-child(2) { width: 36%; }
+.my-defence-agenda-table th:nth-child(3) { width: 14%; }
+.my-defence-agenda-table th:nth-child(4) { width: 14%; }
+.my-defence-agenda-table th:nth-child(5) { width: 84px; }
+.agenda-when-date { display: block; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-strong); line-height: 1.3; }
+.agenda-past-badge { margin-top: 4px; }
+.my-defence-agenda-table .agenda-role-tag { justify-self: start; }
+.agenda-role-tag.is-supervision { border-color: #b9d8c3; background: var(--ok-bg); color: var(--ok); }
+.agenda-room-cell { display: block; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-label); line-height: 1.3; }
+.my-defence-agenda-table tr.is-past td { background: var(--surface-2); color: var(--muted); }
+.my-defence-agenda-table tr.is-past td:first-child { box-shadow: inset 3px 0 0 var(--line-strong); }
+.my-defence-agenda-table tr.is-past .overview-title { color: var(--ink-3); }
+.my-defence-agenda-table tr.is-past .agenda-when-date { color: var(--ink-3); }
 .committee-members { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .committee-members li { display: flex; align-items: center; gap: 9px; }
 .committee-member-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: .68rem; font-weight: 800; letter-spacing: .02em; }

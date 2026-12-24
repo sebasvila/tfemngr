@@ -622,6 +622,7 @@ export const tfe = {
   "tfe.thesis.backRegistrar": "Back to Registrar's Office",
   "tfe.thesis.backMyThesis": "Back to My thesis",
   "tfe.thesis.backCommitteeService": "Back to Committee participation",
+  "tfe.thesis.backAgenda": "Back to Agenda",
   "tfe.thesis.backCommitteeReview": "Back to committee issues",
   "tfe.thesis.backCommitteeReplacements": "Back to committee replacements",
   "tfe.thesis.backCommittees": "Back to committees",

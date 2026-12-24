@@ -220,6 +220,7 @@ export const p35 = {
   "p35.dossier.notAvailable": "The defence dossier is not available yet.",
   "p35.dossier.notAvailableHelp": "The dossier becomes available to the current committee and academic oversight after the submission is approved for defence.",
   "p35.dossier.backToCommittees": "Back to committee participation",
+  "p35.dossier.backToAgenda": "Back to Agenda",
   "p35.dossier.backToThesis": "Back to thesis",
   "p35.dossier.student": "Student",
   "p35.dossier.degree": "Degree",

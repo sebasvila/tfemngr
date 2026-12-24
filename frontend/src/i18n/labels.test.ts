@@ -86,6 +86,8 @@ describe("translation label maps", () => {
     expect(english["nav.oversightGroup"]).toBe("Oversight");
     expect(catalan["nav.oversightGroup"]).toBe("Supervisió");
     expect(english["nav.committeeService"]).toBe("Committee participation");
+    expect(english["nav.agenda"]).toBe("Agenda");
+    expect(catalan["nav.agenda"]).toBe("Agenda");
     expect(english["tfe.thesis.thesisStatus"]).toBe("Thesis status");
     expect(catalan["tfe.thesis.thesisStatus"]).toBe("Estat del treball");
     expect(english["tfe.thesis.submission"]).toBe("Submission");

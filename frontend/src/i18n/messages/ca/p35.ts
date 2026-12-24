@@ -208,9 +208,11 @@ export const p35 = {
   "p35.exceptional.exceptionId": "Identificador de l'aprovació excepcional",
   "p35.exceptional.approvedAt": "Aprovat el",
   "p35.exceptional.action": "Aprovació excepcional",
-  "p35.exceptional.actionFor": "Aprovació excepcional per a {{title}}",
+  "p35.exceptional.actionFor": "Obrir l'aprovació excepcional per a {{title}}",
+  "p35.exceptional.actionTooltip": "Obrir l'aprovació excepcional",
 
-  "p35.dossier.actionFor": "Dossier de {{title}}",
+  "p35.dossier.action": "Obrir el dossier",
+  "p35.dossier.actionFor": "Obrir el dossier de {{title}}",
   "p35.dossier.kicker": "Dossier de defensa",
   "p35.dossier.title": "Dossier de defensa",
   "p35.dossier.metadataTitle": "Metadades del dossier",
@@ -270,7 +272,8 @@ export const p35 = {
   "p35.accessLog.scope.vicdean_oversight": "Supervisió del vicedegà",
   "p35.accessLog.scope.degree_coordinator_oversight": "Supervisió del coordinador de titulació",
   "p35.accessLog.backToThesis": "Torna al treball",
-  "p35.accessLog.actionFor": "Registre d'accés de {{title}}",
+  "p35.accessLog.action": "Obrir el registre d'accés",
+  "p35.accessLog.actionFor": "Obrir el registre d'accés de {{title}}",
 
   "p35.outbox.submissionSubmitted": "Lliurament pendent de revisió",
   "p35.outbox.submissionApproved": "Lliurament aprovat per a la defensa",

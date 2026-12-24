@@ -258,7 +258,7 @@ describe("registrar CSV imports", () => {
     renderRoute("/registrar/imports");
 
     await screen.findByText("eligibility.csv");
-    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for eligibility.csv" }));
     fireEvent.click(screen.getByRole("button", { name: "Apply batch" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(
@@ -304,7 +304,7 @@ describe("registrar CSV imports", () => {
     renderRoute("/registrar/imports");
 
     await screen.findByText("eligibility.csv");
-    fireEvent.click(screen.getByRole("button", { name: "Actions" }));
+    fireEvent.click(screen.getByRole("button", { name: "More actions for eligibility.csv" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard batch" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(

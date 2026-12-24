@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
 import { Drawer } from "../../components/Drawer";
+import { Icon } from "../../components/Icon";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { SelectField } from "../../components/SelectField";
 import { StatusBadge } from "../../components/StatusBadge";
@@ -76,26 +77,6 @@ function appointmentDate(
 
 function isAttention(row: Row) {
   return !row.committee || !row.appointment || row.appointment.state === "CANCELLED";
-}
-
-function HistoryIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="8" />
-      <path d="M12 7v5l3 2" />
-      <path d="M5 5v4h4" />
-    </svg>
-  );
-}
-
-function ThesisIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 3h8l4 4v14H6z" />
-      <path d="M14 3v4h4" />
-      <path d="M9 12h6M9 16h6" />
-    </svg>
-  );
 }
 
 function CommitteeMembers({
@@ -191,21 +172,21 @@ function RowActions({
   return (
     <div className="committee-defence-actions">
       <button
-        className="overview-detail-link"
+        className="icon-action icon-action--dense"
         type="button"
         onClick={onHistory}
         aria-label={t("tfe.committeeDefence.historyAction", { title: row.title })}
-        title={t("tfe.committeeDefence.history")}
+        title={t("tfe.committeeDefence.historyTooltip")}
       >
-        <HistoryIcon />
+        <Icon name="history" />
       </button>
       <Link
-        className="overview-detail-link"
+        className="icon-action icon-action--dense"
         to={`/theses/${row.thesis_id}?from=committee-defence`}
         aria-label={t("tfe.committeeDefence.openThesisAction", { title: row.title })}
         title={t("tfe.committeeDefence.openThesis")}
       >
-        <ThesisIcon />
+        <Icon name="thesis" />
       </Link>
     </div>
   );

@@ -226,7 +226,15 @@ describe("slots administration", () => {
     );
     expect(await screen.findByText("Room blackout saved.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Release blackout" }));
+    const releaseButton = screen.getByRole("button", {
+      name: /^Release blackout for AULA-1 — Aula 1 ·/,
+    });
+    expect(releaseButton).toHaveAttribute("title", "Release blackout");
+    expect(
+      releaseButton.querySelector('svg[data-icon="releaseBlackout"]'),
+    ).not.toBeNull();
+    expect(releaseButton).toHaveClass("icon-action--neutral");
+    fireEvent.click(releaseButton);
     const dialog = await screen.findByRole("alertdialog");
     expect(
       within(dialog).getByText(/AULA-1 — Aula 1/),

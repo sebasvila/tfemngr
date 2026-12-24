@@ -208,9 +208,11 @@ export const p35 = {
   "p35.exceptional.exceptionId": "Exceptional approval ID",
   "p35.exceptional.approvedAt": "Approved at",
   "p35.exceptional.action": "Exceptional approval",
-  "p35.exceptional.actionFor": "Exceptional approval for {{title}}",
+  "p35.exceptional.actionFor": "Open exceptional approval for {{title}}",
+  "p35.exceptional.actionTooltip": "Open exceptional approval",
 
-  "p35.dossier.actionFor": "Dossier for {{title}}",
+  "p35.dossier.action": "Open dossier",
+  "p35.dossier.actionFor": "Open dossier for {{title}}",
   "p35.dossier.kicker": "Defence dossier",
   "p35.dossier.title": "Defence dossier",
   "p35.dossier.metadataTitle": "Dossier metadata",
@@ -270,7 +272,8 @@ export const p35 = {
   "p35.accessLog.scope.vicdean_oversight": "Vice-dean oversight",
   "p35.accessLog.scope.degree_coordinator_oversight": "Degree coordinator oversight",
   "p35.accessLog.backToThesis": "Back to thesis",
-  "p35.accessLog.actionFor": "Access log for {{title}}",
+  "p35.accessLog.action": "Open access log",
+  "p35.accessLog.actionFor": "Open access log for {{title}}",
 
   "p35.outbox.submissionSubmitted": "Submission awaiting review",
   "p35.outbox.submissionApproved": "Submission approved for defence",

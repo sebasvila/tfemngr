@@ -379,6 +379,7 @@ export function TeacherTopics() {
                           label={t("common.moreActionsFor", {
                             name: topic.title,
                           })}
+                          tooltip={t("common.moreActions")}
                           actions={offerActions}
                           inlineFrom={1000}
                           trailing={
@@ -386,6 +387,7 @@ export function TeacherTopics() {
                               label={t("tfe.topic.openDetails", {
                                 title: topic.title,
                               })}
+                              tooltip={t("tfe.topic.openDetailsTooltip")}
                               onClick={() => setAbstractTopic(topic)}
                             />
                           }
@@ -498,6 +500,7 @@ export function TeacherTopics() {
                           label={t("common.moreActionsFor", {
                             name: thesis?.student_name ?? topic.title,
                           })}
+                          tooltip={t("common.moreActions")}
                           actions={assignedActions}
                           inlineFrom={1000}
                         />

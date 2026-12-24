@@ -10,6 +10,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { Icon } from "./Icon";
+
 type MenuPosition = {
   top: number;
   left: number;
@@ -28,10 +30,13 @@ function focusableItems(panel: HTMLDivElement | null): HTMLElement[] {
  */
 export function RowMenu({
   label,
+  tooltip,
   children,
 }: {
   /** Accessible name for the trigger, usually "More actions for …". */
   label: string;
+  /** Visible concise tooltip for the icon-only trigger. */
+  tooltip?: string;
   children: ReactNode;
 }) {
   const panelId = useId();
@@ -143,11 +148,12 @@ export function RowMenu({
         className="row-menu-trigger"
         type="button"
         aria-label={label}
+        title={tooltip}
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
       >
-        ···
+        <Icon name="ellipsis" />
       </button>
       {open
         ? createPortal(

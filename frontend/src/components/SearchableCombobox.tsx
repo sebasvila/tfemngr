@@ -13,6 +13,7 @@ import {
   type FieldRequirementKind,
 } from "./FieldRequirement";
 import { useI18n } from "../i18n";
+import { Icon } from "./Icon";
 
 export type SearchableOption = {
   id: string;
@@ -295,7 +296,7 @@ export function SearchableCombobox({
         <div className="combobox-control-wrap">
           {open ? (
             <div className="combobox-control is-open">
-              <span className="combobox-search-icon" aria-hidden="true">⌕</span>
+              <span className="combobox-search-icon" aria-hidden="true"><Icon name="search" size="xs" /></span>
               <input
                 ref={inputRef}
                 id={fieldId}
@@ -322,16 +323,17 @@ export function SearchableCombobox({
                   type="button"
                   className="combobox-clear"
                   aria-label={t("common.combobox.clear")}
+                  title={t("common.combobox.clear")}
                   onClick={() => {
                     onChange(null);
                     setQuery("");
                     inputRef.current?.focus();
                   }}
                 >
-                  ×
+                  <Icon name="close" size="xs" />
                 </button>
               ) : null}
-              <span className="combobox-chevron" aria-hidden="true">▾</span>
+              <span className="combobox-chevron" aria-hidden="true"><Icon name="chevronDown" size="xs" /></span>
             </div>
           ) : (
             <div className="combobox-control">
@@ -366,13 +368,14 @@ export function SearchableCombobox({
                   type="button"
                   className="combobox-clear combobox-clear-outside"
                   aria-label={t("common.combobox.clear")}
+                  title={t("common.combobox.clear")}
                   disabled={disabled}
                   onClick={() => onChange(null)}
                 >
-                  ×
+                  <Icon name="close" size="xs" />
                 </button>
               ) : null}
-              <span className="combobox-chevron" aria-hidden="true">▾</span>
+              <span className="combobox-chevron" aria-hidden="true"><Icon name="chevronDown" size="xs" /></span>
             </div>
           )}
         </div>

@@ -24,6 +24,7 @@
   "dependencies": {
     "@tanstack/react-query": "^5.104.5",
     "katex": "^0.19.1",
+    "lucide-react": "^1.96.0",
     "openapi-fetch": "^0.17.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",

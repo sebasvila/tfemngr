@@ -557,6 +557,10 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
     renderRoute("/");
     await screen.findByRole("heading", { name: "Home" });
     expect(document.querySelector(".app-shell")).toHaveClass("is-compact");
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    expect(signOut).toHaveAttribute("aria-label", "Sign out");
+    expect(signOut).toHaveAttribute("title", "Sign out");
+    expect(signOut.querySelector('svg[data-icon="signOut"]')).not.toBeNull();
   });
 
   it("titles an unknown address and keeps a single h1", async () => {
@@ -600,10 +604,13 @@ describe("WP6 role shell, locale switching, keyboard, and accessibility", () => 
 
     await screen.findByRole("heading", { name: "Home" });
     const menu = screen.getByRole("button", { name: "Menu" });
+    expect(menu).toHaveAttribute("title", "Menu");
+    expect(menu.querySelector('svg[data-icon="menu"]')).not.toBeNull();
     fireEvent.click(menu);
     expect(menu).toHaveAttribute("aria-expanded", "true");
 
     const close = screen.getByRole("button", { name: "Close menu" });
+    expect(close).toHaveAttribute("title", "Close menu");
     expect(close).toHaveFocus();
 
     fireEvent.keyDown(close, { key: "Escape" });

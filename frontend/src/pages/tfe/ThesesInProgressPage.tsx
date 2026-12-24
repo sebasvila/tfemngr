@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { CountChip } from "../../components/CountChip";
+import { Icon } from "../../components/Icon";
 import { ProblemAlert } from "../../components/ProblemAlert";
 import { StatusBadge } from "../../components/StatusBadge";
 import { useI18n } from "../../i18n";
@@ -229,28 +230,14 @@ export function ThesesInProgressPage() {
                     >
                       <div className="row-actions">
                         <Link
-                          className="row-icon-link"
+                          className="icon-action"
                           to={`/theses/${thesis.id}`}
                           aria-label={t("tfe.progress.openThesis", {
                             title: thesis.title,
                           })}
-                          title={t("tfe.progress.openThesis", {
-                            title: thesis.title,
-                          })}
+                          title={t("tfe.progress.openThesisTooltip")}
                         >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <path d="M6 3h8l4 4v14H6z" />
-                            <path d="M14 3v4h4" />
-                            <path d="M9 13h6M9 17h4" />
-                          </svg>
+                          <Icon name="thesis" />
                         </Link>
                       </div>
                     </td>

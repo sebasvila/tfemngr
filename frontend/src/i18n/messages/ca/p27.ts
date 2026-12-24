@@ -108,7 +108,7 @@ export const p27 = {
   "p27.committees.issueClosed": "Tancat el {{date}}",
   "p27.committees.issueCloses": "Tanca {{date}}",
   "p27.committees.openThesis": "Obrir el treball",
-  "p27.committees.openThesisFor": "Obrir el treball: {{thesis}}",
+  "p27.committees.openThesisFor": "Obrir el treball de {{thesis}}",
   "p27.committees.issue": "Incidència",
   "p27.committees.issueOpenStatus": "Oberta",
   "p27.committees.issueResolved": "Resolta",

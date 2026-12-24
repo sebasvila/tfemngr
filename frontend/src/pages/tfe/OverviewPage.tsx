@@ -5,8 +5,8 @@ import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { CountChip } from "../../components/CountChip";
 import { SelectField } from "../../components/SelectField";
-import { DossierIcon } from "../../components/DossierLinkIcon";
 import { Drawer } from "../../components/Drawer";
+import { Icon } from "../../components/Icon";
 import { MarkdownText } from "../../components/MarkdownText";
 import { StatusText } from "../../components/StatusText";
 import { Tabs } from "../../components/Tabs";
@@ -287,26 +287,6 @@ function OverviewFilters({
 function uniqueDegrees(values: (string | null | undefined)[]) {
   return Array.from(new Set(values.filter(Boolean) as string[])).sort((a, b) =>
     a.localeCompare(b),
-  );
-}
-
-function ExceptionalApprovalIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 3l7 3v5c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6z" />
-      <path d="M12 8v5M12 16h.01" />
-    </svg>
-  );
-}
-
-function AccessLogIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4h14v16H5z" />
-      <path d="M8 8h8M8 12h5M8 16h3" />
-      <circle cx="15.5" cy="15.5" r="2.3" />
-      <path d="M17.2 17.2L20 20" />
-    </svg>
   );
 }
 
@@ -598,9 +578,10 @@ export function OverviewPage() {
                           </td>
                           <td className="overview-detail-cell">
                             <TopicDetailButton
-                              label={t("tfe.overview.openOffer", {
+                              label={t("tfe.topic.openDetails", {
                                 title: topic.title,
                               })}
+                              tooltip={t("tfe.topic.openDetailsTooltip")}
                               onClick={() => setOfferTopic(topic)}
                             />
                           </td>
@@ -758,7 +739,7 @@ export function OverviewPage() {
                               {isViceDean &&
                               thesis.exceptional_approval_version_id ? (
                                 <Link
-                                  className="overview-detail-link overview-exceptional-link"
+                                  className="icon-action icon-action--dense overview-exceptional-link"
                                   to={withOverviewOrigin(
                                     `/submission-versions/${thesis.exceptional_approval_version_id}/exceptional-approval`,
                                     "theses",
@@ -767,16 +748,14 @@ export function OverviewPage() {
                                     "p35.exceptional.actionFor",
                                     { title: thesis.title },
                                   )}
-                                  title={t("p35.exceptional.actionFor", {
-                                    title: thesis.title,
-                                  })}
+                                  title={t("p35.exceptional.actionTooltip")}
                                 >
-                                  <ExceptionalApprovalIcon />
+                                  <Icon name="exceptionalApproval" />
                                 </Link>
                               ) : null}
                               {canOpenDossier && thesis.dossier_attempt_id ? (
                                 <Link
-                                  className="overview-detail-link overview-dossier-link"
+                                  className="icon-action icon-action--dense overview-dossier-link"
                                   to={withOverviewOrigin(
                                     `/my-defence/dossier/${thesis.dossier_attempt_id}`,
                                     "theses",
@@ -784,16 +763,14 @@ export function OverviewPage() {
                                   aria-label={t("p35.dossier.actionFor", {
                                     title: thesis.title,
                                   })}
-                                  title={t("p35.dossier.actionFor", {
-                                    title: thesis.title,
-                                  })}
+                                  title={t("p35.dossier.action")}
                                 >
-                                  <DossierIcon />
+                                  <Icon name="dossier" />
                                 </Link>
                               ) : null}
                               {canReadAccessLog && thesis.access_log_version_id ? (
                                 <Link
-                                  className="overview-detail-link overview-access-log-link"
+                                  className="icon-action icon-action--dense overview-access-log-link"
                                   to={withOverviewOrigin(
                                     `/submission-versions/${thesis.access_log_version_id}/access-log`,
                                     "theses",
@@ -801,15 +778,13 @@ export function OverviewPage() {
                                   aria-label={t("p35.accessLog.actionFor", {
                                     title: thesis.title,
                                   })}
-                                  title={t("p35.accessLog.actionFor", {
-                                    title: thesis.title,
-                                  })}
+                                  title={t("p35.accessLog.action")}
                                 >
-                                  <AccessLogIcon />
+                                  <Icon name="accessLog" />
                                 </Link>
                               ) : null}
                               <Link
-                                className="overview-detail-link"
+                                className="icon-action icon-action--dense"
                                 to={withOverviewOrigin(
                                   `/theses/${thesis.id}`,
                                   "theses",
@@ -817,15 +792,9 @@ export function OverviewPage() {
                                 aria-label={t("tfe.overview.openThesis", {
                                   title: thesis.title,
                                 })}
-                                title={t("tfe.overview.openThesis", {
-                                  title: thesis.title,
-                                })}
+                                title={t("tfe.overview.openThesisTooltip")}
                               >
-                                <svg viewBox="0 0 24 24" aria-hidden="true">
-                                  <path d="M6 3h8l4 4v14H6z" />
-                                  <path d="M14 3v4h4" />
-                                  <path d="M9 12h6M9 16h6" />
-                                </svg>
+                                <Icon name="thesis" />
                               </Link>
                             </div>
                           </td>

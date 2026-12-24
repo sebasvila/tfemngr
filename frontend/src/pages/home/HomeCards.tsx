@@ -1,32 +1,20 @@
 import { Link } from "react-router-dom";
 
+import { Icon } from "../../components/Icon";
+import type { IconName } from "../../components/iconRegistry";
 import { useI18n } from "../../i18n";
 import { HOME_SCOPE_KEYS } from "../../i18n/labels";
 import type { TranslationKey } from "../../i18n/resources";
 import type { HomeStateCard, HomeTask } from "./homeView";
 
+const STATE_ICONS: Record<HomeStateCard["icon"], IconName> = {
+  check: "check",
+  clock: "clock",
+  search: "search",
+};
+
 function StateIcon({ kind }: { kind: HomeStateCard["icon"] }) {
-  if (kind === "check") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m5 12 4 4L19 6" />
-      </svg>
-    );
-  }
-  if (kind === "clock") {
-    return (
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <circle cx="12" cy="12" r="8" />
-        <path d="M12 7v5l3 2" />
-      </svg>
-    );
-  }
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" />
-      <path d="M8 4v16" />
-    </svg>
-  );
+  return <Icon name={STATE_ICONS[kind]} />;
 }
 
 export function TaskCard({

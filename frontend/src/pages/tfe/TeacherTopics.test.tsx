@@ -179,11 +179,14 @@ describe("teacher topic tabs", () => {
     installTeacherTopics([{ ...topic, abstract: "Full abstract text." }]);
     renderTfe("/topics");
 
-    fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Open the offer details for Reliable systems",
-      }),
-    );
+    const detailButton = await screen.findByRole("button", {
+      name: "Open offer details for Reliable systems",
+    });
+    expect(detailButton).toHaveAttribute("title", "Open offer details");
+    expect(
+      detailButton.querySelector('svg[data-icon="topicDetail"]'),
+    ).not.toBeNull();
+    fireEvent.click(detailButton);
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Full abstract text.")).toBeInTheDocument();
@@ -201,7 +204,7 @@ describe("teacher topic tabs", () => {
     ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", {
-        name: "Open the offer details for Reliable systems",
+        name: "Open offer details for Reliable systems",
       }),
     ).toBeInTheDocument();
   });

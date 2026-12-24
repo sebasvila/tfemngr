@@ -4,6 +4,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import type { components } from "../../api/schema";
 import { ActionFeedback } from "../../components/ActionFeedback";
+import { Icon } from "../../components/Icon";
+import type { IconName } from "../../components/iconRegistry";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { Tabs } from "../../components/Tabs";
 import { tabPanelProps } from "../../components/tabIds";
@@ -88,11 +90,16 @@ type ProcessTrackProps = {
   className?: string;
 };
 
-function stageGlyph(state: StageState): string {
-  if (state === "done") return "✓";
-  if (state === "failed") return "!";
-  if (state === "current" || state === "scheduled") return "•";
-  return "";
+const STAGE_ICONS: Partial<Record<StageState, IconName>> = {
+  done: "check",
+  failed: "alert",
+  current: "dot",
+  scheduled: "dot",
+};
+
+function StageIcon({ state }: { state: StageState }) {
+  const name = STAGE_ICONS[state];
+  return name ? <Icon name={name} size="xs" /> : null;
 }
 
 function ProcessTrack({ stages, className = "" }: ProcessTrackProps) {
@@ -111,7 +118,7 @@ function ProcessTrack({ stages, className = "" }: ProcessTrackProps) {
           aria-current={stage.state === "current" ? "step" : undefined}
         >
           <span className="stage-dot" aria-hidden="true">
-            {stageGlyph(stage.state)}
+            <StageIcon state={stage.state} />
           </span>
           <span className="stage-title">{t(stage.key)}</span>
           <span className="stage-date">
@@ -165,7 +172,7 @@ function ProcessMobileStage({ stage }: { stage: ProcessStage }) {
     >
       <span className="process-mobile-rail" aria-hidden="true" />
       <span className="process-mobile-dot" aria-hidden="true">
-        {stageGlyph(stage.state)}
+        <StageIcon state={stage.state} />
       </span>
       <span className="process-mobile-copy">
         <strong>{t(stage.key)}</strong>

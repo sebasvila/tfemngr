@@ -7,6 +7,7 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FieldLabel } from "../components/FieldRequirement";
 import { REFERENCE_MAX_CHARS } from "../forms/textLimits";
 import { CountChip } from "../components/CountChip";
+import { Icon } from "../components/Icon";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { SelectField } from "../components/SelectField";
 import { LocalizedError } from "../errors";
@@ -488,6 +489,16 @@ export function SlotsPage() {
         locale,
       )} · ${timeLabel(releaseTarget.start_time)}–${timeLabel(releaseTarget.end_time)}`
     : "";
+  const blackoutLabel = (item: RoomBlackout) => {
+    const room = roomById.get(item.room_id);
+    const roomLabel = room
+      ? `${room.code} — ${room.name}`
+      : item.room_id;
+    return `${roomLabel} · ${formatSchoolWeekdayDate(
+      item.slot_date,
+      locale,
+    )} · ${timeLabel(item.start_time)}–${timeLabel(item.end_time)}`;
+  };
 
   return (
     <div className="page-stack">
@@ -963,25 +974,16 @@ export function SlotsPage() {
                       <td><span className="readonly-inline">{item.reason}</span></td>
                       <td className="row-actions-cell">
                         <button
-                          className="icon-button"
+                          className="icon-action icon-action--neutral"
                           type="button"
-                          aria-label={t("slots.release")}
+                          aria-label={t("slots.releaseFor", {
+                            target: blackoutLabel(item),
+                          })}
                           title={t("slots.release")}
                           disabled={releasingId === item.id}
                           onClick={() => setReleaseTarget(item)}
                         >
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                          >
-                            <rect x="5" y="11" width="14" height="10" rx="2" />
-                            <path d="M8 11V7a4 4 0 0 1 7.2-2.4" />
-                          </svg>
+                          <Icon name="releaseBlackout" />
                         </button>
                       </td>
                     </tr>

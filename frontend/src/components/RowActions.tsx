@@ -27,12 +27,14 @@ export type RowActionBreakpoints = Partial<Record<number, number>>;
  */
 export function RowActions({
   label,
+  tooltip,
   actions,
   notes = [],
   trailing,
   inlineFrom = 1100,
 }: {
   label: string;
+  tooltip?: string;
   actions: RowAction[];
   notes?: RowActionNote[];
   /** A direct icon or link that stays outside the overflow menu. */
@@ -71,7 +73,7 @@ export function RowActions({
           ))}
         </>
       ) : (
-        <RowMenu label={label}>
+        <RowMenu label={label} tooltip={tooltip}>
           {actions.map((action) => (
             <Fragment key={action.key}>{action.node}</Fragment>
           ))}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
+import { Icon } from "./Icon";
 import { useI18n } from "../i18n";
 import type { Locale } from "../i18n/resources";
 
@@ -52,9 +53,10 @@ export function LocaleSwitcher() {
             type="button"
             className="locale-error-dismiss"
             aria-label={t("common.close")}
+            title={t("common.close")}
             onClick={() => setError(null)}
           >
-            ×
+            <Icon name="close" size="xs" />
           </button>
         </span>
       ) : null}

@@ -14,6 +14,7 @@ import {
   type FieldRequirementKind,
 } from "./FieldRequirement";
 import { useI18n } from "../i18n";
+import { Icon } from "./Icon";
 import {
   formatClock,
   formatSchoolWeekdayDate,
@@ -280,12 +281,13 @@ export function SlotPickerField({
               type="button"
               className="combobox-clear combobox-clear-outside"
               aria-label={t("common.combobox.clear")}
+              title={t("common.combobox.clear")}
               onClick={() => onChange(null)}
             >
-              ×
+              <Icon name="close" size="xs" />
             </button>
           ) : null}
-          <span className="combobox-chevron" aria-hidden="true">▾</span>
+          <span className="combobox-chevron" aria-hidden="true"><Icon name="chevronDown" size="xs" /></span>
         </div>
 
         {open ? (
@@ -375,7 +377,7 @@ export function SlotPickerField({
                             </strong>
                             {isSelected ? (
                               <span className="slot-option-check" aria-hidden="true">
-                                ✓
+                                <Icon name="check" />
                               </span>
                             ) : null}
                           </div>

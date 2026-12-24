@@ -976,7 +976,7 @@ test("slots administration form", async ({ page }, testInfo) => {
   await dayDialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dayDialog).toBeHidden();
   await expect(
-    page.getByRole("button", { name: "Release blackout" }),
+    page.getByRole("button", { name: /^Release blackout for AULA-1 — Aula 1 ·/ }),
   ).toBeVisible();
   await capture(page, testInfo, "slots-administration");
 });
@@ -1144,7 +1144,7 @@ test("overview dense tables and mobile column reduction", async ({
 
   await page
     .getByRole("button", {
-      name: "Open the offer description for Reliable systems",
+      name: "Open offer details for Reliable systems",
     })
     .click();
   await expect(page.getByRole("dialog", { name: "Reliable systems" })).toBeVisible();
@@ -1176,7 +1176,7 @@ test("overview dense tables and mobile column reduction", async ({
     ).toBeVisible();
   }
   const thesisLink = page.getByRole("link", {
-    name: "Open the thesis description for Reliable systems",
+    name: "Open thesis for Reliable systems",
   });
   await expect(thesisLink).toBeVisible();
   await expect(thesisLink).toHaveAttribute(
@@ -1185,20 +1185,20 @@ test("overview dense tables and mobile column reduction", async ({
   );
   await expect(
     page.getByRole("link", {
-      name: "Exceptional approval for Reliable systems",
+      name: "Open exceptional approval for Reliable systems",
     }),
   ).toHaveAttribute(
     "href",
     "/submission-versions/version-2/exceptional-approval?from=overview&tab=theses",
   );
   await expect(
-    page.getByRole("link", { name: "Dossier for Reliable systems" }),
+    page.getByRole("link", { name: "Open dossier for Reliable systems" }),
   ).toHaveAttribute(
     "href",
     "/my-defence/dossier/overview-attempt-1?from=overview&tab=theses",
   );
   await expect(
-    page.getByRole("link", { name: "Access log for Reliable systems" }),
+    page.getByRole("link", { name: "Open access log for Reliable systems" }),
   ).toHaveAttribute(
     "href",
     "/submission-versions/version-2/access-log?from=overview&tab=theses",
@@ -1228,7 +1228,7 @@ test("overview Theses tab round trip and unknown fallback", async ({
   await page.getByRole("tab", { name: /Theses/ }).click();
   await expect(page).toHaveURL(/\/overview\?tab=theses$/);
   const thesisLink = page.getByRole("link", {
-    name: "Open the thesis description for Reliable systems",
+    name: "Open thesis for Reliable systems",
   });
   await expect(thesisLink).toHaveAttribute(
     "href",
@@ -1265,7 +1265,7 @@ test("overview Theses tab in Catalan", async ({ page }, testInfo) => {
   );
   await expect(page.getByText("A. Student (GINF)")).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Registre d'accés de Reliable systems" }),
+    page.getByRole("link", { name: "Obrir el registre d'accés de Reliable systems" }),
   ).toHaveAttribute(
     "href",
     "/submission-versions/version-2/access-log?from=overview&tab=theses",
@@ -1274,7 +1274,7 @@ test("overview Theses tab in Catalan", async ({ page }, testInfo) => {
   await capture(page, testInfo, "overview-theses-ca");
 
   await page
-    .getByRole("link", { name: "Obre la descripció del treball Reliable systems" })
+    .getByRole("link", { name: "Obrir el treball de Reliable systems" })
     .click();
   await expect(
     page.getByRole("link", { name: "Tornar a la visió general del TFE" }),
@@ -1326,7 +1326,7 @@ test("committee and defence overview", async ({ page }, testInfo) => {
 
   await page
     .getByRole("button", {
-      name: "Open the committee and appointment history for Reliable systems",
+      name: "Open committee and appointment history for Reliable systems",
     })
     .click();
   const drawer = page.getByRole("dialog");
@@ -1423,6 +1423,38 @@ test("committee and defence overview columns stay balanced at medium widths", as
   }
 });
 
+test("icon controls remain visible at tablet width", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the 768px tablet layout.",
+  );
+  await page.setViewportSize({ width: 768, height: 900 });
+  await installApi(page, sessionFor("VICEDEAN"), {
+    "/api/v1/tfe-overview/committee-defence": committeeDefenceOverview,
+  });
+  await page.goto("/committee-defence");
+  await expect(page.locator(".committee-defence-cards")).toBeVisible();
+  const history = page.getByRole("button", {
+    name: "Open committee and appointment history for Reliable systems",
+  });
+  await expect(history).toHaveAttribute("title", "Open history");
+  await expect(history.locator('svg[data-icon="history"]')).toBeVisible();
+  const thesis = page.getByRole("link", {
+    name: "Open thesis for Reliable systems",
+  });
+  await expect(thesis).toHaveAttribute("title", "Open thesis");
+  await expect(thesis.locator('svg[data-icon="thesis"]')).toBeVisible();
+  const overflow = await page.evaluate(
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+  await capture(page, testInfo, "committee-defence-overview-768");
+});
+
 test("overview keeps long titles inside the table", async ({
   page,
 }, testInfo) => {
@@ -1450,7 +1482,7 @@ test("overview keeps long titles inside the table", async ({
   await page.goto("/overview");
   await expect(
     page.getByRole("button", {
-      name: /Open the offer description for Un Titol/,
+      name: /Open offer details for Un Titol/,
     }),
   ).toBeVisible();
 
@@ -1499,7 +1531,7 @@ test("overview keeps long titles inside the table", async ({
   await page.getByRole("tab", { name: /Theses/ }).click();
   await expect(
     page.getByRole("link", {
-      name: /Exceptional approval for Un Titol/,
+      name: /Open exceptional approval for Un Titol/,
     }),
   ).toBeVisible();
   const theses = await measure(".overview-table-theses");
@@ -2974,8 +3006,8 @@ test("committee participation and availability exclusions", async ({ page }, tes
     committeeTable.locator('td[data-label="Student"] .overview-cell-text').first(),
   ).toHaveCSS("font-weight", "400");
   await expect(
-    committeeTable.getByRole("link", { name: "Dossier for Reliable systems" }),
-  ).toHaveClass("row-icon-link");
+    committeeTable.getByRole("link", { name: "Open dossier for Reliable systems" }),
+  ).toHaveClass("icon-action");
   await expect(page.getByText("Closes 17 Nov 2026")).toBeVisible();
   await expect(page.getByText("Medical leave.")).toBeVisible();
   await capture(page, testInfo, "committee-service");
@@ -3031,7 +3063,7 @@ test("committee issue queue", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Accept" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Dismiss" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Open thesis: Reliable systems" }),
+    page.getByRole("link", { name: "Open thesis for Reliable systems" }),
   ).toBeVisible();
   await capture(page, testInfo, "committee-review");
 });
@@ -3143,7 +3175,7 @@ test("clerk replacement queue", async ({ page }, testInfo) => {
   await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Reject" })).toBeVisible();
   await expect(
-    page.getByRole("link", { name: "Open thesis: Reliable systems" }),
+    page.getByRole("link", { name: "Open thesis for Reliable systems" }),
   ).toBeVisible();
   await capture(page, testInfo, "committee-replacements");
   await page.getByRole("button", { name: "Retry" }).click();

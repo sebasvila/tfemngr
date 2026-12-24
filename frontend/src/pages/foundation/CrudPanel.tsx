@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 
 import { isStaleVersionError } from "../../api/client";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
+import { Icon } from "../../components/Icon";
 import { Drawer } from "../../components/Drawer";
 import { FieldLabel, type FieldRequirementKind } from "../../components/FieldRequirement";
 import { SelectField } from "../../components/SelectField";
@@ -302,7 +303,7 @@ export function CrudPanel<T extends { id: string; version: number; status: Recor
           <div className="panel-heading-actions">
             {!readOnly ? (
               <button className="button" type="button" onClick={openCreate}>
-                <span aria-hidden="true">+ </span>
+                <Icon name="plus" className="button-leading-icon" />
                 {t("crud.create")}
               </button>
             ) : null}

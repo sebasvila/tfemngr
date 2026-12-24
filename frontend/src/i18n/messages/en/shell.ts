@@ -73,6 +73,7 @@ export const shell = {
   "common.edit": "Edit",
   "common.actions": "Actions",
   "common.moreActionsFor": "More actions for {{name}}",
+  "common.moreActions": "More actions",
   "common.enable": "Enable",
   "common.disable": "Disable",
   "common.retry": "Retry",

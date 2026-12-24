@@ -548,7 +548,10 @@ export function RegistrarImportsPage() {
                   </td>
                   <td className="row-actions-cell">
                     <RowActions
-                      label={t("tfe.imports.actionsColumn")}
+                      label={t("common.moreActionsFor", {
+                        name: batch.file_name,
+                      })}
+                      tooltip={t("common.moreActions")}
                       actions={actions}
                       inlineFrom={{ 2: 1100, 3: 1200, 4: 1400 }}
                     />

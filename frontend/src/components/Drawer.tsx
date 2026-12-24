@@ -6,6 +6,7 @@ import {
   useRef,
 } from "react";
 
+import { Icon } from "./Icon";
 import { useI18n } from "../i18n";
 import { useDialogFocus } from "./useDialogFocus";
 
@@ -108,8 +109,9 @@ export function Drawer({
             type="button"
             onClick={onClose}
             aria-label={t("common.close")}
+            title={t("common.close")}
           >
-            ×
+            <Icon name="close" size="md" />
           </button>
         </header>
         {content}

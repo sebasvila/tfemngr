@@ -50,6 +50,11 @@
   --pad-control-sm: 12px;
   --pad-control-md: 16px;
   --pad-chip: 8px;
+  --icon-size-xs: 14px;
+  --icon-size-sm: 16px;
+  --icon-size-md: 18px;
+  --icon-size-lg: 20px;
+  --icon-stroke: 1.75;
   --row-cell-pad-y: 10px;
   --table-chip-height: 22px;
   --row-hover: #f8f2e5;

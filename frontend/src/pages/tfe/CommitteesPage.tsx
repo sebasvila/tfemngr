@@ -422,7 +422,10 @@ export function CommitteesPage() {
                 </td>
                 <td className="row-actions-cell">
                   <RowActions
-                    label={t("common.actions")}
+                    label={t("common.moreActionsFor", {
+                      name: committee.thesis_title,
+                    })}
+                    tooltip={t("common.moreActions")}
                     actions={[
                       {
                         key: "review",

@@ -399,6 +399,7 @@ export function RequestsPage() {
             label={t("common.moreActionsFor", {
               name: teacherView ? request.student_name : request.topic_title,
             })}
+            tooltip={t("common.moreActions")}
             actions={rowActions}
             inlineFrom={1000}
             trailing={
@@ -407,6 +408,7 @@ export function RequestsPage() {
                   label={t("tfe.topic.openDetails", {
                     title: request.topic_title,
                   })}
+                  tooltip={t("tfe.topic.openDetailsTooltip")}
                   onClick={() => setTopicDetailId(request.topic_id)}
                 />
               ) : undefined

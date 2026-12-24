@@ -4,6 +4,7 @@ import { type FormEvent, useId, useState } from "react";
 import { isStaleVersionError } from "../api/client";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FieldLabel } from "../components/FieldRequirement";
+import { Icon } from "../components/Icon";
 import { TextAreaField } from "../components/TextAreaField";
 import { LINE_MAX_CHARS, PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
 import { ProblemAlert } from "../components/ProblemAlert";
@@ -279,19 +280,21 @@ function SchemeDraftEditor({
                   className="button button-secondary button-small"
                   type="button"
                   aria-label={t("p33.schemes.moveUp", { number: index + 1 })}
+                  title={t("p33.schemes.moveUpTooltip")}
                   disabled={index === 0}
                   onClick={() => moveDimension(index, -1)}
                 >
-                  ↑
+                  <Icon name="arrowUp" />
                 </button>
                 <button
                   className="button button-secondary button-small"
                   type="button"
                   aria-label={t("p33.schemes.moveDown", { number: index + 1 })}
+                  title={t("p33.schemes.moveDownTooltip")}
                   disabled={index === dimensions.length - 1}
                   onClick={() => moveDimension(index, 1)}
                 >
-                  ↓
+                  <Icon name="arrowDown" />
                 </button>
                 <button
                   className="button button-danger button-small"

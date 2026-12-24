@@ -266,7 +266,7 @@ describe("people policy", () => {
       await screen.findByRole("combobox", { name: /^Student\b/ }),
     ).toHaveTextContent("Student, Ada");
     expect(
-      screen.getByRole("combobox", { name: /^Topic requests\b/ }),
+      await screen.findByRole("combobox", { name: /^Topic requests\b/ }),
     ).toHaveValue("ALLOWED");
     expect(screen.queryByText("Version")).not.toBeInTheDocument();
     expect(screen.getAllByText(/Initial access/).length).toBeGreaterThan(0);

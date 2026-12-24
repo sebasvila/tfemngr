@@ -25,6 +25,13 @@ export default tseslint.config(
         "warn",
         { allowConstantExport: true }
       ],
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXOpeningElement[name.name='svg']",
+          message: "Use the shared Icon component instead of inline <svg>.",
+        },
+      ],
     },
   },
   {

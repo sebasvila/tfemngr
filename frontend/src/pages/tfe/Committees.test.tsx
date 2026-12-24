@@ -239,7 +239,7 @@ describe("committee console", () => {
       screen.getByRole("button", { name: "Run committee assignment" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
+      screen.getByRole("link", { name: "Open thesis for Reliable systems" }),
     ).toHaveAttribute("href", "/theses/thesis-1?from=committees");
 
     const runRow = screen.getByText("Call").closest("tr");

@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { NavLink } from "react-router-dom";
 
+import { Icon } from "../Icon";
 import { useI18n } from "../../i18n";
 import { CompactNavIcon } from "./CompactNavIcon";
 import { PrimaryNavigation } from "./PrimaryNavigation";
@@ -54,9 +55,10 @@ export function AuthenticatedSidebar({
           className="sidebar-close"
           type="button"
           aria-label={t("nav.closeMenu")}
+          title={t("nav.closeMenu")}
           onClick={onClose}
         >
-          ×
+          <Icon name="close" size="md" />
         </button>
       </div>
       <PrimaryNavigation model={model} />
@@ -98,9 +100,10 @@ export function AuthenticatedSidebar({
           className="sidebar-signout"
           onClick={onSignOut}
           disabled={signingOut}
+          aria-label={signingOut ? t("auth.signingOut") : t("auth.signOut")}
           title={signingOut ? t("auth.signingOut") : t("auth.signOut")}
         >
-          <span aria-hidden="true">↪</span>
+          <Icon name="signOut" />
           {!compact
             ? signingOut
               ? t("auth.signingOut")

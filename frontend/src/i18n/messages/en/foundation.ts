@@ -282,6 +282,7 @@ export const foundation = {
       "All defence dates are excluded. Include at least one date to generate slots.",
   "slots.noSlotsForDay": "No slots exist for this date.",
   "slots.release": "Release blackout",
+  "slots.releaseFor": "Release blackout for {{target}}",
   "slots.releaseTitle": "Release this room blackout?",
   "slots.releaseBody":
       "Release {{target}}? The room becomes available in these slots again.",

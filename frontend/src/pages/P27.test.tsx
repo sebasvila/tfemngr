@@ -698,17 +698,22 @@ describe("P2.7 scheduling and committee screens", () => {
       expect(student).toHaveClass("overview-cell-text");
     }
     const dossierLink = within(table).getByRole("link", {
-      name: "Dossier for Reliable systems",
+      name: "Open dossier for Reliable systems",
     });
     expect(dossierLink).toHaveAttribute(
       "href",
       "/my-defence/dossier/attempt-1",
     );
-    expect(dossierLink).toHaveClass("row-icon-link");
+    expect(dossierLink).toHaveClass("icon-action");
+    expect(dossierLink).toHaveAttribute("title", "Open dossier");
+    expect(dossierLink.querySelector('svg[data-icon="dossier"]')).not.toBeNull();
     expect(screen.getByText("Closes 17 Nov 2026")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
-    ).toHaveAttribute("href", "/theses/thesis-1?from=committee");
+    const thesisLink = screen.getByRole("link", {
+      name: "Open thesis for Reliable systems",
+    });
+    expect(thesisLink).toHaveAttribute("href", "/theses/thesis-1?from=committee");
+    expect(thesisLink).toHaveAttribute("title", "Open thesis");
+    expect(thesisLink.querySelector('svg[data-icon="thesis"]')).not.toBeNull();
     expect(screen.queryByText("Closed on 17 Nov 2026")).not.toBeInTheDocument();
     expect(screen.queryByText("Superseded thesis")).not.toBeInTheDocument();
     expect(screen.queryByText("Past thesis")).not.toBeInTheDocument();
@@ -1145,7 +1150,7 @@ describe("P2.7 scheduling and committee screens", () => {
       await screen.findByText("Reliable systems"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
+      screen.getByRole("link", { name: "Open thesis for Reliable systems" }),
     ).toHaveAttribute("href", "/theses/thesis-1?from=committee-review");
     fireEvent.click(screen.getByRole("button", { name: "Accept" }));
     const dialog = await screen.findByRole("dialog");
@@ -1252,7 +1257,7 @@ describe("P2.7 scheduling and committee screens", () => {
       await screen.findByText("Reliable systems"),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
+      screen.getByRole("link", { name: "Open thesis for Reliable systems" }),
     ).toHaveAttribute(
       "href",
       "/theses/thesis-1?from=committee-replacements",

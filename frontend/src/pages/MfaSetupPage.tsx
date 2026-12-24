@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 
 import { nextStepPath, safeNextPath, useAuth } from "../auth/session";
+import { Icon } from "../components/Icon";
 import { ProblemAlert } from "../components/ProblemAlert";
 import { LocalizedError } from "../errors";
 import {
@@ -161,7 +162,7 @@ export function MfaSetupPage() {
       <article className="auth-card mfa-setup-card" aria-live="polite">
         {step === "done" ? (
           <div className="mfa-setup-done-mark" aria-hidden="true">
-            ✓
+            <Icon name="check" size="lg" />
           </div>
         ) : null}
         <div className="mfa-setup-card-heading">

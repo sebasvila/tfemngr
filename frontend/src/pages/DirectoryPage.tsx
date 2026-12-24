@@ -4,6 +4,7 @@ import { type FormEvent, lazy, Suspense, useEffect, useState } from "react";
 import { isStaleVersionError } from "../api/client";
 import { hasAdminRole, isSuperuser, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
+import { Icon } from "../components/Icon";
 import { LocalizedError } from "../errors";
 import {
   disableAccess,
@@ -366,7 +367,7 @@ export function DirectoryPage() {
                   type="button"
                   onClick={openCreateDrawer}
                 >
-                  <span aria-hidden="true">+ </span>
+                  <Icon name="plus" className="button-leading-icon" />
                   {t("directory.addPerson")}
                 </button>
               ) : null}

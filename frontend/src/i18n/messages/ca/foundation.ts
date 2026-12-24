@@ -287,6 +287,7 @@ export const foundation = {
       "Totes les dates de defensa estan excloses. Incloeu almenys una data per generar franges.",
   "slots.noSlotsForDay": "No hi ha franges per a aquesta data.",
   "slots.release": "Allibera el bloqueig",
+  "slots.releaseFor": "Allibera el bloqueig per a {{target}}",
   "slots.releaseTitle": "Voleu alliberar aquest bloqueig d'aula?",
   "slots.releaseBody":
       "Voleu alliberar {{target}}? L'aula tornarà a estar disponible en aquestes franges.",

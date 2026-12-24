@@ -315,6 +315,7 @@ function DirectoryRow({
       <td data-label={t("directory.actionsHeader")}>
         <RowActions
           label={t("directory.moreActionsFor", { name: person.display_name })}
+          tooltip={t("common.moreActions")}
           actions={rowActions}
           notes={rowNotes}
           inlineFrom={{ 3: 1300, 4: 1440 }}

@@ -1,5 +1,7 @@
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
+import { Icon } from "../../components/Icon";
+import type { IconName } from "../../components/iconRegistry";
 import { useI18n } from "../../i18n";
 import { REGISTRAR_REASON_KEYS } from "../../i18n/labels";
 import type { TranslationKey } from "../../i18n";
@@ -29,11 +31,11 @@ type Stamp = {
   tone: StampTone;
 };
 
-const STAMP_DOT: Record<StampTone, string> = {
-  done: "✓",
-  waiting: "•",
-  absent: "–",
-  failed: "!",
+const STAMP_ICONS: Record<StampTone, IconName> = {
+  done: "check",
+  waiting: "dot",
+  absent: "minus",
+  failed: "alert",
 };
 
 function attemptTitleKey(
@@ -420,7 +422,7 @@ export function ThesisStampList({ thesis }: { thesis: Thesis }) {
       {stamps.map((stamp) => (
         <li className="stamp" key={stamp.key}>
           <span className={`stamp-dot stamp-dot-${stamp.tone}`} aria-hidden="true">
-            {STAMP_DOT[stamp.tone]}
+            <Icon name={STAMP_ICONS[stamp.tone]} size="xs" />
           </span>
           <span>
             <span className="stamp-title">{t(stamp.titleKey, stamp.titleVars)}</span>

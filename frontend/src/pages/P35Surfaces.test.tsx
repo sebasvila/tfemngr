@@ -221,7 +221,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
 
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     const dossierLink = screen.getByRole("link", {
-      name: "Dossier for Reliable systems",
+      name: "Open dossier for Reliable systems",
     });
     expect(dossierLink).toHaveAttribute("href", "/my-defence/dossier/attempt-1");
     fireEvent.click(dossierLink);
@@ -443,7 +443,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     renderRoute("/my-defence");
     expect(await screen.findByText("Reliable systems")).toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
+      screen.queryByRole("link", { name: "Open dossier for Reliable systems" }),
     ).not.toBeInTheDocument();
   });
 
@@ -629,7 +629,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       within(statePanel).queryByRole("link", { name: /Dossier/ }),
     ).not.toBeInTheDocument();
     expect(
-      screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
+      screen.queryByRole("link", { name: "Open dossier for Reliable systems" }),
     ).not.toBeInTheDocument();
   });
 
@@ -785,7 +785,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       "/submission-versions/version-2/exceptional-approval?from=overview&tab=theses",
     );
     expect(
-      screen.queryByRole("link", { name: "Dossier for Reliable systems" }),
+      screen.queryByRole("link", { name: "Open dossier for Reliable systems" }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText("Hidden notice")).not.toBeInTheDocument();
     expect(screen.queryByText("9.00")).not.toBeInTheDocument();

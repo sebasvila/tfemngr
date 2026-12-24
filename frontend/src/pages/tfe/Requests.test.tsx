@@ -97,7 +97,7 @@ describe("TFE request workflows", () => {
 
     fireEvent.click(
       await screen.findByRole("button", {
-        name: "Open the offer details for Reliable systems",
+        name: "Open offer details for Reliable systems",
       }),
     );
 

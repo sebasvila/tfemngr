@@ -288,7 +288,7 @@ describe("TFE overview", () => {
 
     fireEvent.click(
       screen.getByRole("button", {
-        name: "Open the offer description for Reliable systems",
+        name: "Open offer details for Reliable systems",
       }),
     );
     const offer = await screen.findByRole("dialog", {
@@ -510,7 +510,7 @@ describe("TFE overview", () => {
     ).toBeInTheDocument();
     expect(
       within(table).getByRole("link", {
-        name: "Open the thesis description for Reliable systems",
+        name: "Open thesis for Reliable systems",
       }),
     ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
     expect(
@@ -518,7 +518,7 @@ describe("TFE overview", () => {
     ).not.toBeInTheDocument();
     expect(table).not.toHaveClass("has-exceptional-actions");
     expect(
-      within(table).queryByRole("link", { name: /^Dossier for/ }),
+      within(table).queryByRole("link", { name: /^Open dossier for/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -547,32 +547,51 @@ describe("TFE overview", () => {
     expect(table).toHaveClass("has-extra-actions");
     expect(table).toHaveClass("has-many-actions");
     expect(table).toHaveClass("has-four-actions");
-    expect(
-      within(table).getByRole("link", {
-        name: "Dossier for Reliable systems",
-      }),
-    ).toHaveAttribute(
+    const dossierLink = within(table).getByRole("link", {
+      name: "Open dossier for Reliable systems",
+    });
+    expect(dossierLink).toHaveAttribute(
       "href",
       "/my-defence/dossier/attempt-1?from=overview&tab=theses",
     );
+    expect(dossierLink).toHaveAttribute("title", "Open dossier");
     expect(
-      within(table).getByRole("link", {
-        name: "Access log for Reliable systems",
-      }),
-    ).toHaveAttribute(
+      dossierLink.querySelector('svg[data-icon="dossier"]'),
+    ).not.toBeNull();
+    const accessLogLink = within(table).getByRole("link", {
+      name: "Open access log for Reliable systems",
+    });
+    expect(accessLogLink).toHaveAttribute(
       "href",
       "/submission-versions/version-2/access-log?from=overview&tab=theses",
     );
+    expect(accessLogLink).toHaveAttribute("title", "Open access log");
     expect(
-      within(table).getByRole("link", {
-        name: "Exceptional approval for Reliable systems",
-      }),
-    ).toBeInTheDocument();
+      accessLogLink.querySelector('svg[data-icon="accessLog"]'),
+    ).not.toBeNull();
+    const exceptionalLink = within(table).getByRole("link", {
+      name: "Open exceptional approval for Reliable systems",
+    });
+    expect(exceptionalLink).toHaveAttribute(
+      "title",
+      "Open exceptional approval",
+    );
     expect(
-      within(table).getByRole("link", {
-        name: "Open the thesis description for Reliable systems",
-      }),
-    ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
+      exceptionalLink.querySelector(
+        'svg[data-icon="exceptionalApproval"]',
+      ),
+    ).not.toBeNull();
+    const thesisLink = within(table).getByRole("link", {
+      name: "Open thesis for Reliable systems",
+    });
+    expect(thesisLink).toHaveAttribute(
+      "href",
+      "/theses/thesis-1?from=overview&tab=theses",
+    );
+    expect(thesisLink).toHaveAttribute("title", "Open thesis");
+    expect(
+      thesisLink.querySelector('svg[data-icon="thesis"]'),
+    ).not.toBeNull();
   });
 
   it("shows the access-log row action to authorized overview readers", async () => {
@@ -598,7 +617,7 @@ describe("TFE overview", () => {
     expect(table).not.toHaveClass("has-four-actions");
     expect(
       within(table).getByRole("link", {
-        name: "Access log for Reliable systems",
+        name: "Open access log for Reliable systems",
       }),
     ).toHaveAttribute(
       "href",
@@ -625,7 +644,7 @@ describe("TFE overview", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
     const table = await screen.findByRole("table");
     expect(
-      within(table).queryByRole("link", { name: /^Access log for/ }),
+      within(table).queryByRole("link", { name: /^Open access log for/ }),
     ).not.toBeInTheDocument();
     expect(table).not.toHaveClass("has-extra-actions");
   });
@@ -649,7 +668,7 @@ describe("TFE overview", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
     const table = await screen.findByRole("table");
     expect(
-      within(table).queryByRole("link", { name: /^Access log for/ }),
+      within(table).queryByRole("link", { name: /^Open access log for/ }),
     ).not.toBeInTheDocument();
     expect(table).not.toHaveClass("has-extra-actions");
   });
@@ -676,7 +695,7 @@ describe("TFE overview", () => {
     expect(table).not.toHaveClass("has-many-actions");
     expect(
       within(table).getByRole("link", {
-        name: "Dossier for Reliable systems",
+        name: "Open dossier for Reliable systems",
       }),
     ).toHaveAttribute(
       "href",
@@ -703,7 +722,7 @@ describe("TFE overview", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /Theses/ }));
     const table = await screen.findByRole("table");
     expect(
-      within(table).queryByRole("link", { name: /^Dossier for/ }),
+      within(table).queryByRole("link", { name: /^Open dossier for/ }),
     ).not.toBeInTheDocument();
     expect(table).not.toHaveClass("has-extra-actions");
   });
@@ -730,7 +749,7 @@ describe("TFE overview", () => {
     expect(table).toHaveClass("has-exceptional-actions");
     expect(
       within(table).getByRole("link", {
-        name: "Exceptional approval for [HV submission-review] Single-degree thesis",
+        name: "Open exceptional approval for [HV submission-review] Single-degree thesis",
       }),
     ).toHaveAttribute(
       "href",
@@ -738,7 +757,7 @@ describe("TFE overview", () => {
     );
     expect(
       within(table).getByRole("link", {
-        name: "Open the thesis description for [HV submission-review] Single-degree thesis",
+        name: "Open thesis for [HV submission-review] Single-degree thesis",
       }),
     ).toHaveAttribute("href", "/theses/thesis-1?from=overview&tab=theses");
   });
@@ -767,7 +786,7 @@ describe("TFE overview", () => {
     ).not.toBeInTheDocument();
     expect(
       within(table).getByRole("link", {
-        name: "Open the thesis description for Reliable systems",
+        name: "Open thesis for Reliable systems",
       }),
     ).toBeInTheDocument();
   });

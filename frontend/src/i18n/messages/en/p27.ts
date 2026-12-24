@@ -108,7 +108,7 @@ export const p27 = {
   "p27.committees.issueClosed": "Closed on {{date}}",
   "p27.committees.issueCloses": "Closes {{date}}",
   "p27.committees.openThesis": "Open thesis",
-  "p27.committees.openThesisFor": "Open thesis: {{thesis}}",
+  "p27.committees.openThesisFor": "Open thesis for {{thesis}}",
   "p27.committees.issue": "Issue",
   "p27.committees.issueOpenStatus": "Open",
   "p27.committees.issueResolved": "Resolved",

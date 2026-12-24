@@ -226,11 +226,21 @@ describe("committee and defence overview", () => {
     expect(within(table).getByText("Confirmed")).toBeInTheDocument();
     expect(within(table).getByText("21 Jan 2027 · 09:00")).toBeInTheDocument();
 
-    fireEvent.click(
-      within(table).getByRole("button", {
-        name: /Open the committee and appointment history/,
-      }),
-    );
+    const historyButton = within(table).getByRole("button", {
+      name: /Open committee and appointment history/,
+    });
+    expect(historyButton).toHaveAttribute("title", "Open history");
+    expect(
+      historyButton.querySelector('svg[data-icon="history"]'),
+    ).not.toBeNull();
+    const thesisLink = within(table).getByRole("link", {
+      name: "Open thesis for Reliable systems in industrial environments",
+    });
+    expect(thesisLink).toHaveAttribute("title", "Open thesis");
+    expect(
+      thesisLink.querySelector('svg[data-icon="thesis"]'),
+    ).not.toBeNull();
+    fireEvent.click(historyButton);
 
     const drawer = await screen.findByRole("dialog");
     expect(

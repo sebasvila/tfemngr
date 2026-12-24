@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import { NavLink } from "react-router-dom";
 
+import { Icon } from "../Icon";
 import { LocaleSwitcher } from "../LocaleSwitcher";
 import { useI18n } from "../../i18n";
 import type { TranslationKey } from "../../i18n/resources";
@@ -33,11 +34,12 @@ export function AppTopbar({
           className="mobile-menu-button"
           type="button"
           aria-label={t("nav.menu")}
+          title={t("nav.menu")}
           aria-expanded={mobileNavOpen}
           aria-controls="app-sidebar-nav"
           onClick={onToggleMenu}
         >
-          <span aria-hidden="true">☰</span>
+          <Icon name="menu" size="md" />
         </button>
         <NavLink className="mobile-brand" to="/" aria-label={t("app.name")}>
           <img className="upc-logo" src="/upc-logo.svg" alt="UPC" />

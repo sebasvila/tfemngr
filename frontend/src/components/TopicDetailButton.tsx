@@ -1,23 +1,24 @@
+import { Icon } from "./Icon";
+
 export function TopicDetailButton({
   label,
+  tooltip,
   onClick,
 }: {
   label: string;
+  tooltip: string;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
-      className="overview-detail-link"
+      className="icon-action icon-action--dense"
       aria-haspopup="dialog"
       aria-label={label}
-      title={label}
+      title={tooltip}
       onClick={onClick}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-        <circle cx="12" cy="12" r="2.5" />
-      </svg>
+      <Icon name="topicDetail" />
     </button>
   );
 }

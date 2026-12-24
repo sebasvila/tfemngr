@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 7 | 2026-12-24 | Resolved D6: persist an explicit per-defence calendar event key and monotonic revision/change counter (with migration) rather than deriving UID/SEQUENCE from the appointment supersession chain. | — |
 | 6 | 2026-12-24 | Resolved D5: cancellations, deadline expiry, and replaced-out teacher events emit explicit `STATUS:CANCELLED` tombstones with the same UID and a higher `SEQUENCE` for a bounded recent period, then expire from the export; supported-client re-import behaviour is verified. | — |
 | 5 | 2026-12-24 | Resolved D4: standard calendar event content only — thesis title, student name, role, room/time, and app link; no privacy-minimal export mode. Private content, other emails, and invitations remain excluded. | — |
 | 4 | 2026-12-24 | Resolved D2: teacher agenda and authenticated `.ics` export include confirmed appointments only; provisional appointments remain internal staff-only and provisional moves stay silent. | — |
@@ -71,12 +72,12 @@ This amendment records the assessment and a proposed direction. It is `Proposed`
 
 The following is required of the calendar projection, whichever delivery mechanism is used:
 
-- **Stable identity.** Use a stable `UID` per logical defence, for example derived from the attempt (`defence-<attempt_id>@tfemngr`). A reschedule keeps the same UID and changes time/room/location. A new attempt in the additional call is a new logical defence and receives a new UID.
-- **Monotonic revision.** `SEQUENCE` must increase for every real change and never decrease. Because appointment-row versions reset on replacement rows, the implementation needs an explicit per-event revision mechanism or a tested derivation across the supersession chain.
+- **Stable identity.** <mark class="revision">Persist an explicit per-defence calendar event key; the `UID` is stable for that logical defence (for example `defence-<attempt_id>@tfemngr`).</mark> A reschedule keeps the same UID and changes time/room/location. A new attempt in the additional call is a new logical defence and receives a new UID.
+- **Monotonic revision.** `SEQUENCE` must increase for every real change and never decrease. <mark class="revision">Resolved D6 (2026-12-24): persist an explicit per-defence calendar event key and monotonic revision/change counter, updated only on real changes, instead of deriving it from appointment-row versions or the supersession chain.</mark>
 - **State-based timestamps.** `DTSTAMP` and `LAST-MODIFIED` must come from the event's change time, not from download time. Using `now()` on every request would make unchanged events look revised and defeat idempotence.
 - **Deterministic output.** Event ordering, folding, and the rest of the serialization must be deterministic so the same state produces byte-identical output and the same `ETag`.
 - **Modification.** Confirmation, reschedule, room change, or committee replacement updates the event under the same UID with a higher `SEQUENCE`.
-- **Deletion/cancellation.** Cancellation, deadline expiry, or replacement of the teacher must not silently look like a new event. <mark class="revision">Resolved D5 (2026-12-24): emit an explicit `STATUS:CANCELLED` tombstone with the same UID and a higher `SEQUENCE` for a defined recent period, then let it expire from the export. Verify supported-client re-import behaviour.</mark> A replaced-out teacher must lose the event; a new committee member receives it.
+- **Deletion/cancellation.** Cancellation, deadline expiry, or replacement of the teacher must not silently look like a new event. Resolved D5 (2026-12-24): emit an explicit `STATUS:CANCELLED` tombstone with the same UID and a higher `SEQUENCE` for a defined recent period, then let it expire from the export. Verify supported-client re-import behaviour. A replaced-out teacher must lose the event; a new committee member receives it.
 - **Idempotence.** Repeated authenticated downloads with unchanged state must not create duplicates, must not bump `SEQUENCE`, and should return `304 Not Modified` when the client presents the matching `ETag`. A teacher matching several relationships still gets one event per appointment.
 - **Bounded windows.** The export should include upcoming events plus a defined recent window and cancelled tombstones for a defined period, rather than unbounded history.
 - **Time handling.** Serialize with the configured school timezone and include correct timezone data (or canonical UTC times), with tests around DST changes.
@@ -91,7 +92,7 @@ The following is required of the calendar projection, whichever delivery mechani
 
 ### 2.5 Affected surfaces and contracts
 
-- Backend: `backend/modules/scheduling/service.py` and `schemas.py`; likely a new calendar read/export service or module; OpenAPI/client regeneration; authorization and object-scope tests.
+- <mark class="revision">Backend: `backend/modules/scheduling/service.py` and `schemas.py`; a new calendar read/export service or module with persisted per-defence event key/revision state and migration; OpenAPI/client regeneration; authorization and object-scope tests.</mark>
 - Frontend: `frontend/src/pages/MyDefencePage.tsx`, `frontend/src/features/scheduling/api.ts`, routes/i18n copy, and the authenticated download control.
 - Documentation: terminology register (new labels such as the agenda and calendar download before introducing UI copy), authorization model, security baseline, teacher manual, architecture revision, and this amendment's implementation record.
 - Tests: golden ICS output, escaping/folding, UTF-8 names, DST, stable UID/revision across reschedule/cancel/replacement, idempotent duplicate download/import, ETag/304, role deduplication, authorization and disabled-account rejection for authenticated download, and client compatibility for update/delete.
@@ -105,7 +106,8 @@ The following is required of the calendar projection, whichever delivery mechani
 - **Separate co-student/classmate attendance:** rejected and dropped from scope; supervision through `ADVISOR`, `CO_ADVISOR`, or `TUTOR` is the complete relationship model, with no observer or invitation feature.
 - **Showing provisional appointments in the teacher agenda/calendar export:** rejected by owner decision D2 (2026-12-24); provisional appointments remain internal staff-only and provisional moves stay silent. A separate policy decision would be required to change this.
 - **Privacy-minimal event mode:** rejected by owner decision D4 (2026-12-24); one standard event content format is exported, carrying thesis title, student name, role, room/time, and app link.
-- <mark class="revision">**Omitting cancelled events or retaining tombstones indefinitely:** rejected by owner decision D5; bounded explicit `STATUS:CANCELLED` tombstones are used and supported-client re-import is verified.</mark>
+- **Omitting cancelled events or retaining tombstones indefinitely:** rejected by owner decision D5; bounded explicit `STATUS:CANCELLED` tombstones are used and supported-client re-import is verified.
+- <mark class="revision">**Deriving UID/SEQUENCE from the appointment supersession chain:** rejected by owner decision D6; an explicit persisted per-defence event key and monotonic revision/change counter is added by migration.</mark>
 - **Full OAuth/CalDAV integration:** disproportionate for this single-school application unless the owner explicitly requires provider-native synchronisation.
 - **Including vice-dean/coordinator oversight rosters:** rejected for the personal agenda; oversight is a management view, not the teacher's own TFE duty.
 
@@ -120,13 +122,14 @@ No policy is settled yet. The following direction is proposed for owner confirma
 - Implement **one calendar projection** with stable per-defence UID, monotonic revision/`SEQUENCE`, state-based timestamps, explicit cancellation/tombstone semantics, bounded windows, deterministic output, and `ETag`/304 support.
 - Provide authenticated `.ics` download from the same projection. Support modification/deletion in the contract and verify which calendar clients apply it on re-import; state the supported behaviour rather than promising universal client re-import deletion.
 - Export standard event content only: thesis title, student name, teacher role, room, time, and an app link; do not provide a privacy-minimal mode.
-- <mark class="revision">Represent cancellation, deadline expiry, and committee replacement of the teacher with explicit `STATUS:CANCELLED` tombstones (same UID, higher `SEQUENCE`) for a defined recent period, then expire them; verify supported-client re-import behaviour.</mark>
+- Represent cancellation, deadline expiry, and committee replacement of the teacher with explicit `STATUS:CANCELLED` tombstones (same UID, higher `SEQUENCE`) for a defined recent period, then expire them; verify supported-client re-import behaviour.
+- <mark class="revision">Persist an explicit per-defence calendar event key and monotonic revision/change counter, including the required migration, so `SEQUENCE` never resets across reschedules or replacements.</mark>
 - Do not provide an automatic subscription service: authenticated `.ics` download is the sole calendar delivery mechanism, with no feed URL, capability token, or subscription-management UI.
 - Update terminology, teacher manual, authorization/security documentation, and the architecture record before user-facing labels are introduced.
 
 ### 3.2 Pending owner decisions
 
-<mark class="revision">D1–D5 resolved below; D6–D7 remain pending owner confirmation.</mark>
+<mark class="revision">D1–D6 resolved below; D7 remains pending owner confirmation.</mark>
 
 | # | Decision | Options / current draft |
 |---|---|---|
@@ -134,8 +137,8 @@ No policy is settled yet. The following direction is proposed for owner confirma
 | D2 | Provisional appointments | **Resolved 2026-12-24** — confirmed appointments only in the teacher agenda and authenticated `.ics` export. Provisional appointments remain internal staff-only and provisional moves stay silent. |
 | D3 | Calendar delivery and automatic updates | **Resolved 2026-12-24** — authenticated `.ics` download only. No subscription URL, capability token, feed endpoint, or automatic subscription service is implemented. |
 | D4 | Event content and privacy | **Resolved 2026-12-24** — standard event content only: thesis title, student name, teacher role, room, time, and an app link. No privacy-minimal export mode is provided; abstracts, private notices, evaluation data, other people's emails, and invitations remain excluded. |
-| D5 | <mark class="revision">Cancellation/tombstone contract</mark> | <mark class="revision">**Resolved 2026-12-24** — explicit `STATUS:CANCELLED` tombstones with the same UID and a higher `SEQUENCE` for a defined recent period, then expired from the export; supported-client re-import behaviour is verified before release.</mark> |
-| D6 | Event identity/revision storage | Persist an explicit event key/revision or monotonic change counter (recommended for reliable `UID`/`SEQUENCE`); or derive and test it from the appointment supersession chain without a migration |
+| D5 | Cancellation/tombstone contract | **Resolved 2026-12-24** — explicit `STATUS:CANCELLED` tombstones with the same UID and a higher `SEQUENCE` for a defined recent period, then expired from the export; supported-client re-import behaviour is verified before release. |
+| D6 | <mark class="revision">Event identity/revision storage</mark> | <mark class="revision">**Resolved 2026-12-24** — persist an explicit per-defence calendar event key and monotonic revision/change counter (updated only for real changes), with the required migration; do not derive `UID`/`SEQUENCE` from appointment-row versions or the supersession chain.</mark> |
 | D7 | Agenda window and terminology | Upcoming plus defined recent/past window; confirm whether teacher duty only or also a dual-profile teacher's own student defence; approve the user-facing agenda/calendar labels through the terminology register |
 
 ## 4. Implementation record
@@ -150,9 +153,9 @@ Not verified — proposal and assessment only.
 
 | Job | Scope | Status |
 |---|---|---|
-| Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | <mark class="revision">D1–D5 resolved — 2026-12-24; D6–D7 pending</mark> |
+| Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | <mark class="revision">D1–D6 resolved — 2026-12-24; D7 pending</mark> |
 | Extend the personal defence read model/agenda | Role context, confirmed-only scope, chronological upcoming/past view on `/my-defence`, links to authorized thesis/dossier targets | Pending |
-| Define the calendar projection contract | Stable UID, monotonic revision/sequence, cancellation/tombstone behavior, timezone handling, deterministic output, bounded window, and privacy-minimal fields | Pending |
+| Define the calendar projection contract | <mark class="revision">Persisted event key/revision migration, stable UID, monotonic `SEQUENCE`, bounded cancellation/tombstone behaviour, timezone handling, deterministic output, and bounded window</mark> | Pending |
 | Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | Pending |
 | Decide and, if accepted, implement subscription | Dropped with D3: no subscription service, capability URL, feed endpoint, or token persistence | Dropped — 2026-12-24 |
 | Update documentation and tests | Terminology register, teacher manual, architecture revision, authorization/security guides, OpenAPI/client, and full-state/idempotence/DST/role matrix coverage | Pending |

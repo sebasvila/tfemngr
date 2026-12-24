@@ -114,6 +114,8 @@
         color: var(--pending); font-size: 12px; font-weight: 800;
       }
       .decision-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--pending); }
+      .decision-pill.is-approved { color: var(--ok); }
+      .decision-pill.is-approved::before { background: var(--ok); }
 
       .metrics {
         display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px;
@@ -454,7 +456,7 @@
         <img class="upc-logo" src="assets/upc-logo.svg" alt="" />
         <div>OficinaTFE<small>Design proposal · 24 Dec 2026</small></div>
       </div>
-      <span class="proposal-pill"><i></i> Proposed · bugs-003 item 8 · for owner agreement</span>
+      <span class="proposal-pill"><i></i> Agreed · bugs-003 item 8 · owner-approved 24 Dec 2026</span>
     </header>
 
     <main class="shell">
@@ -476,8 +478,10 @@
         <aside class="hero-note">
           <strong>Status &amp; agreement</strong>
           <p>
-            Proposed design for owner agreement before implementation. No production
-            code, translations, or styles are changed by this artifact.
+            Agreed by the project owner on 2026-12-24, including all recommended
+            decisions D1–D8. This is the agreed replacement-UI reference for
+            bugs-003 item 8 implementation. No production code, translations, or
+            styles are changed by this artifact.
           </p>
           <p>
             <strong>Scope:</strong> topic co-advisor and external advisor,
@@ -485,7 +489,7 @@
             teacher, and scheduling target slots. Fixed enums, filters, and short
             reference lists stay native selects through the shared primitive.
           </p>
-          <span class="decision-pill">Awaiting owner agreement on D1–D8</span>
+          <span class="decision-pill is-approved">Agreed · D1–D8 approved 2026-12-24</span>
         </aside>
       </section>
 
@@ -1321,12 +1325,12 @@
         <div class="section-head">
           <div>
             <span class="section-number">05</span>
-            <h2>Proposed decisions for owner agreement</h2>
+            <h2>Agreed decisions for implementation</h2>
           </div>
           <p>
-            Reply with approval or changes to D1–D8. This artifact is the
-            replacement-UI agreement draft; once agreed, implementation follows the
-            inventory order with the inventory and style-guide updates.
+            The project owner approved this replacement-UI artifact and all
+            recommended decisions D1–D8 on 2026-12-24. Implementation follows the
+            inventory order with the inventory and style-guide updates when ordered.
           </p>
         </div>
 
@@ -1343,61 +1347,61 @@
               <tr>
                 <td>D1 · Shared primitives</td>
                 <td>Native <code>SelectField</code> for fixed/short lists; accessible searchable combobox for large/people lists; date-grouped slot picker built on the same list primitives.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D2 · Thresholds</td>
                 <td>Keep native up to ~25 predictable items; searchable above ~25 or when recall matters; never render hundreds of options. Optional visible choices for 1–5 form options is not forced in this batch.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D3 · People scope</td>
                 <td>Migrate the five people pickers first: S68, S69, S32, S12, S63. Preserve selected IDs/labels, grouping, role authorization, and existing helper copy.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D4 · Search behavior</td>
                 <td>Debounced server search (≈250 ms), query from one character, bounded pages (≈20 results), group counts and “type to narrow” guidance, no full-dataset fetch.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D5 · State behavior</td>
                 <td>Loading, empty, search-error + retry, and validation-error treatments as shown; selected record and label survive paging/retry; clear returns optional fields to none and lets required fields validate.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D6 · Mobile behavior</td>
                 <td>Combobox/picker results expand as a full-width inline panel inside the current form drawer; sticky search/filter, scrollable results, 44 px rows, no nested modal.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D7 · Slot picker</td>
                 <td>Date-grouped picker with optional date filter and load-more days; flatten only via date grouping; server date filtering/paging for peak calls.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
               <tr>
                 <td>D8 · API contracts</td>
                 <td>Add <code>TOPIC_WRITE</code> advisor search/paging and replacement-candidate search/paging; optional target-slot date/paging; reuse existing <code>/teachers</code> and <code>/students</code> search. No schema migration expected.</td>
-                <td><span class="tag pending">Proposed</span></td>
+                <td><span class="tag ok">Agreed</span></td>
               </tr>
             </tbody>
           </table>
         </div>
 
         <div class="note-bar">
-          <strong>Implementation gate:</strong> no code changes until the owner
-          approves these decisions or marks changes. On approval, record the agreed
-          replacement UI in the style guide, implement the shared primitives, migrate
-          the five people pickers, then the slot picker, then the shared
-          <code>SelectField</code> sweep and growth-risk monitoring. The full
-          control-by-control source and cardinality record is in
+          <strong>Implementation gate:</strong> owner agreement recorded
+          2026-12-24. On implementation order, record the agreed replacement UI in
+          the style guide, implement the shared primitives, migrate the five people
+          pickers, then the slot picker, then the shared <code>SelectField</code>
+          sweep and growth-risk monitoring. The full control-by-control source and
+          cardinality record is in
           <a href="../delivery/phase-3/dropdown-inventory.md">dropdown-inventory.md</a>.
         </div>
       </section>
     </main>
 
     <footer class="footer shell">
-      <span>OficinaTFE · Selection controls proposal · 24 Dec 2026</span>
+      <span>OficinaTFE · Selection controls proposal · agreed 24 Dec 2026</span>
       <span>Design reference for bugs-003 item 8 · not a production page specification</span>
     </footer>
   </body>

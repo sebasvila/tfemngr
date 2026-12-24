@@ -6,13 +6,14 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 2 | 2026-12-24 | Recorded owner acceptance of Amendment 002 and all decisions D1–D6: full migration in one pass; curated Lucide subset behind a shared typed `Icon` component; approved semantic glyph mappings; control and state-marker glyph migration with typographic punctuation retained; normative register in `docs/guides/iconography.md`; concise action tooltips with object-specific accessible labels. Implementation pending. | — |
 | 1 | 2026-12-24 | New document. Filed the iconography audit: current SVG and text-glyph inventory with reproduced icons, confirmed semantic/duplication/accessibility/definition gaps, proposed direction, and pending owner decisions. | — |
 
 # Amendment 002 — Application iconography definition and current icon audit
 
 - **Phase:** 3
 - **Type:** Amendment
-- **Status:** Proposed
+- **Status:** <mark class="revision">Accepted</mark>
 - **Opened:** 2026-12-24
 - **Applied:** —
 - **Supersedes:** —
@@ -94,45 +95,58 @@ This amendment records the current inventory, the confirmed gaps, and a proposed
 
 ## 3. Decision
 
-No policy is settled yet. The following direction is proposed for owner confirmation.
+<div class="revision">
 
-### 3.1 Proposed direction (for owner confirmation)
+The owner accepted Amendment 002 and the decisions below on 2026-12-24. Implementation is authorized and pending.
 
-- Maintain one normative icon register — icon name → meaning/action → glyph → allowed contexts → control treatment → accessible label/tooltip pattern — either as an **Iconography** section in the frontend style guide or as a linked `docs/guides/iconography.md` referenced from the guide.
+### 3.1 Accepted direction
+
+- Maintain one normative icon register in a dedicated `docs/guides/iconography.md`, linked from the frontend style guide as the normative source: icon name → meaning/action → glyph → allowed contexts → control treatment → accessible label/tooltip pattern.
 - One glyph has one meaning. Do not reuse a glyph for a different action without an explicit registered exception.
 - Icon-only controls are allowed only for an established, registered meaning and always carry a visible tooltip and an accessible label naming the object. Icons do not replace a visible text action when the action is novel or destructive.
 - Codify one monochrome 24×24 rounded-stroke style with shared size and stroke tokens; container CSS must not be required for a glyph to render correctly.
-- Centralize glyphs in a shared `Icon` component with a typed `IconName` union. Page components must not define their own inline `<svg>` icons; new icons require a register entry and a visual check.
-- Migrate control text glyphs (`×`, `☰`, `↪`, `↑`/`↓`, `···`) to the shared icon set; keep process-diagram and stamp-state markers (`✓`, `!`, `•`, `–`) typographic as documented notation unless the owner decides otherwise.
+- Use a curated **Lucide** subset behind our own typed `Icon` component and semantic registry. Page components must not use Lucide components directly or define their own inline `<svg>` icons; new icons require a register entry and a visual check.
+- Centralize glyphs in the shared `Icon` component with a typed `IconName` union, and implement the register, component, full migration, guardrails, and visual verification in one pass.
+- Migrate control text glyphs (`×`, `☰`, `↪`, `↑`/`↓`, `···`, and icon-like `+`) to the shared icon set. Migrate discrete state markers (`✓`, `!`, `•`, and the stamp-list absent marker inside its circular marker) to registered icons; keep literal punctuation and empty-value placeholders (`—`, `–`, separators, decorative text symbols) typographic. Fix the compact sign-out accessible name during migration.
 - Standardize row-action control sizes/classes and the accessible label/tooltip pattern for repeated actions (open thesis, offer detail, dossier, access log, exceptional approval, history, release blackout).
 - Resolve the semantic mismatches listed in §2.4: `"search"` versus the book glyph, exceptional approval, dossier, access log, blackout release, and eye-versus-document detail actions. Coordinate the `/my-defence` dossier icon action with [bugs-003](bugs-003.md) item 7.
 
-### 3.2 Pending owner decisions
+### 3.2 Accepted owner decisions
 
-| # | Decision | Options / current draft |
+| # | Decision | Accepted choice |
 |---|---|---|
-| D1 | Scope of the amendment | Documentation-only register, or register + shared `Icon` component + migration of all current usages in one pass (proposed) |
-| D2 | Visual language | Keep and codify the current hand-drawn 24×24 rounded-stroke style, or adopt a maintained open stroke set (e.g. Lucide/Feather) as a curated registered subset |
-| D3 | Ambiguous glyphs | Keep or redesign: shield-alert for exceptional approval, folder for dossier, document+magnifier for access log, open padlock with danger styling for blackout release, book for search/explore |
-| D4 | Text glyphs | Migrate control glyphs (`×`, `☰`, `↪`, `↑`/`↓`, `···`, `+`) to SVG; keep diagram/stamp markers (`✓`, `!`, `•`, `–`) typographic as documented notation, or migrate them too |
-| D5 | Register location | New **Iconography** section in the frontend style guide, or a dedicated `docs/guides/iconography.md` linked from the guide |
-| D6 | Naming and tooltip standard | Whether the tooltip stays short and generic ("Open thesis") while the accessible label names the object, or both include the object name as the Overview actions currently do |
+| D1 | Scope of the amendment | Normative register + shared `Icon` component + migration of all current usages in one pass. |
+| D2 | Visual language | Curated **Lucide** subset behind our own typed `Icon` component and semantic registry; no direct page usage of Lucide components. |
+| D3 | Ambiguous glyphs | Exceptional approval → `ShieldCheck`; dossier → `FolderOpen`; access log → `FileSearch`; release room blackout → `LockOpen` with neutral/secondary styling and the existing confirmation dialog; search/explore/empty state → `Search`, with `BookOpen` reserved for the Topics catalogue. History → `History` and waiting/pending → `Clock` remain distinct mappings. The approved glyph is used consistently everywhere the meaning appears. |
+| D4 | Text glyphs | Migrate controls (`×` → `X`, `☰` → `Menu`, `↪` → `LogOut`, `↑`/`↓` → `ArrowUp`/`ArrowDown`, `···` → `Ellipsis`, icon-like `+` → `Plus`) and discrete state markers (`✓` → `Check`, `!` → `TriangleAlert`, `•` → `Dot`, stamp absent marker → `Minus`) to shared icons; keep literal punctuation and empty-value placeholders typographic as documented notation. Fix the compact sign-out accessible name. |
+| D5 | Register location | Dedicated `docs/guides/iconography.md` linked from the frontend style guide as the normative icon register. |
+| D6 | Naming and tooltip standard | Concise action-oriented tooltip; object-specific verb-first accessible label naming the target (for example, tooltip **Open dossier**, label **Open dossier for {{title}}**); controls without an object use the same short text for both. |
+
+</div>
 
 ## 4. Implementation record
 
-Not implemented. `Status: Proposed`; this section will record the accepted changes, commits and affected files after the owner confirms §3.2 and implementation begins.
+<div class="revision">
+
+Accepted 2026-12-24; implementation pending. This section will record the accepted changes, commits, and affected files after implementation.
+
+</div>
 
 ## 5. Verification
 
-Not verified — proposal and audit record only.
+<div class="revision">
+
+Not verified — accepted policy and decisions only; implementation has not started.
+
+</div>
 
 ## 6. Pending jobs
 
 | Job | Scope | Status |
 |---|---|---|
-| Confirm owner decisions D1–D6 | Resolve §3.2 and promote the amendment to `Accepted` | Pending |
-| Publish the normative icon register | Icon–meaning–graphism table, control rules, size/stroke tokens and accessible label/tooltip patterns in the agreed guide location | Pending |
-| Add the shared `Icon` component and styles | Typed `IconName` union, centralized paths and styles, no per-container stroke rules; replace the eight inline SVG definitions and duplicated thesis/close glyphs | Pending |
-| Migrate text-glyph controls | Replace agreed control glyphs with registered icons; document retained diagram/stamp notation | Pending |
-| Resolve semantics and surface drift | Settle ambiguous glyphs, unify row-action sizes/classes and label/tooltip copy, and align the `/my-defence` dossier action with bugs-003 item 7 | Pending |
+| <mark class="revision">Confirm owner decisions D1–D6</mark> | <mark class="revision">Resolve §3.2 and promote the amendment to `Accepted`</mark> | <mark class="revision">Done — 2026-12-24</mark> |
+| Publish the normative icon register | Icon–meaning–graphism table, control rules, size/stroke tokens and accessible label/tooltip patterns in `docs/guides/iconography.md` and link it from the frontend style guide | Pending |
+| Add the shared `Icon` component and styles | Curated Lucide subset behind a typed `IconName` union and semantic registry; centralized paths and styles, no per-container stroke rules; replace the eight inline SVG definitions and duplicated thesis/close glyphs | Pending |
+| Migrate text-glyph controls | Replace agreed control glyphs and discrete state markers with registered icons; keep literal punctuation/placeholders typographic and documented; fix compact sign-out accessible name | Pending |
+| Resolve semantics and surface drift | Apply the approved D3 mappings consistently, unify row-action sizes/classes, and apply the D6 tooltip/accessible-label standard across surfaces | Pending |
 | Guardrails and verification | Unit coverage for icon rendering and accessible names, a lint/static check forbidding inline `<svg>` outside `Icon`, style-guide revision marking, and visual checks at 390/768/1440 px | Pending |

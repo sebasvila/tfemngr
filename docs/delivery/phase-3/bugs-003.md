@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 11 | 2026-12-24 | Filed item 10: student `/theses/{id}` mobile **Thesis process** workflow diagram current-state line is shorter than expected because mobile progress gradients use fixed percentages; assessment confirmed, no fix applied. | — |
 | 10 | 2026-12-24 | Filed item 9: `/theses/{id}` **Prepare for your defence** panel description is squeezed into a very narrow column on small viewports beside the details action; assessment confirmed, no fix applied. | — |
 | 9 | 2026-12-24 | Filed item 8: application-wide dropdown usability limit and selector control audit — proposed count-based selector guidance, confirmed absence of shared select/combobox components across 69 native selects in 26 files, identified high-risk people pickers and capped list fetches, and required a complete dropdown/cardinality inventory and replacement plan; no fix applied. | — |
 | 8 | 2026-12-23 | Filed item 7: teacher `/my-defence` committees table review — icon dossier action, normal-weight student name, truncated title with full tooltip, redundant **Committee** column assessment, and Catalan **Informar incidència** copy; assessment confirmed, no fix applied. | — |
@@ -86,12 +87,17 @@ Triage and any fix require an explicit owner order.
    - Actual: The frontend has no shared dropdown/combobox selector component; it renders 69 raw native `<select>` controls across 26 files. Several are populated from large people sets — for example topic co-advisor combines active teachers and external persons (reported as about 180 teachers + 1,150 external persons), external advisor lists the external persons, teacher availability and people-policy pickers fetch lists capped at 100, and committee replacement candidates can span the eligible teacher population. Other dropdowns are small fixed enums or bounded reference lists. No complete dropdown inventory with expected cardinalities or keep/replace classification exists.
    - Context: “A dropdown input in the application, is useful until how many items?” and “Add also the need to investigate if frontend organized this in proper components and also analyse which dropdowns must be change to cope with the expected number of options.” Related pending report: [bugs-ui-large-set-selection.md](../pending/bugs-ui-large-set-selection.md) (topic co-advisor source dataset of about 180 teachers + 1,150 external persons; problematic elements and source datasets must be listed and the replacement UI agreed using an artifact).
 
-<div class="revision">
-
 9. **“Prepare for your defence” panel narrow content on small viewports** — student; `/theses/{id}` workspace, **Prepare for your defence** panel on small viewports.
    - Expected: the panel content text spans the available panel width on small viewports, with any action wrapping or stacking cleanly below it.
    - Actual: on small viewports the text “Your defence is confirmed...” is rendered in a very narrow column.
    - Context: “On small viewports /theses/{id} 'prepare your defence' panel : the content text "Your defence is confirmed..." is rendered in a very narrow column. File as new bug in bugs-003”
+
+<div class="revision">
+
+10. **Mobile workflow diagram current-state progress line is too short** — student; `/theses/{id}` workspace, **Thesis process** workflow diagram panel, small viewport.
+   - Expected: the line that shows the current state extends to the current stage marker and reflects the actual stage states on small viewports.
+   - Actual: the line that shows the current state is shorter than it must be.
+   - Context: “On small viewports /theses/{id} workflow diagram panel : the thick line that show current state is shorter than it must be. File as new bug in bugs-003”
 
 </div>
 
@@ -107,7 +113,8 @@ Triage and any fix require an explicit owner order.
 | 6 | Confirmed | S | The dossier committee panel is titled **Current committee** / **Tribunal actual** and uses a `ul.committee-members` name/role list; **Defence appointment** uses `.facts-tight` label/value rows. Rename the title to **Committee** / **Tribunal** and render the members in the same facts style; update tests/visuals/docs. No fix applied. |
 | 7 | Confirmed — UI/copy review required | M | The dossier action is a named button, the student name is bold, and the thesis title lacks truncation/tooltip. The **Committee** column shows hardcoded **Appointed** and a member count despite active-only rows; backend statuses are ACTIVE/SUPERSEDED/CANCELLED but only ACTIVE is displayed. Catalan issue copy uses **Informar d'una incidència**. No fix applied. |
 | 8 | Confirmed — selector policy, component review, and dropdown audit required | L | No shared select/combobox component exists; 69 raw `<select>` controls are spread across 26 files. High-risk people pickers (topic co-advisor and external advisor, availability teacher, people-policy student, replacement candidates) exceed the dropdown comfort range and some list fetches cap at 100; small enums can remain native selects. Need a complete cardinality inventory, shared components, and server-side search where needed. No fix applied. |
-| <mark class="revision">9</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">On small viewports the next-action panel heading stays a horizontal flex row between `.panel-heading-text` and the nowrap **View defence details** button; column stacking applies only to headings containing `.filter-row`. The description text is squeezed into the remaining narrow column. Stack the heading/actions on small viewports. No fix applied.</mark> |
+| 9 | Confirmed | S | On small viewports the next-action panel heading stays a horizontal flex row between `.panel-heading-text` and the nowrap **View defence details** button; column stacking applies only to headings containing `.filter-row`. The description text is squeezed into the remaining narrow column. Stack the heading/actions on small viewports. No fix applied. |
+| <mark class="revision">10</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">Mobile workflow progress lines use hard-coded gradient percentages (60% on a plain track, 42% on a forked stem, 22%/52% on the additional branch) rather than the actual stage positions, so the current-state segment can end before the current stage marker. Derive line segments from stage states/positions. No fix applied.</mark> |
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -179,13 +186,19 @@ Triage and any fix require an explicit owner order.
 4. Migrate growth-risk reference lists according to the agreed threshold, leaving small fixed enums on the shared native select/field primitive.
 5. Add component accessibility/keyboard tests, unit/integration tests for search, pagination, capped-list removal, empty/loading/error states, and both locales; add desktop/mobile visual coverage including a large synthetic dataset, and update the pending report, style guide, and API documentation. No schema migration is expected unless search requires database indexes.
 
-<div class="revision">
-
 ### 9. “Prepare for your defence” panel narrow content on small viewports
 
 **Confirmed.** In `frontend/src/pages/tfe/MyThesisWorkspacePage.tsx`, the student **Prepare for your defence** next-action panel (`.my-thesis-next-action`) renders `.panel-heading-text` with the kicker, title, and `<p className="panel-note-copy">{t(nextAction.reasonKey, nextAction.reasonVars)}</p>` alongside `.panel-heading-actions` containing the **View defence details** button. `.panel-heading` is a `display: flex; justify-content: space-between` row; `.panel-heading-text` is `flex: 1 1 auto; min-width: 0`, and `.panel-heading-actions .button` is `white-space: nowrap`. At `<=760px`, `responsive.css` sets only `align-items: flex-start` on `.panel-heading`; the `flex-direction: column` stacking rule applies only to `.panel-heading:has(.filter-row)`. The action button therefore occupies its intrinsic width and squeezes the description into the narrow remaining column.
 
 **Fix.** On small viewports, stack panel headings that contain `.panel-heading-actions` (or this next-action heading specifically) into a column so the title and description use the full panel width, with the action wrapping or sitting below using the existing mobile action alignment. Add responsive frontend/visual coverage at mobile width. No API or schema change is required.
+
+<div class="revision">
+
+### 10. Mobile workflow diagram current-state progress line is too short
+
+**Confirmed.** `ProcessMobile` in `frontend/src/pages/tfe/MyThesisWorkspacePage.tsx` draws the vertical workflow line as one pseudo-element behind the stages, and `frontend/src/styles/features.css` colours it with fixed gradient stops independent of the actual stages: `.process-mobile-track::before` changes from `--ok` to `--line` at 60%; `.process-mobile.has-fork::before` changes at 42%; and `.process-mobile-branch.is-additional::before` uses fixed 22% and 52% stops. Because stage count and current state vary by thesis state and call, the highlighted/current-state segment can end before the current stage marker. The desktop diagram avoids this by colouring line segments per stage through `.stage.is-done` / `.is-current` / `.is-failed`.
+
+**Fix.** Derive the mobile progress line from the actual stage states and positions — for example render connector segments per stage or expose stage-index/count CSS custom properties — so the highlighted segment reaches the current stage marker and future stages remain neutral, including the forked common stem and both ordinary/additional branches. Add frontend/visual coverage at mobile width for ordinary and additional-call current states. No API or schema change is required.
 
 </div>
 
@@ -199,7 +212,8 @@ Triage and any fix require an explicit owner order.
 6. Rename the dossier committee panel to **Committee** / **Tribunal** and render members with the shared `.facts-tight` label/value layout, updating i18n, tests, visual fixtures, and documentation.
 7. Apply the `/my-defence` committees table review: icon dossier action, normal-weight student name, truncated title with full tooltip, simplified/removed redundant **Committee** column content, and Catalan **Informar incidència** copy with frontend/visual coverage.
 8. Complete the dropdown inventory/cardinality artifact and selector policy, agree and build shared select and searchable-combobox components, then migrate the large-set people pickers with server-side search and add frontend/API/visual coverage.
-9. <mark class="revision">Stack the **Prepare for your defence** panel heading/actions on small viewports so the description uses the full panel width, with responsive frontend/visual coverage.</mark>
+9. Stack the **Prepare for your defence** panel heading/actions on small viewports so the description uses the full panel width, with responsive frontend/visual coverage.
+10. <mark class="revision">Fix the mobile **Thesis process** progress line so its highlighted current-state segment follows the actual stage positions, including forked/additional branches, with mobile frontend/visual coverage.</mark>
 
 ## Resolution
 
@@ -213,7 +227,8 @@ Triage and any fix require an explicit owner order.
 | 6 | — | Open — no fix applied |
 | 7 | — | Open — no fix applied |
 | 8 | — | Open — dropdown audit and selector policy required; no fix applied |
-| <mark class="revision">9</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 9 | — | Open — no fix applied |
+| <mark class="revision">10</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
 
 **Verification:** Not run; the report is open.
 

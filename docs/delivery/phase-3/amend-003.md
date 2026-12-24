@@ -2,10 +2,9 @@
 
 **Revision history.** Only the latest revision is highlighted in the body; the table below is the complete record.
 
-</div>
-
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 14 | 2026-12-24 | Added parser-based iCalendar export and client-style re-import tests with the dev-only `icalendar` dependency: valid structure/decoded properties plus create, update/reschedule, stale snapshot, cancellation, tombstone expiry, deadline expiry, replacement old/new teacher, past, provisional/empty, and reschedule-then-cancel re-import cases. | `1bdb8ad` |
 | 13 | 2026-12-24 | Implemented and verified Amendment 003: confirmed teacher-duty agenda read and role context, two-tab `/my-defence` page with direct left-rail **Agenda** entry and past marking, persisted calendar event identity/revision migration `0047_defence_calendar_agenda`, deterministic authenticated `.ics` export with ETag/304 and bounded tombstones, tests, visuals, and documentation. | `81cc0e7` |
 | 12 | 2026-12-24 | Updated Agenda page structure to two tabs: **Agenda** first and active by default (plain agenda), and **Committee participation** second (active committee memberships plus approved availability exclusions when present); removed the stacked-panels layout and updated the [Agenda page proposal](../../design/agenda-page-proposal.html). | — |
 | 11 | 2026-12-24 | Added accepted Agenda presentation requirement: past appointments are clearly marked with an explicit **Past** badge and muted treatment, separate from upcoming duties; updated the [Agenda page proposal](../../design/agenda-page-proposal.html). | — |
@@ -24,13 +23,13 @@
 
 - **Phase:** 3
 - **Type:** Amendment
-- **Status:** <mark class="revision">Implemented</mark>
+- **Status:** Implemented
 - **Opened:** 2026-12-24
-- **Applied:** <mark class="revision">2026-12-24</mark>
+- **Applied:** 2026-12-24
 - **Supersedes:** —
 - **Related:** [Agenda page proposal](../../design/agenda-page-proposal.html), [plan.md](plan.md), [terminology](../../guides/terminology.md), [authorization model](../../guides/authorization-model.md), [security baseline](../../guides/security-baseline.md), [notification policy](../../guides/notification-policy.md), [teacher manual](../../manuals/teacher.ca.md), [README](README.md)
-- **Commits:** <mark class="revision">`a172b00` (acceptance), `81cc0e7` (implementation)</mark>
-- **Verification:** <mark class="revision">Passed 2026-12-24 — backend full suite (489 passed, 2 skipped, 5 load tests deselected at implementation; final `tests/test_defence_agenda.py` 12 passed), ruff, mypy, schema-check and api-check; frontend lint, typecheck, 69 files / 500 tests, 0 audit vulnerabilities and production build; full visual suite 91 passed / 7 skipped at 1440 and 390 px including Agenda and Committee participation screenshots; `make architecture-html`</mark>
+- **Commits:** <mark class="revision">`a172b00` (acceptance), `81cc0e7` (implementation), `1bdb8ad` (parser re-import tests)</mark>
+- **Verification:** <mark class="revision">Passed 2026-12-24 — backend full suite (489 passed, 2 skipped, 5 load tests deselected at implementation; final `tests/test_defence_agenda.py` 13 passed including parser-based client re-import coverage), ruff, mypy, pip check and pip-audit (`0` vulnerabilities), schema-check and api-check; frontend lint, typecheck, 69 files / 500 tests, 0 audit vulnerabilities and production build; full visual suite 91 passed / 7 skipped at 1440 and 390 px including Agenda and Committee participation screenshots; `make architecture-html`</mark>
 
 ## 1. Proposal
 
@@ -155,8 +154,6 @@ All decisions D1–D7 are resolved (2026-12-24).
 
 ## 4. Implementation record
 
-<div class="revision">
-
 Implemented 2026-12-24 in commit `81cc0e7`. No new permission was introduced; the agenda and export reuse `SCHEDULING_READ` with object-level teacher-duty scope.
 
 - Added `DefenceCalendarEvent` and `DefenceCalendarParticipant` in `backend/modules/scheduling/models.py`, `DefenceCalendarRoleKind` in `backend/shared/domain.py`, and migration `backend/alembic/versions/0047_defence_calendar_agenda.py` with confirmed/cancelled appointment backfill and clean downgrade.
@@ -168,31 +165,27 @@ Implemented 2026-12-24 in commit `81cc0e7`. No new permission was introduced; th
 - Navigation and return paths: direct left-rail **Agenda** entry in `PrimaryNavigation` and `routeMeta` with the rail committee count removed; the Home committee card links to `/my-defence?tab=committee`; committee-tab thesis/dossier links return to `?tab=committee`; agenda links return to Agenda. Added EN/CA copy, agenda styles, responsive rules, and updated/added unit and visual tests.
 - Tests: added `tests/test_defence_agenda.py` (teacher roles and supervision, provisional exclusion, bounded window/past marking, folding/escaping/ETag/idempotence, reschedule sequence continuity, cancellation tombstone expiry, deadline-expiry revision, committee replacement old/new teachers, `0047` migration upgrade/backfill/downgrade, DST conversion), updated `tests/test_p36_migrations.py`, added `frontend/src/pages/MyDefenceAgenda.test.tsx`, updated P27/P35/Home/labels/return-path tests and `frontend/e2e/visual/app.spec.ts` (Agenda visual scenario and committee routes).
 - Documentation: updated terminology (`Past / Passada`, Agenda/committee scope), API conventions, authorization model, security baseline, frontend style guide, database conventions, architecture, teacher manual, Phase 3 index, and this amendment record.
-
-</div>
+- <mark class="revision">Parser/re-import coverage: added the dev-only `icalendar` dependency in `pyproject.toml` and parser assertions plus a minimal client re-import model in `tests/test_defence_agenda.py`. Generated exports are parsed for calendar/event validity and decoded properties, then re-imported across initial confirmed events (including folded UTF-8 and escaped fields), idempotent repeats, past appointments, provisional/empty exports, reschedules with stale-snapshot rejection, cancellation tombstones (repeat, stale and expiry), deadline expiry, committee replacement old/new teachers, and reschedule-then-cancel chains.</mark>
 
 ## 5. Verification
 
-<div class="revision">
-
 Verified 2026-12-24:
 
-- Backend: full pytest suite passed (exit 0; 489 passed, 2 skipped, 5 load tests deselected at implementation); final `tests/test_defence_agenda.py` passed with 12 tests including the added multi-relationship deduplication and disabled-account rejection cases; ruff lint/format and mypy clean; `make schema-check` and `make api-check` passed.
+- Backend: full pytest suite passed (exit 0; 489 passed, 2 skipped, 5 load tests deselected at implementation); final <mark class="revision">`tests/test_defence_agenda.py` passed with 13 tests including multi-relationship deduplication, disabled-account rejection and parser-based client re-import coverage</mark>; ruff lint/format and mypy clean; `make schema-check` and `make api-check` passed.
 - Frontend: lint, typecheck, `npm --prefix frontend run test`, audit (`0` vulnerabilities) and production build passed — 69 test files / 500 tests passed.
 - Visual: full suite passed — 91 passed / 7 skipped across desktop (1440 px) and mobile (390 px); Agenda and Committee participation screenshots inspected at both sizes.
 - Migration/lifecycle: `tests/test_defence_agenda.py` covers teacher roles and supervision, dual-profile own-defence exclusion, provisional exclusion, 30-day window and past marking, RFC 5545 escaping/folding/ETag/304/idempotence, reschedule UID/`SEQUENCE` continuity, bounded cancellation tombstone expiry, deadline-expiry revision, committee replacement old/new teachers, `0047` backfill/downgrade, and DST conversion; `tests/test_p36_migrations.py` includes `0047` in the linear chain.
 - Documentation: `make architecture-html` rebuilt; terminology, API conventions, authorization model, security baseline, database conventions, frontend style guide, architecture, teacher manual, Phase 3 index and this record updated.
 - Supported-client re-import verification: deterministic re-import semantics are covered at contract level (stable UID, monotonic `SEQUENCE`, `STATUS:CANCELLED` within the bounded window); client-specific application of updates and cancellations varies and is documented as such, without a universal deletion claim.
-
-</div>
+- <mark class="revision">Parser and re-import tests: `icalendar` 7.3.3 parses every generated export in `tests/test_defence_agenda.py`; the client model verifies initial creation, idempotent repeats, stale-snapshot rejection, reschedule updates, cancellation, tombstone expiry, deadline expiry, replacement old/new teacher, past, provisional/empty and reschedule-then-cancel re-imports. `tests/test_defence_agenda.py` 13 passed, `ruff`, `mypy`, `pip check`, and `pip-audit` (`0` vulnerabilities) passed with the new dev-only dependency.</mark>
 
 ## 6. Pending jobs
 
 | Job | Scope | Status |
 |---|---|---|
 | Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | Done — 2026-12-24 |
-| Extend the personal defence read model/agenda | Role context, confirmed-only teacher duty scope (exclude own student defence for dual-profile users), chronological **Agenda** with upcoming plus past 30 days on `/my-defence`, direct left-rail **Agenda** entry opening the agenda directly, explicit **Past** badge and muted treatment for past appointments, two tabs with **Agenda** first/default and **Committee participation** second containing exclusions when present, links to authorized thesis/dossier targets | <mark class="revision">Done — 2026-12-24</mark> |
-| Define the calendar projection contract | Persisted event key/revision migration, stable UID, monotonic `SEQUENCE`, bounded cancellation/tombstone behaviour, timezone handling, deterministic output, and bounded window | <mark class="revision">Done — 2026-12-24</mark> |
-| Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | <mark class="revision">Done — 2026-12-24 (contract-level re-import semantics verified by deterministic UID/`SEQUENCE`/`STATUS:CANCELLED` tests; client application varies and is stated as such)</mark> |
+| Extend the personal defence read model/agenda | Role context, confirmed-only teacher duty scope (exclude own student defence for dual-profile users), chronological **Agenda** with upcoming plus past 30 days on `/my-defence`, direct left-rail **Agenda** entry opening the agenda directly, explicit **Past** badge and muted treatment for past appointments, two tabs with **Agenda** first/default and **Committee participation** second containing exclusions when present, links to authorized thesis/dossier targets | Done — 2026-12-24 |
+| Define the calendar projection contract | Persisted event key/revision migration, stable UID, monotonic `SEQUENCE`, bounded cancellation/tombstone behaviour, timezone handling, deterministic output, and bounded window | Done — 2026-12-24 |
+| Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | <mark class="revision">Done — 2026-12-24 (parser-based `icalendar` validation and client-style re-import tests across create/update/stale/cancel/expiry/replacement/past/empty/chained cases; real client application varies and is stated as such)</mark> |
 | Decide and, if accepted, implement subscription | Dropped with D3: no subscription service, capability URL, feed endpoint, or token persistence | Dropped — 2026-12-24 |
-| Update documentation and tests | Terminology register, teacher manual, architecture revision, authorization/security guides, OpenAPI/client, and full-state/idempotence/DST/role matrix coverage | <mark class="revision">Done — 2026-12-24</mark> |
+| Update documentation and tests | Terminology register, teacher manual, architecture revision, authorization/security guides, OpenAPI/client, and full-state/idempotence/DST/role matrix coverage | Done — 2026-12-24 |

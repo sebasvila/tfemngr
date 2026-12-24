@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 24 | 2026-12-24 | Recorded Amendment 003 implementation in Phase 3; marked the Agenda page artifact as the design reference for the implemented page. |
 | 23 | 2026-12-24 | Added the Agenda page proposal artifact for Amendment 003 to the design artifacts index. |
 | 22 | 2026-12-24 | Added the normative iconography guide to the start-here index; recorded Amendment 002 implementation in Phase 3. |
 | 21 | 2026-12-22 | Added the supervision manual for Vicedegà and degree coordinators, linked it from the index, and refreshed the index date. |
@@ -97,7 +98,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 ## 4. Design artifacts
 
 - [Frontend visual reference](design/frontend-style-reference.html)
-- <mark class="revision">[Agenda page proposal](design/agenda-page-proposal.html) — proposed page layout for Amendment 003.</mark>
+- <mark class="revision">[Agenda page proposal](design/agenda-page-proposal.html) — design reference for the implemented teacher Agenda page (Amendment 003).</mark>
 - [Directory layout proposal](design/directory-layout-proposal.html)
 - [Directory edit proposal](design/directory-edit-proposal.html)
 - [Directory table style proposal](design/directory-table-style-proposal.html)

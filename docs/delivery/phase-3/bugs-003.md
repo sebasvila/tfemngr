@@ -6,6 +6,8 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 10 | 2026-12-24 | Filed item 9: `/theses/{id}` **Prepare for your defence** panel description is squeezed into a very narrow column on small viewports beside the details action; assessment confirmed, no fix applied. | — |
+| 9 | 2026-12-24 | Filed item 8: application-wide dropdown usability limit and selector control audit — proposed count-based selector guidance, confirmed absence of shared select/combobox components across 69 native selects in 26 files, identified high-risk people pickers and capped list fetches, and required a complete dropdown/cardinality inventory and replacement plan; no fix applied. | — |
 | 8 | 2026-12-23 | Filed item 7: teacher `/my-defence` committees table review — icon dossier action, normal-weight student name, truncated title with full tooltip, redundant **Committee** column assessment, and Catalan **Informar incidència** copy; assessment confirmed, no fix applied. | — |
 | 7 | 2026-12-23 | Filed item 6: vice-dean dossier **Current committee** panel should be renamed to **Committee** and use the same compact facts presentation as **Defence appointment**; assessment confirmed, no fix applied. | — |
 | 6 | 2026-12-23 | Filed item 5: vice-dean dossier **Approved files** panel should be renamed to **Manuscript and auxiliary material** and include an approved-version description; assessment confirmed, no fix applied. | — |
@@ -70,8 +72,6 @@ Triage and any fix require an explicit owner order.
    - Actual: the panel is titled **Current committee** / **Tribunal actual** and presents members as a separate name-and-role list rather than the **Defence appointment** facts style.
    - Context: “[vicedean] /overview?tab=theses > /my-defence/dossier/{id} panel 'Current committee' beter renamed to 'Commitee' (as it is obviously the current); The way to presetn commitee, must follow the same style as 'defence appointment' panel.”
 
-<div class="revision">
-
 7. **Teacher `/my-defence` committees table UI and copy review** — teacher; `/my-defence`, active committees table.
    - Reported items:
      1. Dossier action should be an icon instead of a named button.
@@ -80,6 +80,18 @@ Triage and any fix require an explicit owner order.
      4. The **Committee** column is confusing: **Appointed** is obvious because the teacher only sees appointed committees, and **3 members** is obvious too; assess what values can appear there and whether the column should remain.
      5. Catalan: **Informar d'una incidència** → **Informar incidència**.
    - Context: “[teacher] /my-defence > committees table : (1) Dossier button as an icon instead of named button. (2) Student name in normal weight instead of boldface. (3) Like in /overview?tab=theses; make thesis title truncated and full title as mouseover. (4) Committee column is confuse. What means 'appointed'? obviouly it is appointed otherwise teacher will not see it. whict other values can appear there? And, '3 members' obviously! assess. (5) Catalan: Informar d'una incidència -> Informar incidència”
+
+8. **Dropdown usefulness limit, selector components, and large-set dropdown audit** — all roles; every application selection control, especially people and reference-data pickers.
+   - Expected: agree and document up to how many items a plain dropdown is useful and when another selection control is required; investigate whether frontend selection controls are organised as proper shared components; and analyse every dropdown in the application with its expected option count and source dataset to decide which must change to cope with the expected number of options.
+   - Actual: The frontend has no shared dropdown/combobox selector component; it renders 69 raw native `<select>` controls across 26 files. Several are populated from large people sets — for example topic co-advisor combines active teachers and external persons (reported as about 180 teachers + 1,150 external persons), external advisor lists the external persons, teacher availability and people-policy pickers fetch lists capped at 100, and committee replacement candidates can span the eligible teacher population. Other dropdowns are small fixed enums or bounded reference lists. No complete dropdown inventory with expected cardinalities or keep/replace classification exists.
+   - Context: “A dropdown input in the application, is useful until how many items?” and “Add also the need to investigate if frontend organized this in proper components and also analyse which dropdowns must be change to cope with the expected number of options.” Related pending report: [bugs-ui-large-set-selection.md](../pending/bugs-ui-large-set-selection.md) (topic co-advisor source dataset of about 180 teachers + 1,150 external persons; problematic elements and source datasets must be listed and the replacement UI agreed using an artifact).
+
+<div class="revision">
+
+9. **“Prepare for your defence” panel narrow content on small viewports** — student; `/theses/{id}` workspace, **Prepare for your defence** panel on small viewports.
+   - Expected: the panel content text spans the available panel width on small viewports, with any action wrapping or stacking cleanly below it.
+   - Actual: on small viewports the text “Your defence is confirmed...” is rendered in a very narrow column.
+   - Context: “On small viewports /theses/{id} 'prepare your defence' panel : the content text "Your defence is confirmed..." is rendered in a very narrow column. File as new bug in bugs-003”
 
 </div>
 
@@ -93,7 +105,9 @@ Triage and any fix require an explicit owner order.
 | 4 | Confirmed — layout review required | M | The fixed-layout theses overview table allocates only 9–10% to the Call column and varies widths by breakpoint/action count; long Catalan headers such as **Convocatòria** can overflow without a header wrapping/overflow guard. Rebalance columns and/or wrap headers safely with Catalan coverage; no fix applied. |
 | 5 | Confirmed | S | The dossier files panel is titled **Approved files** / **Fitxers aprovats** and has no description tying its files to the approved version; rename it to **Manuscript and auxiliary material** / **Memòria i material complementari** and add an approved-version description. No fix applied. |
 | 6 | Confirmed | S | The dossier committee panel is titled **Current committee** / **Tribunal actual** and uses a `ul.committee-members` name/role list; **Defence appointment** uses `.facts-tight` label/value rows. Rename the title to **Committee** / **Tribunal** and render the members in the same facts style; update tests/visuals/docs. No fix applied. |
-| <mark class="revision">7</mark> | <mark class="revision">Confirmed — UI/copy review required</mark> | <mark class="revision">M</mark> | <mark class="revision">The dossier action is a named button, the student name is bold, and the thesis title lacks truncation/tooltip. The **Committee** column shows hardcoded **Appointed** and a member count despite active-only rows; backend statuses are ACTIVE/SUPERSEDED/CANCELLED but only ACTIVE is displayed. Catalan issue copy uses **Informar d'una incidència**. No fix applied.</mark> |
+| 7 | Confirmed — UI/copy review required | M | The dossier action is a named button, the student name is bold, and the thesis title lacks truncation/tooltip. The **Committee** column shows hardcoded **Appointed** and a member count despite active-only rows; backend statuses are ACTIVE/SUPERSEDED/CANCELLED but only ACTIVE is displayed. Catalan issue copy uses **Informar d'una incidència**. No fix applied. |
+| 8 | Confirmed — selector policy, component review, and dropdown audit required | L | No shared select/combobox component exists; 69 raw `<select>` controls are spread across 26 files. High-risk people pickers (topic co-advisor and external advisor, availability teacher, people-policy student, replacement candidates) exceed the dropdown comfort range and some list fetches cap at 100; small enums can remain native selects. Need a complete cardinality inventory, shared components, and server-side search where needed. No fix applied. |
+| <mark class="revision">9</mark> | <mark class="revision">Confirmed</mark> | <mark class="revision">S</mark> | <mark class="revision">On small viewports the next-action panel heading stays a horizontal flex row between `.panel-heading-text` and the nowrap **View defence details** button; column stacking applies only to headings containing `.filter-row`. The description text is squeezed into the remaining narrow column. Stack the heading/actions on small viewports. No fix applied.</mark> |
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -133,8 +147,6 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Rename `p35.dossier.committee` to **Committee** / **Tribunal** and replace the dossier member list with `dl.facts-tight` rows — one row per member with the role label and member name value — aligned with the **Defence appointment** panel. Update frontend/i18n/visual tests and any documentation or manual copy quoting **Current committee** / **Tribunal actual**. No API, schema, or backend change is required.
 
-<div class="revision">
-
 ### 7. Teacher `/my-defence` committees table UI and copy review
 
 **Confirmed — UI/copy review required.** In `MyDefencePage`:
@@ -147,6 +159,34 @@ Triage and any fix require an explicit owner order.
 
 **Fix.** Apply the icon dossier action, normal-weight student name, truncated thesis title with full-title mouseover, simplified or removed **Committee** column content, and Catalan **Informar incidència** copy. Add frontend, i18n, and desktop/mobile visual coverage. No API or schema change is required.
 
+### 8. Dropdown usefulness limit, selector components, and large-set dropdown audit
+
+**Confirmed — selector policy, component review, and dropdown audit required.** The frontend has no shared select or combobox primitive under `frontend/src/components`; selection controls are 69 raw native `<select>` elements across 26 files, with labels, requirement markers, help text, and option lists repeated per page. Preliminary inventory:
+
+1. **High-risk people pickers — replace with searchable comboboxes and server-side search.** `TopicFormDrawer` renders a co-advisor `<select>` containing both `options.coadvisor_teachers` and `options.external_persons` from `GET /api/v1/topics/form-options`; `TopicsService.form_options` loads every active `Teacher` and `ExternalPerson` row and sorts externals by organisation. The reported real volume is about 180 teachers + 1,150 external persons. The modality B external-advisor select renders the same external persons. `AvailabilityDrawer` populates the teacher select from `listTeachersForPolicy()` (`/teachers?limit=100&offset=0`, default limit 100), `PeoplePolicyPage` populates the student select from `listStudentsForPolicy()` (`/students?limit=100&offset=0`), and `ThesisPage` renders all eligible `listCommitteeReplacementCandidates()` rows; each is capped or can grow to a large population. Capped fetches silently omit records beyond 100, so search must move server-side rather than merely adding client-side filtering.
+2. **Growth-risk configuration lists — inventory and decide by expected cardinality.** Term, call, degree, area, room, slot, evaluation-scheme source, import-template, and overview call-term/degree/filter selects currently read bounded configuration or historical data, often with `limit: 100`/`500`. These are small in the current fixtures and usually predictable, but accumulated calls/terms/degrees/slots or future data growth can exceed comfortable dropdown scanning and truncate silently; record expected counts per source and decide keep-versus-searchable.
+3. **Small fixed enums — keep native selects through a shared field component.** Locale, modality, confidentiality reason, access/availability reason, status and scope filters, appointment/committee filters, rejection/result categories, scope choices, and similar closed enums (2–6 values) remain native `<select>` controls; they still need consistent label, requirement, help, validation, and styling through a shared primitive.
+
+**Working selector guidance to confirm.** Use visible radio/segmented choices for roughly 1–5 always-visible options when applicable; a native dropdown is comfortable up to about 10–15 items and borderline to about 25 only for predictable, known options in a stable order; use a searchable combobox above about 25 items or whenever users must recall a name among many; use server-side search, grouped/limited results, and keyboard navigation for hundreds or thousands. Predictability matters as much as count.
+
+**Component assessment.** No shared `SelectField` or searchable combobox component exists. All pages write raw `<select>`/`<option>` markup and repeat `FieldLabel`, requirement, help, and error wiring; there is no keyboard/ARIA combobox pattern, async loading/empty/error state, or shared grouping/selected-value behavior for large sets. The fix should introduce a shared native short-list field component and a shared accessible searchable combobox component (ARIA combobox/listbox, keyboard navigation, clear/optional handling, grouping such as internal/external, loading/empty/error states, localized labels, and required/optional/help/invalid wiring), then migrate selection controls onto them.
+
+**Fix / work plan.**
+
+1. Produce a dropdown inventory artifact before implementation: every select occurrence with route/component/role, current control, option source/API and filter/limit, expected cardinality from fixtures and the target real environment, searchability/predictability, classification (keep native select via shared field / replace with searchable combobox / different selector / needs backend search), and required API changes. Include every item from the pending large-set report and agree the replacement UI artifact with the owner.
+2. Record the selector-count guidance and shared-component rule in the frontend style guide; inventory the existing 69 controls and require future selection controls to use the shared components.
+3. Build shared selection primitives and migrate the high-risk people pickers first: topic co-advisor (internal/external groups) and external advisor, availability teacher, people-policy student, and committee replacement candidates. Add or extend search/pagination endpoints and remove fixed-100 fetching so all records are reachable; never render hundreds of options into a native select. Preserve selected IDs and labels, role authorization, localization, and existing payload semantics.
+4. Migrate growth-risk reference lists according to the agreed threshold, leaving small fixed enums on the shared native select/field primitive.
+5. Add component accessibility/keyboard tests, unit/integration tests for search, pagination, capped-list removal, empty/loading/error states, and both locales; add desktop/mobile visual coverage including a large synthetic dataset, and update the pending report, style guide, and API documentation. No schema migration is expected unless search requires database indexes.
+
+<div class="revision">
+
+### 9. “Prepare for your defence” panel narrow content on small viewports
+
+**Confirmed.** In `frontend/src/pages/tfe/MyThesisWorkspacePage.tsx`, the student **Prepare for your defence** next-action panel (`.my-thesis-next-action`) renders `.panel-heading-text` with the kicker, title, and `<p className="panel-note-copy">{t(nextAction.reasonKey, nextAction.reasonVars)}</p>` alongside `.panel-heading-actions` containing the **View defence details** button. `.panel-heading` is a `display: flex; justify-content: space-between` row; `.panel-heading-text` is `flex: 1 1 auto; min-width: 0`, and `.panel-heading-actions .button` is `white-space: nowrap`. At `<=760px`, `responsive.css` sets only `align-items: flex-start` on `.panel-heading`; the `flex-direction: column` stacking rule applies only to `.panel-heading:has(.filter-row)`. The action button therefore occupies its intrinsic width and squeezes the description into the narrow remaining column.
+
+**Fix.** On small viewports, stack panel headings that contain `.panel-heading-actions` (or this next-action heading specifically) into a column so the title and description use the full panel width, with the action wrapping or sitting below using the existing mobile action alignment. Add responsive frontend/visual coverage at mobile width. No API or schema change is required.
+
 </div>
 
 ## Implementation order
@@ -157,7 +197,9 @@ Triage and any fix require an explicit owner order.
 4. Rebalance the `/overview?tab=theses` table columns and header wrapping for Catalan labels across viewport and action-count variants, with frontend and visual coverage.
 5. Rename the dossier files panel to **Manuscript and auxiliary material** and add the approved-version panel description, updating i18n, tests, visual fixtures, and documentation.
 6. Rename the dossier committee panel to **Committee** / **Tribunal** and render members with the shared `.facts-tight` label/value layout, updating i18n, tests, visual fixtures, and documentation.
-7. <mark class="revision">Apply the `/my-defence` committees table review: icon dossier action, normal-weight student name, truncated title with full tooltip, simplified/removed redundant **Committee** column content, and Catalan **Informar incidència** copy with frontend/visual coverage.</mark>
+7. Apply the `/my-defence` committees table review: icon dossier action, normal-weight student name, truncated title with full tooltip, simplified/removed redundant **Committee** column content, and Catalan **Informar incidència** copy with frontend/visual coverage.
+8. Complete the dropdown inventory/cardinality artifact and selector policy, agree and build shared select and searchable-combobox components, then migrate the large-set people pickers with server-side search and add frontend/API/visual coverage.
+9. <mark class="revision">Stack the **Prepare for your defence** panel heading/actions on small viewports so the description uses the full panel width, with responsive frontend/visual coverage.</mark>
 
 ## Resolution
 
@@ -169,7 +211,9 @@ Triage and any fix require an explicit owner order.
 | 4 | — | Open — no fix applied |
 | 5 | — | Open — no fix applied |
 | 6 | — | Open — no fix applied |
-| <mark class="revision">7</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
+| 7 | — | Open — no fix applied |
+| 8 | — | Open — dropdown audit and selector policy required; no fix applied |
+| <mark class="revision">9</mark> | <mark class="revision">—</mark> | <mark class="revision">Open — no fix applied</mark> |
 
 **Verification:** Not run; the report is open.
 

@@ -140,8 +140,11 @@ export function CommitteeDossierPage() {
 
           <section className="panel">
             <div className="panel-heading">
-              <div>
+              <div className="panel-heading-text">
                 <h2>{t("p35.dossier.files")}</h2>
+                <p className="panel-note-copy">
+                  {t("p35.dossier.filesDescription")}
+                </p>
               </div>
             </div>
             <ul className="submission-file-list">
@@ -195,20 +198,18 @@ export function CommitteeDossierPage() {
 
           <section className="panel">
             <div className="panel-heading">
-              <div>
+              <div className="panel-heading-text">
                 <h2>{t("p35.dossier.committee")}</h2>
               </div>
             </div>
-            <ul className="committee-members">
+            <dl className="facts-tight">
               {(query.data.committee.members ?? []).map((member) => (
-                <li key={`${member.role}-${member.teacher_id}`}>
-                  <span>
-                    <strong>{member.display_name}</strong>
-                    <small>{t(`p27.committeeRole.${member.role}`)}</small>
-                  </span>
-                </li>
+                <div key={`${member.role}-${member.teacher_id}`}>
+                  <dt>{t(`p27.committeeRole.${member.role}`)}</dt>
+                  <dd>{member.display_name}</dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </section>
 
           <section className="panel">

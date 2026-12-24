@@ -1719,6 +1719,18 @@ test("my thesis state and shared detail panels", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("heading", { name: "Submit your thesis" }),
   ).toBeVisible();
+  const processPanel = page.locator("section", { hasText: "Thesis process" });
+  if (testInfo.project.name === "mobile") {
+    await expect(
+      processPanel.locator(".process-mobile-stage.is-current .process-mobile-rail"),
+    ).toHaveCSS("background-color", "rgb(132, 98, 29)");
+    await expect(
+      processPanel.locator(".process-mobile-stage.is-done .process-mobile-rail").first(),
+    ).toHaveCSS("background-color", "rgb(46, 107, 79)");
+    await expect(
+      page.locator("section.my-thesis-next-action .panel-heading"),
+    ).toHaveCSS("flex-direction", "column");
+  }
   await capture(page, testInfo, "my-thesis-state");
 
   await page.getByRole("tab", { name: "Detail" }).click();
@@ -1914,6 +1926,9 @@ test("my thesis additional-call history", async ({ page }, testInfo) => {
     await expect(
       processPanel.locator(".process-mobile-branches"),
     ).toBeVisible();
+    await expect(
+      processPanel.locator(".process-mobile-rail"),
+    ).toHaveCount(11);
   } else {
     await expect(processPanel.locator(".process-track-main")).toBeVisible();
     await expect(
@@ -3034,6 +3049,13 @@ test("student submission upload and history surface", async ({
   await expect(
     page.getByText(/ada-student_reliable-systems_hv-ord_v2\.pdf/),
   ).toBeVisible();
+  const stackedFile = page.locator(".submission-file-list-stacked li").first();
+  await expect(stackedFile).toHaveCSS("align-items", "center");
+  await expect(
+    stackedFile.locator(".submission-file-meta-stacked"),
+  ).toHaveCSS("display", "grid");
+  await expect(stackedFile.locator("strong")).toHaveText("Manuscript");
+  await expect(stackedFile.locator(".file-download-control")).toBeVisible();
   await expect(
     page.locator(".submission-panel .field-requirement.is-required"),
   ).toHaveText("Required");
@@ -3833,15 +3855,26 @@ test("committee dossier surface", async ({ page }, testInfo) => {
   await page.goto("/my-defence/dossier/attempt-1");
   for (const name of [
     "Dossier metadata",
-    "Approved files",
+    "Manuscript and auxiliary material",
     "Private approver notice",
-    "Current committee",
+    "Committee",
     "Defence appointment",
   ]) {
     await expect(
       page.getByRole("heading", { level: 2, name }),
     ).toBeVisible();
   }
+  await expect(page.getByText("Files of the approved version.")).toBeVisible();
+  const dossierCommittee = page.locator(".dossier-page section", {
+    has: page.getByRole("heading", { level: 2, name: "Committee" }),
+  });
+  await expect(dossierCommittee.locator("dl.facts-tight")).toContainText(
+    "President",
+  );
+  await expect(dossierCommittee.locator("dl.facts-tight")).toContainText(
+    "Terry Teacher",
+  );
+  await expect(dossierCommittee.locator(".committee-members")).toHaveCount(0);
   await expect(page.getByText("Committee-private context for the defence panel.")).toBeVisible();
   await expect(
     page.getByText("Confirmed · 15 Dec 2026, 11:00"),
@@ -3867,15 +3900,16 @@ test("committee dossier surface in Catalan", async ({ page }, testInfo) => {
   await page.goto("/my-defence/dossier/attempt-1");
   for (const name of [
     "Metadades del dossier",
-    "Fitxers aprovats",
+    "Memòria i material complementari",
     "Informe privat del director o tutor",
-    "Tribunal actual",
+    "Tribunal",
     "Nomenament de defensa",
   ]) {
     await expect(
       page.getByRole("heading", { level: 2, name }),
     ).toBeVisible();
   }
+  await expect(page.getByText("Fitxers de la versió aprovada.")).toBeVisible();
   await expect(page.getByText("Provisional")).toBeVisible();
   await expect(page.getByText(/^Confirmat/)).toHaveCount(0);
   await capture(page, testInfo, "committee-dossier-ca");

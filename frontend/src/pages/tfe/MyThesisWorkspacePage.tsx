@@ -163,6 +163,7 @@ function ProcessMobileStage({ stage }: { stage: ProcessStage }) {
       role="listitem"
       aria-current={stage.state === "current" ? "step" : undefined}
     >
+      <span className="process-mobile-rail" aria-hidden="true" />
       <span className="process-mobile-dot" aria-hidden="true">
         {stageGlyph(stage.state)}
       </span>
@@ -689,7 +690,7 @@ export function MyThesisWorkspacePage() {
               ordinaryStages={ordinaryStages}
               additionalStages={additionalStages}
             />
-            <p className="panel-note-copy">{t("tfe.myThesis.processNote")}</p>
+            <p className="panel-footnote">{t("tfe.myThesis.processNote")}</p>
           </section>
 
           <section className="panel my-thesis-next-action">

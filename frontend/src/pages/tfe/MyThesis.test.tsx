@@ -10,6 +10,7 @@ import {
   type MockRoute,
 } from "../../test/http";
 import { renderRoute } from "../../test/renderRoute";
+import { setViewportWidth } from "../../test/matchMedia";
 
 const student = makeUser({ role_grants: [] });
 const session = makeSession(student);
@@ -173,6 +174,7 @@ describe("student My thesis workspace", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    setViewportWidth(1024);
     window.localStorage.removeItem("tfemngr.locale");
     document.cookie = "tfemngr_csrf=; Max-Age=0; path=/";
   });
@@ -193,6 +195,9 @@ describe("student My thesis workspace", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "My thesis" })).toBeInTheDocument();
     expect(screen.getByText("Thesis process")).toBeInTheDocument();
+    expect(
+      screen.getByText(/^Amber marks the current step/),
+    ).toHaveClass("panel-footnote");
     expect(screen.getByText("Request accepted")).toBeInTheDocument();
     expect(screen.getByText("04/11/2026")).toBeInTheDocument();
     expect(screen.getAllByText("Defence and result").length).toBeGreaterThan(0);
@@ -779,6 +784,29 @@ describe("student My thesis workspace", () => {
     expect(
       await screen.findByRole("heading", { name: "My requests" }),
     ).toBeInTheDocument();
+  });
+
+  it("renders mobile workflow rails from the actual stage states", async () => {
+    setViewportWidth(390);
+    const enrolled = makeScheduledThesis("ENROLLED");
+    installBase([
+      route("GET", "/api/v1/my-thesis", () => jsonResponse(enrolled)),
+      route("GET", "/api/v1/theses/thesis-1", () => jsonResponse(enrolled)),
+    ]);
+    renderRoute("/theses/thesis-1/workspace");
+
+    const processPanel = (await screen.findByText("Thesis process")).closest(
+      "section",
+    ) as HTMLElement;
+    expect(processPanel.querySelector(".process-desktop")).toBeNull();
+    const stages = [...processPanel.querySelectorAll(".process-mobile-stage")];
+    expect(stages).toHaveLength(7);
+    expect(stages[3]).toHaveClass("is-done");
+    expect(stages[4]).toHaveClass("is-current");
+    expect(processPanel.querySelectorAll(".process-mobile-rail")).toHaveLength(7);
+    expect(
+      stages[4]?.querySelector(".process-mobile-rail"),
+    ).toHaveClass("process-mobile-rail");
   });
 
   it("uses Panel title headings across workspace panels", async () => {

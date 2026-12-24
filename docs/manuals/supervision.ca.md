@@ -4,7 +4,7 @@
 **Públic:** Professorat amb rol `VICEDEAN` o `DEGREE_COORDINATOR`  
 **Abast:** Supervisió acadèmica: visió general, confidencialitat, incidències de tribunals, aprovació excepcional, registre d'accés i dossier de defensa<br>
 **Complementa:** Manual del professorat (`docs/manuals/teacher.ca.md`)<br>
-**Versió:** 23 de desembre de 2026<br>
+**Versió:** 24 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual és un complement del *Manual del professorat*. Els rols de **Vicedegà** (`VICEDEAN`) i de **coordinador de titulació** (`DEGREE_COORDINATOR`) són responsabilitats opcionals que poden acumular els comptes amb perfil de professorat; no són comptes diferents. Els circuits ordinaris d'ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunals i defensa es descriuen al manual base.
@@ -21,6 +21,7 @@ Aquest manual és un complement del *Manual del professorat*. Els rols de **Vice
 
 | # | Data | Canvi |
 |---|---|---|
+| 3 | 2026-12-24 | Actualitzats els panells del dossier de defensa: **Memòria i material complementari** (Fitxers de la versió aprovada) i **Tribunal** amb el mateix estil de fets que el nomenament de defensa. |
 | 2 | 2026-12-23 | Unificada la terminologia catalana a «director o tutor» a l'avaluació, la rúbrica i l'informe privat. |
 | 1 | 2026-12-22 | Nou document. Manual complementari del professorat per als rols de Vicedegà i coordinador de titulació: rols i marcadors, visió general, dossier de supervisió, confidencialitat, incidències de tribunals, aprovació excepcional, registre d'accés, notificacions, diagnòstics, glossari i preguntes freqüents. |
 
@@ -166,9 +167,9 @@ El **Dossier de defensa** és la projecció de només lectura de la versió apro
 
 - l'estudiant, la titulació, la convocatòria, el període i la data límit de lliurament;
 - la **Versió aprovada** del lliurament;
-- els **Fitxers aprovats**: la memòria i, si n'hi ha, el material complementari, amb descàrrega;
+- la **Memòria i material complementari** (Fitxers de la versió aprovada): la memòria i, si n'hi ha, el material complementari, amb descàrrega;
 - l'**Informe privat del director o tutor** congelat, si existeix;
-- el **Tribunal actual** amb els tres membres;
+- el **Tribunal** amb els tres membres;
 - el **Nomenament de defensa** amb data, hora, aula, estat i data de confirmació, o **No programat** si encara no s'ha programat.
 
 El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rúbrica del director o tutor, les versions substituïdes, els esborranys d'informe privat ni el motiu o la categoria d'una aprovació excepcional. Els accessos i les descàrregues queden registrats al **Registre d'accés al lliurament** amb l'àmbit **Supervisió del vicedegà** o **Supervisió del coordinador de titulació**.

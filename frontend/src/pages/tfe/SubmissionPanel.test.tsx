@@ -364,6 +364,91 @@ describe("student submission surface", () => {
     ).toBe(true);
   });
 
+  it("stacks file kind above filename and size in the version history", async () => {
+    const catalanSession = {
+      ...session,
+      user: { ...session.user, locale: "ca" as const },
+    };
+    const manuscript = fileObject(
+      "file-1",
+      "MANUSCRIPT",
+      "thesis.pdf",
+      "ada-student_reliable-systems_hv-ord_v1.pdf",
+    );
+    const auxiliary = fileObject(
+      "file-2",
+      "AUXILIARY",
+      "material.zip",
+      "ada-student_reliable-systems_hv-ord_v1.zip",
+    );
+    const version = versionRow("version-1", 1, "ACTIVE", [
+      manuscript,
+      auxiliary,
+    ]);
+    installFetchMock(
+      appRoutes(catalanSession, [
+        route("GET", "/api/v1/my-thesis", () =>
+          jsonResponse(makeWorkspaceThesis("UNDER_REVIEW")),
+        ),
+        route("GET", "/api/v1/theses/thesis-1", () =>
+          jsonResponse(makeWorkspaceThesis("UNDER_REVIEW")),
+        ),
+        route("GET", "/api/v1/me/term-calendar", () => jsonResponse(calendar())),
+        route("GET", "/api/v1/topic-requests", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+        route("GET", "/api/v1/attempts/attempt-1/submission", () =>
+          jsonResponse({
+            id: "submission-1",
+            attempt_id: "attempt-1",
+            status: "OPEN",
+            locked_at: null,
+            version: 1,
+            active_version: version,
+            version_count: 1,
+            created_at: "2026-12-01T10:00:00Z",
+            updated_at: "2026-12-01T10:00:00Z",
+          }),
+        ),
+        route("GET", "/api/v1/submissions/submission-1/versions", () =>
+          jsonResponse({ items: [version], total: 1, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+
+    renderRoute("/theses/thesis-1/workspace");
+
+    const history = (
+      await screen.findByText("Historial de versions")
+    ).closest(".submission-history") as HTMLElement;
+    await screen.findByText(
+      "ada-student_reliable-systems_hv-ord_v1.pdf · 1.2 KB",
+    );
+    const items = history.querySelectorAll(".submission-file-list-stacked li");
+    expect(items).toHaveLength(2);
+    expect(
+      within(items[0] as HTMLElement).getByText("Memòria"),
+    ).toBeInTheDocument();
+    expect(
+      within(items[0] as HTMLElement).getByText(
+        "ada-student_reliable-systems_hv-ord_v1.pdf · 1.2 KB",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(items[1] as HTMLElement).getByText("Material complementari"),
+    ).toBeInTheDocument();
+    expect(
+      within(items[1] as HTMLElement).getByText(
+        "ada-student_reliable-systems_hv-ord_v1.zip · 800 B",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(items[1] as HTMLElement).getByRole("button", {
+        name: "Descarrega ada-student_reliable-systems_hv-ord_v1.zip",
+      }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps locked submissions read-only while preserving history and downloads", async () => {
     const v1 = versionRow("version-1", 1, "ACTIVE", [
       fileObject(

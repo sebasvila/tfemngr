@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 15 | 2026-12-24 | Adopted the dossier panel labels **Manuscript and auxiliary material / Memòria i material complementari** (description **Files of the approved version. / Fitxers de la versió aprovada.**) and **Committee / Tribunal** with `.facts-tight` member rows. | — |
 | 14 | 2026-12-23 | Aligned the Catalan approver private notice label with **Informe privat del director o tutor** across UI and docs. |
 | 13 | 2026-12-22 | Added **Dossier metadata / Metadades del dossier** for the dossier metadata panel and recorded the combined dossier appointment confirmation **Confirmed · date/time / Confirmat · date/time**; SHA-256 remains API/audit metadata only. |
 | 12 | 2026-12-22 | Clarified that **Enrolment** shows current-call confirmation metadata rather than attempt lifecycle, added **Call status / Estat de la convocatòria** for the attempt lifecycle, and confirmed late ordinary uses **Ordinary enrolment / Matrícula ordinària**. |
@@ -182,7 +183,7 @@ This is the only clerk-controlled progression gate. It controls whether an onboa
 
 | Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
 |---|---|---|---|---|---|---|
-| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | Accepted. Do not use **comissió** in Catalan UI. |
+| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | Accepted. Do not use **comissió** in Catalan UI. <mark class="revision">On the defence dossier panel, use **Committee / Tribunal** without **Current** and render its members as role/name `.facts-tight` rows like **Defence appointment**.</mark> |
 | Committee participation | Committee participation | Participació en tribunals | The teacher-facing view of committees in which the teacher is a member. | `CommitteeMember`; `nav.committeeService` | Teacher navigation and `/my-defence` | Accepted. |
 | Committee issue | Committee issue | Incidència | A member's report that they cannot take part in a committee or defence. | `CommitteeIssue` | UI, docs | Accepted. Do not introduce **Impediment**. |
 | Issue window | Issue window | Període d'incidències | The period in which a committee issue can be filed. | `issue_cutoff` | UI, docs | Accepted. |
@@ -192,6 +193,7 @@ This is the only clerk-controlled progression gate. It controls whether an onboa
 | Second vocal | Second vocal | Segon vocal | The second evaluating member of the committee. | `SECOND_VOCAL` | UI, docs | Accepted. |
 | Defence appointment | Defence appointment | Cita de defensa | A scheduled defence with a date, time, and room. | `Appointment` | UI, docs | Accepted. Some compact labels use **Defence / Defensa**. |
 | Dossier metadata | Dossier metadata | Metadades del dossier | The first panel title on the committee defence dossier, listing the thesis, student, degree, call, term, deadline, and approved version. | `p35.dossier.metadataTitle` | `/my-defence/dossier/{attemptId}`; UI | Accepted. Keep **Defence dossier / Dossier de defensa** as the route/top-bar page label. |
+| <mark class="revision">Dossier files</mark> | <mark class="revision">Manuscript and auxiliary material</mark> | <mark class="revision">Memòria i material complementari</mark> | <mark class="revision">The files of the approved submission version: the mandatory manuscript and optional auxiliary material.</mark> | <mark class="revision">`p35.dossier.files`; `p35.dossier.filesDescription`</mark> | <mark class="revision">`/my-defence/dossier/{attemptId}`; UI</mark> | <mark class="revision">Accepted. Panel description: **Files of the approved version. / Fitxers de la versió aprovada.**</mark> |
 | Provisional | Provisional | Provisional | An appointment that is not yet firm and may change. | `PROVISIONAL` | UI, docs | Accepted. |
 | Confirmed | Confirmed | Confirmada | An appointment that is firm for later planning. | `CONFIRMED` | UI, docs | Accepted. In the dossier appointment fact, use **Confirmat** with **Nomenament de defensa** and combine it with the confirmation timestamp (`Confirmat · date/time`). |
 | Scheduling | Scheduling | Planificació | The process of assigning defence slots and rooms. | `Scheduling` | UI, docs | Accepted. |
@@ -295,7 +297,7 @@ The [Evaluation results](evaluation-results.md) guide remains authoritative for 
 | Sign out | Sign out | Tanca la sessió | End the current session. | `auth.signOut` | UI | Accepted. |
 | Administration sections | Administration sections | Seccions d'administració | The group label for administrative navigation. | `nav.adminSections` | UI | Accepted. |
 | Committee private notice | Private notice for the committee | Informe privat pel tribunal | The private plain-text notice visible to the current committee after approval. | `private_notice`; `PrivateApproverNotice` | Approver review, exceptional approval, dossier, UI, docs | Accepted. Use **informe privat** consistently in related Catalan copy; do not use **avís privat** or **avis privat**. Internal identifiers remain unchanged. |
-| Approver private notice | Private approver notice | <mark class="revision">Informe privat del director o tutor</mark> | The private notice saved by the current approver for the committee. | `private_notice`; `PrivateApproverNotice` | Approver review, exceptional approval, dossier, UI, docs | Accepted. Related labels include **Informe privat desat**, **Esborrany d'informe privat reutilitzable**, and **No s'ha afegit cap informe privat.** Do not use **avís privat**. |
+| Approver private notice | Private approver notice | Informe privat del director o tutor | The private notice saved by the current approver for the committee. | `private_notice`; `PrivateApproverNotice` | Approver review, exceptional approval, dossier, UI, docs | Accepted. Related labels include **Informe privat desat**, **Esborrany d'informe privat reutilitzable**, and **No s'ha afegit cap informe privat.** Do not use **avís privat**. |
 | Field requirement marker | Required / Optional | Obligatori / Opcional | Visible marker distinguishing mandatory and optional fields on the approval pages. | — | Approval pages (bugs-001 item 4); application-wide rollout tracked in bugs-002 item 1 | Accepted for the approval pages. Reuse the shared requirement tag and do not embed “optional” in the field label copy. |
 
 ## 8. Known deviations

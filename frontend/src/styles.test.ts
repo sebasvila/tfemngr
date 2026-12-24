@@ -154,6 +154,9 @@ describe("stylesheet structure", () => {
     expect(responsive).toContain(
       ".panel-heading h2, .panel-title { font-size: var(--panel-title-mobile-size); }",
     );
+    expect(responsive).toContain(
+      ".panel-heading:has(.filter-row),\n  .panel-heading:has(.panel-heading-actions) { flex-direction: column; align-items: stretch; }",
+    );
 
     const features = readFileSync(`${directory}/features.css`, "utf8");
     for (const removed of [
@@ -169,6 +172,15 @@ describe("stylesheet structure", () => {
     }
     expect(features).toContain(".home-state-copy h2 {");
     expect(features).toContain(".home-task-card h3 {");
+    expect(features).toContain(
+      ".process-mobile-stage.is-done .process-mobile-rail { background: var(--ok); }",
+    );
+    expect(features).toContain(
+      ".process-mobile-stage.is-current .process-mobile-rail { background: var(--amber); }",
+    );
+    expect(features).not.toContain("linear-gradient(var(--ok) 0 60%");
+    expect(features).not.toContain("linear-gradient(var(--ok) 0 42%");
+    expect(features).not.toContain("linear-gradient(var(--ok) 0 22%");
   });
 
 
@@ -180,5 +192,12 @@ describe("stylesheet structure", () => {
     expect(components).toMatch(/\.field-counter \{[^}]*margin-left: auto;[^}]*color: var\(--muted\);/s);
     expect(components).toMatch(/\.readonly-text,\s*\.readonly-note,\s*\.readonly-cell \{[^}]*white-space: pre-wrap;[^}]*overflow-wrap: anywhere;/s);
     expect(components).toMatch(/\.readonly-inline \{[^}]*white-space: pre-line;[^}]*overflow-wrap: anywhere;/s);
+    const features = readFileSync(`${directory}/features.css`, "utf8");
+    expect(features).toMatch(
+      /\.submission-file-list\.submission-file-list-stacked li \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\) auto;[^}]*align-items: center;/s,
+    );
+    expect(features).toMatch(
+      /\.submission-file-meta\.submission-file-meta-stacked \{[^}]*display: grid;/s,
+    );
   });
 });

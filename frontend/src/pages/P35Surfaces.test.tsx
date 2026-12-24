@@ -230,15 +230,24 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
     ).toBeInTheDocument();
     for (const name of [
-      "Approved files",
+      "Manuscript and auxiliary material",
       "Private approver notice",
-      "Current committee",
+      "Committee",
       "Defence appointment",
     ]) {
       expect(
         screen.getByRole("heading", { level: 2, name }),
       ).toBeInTheDocument();
     }
+    expect(
+      screen.getByText("Files of the approved version."),
+    ).toBeInTheDocument();
+    const committeePanel = screen
+      .getByRole("heading", { level: 2, name: "Committee" })
+      .closest("section") as HTMLElement;
+    expect(committeePanel.querySelector("dl.facts-tight")).not.toBeNull();
+    expect(within(committeePanel).getByText("President")).toBeInTheDocument();
+    expect(within(committeePanel).getByText("Terry Teacher")).toBeInTheDocument();
     expect(await screen.findByText("Ada Student")).toBeInTheDocument();
     expect(screen.getByText("GINF · Bachelor")).toBeInTheDocument();
     expect(screen.getByText("Committee-private context")).toBeInTheDocument();
@@ -321,9 +330,9 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       await screen.findByRole("heading", { level: 2, name: "Dossier metadata" }),
     ).toBeInTheDocument();
     for (const name of [
-      "Approved files",
+      "Manuscript and auxiliary material",
       "Private approver notice",
-      "Current committee",
+      "Committee",
       "Defence appointment",
     ]) {
       expect(
@@ -356,15 +365,18 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
       }),
     ).toBeInTheDocument();
     for (const name of [
-      "Fitxers aprovats",
+      "Memòria i material complementari",
       "Informe privat del director o tutor",
-      "Tribunal actual",
+      "Tribunal",
       "Nomenament de defensa",
     ]) {
       expect(
         screen.getByRole("heading", { level: 2, name }),
       ).toBeInTheDocument();
     }
+    expect(
+      screen.getByText("Fitxers de la versió aprovada."),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Confirmat · 15 de des. 2026, 11:00"),
     ).toBeInTheDocument();

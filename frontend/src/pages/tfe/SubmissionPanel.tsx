@@ -43,14 +43,16 @@ function VersionFiles({
 }) {
   const { t } = useI18n();
   return (
-    <ul className="submission-file-list">
+    <ul className="submission-file-list submission-file-list-stacked">
       {(version.files ?? []).map((file: SubmissionFileRead) => {
         const filename = file.display_filename || file.original_filename;
         return (
           <li key={file.id}>
-            <span className="submission-file-meta">
-              <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>{" "}
-              {filename} · {formatBytes(file.size_bytes)}
+            <span className="submission-file-meta submission-file-meta-stacked">
+              <strong>{t(`p35.common.kind.${file.file_kind}`)}</strong>
+              <span>
+                {filename} · {formatBytes(file.size_bytes)}
+              </span>
             </span>
             <FileDownloadButton
               label={t("p35.common.download")}
@@ -372,7 +374,10 @@ export function SubmissionPanel({
                     <td data-label={t("p35.submission.uploadedAt")}>
                       {formatSchoolDateTime(version.created_at, locale)}
                     </td>
-                    <td data-label={t("p35.submission.filesInVersion")}>
+                    <td
+                      className="submission-history-files-cell"
+                      data-label={t("p35.submission.filesInVersion")}
+                    >
                       <VersionFiles version={version} />
                     </td>
                   </tr>

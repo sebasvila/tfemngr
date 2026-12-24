@@ -3,7 +3,7 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Professorat amb rol `TEACHER`  
 **Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunal i defensa<br>
-**Versió:** 23 de desembre de 2026<br>
+**Versió:** 24 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
@@ -20,6 +20,7 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 12 | 2026-12-24 | Actualitzats els panells del dossier de defensa: **Memòria i material complementari** (Fitxers de la versió aprovada) i **Tribunal** amb el mateix estil de fets que el nomenament de defensa. |
 | 11 | 2026-12-23 | Unificada la terminologia catalana del professorat a «director o tutor» a les rúbriques, l'avaluació i l'informe privat. |
 | 10 | 2026-12-22 | Substituït «Espai TFE» per «OficinaTFE» al títol del manual. |
 | 9 | 2026-12-22 | Afegit el diagrama del circuit estàndard al capítol 3; renumerades les figures. |
@@ -646,9 +647,9 @@ Quan el lliurament del treball s'ha aprovat, el tribunal actual rep accés al **
 
 - l'estudiant, la titulació, la convocatòria, el període i la data límit de lliurament;
 - la **Versió aprovada** del lliurament;
-- els **Fitxers aprovats**: la memòria i, si n'hi ha, el material complementari, amb descàrrega;
+- la **Memòria i material complementari** (Fitxers de la versió aprovada): la memòria i, si n'hi ha, el material complementari, amb descàrrega;
 - l'**Informe privat del director o tutor** congelat, si existeix;
-- el **Tribunal actual** amb els tres membres;
+- el **Tribunal** amb els tres membres;
 - el **Nomenament de defensa** amb data, hora, aula, estat i data de confirmació, o **No programat** si encara no s'ha programat.
 
 El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rúbrica del director o tutor, les versions substituïdes, els esborranys d'informe privat ni el motiu o la categoria d'una aprovació excepcional. Els accessos i les descàrregues del dossier queden registrats per a l'auditoria. L'accés és del tribunal actual: si una substitució canvia un membre, el membre sortint perd l'accés immediatament i el nou membre el rep.

@@ -40,8 +40,15 @@
 .process-fork { position: absolute; top: 15px; left: calc(100% * 3 / 7); width: 2px; height: calc(var(--process-row-height) + 80px); background: repeating-linear-gradient(180deg, var(--clay) 0 4px, transparent 4px 8px); }
 .process-mobile { position: relative; margin-top: 2px; }
 .process-mobile-track, .process-mobile-common { position: relative; padding-left: 18px; }
-.process-mobile-track::before { content: ""; position: absolute; top: 12px; bottom: 8px; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 60%, var(--line) 60% 100%); }
-.process-mobile.has-fork::before { content: ""; position: absolute; top: 12px; bottom: 8px; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 42%, var(--error) 42% 100%); }
+.process-mobile-rail { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--line); }
+.process-mobile-track .process-mobile-rail { left: -13px; }
+.process-mobile-track .process-mobile-stage:first-child .process-mobile-rail,
+.process-mobile-common .process-mobile-stage:first-child .process-mobile-rail { top: 12px; }
+.process-mobile-track .process-mobile-stage:last-child .process-mobile-rail { bottom: 8px; }
+.process-mobile-branch .process-mobile-rail { left: -10px; }
+.process-mobile-stage.is-done .process-mobile-rail { background: var(--ok); }
+.process-mobile-stage.is-current .process-mobile-rail { background: var(--amber); }
+.process-mobile-stage.is-failed .process-mobile-rail { background: var(--error); }
 .process-mobile-stage { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 0; }
 .process-mobile-stage::before { content: ""; position: absolute; top: 18px; left: -13px; width: 12px; height: 2px; background: var(--line); }
 .process-mobile-track .process-mobile-stage::before { background: var(--line); }
@@ -58,10 +65,10 @@
 .process-mobile-stage.is-failed .process-mobile-copy strong { font-size: .82rem; }
 .process-mobile-stage.is-failed .process-mobile-copy small { font-size: .75rem; }
 .process-mobile-fork-label { position: relative; z-index: 1; margin: 8px 0 8px 18px; padding: 8px 10px; border: 1px solid #e4c8bd; border-radius: 4px; background: var(--clay-soft); color: var(--ink-3); font-size: .7rem; line-height: 1.45; }
+.process-mobile-fork-label::before { content: ""; position: absolute; top: -8px; bottom: -8px; left: -13px; width: 2px; background: var(--ok); }
 .process-mobile-branches { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 8px; }
 .process-mobile-branches::before { content: ""; position: absolute; top: 0; left: 5px; right: calc(50% - 13px); height: 2px; background: repeating-linear-gradient(90deg, var(--clay) 0 4px, transparent 4px 8px); }
 .process-mobile-branch { position: relative; padding-left: 15px; }
-.process-mobile-branch.is-additional::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; background: linear-gradient(var(--ok) 0 22%, var(--amber) 22% 52%, var(--line) 52% 100%); }
 .process-mobile-branch .process-mobile-stage::before { left: -10px; width: 10px; background: var(--line); }
 .process-mobile-branch .process-mobile-stage:first-child::before { background: var(--ok); }
 .process-mobile-branch.is-failed .process-mobile-stage.is-failed::before { background: var(--error); }
@@ -419,6 +426,11 @@
 .submission-file-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: var(--ink-3); font-size: var(--type-table-meta); line-height: 1.45; overflow-wrap: anywhere; }
 .submission-file-meta strong { color: var(--ink); }
 .submission-file-meta .cell-subtitle { flex-basis: 100%; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+.submission-file-list.submission-file-list-stacked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; }
+.submission-file-meta.submission-file-meta-stacked { display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.submission-file-meta-stacked strong,
+.submission-file-meta-stacked span { max-width: 100%; overflow-wrap: anywhere; }
+.submission-file-list-stacked .file-download-control { justify-content: center; }
 .submission-history { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
 .file-download-control { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .review-check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }

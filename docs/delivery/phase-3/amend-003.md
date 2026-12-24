@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 11 | 2026-12-24 | Added accepted Agenda presentation requirement: past appointments are clearly marked with an explicit **Past** badge and muted treatment, separate from upcoming duties; updated the [Agenda page proposal](../../design/agenda-page-proposal.html). | — |
 | 10 | 2026-12-24 | Added the [Agenda page proposal](../../design/agenda-page-proposal.html) design artifact for the direct left-rail entry, desktop/mobile page layout, row anatomy, states, labels, and Amendment 003 alignment. | — |
 | 9 | 2026-12-24 | Added accepted access requirement: the teacher Agenda must be directly reachable from the left navigation rail through an **Agenda** menu entry opening the agenda without an intermediate page or submenu. | — |
 | 8 | 2026-12-24 | Resolved D7 and accepted Amendment 003: agenda/export window is upcoming plus the past 30 days; teacher duty only (dual-profile own student defence excluded); approved labels **Agenda** and **Download calendar (.ics) / Descarregar el calendari (.ics)** in the terminology register. All D1–D7 settled; implementation authorized. | — |
@@ -25,7 +26,7 @@
 - **Opened:** 2026-12-24
 - **Applied:** —
 - **Supersedes:** —
-- **Related:** <mark class="revision">[Agenda page proposal](../../design/agenda-page-proposal.html)</mark>, [plan.md](plan.md), [terminology](../../guides/terminology.md), [authorization model](../../guides/authorization-model.md), [security baseline](../../guides/security-baseline.md), [notification policy](../../guides/notification-policy.md), [teacher manual](../../manuals/teacher.ca.md), [README](README.md)
+- **Related:** [Agenda page proposal](../../design/agenda-page-proposal.html), [plan.md](plan.md), [terminology](../../guides/terminology.md), [authorization model](../../guides/authorization-model.md), [security baseline](../../guides/security-baseline.md), [notification policy](../../guides/notification-policy.md), [teacher manual](../../manuals/teacher.ca.md), [README](README.md)
 - **Commits:** —
 - **Verification:** —
 
@@ -124,7 +125,8 @@ All owner decisions D1–D7 are settled; Amendment 003 is accepted.
 
 - Add a chronological **Agenda** section to `/my-defence`, showing upcoming confirmed appointments plus the past 30 days, keeping committee participation usable for issue filing and linking each agenda row to the thesis/dossier where authorized.
 - Expose the Agenda directly from the left navigation rail via an **Agenda** menu entry; selecting it opens the agenda without an intermediate page or submenu.
-- <mark class="revision">Design reference: the [Agenda page proposal](../../design/agenda-page-proposal.html) illustrates the direct left-rail entry, desktop/mobile layout, row anatomy, empty/loading/error states, approved labels, and decision alignment.</mark>
+- <mark class="revision">Clearly mark past appointments in the Agenda: keep them under the **Past appointments · last 30 days** group and give each past row an explicit **Past** badge with muted treatment, distinct from upcoming duties.</mark>
+- Design reference: the [Agenda page proposal](../../design/agenda-page-proposal.html) illustrates the direct left-rail entry, desktop/mobile layout, row anatomy, empty/loading/error states, approved labels, and decision alignment.
 - Include **confirmed** appointments where the teacher is a committee member or has an existing supervision relationship with a student (`ADVISOR`, `CO_ADVISOR`, or `TUTOR`), with the role shown; these supervision relationships are the complete scope. Keep provisional appointments out. A dual-profile user's own student defence is excluded.
 - Implement **one calendar projection** with stable per-defence UID, monotonic revision/`SEQUENCE`, state-based timestamps, explicit cancellation/tombstone semantics, bounded windows, deterministic output, and `ETag`/304 support.
 - Provide authenticated `.ics` download from the same projection. Support modification/deletion in the contract and verify which calendar clients apply it on re-import; state the supported behaviour rather than promising universal client re-import deletion.
@@ -161,7 +163,7 @@ Not verified — accepted policy and decisions only; implementation has not star
 | Job | Scope | Status |
 |---|---|---|
 | Confirm owner decisions D1–D7 | Resolve §3.2 and promote the amendment to `Accepted` | Done — 2026-12-24 |
-| Extend the personal defence read model/agenda | Role context, confirmed-only teacher duty scope (exclude own student defence for dual-profile users), chronological **Agenda** with upcoming plus past 30 days on `/my-defence`, direct left-rail **Agenda** entry opening the agenda directly, links to authorized thesis/dossier targets | Pending |
+| Extend the personal defence read model/agenda | Role context, confirmed-only teacher duty scope (exclude own student defence for dual-profile users), chronological **Agenda** with upcoming plus past 30 days on `/my-defence`, direct left-rail **Agenda** entry opening the agenda directly, <mark class="revision">explicit **Past** badge and muted treatment for past appointments,</mark> links to authorized thesis/dossier targets | Pending |
 | Define the calendar projection contract | Persisted event key/revision migration, stable UID, monotonic `SEQUENCE`, bounded cancellation/tombstone behaviour, timezone handling, deterministic output, and bounded window | Pending |
 | Implement authenticated `.ics` download | RFC 5545 serializer/endpoint, `Content-Type`/filename, escaping/folding, ETag/idempotence tests, and supported-client re-import verification | Pending |
 | Decide and, if accepted, implement subscription | Dropped with D3: no subscription service, capability URL, feed endpoint, or token persistence | Dropped — 2026-12-24 |

@@ -190,6 +190,22 @@
       .agenda-table .group-row th span { margin-left: 5px; font-weight: 600; letter-spacing: 0; text-transform: none; }
       .agenda-when strong, .agenda-title { display: block; color: var(--ink); font-weight: 750; line-height: 1.3; }
       .agenda-when small, .agenda-student { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; line-height: 1.4; }
+      .when-head { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+      .past-marker {
+        display: inline-flex; align-items: center; padding: 2px 6px; border: 1px solid var(--line-strong);
+        border-radius: 999px; background: var(--surface-2); color: var(--ink-3);
+        font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+      }
+      .agenda-table tr.is-past td { background: rgb(248 244 234 / 55%); }
+      .agenda-table tr.is-past .agenda-title { color: var(--ink-3); }
+      .agenda-table tr.is-past td:first-child { box-shadow: inset 3px 0 0 var(--line-strong); }
+      .past-demo {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--line-strong);
+        border-radius: 5px; background: rgb(248 244 234 / 55%); font-size: 10px;
+      }
+      .past-demo strong { display: block; color: var(--ink-3); font-size: 11px; }
+      .past-demo small { color: var(--muted); }
       .role-tag { display: inline-flex; padding: 2px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface); color: var(--ink-3); font-size: 8px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
       .role-tag.is-supervision { border-color: #b9d8c3; background: var(--ok-bg); color: var(--ok); }
       .room-label { color: var(--ink-3); font-weight: 650; white-space: nowrap; }
@@ -267,7 +283,10 @@
       .phone-group { margin: 9px 0 4px; color: var(--muted); font-size: 8px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
       .phone-item { padding: 9px 0; border-top: 1px solid var(--line); }
       .phone-item:first-of-type { border-top: 0; }
+      .phone-item.is-past { margin: 0 -11px; padding: 9px 11px 9px 8px; border-left: 3px solid var(--line-strong); background: rgb(248 244 234 / 65%); }
+      .phone-item-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
       .phone-time { color: var(--ink); font-size: 11px; font-weight: 750; }
+      .phone-item.is-past .phone-thesis { color: var(--ink-3); }
       .phone-thesis { margin: 3px 0 1px; color: var(--ink); font-size: 11px; font-weight: 700; line-height: 1.35; }
       .phone-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 5px; color: var(--muted); font-size: 9px; }
       .phone-actions { display: flex; gap: 5px; margin-top: 7px; }
@@ -497,9 +516,9 @@
                           </span>
                         </td>
                       </tr>
-                      <tr class="group-row"><th colspan="5">Past 30 days <span>1 appointment</span></th></tr>
-                      <tr>
-                        <td class="agenda-when"><strong>Fri 18 Dec 2026</strong><small>11:00–12:00</small></td>
+                      <tr class="group-row"><th colspan="5">Past appointments · last 30 days <span>1 appointment</span></th></tr>
+                      <tr class="is-past">
+                        <td class="agenda-when"><div class="when-head"><strong>Fri 18 Dec 2026</strong><span class="past-marker">Past</span></div><small>11:00–12:00</small></td>
                         <td><span class="agenda-title">Energy-aware scheduling for edge nodes</span><span class="agenda-student">J. Soler</span></td>
                         <td><span class="role-tag">Second vocal</span></td>
                         <td><span class="room-label">AULA-3</span></td>
@@ -572,7 +591,7 @@
           <div class="rule">
             <span>Window</span>
             <strong>Upcoming + past 30 days</strong>
-            <small>Past rows and tombstones share the same bounded window.</small>
+            <small>Past rows are muted and carry an explicit Past marker.</small>
           </div>
           <div class="rule">
             <span>Role</span>
@@ -603,6 +622,20 @@
                 <span class="role-tag is-supervision">Advisor</span>
                 <span class="role-tag is-supervision">Co-advisor</span>
                 <span class="role-tag is-supervision">Tutor</span>
+              </div>
+            </article>
+
+            <article class="specimen-card">
+              <span class="example-label">Past appointment marking</span>
+              <h3>Past rows are unmistakably past</h3>
+              <p>
+                Past appointments sit in their own <strong>Past appointments · last 30 days</strong>
+                group, carry an explicit <strong>Past</strong> badge, and use muted row
+                treatment so they cannot be mistaken for upcoming duties.
+              </p>
+              <div class="past-demo">
+                <div><strong>Fri 18 Dec 2026</strong><small>11:00–12:00 · Second vocal · AULA-3</small></div>
+                <span class="past-marker">Past</span>
               </div>
             </article>
 
@@ -669,9 +702,9 @@
                         </a>
                       </div>
                     </article>
-                    <div class="phone-group">Past 30 days</div>
-                    <article class="phone-item">
-                      <span class="phone-time">Fri 18 Dec · 11:00–12:00</span>
+                    <div class="phone-group">Past appointments · last 30 days</div>
+                    <article class="phone-item is-past">
+                      <div class="phone-item-head"><span class="phone-time">Fri 18 Dec · 11:00–12:00</span><span class="past-marker">Past</span></div>
                       <div class="phone-thesis">Energy-aware scheduling for edge nodes</div>
                       <div class="phone-meta"><span class="role-tag">Second vocal</span><span>J. Soler</span><span>·</span><span>AULA-3</span></div>
                     </article>
@@ -679,7 +712,7 @@
                 </div>
               </div>
             </div>
-            <p class="caption" style="text-align:center;">Mobile 390 px · rows stack into cards · same 30-day window and labels</p>
+            <p class="caption" style="text-align:center;">Mobile 390 px · rows stack into cards · past rows carry the explicit Past marker</p>
           </div>
         </div>
       </section>
@@ -780,6 +813,11 @@
               <tr>
                 <th scope="row">Access requirement</th>
                 <td>Direct left-rail <strong>Agenda</strong> entry opening the agenda without an intermediate page or submenu.</td>
+                <td><span class="tag">Accepted</span></td>
+              </tr>
+              <tr>
+                <th scope="row">Past marking</th>
+                <td>Appointments in the past 30 days sit in the <strong>Past appointments · last 30 days</strong> group and carry an explicit <strong>Past</strong> badge with muted row treatment.</td>
                 <td><span class="tag">Accepted</span></td>
               </tr>
             </tbody>

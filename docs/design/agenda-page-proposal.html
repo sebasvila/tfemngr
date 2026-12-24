@@ -38,6 +38,7 @@
       }
 
       * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
       html { scroll-behavior: smooth; }
       body {
         margin: 0;
@@ -218,12 +219,21 @@
       .icon-action svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
       .agenda-table .actions-cell { width: 1%; white-space: nowrap; }
 
-      .secondary-panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
-      .secondary-panel { padding: 13px 15px; border: 1px solid var(--line); border-radius: 6px; background: rgb(255 253 248 / 74%); }
-      .secondary-panel h4 { margin-bottom: 3px; font-family: var(--serif); font-size: 17px; font-weight: 600; letter-spacing: -.025em; }
-      .secondary-panel p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
-      .mini-facts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-      .mini-fact { padding: 3px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--surface-2); color: var(--ink-3); font-size: 9px; font-weight: 700; }
+      .tab-row { display: flex; flex-wrap: wrap; gap: 16px; margin: 0 0 14px; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+      .tab-link {
+        padding: 0 0 9px; border: 0; border-bottom: 2px solid transparent; border-radius: 0;
+        background: transparent; color: var(--muted); font: 700 11px/1.2 var(--sans); cursor: pointer;
+      }
+      .tab-link:hover { color: var(--ink); }
+      .tab-link.is-active { border-color: var(--corporate); color: var(--ink); }
+      .tab-panel { display: block; }
+      .tab-panel > .panel + .panel { margin-top: 12px; }
+      .mini-button {
+        display: inline-flex; align-items: center; min-height: 24px; padding: 3px 7px;
+        border: 1px solid var(--line-strong); border-radius: 4px; background: var(--surface);
+        color: var(--ink-3); font-size: 8px; font-weight: 800;
+        letter-spacing: .03em; text-transform: uppercase; white-space: nowrap;
+      }
 
       .caption { margin: 10px 0 0; color: var(--muted); font-size: 11px; line-height: 1.55; }
       .caption strong { color: var(--ink-3); }
@@ -275,6 +285,9 @@
       .phone-kicker { margin: 0 0 2px; color: var(--clay); font-size: 8px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
       .phone-title { margin: 0; font-size: 25px; }
       .phone-copy { margin: 3px 0 0; color: var(--muted); font-size: 10px; line-height: 1.5; }
+      .phone-tabs { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 2px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+      .phone-tab { padding-bottom: 5px; border-bottom: 2px solid transparent; color: var(--muted); font-size: 9px; font-weight: 750; }
+      .phone-tab.is-active { border-color: var(--corporate); color: var(--ink); }
       .phone-button { width: 100%; min-height: 36px; }
       .phone-panel { padding: 11px 11px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
       .phone-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--line); }
@@ -331,9 +344,7 @@
         main { padding-top: 34px; }
         .section { padding: 30px 0; }
         .workspace-head { flex-direction: column; }
-        .agenda-table { min-width: 600px; }
-        .secondary-panels { grid-template-columns: 1fr; }
-        .agenda-table { font-size: 10px; }
+        .agenda-table { min-width: 600px; font-size: 10px; }
         .rule-strip { grid-template-columns: 1fr; }
         .footer { flex-direction: column; }
       }
@@ -355,10 +366,11 @@
           <h1>Your defence duties, in one Agenda.</h1>
           <p class="lede">
             A chronological teacher-facing <strong>Agenda</strong> reached directly
-            from the left navigation rail. It combines confirmed committee service
-            and supervised-student defences in one list, with an authenticated
-            <strong>Download calendar (.ics)</strong> action using the same
-            projection. The app remains the source of truth.
+            from the left navigation rail. It is the first tab of the page; the
+            second tab keeps committee participation and exclusions together. The
+            Agenda combines confirmed committee service and supervised-student
+            defences in one list, with an authenticated <strong>Download calendar (.ics)</strong>
+            action using the same projection. The app remains the source of truth.
           </p>
         </div>
         <aside class="hero-note">
@@ -408,9 +420,10 @@
           </div>
           <p>
             The teacher rail carries a direct <strong>Agenda</strong> entry that
-            opens <code>/my-defence</code> with the Agenda visible immediately.
-            Existing committee participation and approved availability exclusions
-            remain available below as secondary panels.
+            opens <code>/my-defence</code> with the first tab visible. The page has
+            two tabs: <strong>Agenda</strong> first and active by default (the plain
+            agenda), and <strong>Committee participation</strong> second (active
+            committee memberships plus approved availability exclusions when any).
           </p>
         </div>
 
@@ -449,6 +462,12 @@
                   <button class="button" type="button">Download calendar (.ics)</button>
                 </div>
 
+                <div class="tab-row" role="tablist" aria-label="My defence tabs">
+                  <button class="tab-link is-active" type="button" role="tab" aria-selected="true" aria-controls="agenda-tab-panel" id="agenda-tab" data-mock-tab="agenda">Agenda</button>
+                  <button class="tab-link" type="button" role="tab" aria-selected="false" aria-controls="committee-tab-panel" id="committee-tab" data-mock-tab="committee" tabindex="-1">Committee participation</button>
+                </div>
+
+                <div id="agenda-tab-panel" class="tab-panel" role="tabpanel" aria-labelledby="agenda-tab">
                 <section class="panel" aria-labelledby="agenda-panel-title">
                   <div class="panel-head">
                     <div>
@@ -542,17 +561,96 @@
                     is not a link.
                   </p>
                 </section>
+                </div>
 
-                <div class="secondary-panels">
-                  <section class="secondary-panel" aria-labelledby="committee-secondary-title">
-                    <h4 id="committee-secondary-title">Committee participation</h4>
-                    <p>Existing active memberships and issue reporting remain on this page below the Agenda.</p>
-                    <div class="mini-facts"><span class="mini-fact">T1 · President</span><span class="mini-fact">T2 · First vocal</span></div>
+                <div id="committee-tab-panel" class="tab-panel" role="tabpanel" aria-labelledby="committee-tab" hidden>
+                  <section class="panel" aria-labelledby="committee-panel-title">
+                    <div class="panel-head">
+                      <div>
+                        <p class="panel-kicker">Your committees</p>
+                        <h3 id="committee-panel-title">Active committee memberships</h3>
+                      </div>
+                      <span class="count-chip">2 active</span>
+                    </div>
+                    <p class="panel-note">Existing committee participation and issue reporting live here, in the second tab.</p>
+                    <div class="agenda-table-wrap">
+                      <table class="agenda-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Thesis and student</th>
+                            <th scope="col">Your role</th>
+                            <th scope="col">Defence</th>
+                            <th scope="col">Issue</th>
+                            <th scope="col" class="actions-cell"><span class="sr-only">Actions</span></th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><span class="agenda-title">Reliable systems in industrial environments</span><span class="agenda-student">A. Student</span></td>
+                            <td><span class="role-tag">President</span></td>
+                            <td><span class="agenda-when"><strong>Confirmed</strong><small>12 Jan 2027 · 09:00–10:00 · AULA-1</small></span></td>
+                            <td><span class="mini-button">Report issue</span><span class="agenda-student">Closes 15 Dec</span></td>
+                            <td class="actions-cell">
+                              <span class="row-actions">
+                                <a class="icon-action" href="#thesis" aria-label="Open thesis for Reliable systems in industrial environments" title="Open thesis">
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                                </a>
+                                <a class="icon-action" href="#dossier" aria-label="Open dossier for Reliable systems in industrial environments" title="Open dossier">
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+                                </a>
+                              </span>
+                            </td>
+                          </tr>
+                          <tr>
+                            <td><span class="agenda-title">Data-driven maintenance for water networks</span><span class="agenda-student">L. Serra</span></td>
+                            <td><span class="role-tag">First vocal</span></td>
+                            <td><span class="agenda-when"><strong>Confirmed</strong><small>21 Jan 2027 · 09:00–10:00 · AULA-1</small></span></td>
+                            <td><span class="agenda-student">Issue window closed</span></td>
+                            <td class="actions-cell">
+                              <span class="row-actions">
+                                <a class="icon-action" href="#thesis" aria-label="Open thesis for Data-driven maintenance for water networks" title="Open thesis">
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+                                </a>
+                                <a class="icon-action" href="#dossier" aria-label="Open dossier for Data-driven maintenance for water networks" title="Open dossier">
+                                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></svg>
+                                </a>
+                              </span>
+                            </td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </section>
-                  <section class="secondary-panel" aria-labelledby="availability-secondary-title">
-                    <h4 id="availability-secondary-title">Approved availability exclusions</h4>
-                    <p>Existing read-only availability panel remains below, unchanged; hidden when there are none.</p>
-                    <div class="mini-facts"><span class="mini-fact">1 current exclusion</span><span class="mini-fact">Read only</span></div>
+
+                  <section class="panel" aria-labelledby="availability-panel-title">
+                    <div class="panel-head">
+                      <div>
+                        <p class="panel-kicker">Availability</p>
+                        <h3 id="availability-panel-title">Approved availability exclusions</h3>
+                      </div>
+                      <span class="count-chip">1 current</span>
+                    </div>
+                    <p class="panel-note">Shown inside the second tab only when the teacher has approved current exclusions; omitted when there are none.</p>
+                    <div class="agenda-table-wrap">
+                      <table class="agenda-table">
+                        <thead>
+                          <tr>
+                            <th scope="col">Scope</th>
+                            <th scope="col">Reason</th>
+                            <th scope="col">Capacity</th>
+                            <th scope="col">Private note</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td><span class="agenda-title">T1 · 2026–27</span><span class="agenda-student">whole term</span></td>
+                            <td>Leave</td>
+                            <td>0%</td>
+                            <td><span class="agenda-student">Medical leave.</span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
                   </section>
                 </div>
               </div>
@@ -562,10 +660,10 @@
         <p class="caption">
           <strong>Desktop reference:</strong> the teacher rail exposes one direct
           <strong>Agenda</strong> entry for <code>/my-defence</code>; no intermediate
-          page or submenu. The existing <strong>Committee participation</strong>
-          rail link is proposed to become <strong>Agenda</strong> rather than adding
-          a duplicate destination; committee participation remains available as an
-          in-page section.
+          page or submenu. The first tab is the plain <strong>Agenda</strong>; the
+          second tab holds existing <strong>Committee participation</strong> and the
+          approved availability exclusions panel when present. Click the second tab
+          in the mock to preview it.
         </p>
       </section>
 
@@ -675,6 +773,10 @@
                     <h3 class="phone-title">Agenda</h3>
                     <p class="phone-copy">Confirmed TFE duty appointments, upcoming and from the past 30 days.</p>
                   </div>
+                  <div class="phone-tabs" role="tablist" aria-label="My defence tabs">
+                    <span class="phone-tab is-active" role="tab" aria-selected="true">Agenda</span>
+                    <span class="phone-tab" role="tab" aria-selected="false">Committee participation</span>
+                  </div>
                   <button class="button phone-button" type="button">Download calendar (.ics)</button>
                   <section class="phone-panel" aria-label="Mobile Agenda rows">
                     <div class="phone-panel-head"><strong>Confirmed appointments</strong><span>4 total</span></div>
@@ -712,7 +814,7 @@
                 </div>
               </div>
             </div>
-            <p class="caption" style="text-align:center;">Mobile 390 px · rows stack into cards · past rows carry the explicit Past marker</p>
+            <p class="caption" style="text-align:center;">Mobile 390 px · two tabs · Agenda first/default · past rows carry the explicit Past marker</p>
           </div>
         </div>
       </section>
@@ -820,6 +922,11 @@
                 <td>Appointments in the past 30 days sit in the <strong>Past appointments · last 30 days</strong> group and carry an explicit <strong>Past</strong> badge with muted row treatment.</td>
                 <td><span class="tag">Accepted</span></td>
               </tr>
+              <tr>
+                <th scope="row">Page structure</th>
+                <td>Two tabs: <strong>Agenda</strong> first and active by default (plain agenda); <strong>Committee participation</strong> second, including approved availability exclusions when present.</td>
+                <td><span class="tag">Accepted</span></td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -838,8 +945,8 @@
         </div>
 
         <ul class="note-list">
-          <li><strong>Rail placement.</strong> Proposed: the existing teacher rail entry for <code>/my-defence</code> (currently <em>Committee participation</em>) becomes <strong>Agenda</strong>, avoiding two rail links to the same page. Committee participation stays as a section below the Agenda.</li>
-          <li><strong>Existing page sections.</strong> Active committee memberships with issue reporting and the approved availability exclusions panel remain available below the Agenda, unchanged.</li>
+          <li><strong>Rail placement.</strong> Proposed: the existing teacher rail entry for <code>/my-defence</code> (currently <em>Committee participation</em>) becomes <strong>Agenda</strong>, avoiding two rail links to the same page. Committee participation lives in the second tab.</li>
+          <li><strong>Two-tab page structure.</strong> The plain <strong>Agenda</strong> is the first and default tab. The second tab, <strong>Committee participation</strong>, keeps active committee memberships with issue reporting and shows the approved availability exclusions panel when the teacher has any; with no exclusions that panel is omitted.</li>
           <li><strong>Authorized row actions.</strong> Open thesis and open dossier use the shared icon-action system and object-specific accessible labels; they appear only where the caller is authorized.</li>
           <li><strong>No code in this artifact.</strong> This is a self-contained design proposal for review, not a production page specification. The amendment and terminology register remain the decision records.</li>
           <li><strong>No new icon.</strong> The visible download button uses its approved text label; the proposal does not add an unregistered icon.</li>
@@ -851,5 +958,36 @@
       <span>OficinaTFE · Agenda page proposal · 24 Dec 2026</span>
       <span>Design reference for Amendment 003 · not a production page specification</span>
     </footer>
+    <script>
+      const tabRoot = document.querySelector(".browser");
+      if (tabRoot) {
+        const tabs = [...tabRoot.querySelectorAll("[data-mock-tab]")];
+        const panels = {
+          agenda: tabRoot.querySelector("#agenda-tab-panel"),
+          committee: tabRoot.querySelector("#committee-tab-panel"),
+        };
+        const selectTab = (name) => {
+          tabs.forEach((tab) => {
+            const active = tab.dataset.mockTab === name;
+            tab.classList.toggle("is-active", active);
+            tab.setAttribute("aria-selected", active ? "true" : "false");
+            tab.tabIndex = active ? 0 : -1;
+          });
+          Object.entries(panels).forEach(([key, panel]) => {
+            if (panel) panel.hidden = key !== name;
+          });
+        };
+        tabs.forEach((tab, index) => {
+          tab.addEventListener("click", () => selectTab(tab.dataset.mockTab));
+          tab.addEventListener("keydown", (event) => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            const next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+            next.focus();
+            selectTab(next.dataset.mockTab);
+          });
+        });
+      }
+    </script>
   </body>
 </html>

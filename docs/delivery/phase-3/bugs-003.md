@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 13 | 2026-12-24 | Implemented Batch 1 (items 1, 2, 5, 6, 9, and 10): process-note footer, stacked version-history files, dossier **Manuscript and auxiliary material** and **Committee** panels, mobile panel-heading stacking, and stage-state mobile workflow rails; updated tests, visual fixtures, guides, and manuals. | `ecf9ffe` |
 | 12 | 2026-12-24 | Recorded owner decisions for bugs-003 (item 3 **Thesis status**, item 4 rebalance with safe wrapping, item 7 remove **Committee** column, item 8 deferred pending joint inventory/design work) and recorded the proposed solving batches. | — |
 | 11 | 2026-12-24 | Filed item 10: student `/theses/{id}` mobile **Thesis process** workflow diagram current-state line is shorter than expected because mobile progress gradients use fixed percentages; assessment confirmed, no fix applied. | — |
 | 10 | 2026-12-24 | Filed item 9: `/theses/{id}` **Prepare for your defence** panel description is squeezed into a very narrow column on small viewports beside the details action; assessment confirmed, no fix applied. | — |
@@ -23,12 +24,12 @@
 
 - **Phase:** 3
 - **Type:** Bug report (multi-observation)
-- **Status:** Open — collecting observations
+- **Status:** Open — collecting observations; <mark class="revision">Batch 1 implemented</mark>
 - **Opened:** 2026-12-23
 - **Reported by:** Project owner
 - **Related:** [bugs-001](bugs-001.md); [bugs-002](bugs-002.md); [amend-001](amend-001.md); [plan.md](plan.md); [frontend style guide](../../guides/frontend-style-guide.md)
 - **Applied:** —
-- **Verification:** —
+- **Verification:** <mark class="revision">Batch 1 — 469 frontend tests passed; lint, typecheck, build, and audit passed; 83 visual passed, 3 skipped.</mark>
 
 ## Purpose
 
@@ -115,16 +116,12 @@ Triage and any fix require an explicit owner order.
 
 ## Owner decisions
 
-<div class="revision">
-
-Recorded 2026-12-24. No fixes applied yet.
+Recorded 2026-12-24. <mark class="revision">Batch 1 implemented; remaining fixes not applied.</mark>
 
 - **Item 3 — status label:** use **Thesis status / Estat del treball** in **Academic facts**; keep the separate operational **Submission / Lliurament** fact unchanged.
 - **Item 4 — overview table layout:** use the recommended option: rebalance `/overview?tab=theses` column widths and allow safe header wrapping; do not introduce shorter localized labels.
 - **Item 7 — Committee column:** remove the entire **Committee** column, including the redundant **Appointed** and member-count content; keep any meaningful replacement state with the relevant issue/appointment context during implementation.
 - **Item 8 — selectors:** agree the proposed cardinality thresholds, shared `SelectField`/searchable-combobox direction, and server-side search need, but item 8 must be preceded by joint inventory/cardinality and replacement-UI work together with the pending large-set selection report; keep item 8 deferred from the immediate fix batches.
-
-</div>
 
 ### 1. Thesis process note spacing and panel-footer treatment
 
@@ -211,33 +208,29 @@ Recorded 2026-12-24. No fixes applied yet.
 
 ## Implementation order
 
-<div class="revision">
-
 Proposed solving path after owner decisions:
 
-1. **Batch 1 — low-risk frontend fixes:** items 1, 2, 5, 6, 9, and 10. Change the process note to `.panel-footnote`; implement the stacked version-file cell scoped to `VersionFiles`; rename the dossier files panel and add its approved-version description; rename and restyle the dossier committee panel; stack mobile panel headings with actions; derive the mobile workflow progress line from actual stage geometry. Add frontend, manual, and visual coverage.
+1. **Batch 1 — low-risk frontend fixes:** <mark class="revision">implemented; items 1, 2, 5, 6, 9, and 10.</mark> Change the process note to `.panel-footnote`; implement the stacked version-file cell scoped to `VersionFiles`; rename the dossier files panel and add its approved-version description; rename and restyle the dossier committee panel; stack mobile panel headings with actions; derive the mobile workflow progress line from actual stage geometry. Add frontend, manual, and visual coverage.
 2. **Batch 2 — table consistency and `/my-defence`:** items 4 and 7. Extract/reuse the truncated-title tooltip treatment; rebalance overview columns with safe header wrapping; apply the icon dossier action, normal student weight, truncated thesis title, remove the redundant **Committee** column, and change Catalan copy to **Informar incidència**. Test desktop, medium, and mobile in Catalan and English.
 3. **Batch 3 — status label:** item 3. Rename the **Academic facts** fact to **Thesis status / Estat del treball** and update tests, the terminology register, and the frontend style guide; no API or schema change.
 4. **Batch 4 — item 8 deferred:** first complete the joint dropdown/cardinality inventory and replacement UI together with the pending large-set selection report; then build shared `SelectField` and searchable combobox primitives, add backend search/pagination where needed, and migrate high-risk people pickers before growth-risk lists.
-
-</div>
 
 ## Resolution
 
 | # | Commit | Result |
 |---|---|---|
-| 1 | — | Open — no fix applied |
-| 2 | — | Open — no fix applied |
-| 3 | — | <mark class="revision">Open — **Thesis status** agreed; no fix applied</mark> |
+| <mark class="revision">1</mark> | <mark class="revision">`ecf9ffe`</mark> | <mark class="revision">Resolved — the process note uses the shared `.panel-footnote`; frontend/visual coverage added.</mark> |
+| <mark class="revision">2</mark> | <mark class="revision">`ecf9ffe`</mark> | <mark class="revision">Resolved — version-history files stack the kind above filename/size with the download control centered beside the block and a full-width mobile Files cell.</mark> |
+| 3 | — | Open — **Thesis status** agreed; no fix applied |
 | 4 | — | Open — no fix applied |
-| 5 | — | Open — no fix applied |
-| 6 | — | Open — no fix applied |
+| <mark class="revision">5</mark> | <mark class="revision">`ecf9ffe`</mark> | <mark class="revision">Resolved — dossier panel renamed **Manuscript and auxiliary material** with **Files of the approved version.** description.</mark> |
+| <mark class="revision">6</mark> | <mark class="revision">`ecf9ffe`</mark> | <mark class="revision">Resolved — dossier panel renamed **Committee** with members rendered as `.facts-tight` role/name rows.</mark> |
 | 7 | — | Open — no fix applied |
-| 8 | — | <mark class="revision">Open — deferred pending joint inventory/design work; no fix applied</mark> |
-| 9 | — | Open — no fix applied |
-| 10 | — | Open — no fix applied |
+| 8 | — | Open — deferred pending joint inventory/design work; no fix applied |
+| <mark class="revision">9</mark> | <mark class="revision">`ecf9ffe`</mark> | <mark class="revision">Resolved — mobile panel headings containing actions stack into a column so content uses the full width.</mark> |
+| <mark class="revision">10</mark> | <mark class="revision">`ecf9ffe`</mark> | <mark class="revision">Resolved — mobile workflow rails render per stage and colour from actual stage state and geometry.</mark> |
 
-**Verification:** Not run; the report is open.
+**Verification:** Batch 1 — frontend tests 469 passed across 64 files; lint, typecheck, production build, and npm audit (0 vulnerabilities) passed; full Playwright visual suite passed (83 passed, 3 existing mobile skips). Backend unaffected.
 
 ## Follow-ups
 

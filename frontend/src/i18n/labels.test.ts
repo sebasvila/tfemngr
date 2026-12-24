@@ -100,5 +100,17 @@ describe("translation label maps", () => {
         value.toLowerCase().includes("committee service"),
       ),
     ).toBe(false);
+    expect(catalan["p27.committees.fileIssue"]).toBe("Informar incidència");
+    expect(catalan["p27.committees.reportIssueFor"]).toBe(
+      "Informar incidència: {{thesis}}",
+    );
+    expect(catalan["p27.committees.fileIssueTitle"]).toBe(
+      "Informar incidència sobre la vostra participació",
+    );
+    expect(
+      Object.values(catalan).some((value) =>
+        value.includes("Informar d'una incidència"),
+      ),
+    ).toBe(false);
   });
 });

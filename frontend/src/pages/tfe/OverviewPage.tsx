@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import type { components } from "../../api/schema";
 import { useAuth } from "../../auth/session";
 import { CountChip } from "../../components/CountChip";
+import { DossierIcon } from "../../components/DossierLinkIcon";
 import { Drawer } from "../../components/Drawer";
 import { MarkdownText } from "../../components/MarkdownText";
 import { StatusText } from "../../components/StatusText";
@@ -300,15 +301,6 @@ function ExceptionalApprovalIcon() {
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M12 3l7 3v5c0 4.2-2.8 7.4-7 9-4.2-1.6-7-4.8-7-9V6z" />
       <path d="M12 8v5M12 16h.01" />
-    </svg>
-  );
-}
-
-function DossierIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 6h6l2 2h8v10H4z" />
-      <path d="M8 12h8M8 15h5" />
     </svg>
   );
 }

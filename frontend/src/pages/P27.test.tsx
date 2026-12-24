@@ -568,7 +568,8 @@ describe("P2.7 scheduling and committee screens", () => {
                 ...committee,
                 committee_id: "committee-2",
                 thesis_id: "thesis-2",
-                thesis_title: "Secure telemetry",
+                thesis_title:
+                  "A very long thesis title that must truncate inside the committee participation table",
                 member_id: "member-2",
                 role: "FIRST_VOCAL",
                 issue_window_open: false,
@@ -670,6 +671,40 @@ describe("P2.7 scheduling and committee screens", () => {
     expect(
       screen.getByRole("columnheader", { name: "Issue" }),
     ).toBeInTheDocument();
+    const table = document.querySelector(
+      ".my-defence-committees-table",
+    ) as HTMLElement;
+    expect(table).not.toBeNull();
+    expect(
+      within(table).queryByRole("columnheader", { name: "Committee" }),
+    ).not.toBeInTheDocument();
+    expect(within(table).queryByText("Appointed")).not.toBeInTheDocument();
+    expect(within(table).queryByText("3 members")).not.toBeInTheDocument();
+    const title = within(table).getByText("Reliable systems");
+    expect(title).toHaveClass("overview-title");
+    expect(title).toHaveAttribute("title", "Reliable systems");
+    const longTitle = within(table).getByText(
+      "A very long thesis title that must truncate inside the committee participation table",
+    );
+    expect(longTitle).toHaveClass("overview-title");
+    expect(longTitle).toHaveAttribute(
+      "title",
+      "A very long thesis title that must truncate inside the committee participation table",
+    );
+    const students = within(table).getAllByText("A. Student");
+    expect(students.length).toBeGreaterThan(0);
+    for (const student of students) {
+      expect(student.tagName).toBe("SPAN");
+      expect(student).toHaveClass("overview-cell-text");
+    }
+    const dossierLink = within(table).getByRole("link", {
+      name: "Dossier for Reliable systems",
+    });
+    expect(dossierLink).toHaveAttribute(
+      "href",
+      "/my-defence/dossier/attempt-1",
+    );
+    expect(dossierLink).toHaveClass("row-icon-link");
     expect(screen.getByText("Closes 17 Nov 2026")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Open thesis: Reliable systems" }),
@@ -705,6 +740,49 @@ describe("P2.7 scheduling and committee screens", () => {
     );
     expect(
       await screen.findByText("The issue was filed."),
+    ).toBeInTheDocument();
+  });
+
+  it("uses Catalan Informar incidència copy on committee participation", async () => {
+    const session = makeSession(
+      makeUserForRole("TEACHER", {
+        id: "user-teacher",
+        email: "teacher@example.com",
+        display_name: "Tina Teacher",
+        locale: "ca",
+        mfa_enabled: true,
+        mfa_required: false,
+      }),
+    );
+    installFetchMock(
+      baseRoutes(session, [
+        route("GET", "/api/v1/me/committees", () =>
+          jsonResponse({
+            items: [committee],
+            total: 1,
+            limit: 100,
+            offset: 0,
+          }),
+        ),
+        route("GET", "/api/v1/me/teacher-availability-exclusions", () =>
+          jsonResponse({ items: [], total: 0, limit: 100, offset: 0 }),
+        ),
+      ]),
+    );
+    renderRoute("/my-defence");
+    const button = await screen.findByRole("button", {
+      name: /^Informar incidència:/,
+    });
+    expect(button).toHaveTextContent("Informar incidència");
+    fireEvent.click(button);
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      within(dialog).getByRole("heading", {
+        name: "Informar incidència sobre la vostra participació",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Informar incidència" }),
     ).toBeInTheDocument();
   });
 
@@ -824,7 +902,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText("Committee replacement: Completed").closest("td"),
-    ).toHaveAttribute("data-label", "Committee");
+    ).toHaveAttribute("data-label", "Issue");
     expect(
       screen.queryByRole("heading", {
         name: "Approved availability exclusions",

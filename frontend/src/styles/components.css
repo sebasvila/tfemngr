@@ -405,14 +405,15 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-table { width: 100%; table-layout: fixed; font-size: var(--type-table-meta); }
 .overview-table-topics .overview-title-cell { width: 36%; }
 .overview-table-topics .overview-owner-cell { width: 18%; }
-.overview-table-theses .overview-title-cell { width: 22%; }
-.overview-table-theses .overview-owner-cell { width: 14%; }
-.overview-table-theses .overview-student-cell { width: 15%; }
-.overview-table-theses .overview-confidentiality-cell { width: 14%; }
-.overview-table-theses .overview-call-cell { width: 9%; }
-.overview-table-theses .overview-status-cell { width: 14%; }
+.overview-table-theses .overview-title-cell { width: 19%; }
+.overview-table-theses th:nth-child(2) { width: 9%; }
+.overview-table-theses .overview-owner-cell { width: 12%; }
+.overview-table-theses .overview-student-cell { width: 13%; }
+.overview-table-theses .overview-confidentiality-cell { width: 15%; }
+.overview-table-theses .overview-call-cell { width: 12%; }
+.overview-table-theses .overview-status-cell { width: 10%; }
 .overview-table th, .overview-table td { padding: 5px 8px; }
-.overview-table th { background: var(--surface); }
+.overview-table th { background: var(--surface); white-space: normal; overflow-wrap: anywhere; hyphens: auto; line-height: 1.25; }
 .overview-table td { vertical-align: middle; }
 .overview-table td:not(.overview-detail-cell) { overflow: hidden; text-overflow: ellipsis; }
 .overview-table tr:hover td { background: var(--row-hover); }
@@ -430,26 +431,26 @@ a.button, a.button:hover { text-decoration: none; }
 .overview-detail-cell { width: 34px; text-align: right; }
 .overview-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
 .overview-table-theses.has-extra-actions .overview-detail-cell { width: 68px; padding-left: 4px; padding-right: 4px; }
-.overview-table-theses.has-extra-actions .overview-title-cell { width: 21%; }
-.overview-table-theses.has-extra-actions .overview-owner-cell { width: 13%; }
-.overview-table-theses.has-extra-actions .overview-confidentiality-cell { width: 13%; }
-.overview-table-theses.has-extra-actions .overview-student-cell { width: 14%; }
-.overview-table-theses.has-extra-actions .overview-call-cell { width: 9%; }
-.overview-table-theses.has-extra-actions .overview-status-cell { width: 13%; }
+.overview-table-theses.has-extra-actions .overview-title-cell { width: 19%; }
+.overview-table-theses.has-extra-actions .overview-owner-cell { width: 12%; }
+.overview-table-theses.has-extra-actions .overview-confidentiality-cell { width: 15%; }
+.overview-table-theses.has-extra-actions .overview-student-cell { width: 13%; }
+.overview-table-theses.has-extra-actions .overview-call-cell { width: 12%; }
+.overview-table-theses.has-extra-actions .overview-status-cell { width: 11%; }
 .overview-table-theses.has-many-actions .overview-detail-cell { width: 100px; }
-.overview-table-theses.has-many-actions .overview-title-cell { width: 20%; }
-.overview-table-theses.has-many-actions .overview-owner-cell { width: 12%; }
-.overview-table-theses.has-many-actions .overview-confidentiality-cell { width: 12%; }
-.overview-table-theses.has-many-actions .overview-student-cell { width: 13%; }
-.overview-table-theses.has-many-actions .overview-call-cell { width: 9%; }
-.overview-table-theses.has-many-actions .overview-status-cell { width: 12%; }
+.overview-table-theses.has-many-actions .overview-title-cell { width: 18%; }
+.overview-table-theses.has-many-actions .overview-owner-cell { width: 11%; }
+.overview-table-theses.has-many-actions .overview-confidentiality-cell { width: 15%; }
+.overview-table-theses.has-many-actions .overview-student-cell { width: 12%; }
+.overview-table-theses.has-many-actions .overview-call-cell { width: 12%; }
+.overview-table-theses.has-many-actions .overview-status-cell { width: 11%; }
 .overview-table-theses.has-four-actions .overview-detail-cell { width: 120px; padding-left: 4px; padding-right: 4px; }
 .overview-table-theses.has-four-actions .overview-title-cell { width: 19%; }
 .overview-table-theses.has-four-actions .overview-owner-cell { width: 12%; }
-.overview-table-theses.has-four-actions .overview-confidentiality-cell { width: 12%; }
+.overview-table-theses.has-four-actions .overview-confidentiality-cell { width: 15%; }
 .overview-table-theses.has-four-actions .overview-student-cell { width: 12%; }
-.overview-table-theses.has-four-actions .overview-call-cell { width: 9%; }
-.overview-table-theses.has-four-actions .overview-status-cell { width: 12%; }
+.overview-table-theses.has-four-actions .overview-call-cell { width: 12%; }
+.overview-table-theses.has-four-actions .overview-status-cell { width: 10%; }
 .overview-detail-link { display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--accent); cursor: pointer; }
 .overview-detail-link:hover { border-color: var(--accent); background: var(--surface-2); }
 .overview-detail-link svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -458,51 +459,52 @@ a.button, a.button:hover { text-decoration: none; }
   .overview-table .overview-hide-medium { display: none; }
   .overview-table .overview-label-full { display: none; }
   .overview-table .overview-label-short { display: inline; }
-  .overview-table-theses .overview-title-cell { width: 24%; }
-  .overview-table-theses .overview-owner-cell { width: 14%; }
-  .overview-table-theses .overview-confidentiality-cell { width: 16%; }
-  .overview-table-theses .overview-student-cell { width: 16%; }
-  .overview-table-theses .overview-call-cell { width: 10%; }
-  .overview-table-theses .overview-status-cell { width: 14%; }
-  .overview-table-theses.has-extra-actions .overview-title-cell { width: 22%; }
-  .overview-table-theses.has-extra-actions .overview-owner-cell { width: 14%; }
+  .overview-table-theses .overview-title-cell { width: 22%; }
+  .overview-table-theses .overview-owner-cell { width: 13%; }
+  .overview-table-theses .overview-confidentiality-cell { width: 15%; }
+  .overview-table-theses .overview-student-cell { width: 13%; }
+  .overview-table-theses .overview-call-cell { width: 13%; }
+  .overview-table-theses .overview-status-cell { width: 12%; }
+  .overview-table-theses.has-extra-actions .overview-title-cell { width: 20%; }
+  .overview-table-theses.has-extra-actions .overview-owner-cell { width: 12%; }
   .overview-table-theses.has-extra-actions .overview-confidentiality-cell { width: 15%; }
-  .overview-table-theses.has-extra-actions .overview-student-cell { width: 15%; }
-  .overview-table-theses.has-extra-actions .overview-call-cell { width: 10%; }
-  .overview-table-theses.has-extra-actions .overview-status-cell { width: 13%; }
-  .overview-table-theses.has-many-actions .overview-title-cell { width: 20%; }
-  .overview-table-theses.has-many-actions .overview-owner-cell { width: 13%; }
+  .overview-table-theses.has-extra-actions .overview-student-cell { width: 12%; }
+  .overview-table-theses.has-extra-actions .overview-call-cell { width: 13%; }
+  .overview-table-theses.has-extra-actions .overview-status-cell { width: 11%; }
+  .overview-table-theses.has-many-actions .overview-title-cell { width: 18%; }
+  .overview-table-theses.has-many-actions .overview-owner-cell { width: 11%; }
   .overview-table-theses.has-many-actions .overview-confidentiality-cell { width: 15%; }
-  .overview-table-theses.has-many-actions .overview-student-cell { width: 14%; }
-  .overview-table-theses.has-many-actions .overview-call-cell { width: 10%; }
-  .overview-table-theses.has-many-actions .overview-status-cell { width: 12%; }
-  .overview-table-theses.has-four-actions .overview-title-cell { width: 19%; }
-  .overview-table-theses.has-four-actions .overview-owner-cell { width: 13%; }
-  .overview-table-theses.has-four-actions .overview-confidentiality-cell { width: 14%; }
-  .overview-table-theses.has-four-actions .overview-student-cell { width: 13%; }
-  .overview-table-theses.has-four-actions .overview-call-cell { width: 10%; }
-  .overview-table-theses.has-four-actions .overview-status-cell { width: 12%; }
+  .overview-table-theses.has-many-actions .overview-student-cell { width: 11%; }
+  .overview-table-theses.has-many-actions .overview-call-cell { width: 13%; }
+  .overview-table-theses.has-many-actions .overview-status-cell { width: 11%; }
+  .overview-table-theses.has-four-actions .overview-title-cell { width: 17%; }
+  .overview-table-theses.has-four-actions .overview-owner-cell { width: 10%; }
+  .overview-table-theses.has-four-actions .overview-confidentiality-cell { width: 15%; }
+  .overview-table-theses.has-four-actions .overview-student-cell { width: 10%; }
+  .overview-table-theses.has-four-actions .overview-call-cell { width: 13%; }
+  .overview-table-theses.has-four-actions .overview-status-cell { width: 11%; }
 }
 @media (max-width: 980px) {
   .overview-table { width: 100%; table-layout: fixed; }
   .overview-table th.overview-hide-mobile,
   .overview-table td.overview-hide-mobile { display: none; }
-  .overview-table th { white-space: nowrap; }
+  .overview-table th { font-size: 10px; letter-spacing: .03em; }
+  .overview-table th, .overview-table td { padding: 5px 6px; }
   .overview-table-topics .overview-title-cell { width: 32%; }
   .overview-table-topics .overview-owner-cell { width: 28%; }
   .overview-table-theses .overview-title-cell { width: 27%; }
   .overview-table-theses .overview-owner-cell { width: 20%; }
   .overview-table-theses .overview-student-cell { width: 42%; }
   .overview-table-theses .overview-title-meta { display: block; }
-  .overview-table-theses.has-extra-actions .overview-title-cell { width: 24%; }
-  .overview-table-theses.has-extra-actions .overview-owner-cell { width: 19%; }
-  .overview-table-theses.has-extra-actions .overview-student-cell { width: 38%; }
-  .overview-table-theses.has-many-actions .overview-title-cell { width: 22%; }
-  .overview-table-theses.has-many-actions .overview-owner-cell { width: 17%; }
-  .overview-table-theses.has-many-actions .overview-student-cell { width: 30%; }
-  .overview-table-theses.has-four-actions .overview-title-cell { width: 20%; }
-  .overview-table-theses.has-four-actions .overview-owner-cell { width: 15%; }
-  .overview-table-theses.has-four-actions .overview-student-cell { width: 25%; }
+  .overview-table-theses.has-extra-actions .overview-title-cell { width: 22%; }
+  .overview-table-theses.has-extra-actions .overview-owner-cell { width: 20%; }
+  .overview-table-theses.has-extra-actions .overview-student-cell { width: 30%; }
+  .overview-table-theses.has-many-actions .overview-title-cell { width: 20%; }
+  .overview-table-theses.has-many-actions .overview-owner-cell { width: 20%; }
+  .overview-table-theses.has-many-actions .overview-student-cell { width: 27%; }
+  .overview-table-theses.has-four-actions .overview-title-cell { width: 19%; }
+  .overview-table-theses.has-four-actions .overview-owner-cell { width: 20%; }
+  .overview-table-theses.has-four-actions .overview-student-cell { width: 23%; }
 }
 .profiles-access { display: grid; gap: 4px; }
 .profiles-access .status-cell { margin-top: 2px; }

@@ -5,11 +5,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import type { components } from "../api/schema";
 import { isSuperuser, isTeacher, useAuth } from "../auth/session";
 import { ActionFeedback } from "../components/ActionFeedback";
+import { DossierLinkIcon } from "../components/DossierLinkIcon";
 import { Drawer } from "../components/Drawer";
 import { TextAreaField } from "../components/TextAreaField";
 import { PARAGRAPH_MAX_CHARS } from "../forms/textLimits";
@@ -130,13 +130,12 @@ export function MyDefencePage() {
           )
         ) : (
           <div className="table-wrap">
-            <table className="data-table">
+            <table className="data-table my-defence-committees-table">
               <thead>
                 <tr>
                   <th>{t("p27.scheduling.thesis")}</th>
                   <th>{t("p27.myDefence.student")}</th>
                   <th>{t("p27.committees.role")}</th>
-                  <th>{t("p27.committees.committee")}</th>
                   <th>{t("p27.committees.appointment")}</th>
                   <th>{t("p27.committees.issue")}</th>
                   <th>{t("p27.scheduling.actions")}</th>
@@ -157,7 +156,12 @@ export function MyDefencePage() {
                   return (
                     <tr key={committee.committee_id}>
                       <td>
-                        <strong>{committee.thesis_title}</strong>
+                        <span
+                          className="overview-title"
+                          title={committee.thesis_title}
+                        >
+                          {committee.thesis_title}
+                        </span>
                         {committee.modality ? (
                           <span className="cell-subtitle">
                             {t(MODALITY_KEYS[committee.modality])}
@@ -165,33 +169,17 @@ export function MyDefencePage() {
                         ) : null}
                       </td>
                       <td data-label={t("p27.myDefence.student")}>
-                        <strong
+                        <span
+                          className="overview-cell-text"
                           title={committee.student_full_name || undefined}
                         >
                           {studentLabel || "—"}
-                        </strong>
+                        </span>
                       </td>
                       <td data-label={t("p27.committees.role")}>
                         {committee.role
                           ? t(`p27.committeeRole.${committee.role}`)
                           : "—"}
-                      </td>
-                      <td data-label={t("p27.committees.committee")}>
-                        <strong>{t("p27.committees.appointed")}</strong>
-                        <span className="cell-subtitle">
-                          {t("p27.committees.memberCount", {
-                            count: committee.member_count,
-                          })}
-                        </span>
-                        {committee.replacement && !committee.issue ? (
-                          <span className="cell-subtitle">
-                            {t("p27.committees.replacementContext", {
-                              status: t(
-                                `p27.replacementStatus.${committee.replacement.status}`,
-                              ),
-                            })}
-                          </span>
-                        ) : null}
                       </td>
                       <td data-label={t("p27.committees.appointment")}>
                         {committee.appointment ? (
@@ -216,6 +204,15 @@ export function MyDefencePage() {
                         )}
                       </td>
                       <td data-label={t("p27.committees.issue")}>
+                        {committee.replacement && !committee.issue ? (
+                          <span className="cell-subtitle">
+                            {t("p27.committees.replacementContext", {
+                              status: t(
+                                `p27.replacementStatus.${committee.replacement.status}`,
+                              ),
+                            })}
+                          </span>
+                        ) : null}
                         {committee.issue ? (
                           <>
                             <StatusBadge
@@ -275,15 +272,10 @@ export function MyDefencePage() {
                       >
                         <div className="row-actions">
                           {canOpenDossier ? (
-                            <Link
-                              className="button button-secondary button-small"
-                              to={`/my-defence/dossier/${committee.attempt_id}`}
-                              aria-label={t("p35.dossier.actionFor", {
-                                title: committee.thesis_title,
-                              })}
-                            >
-                              {t("p35.dossier.action")}
-                            </Link>
+                            <DossierLinkIcon
+                              attemptId={committee.attempt_id}
+                              thesisTitle={committee.thesis_title}
+                            />
                           ) : null}
                           <ThesisLinkIcon
                             thesisId={committee.thesis_id}

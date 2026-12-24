@@ -795,6 +795,40 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+async function expectOverviewTableHeadersContained(
+  page: Page,
+  tableSelector: string,
+) {
+  const problems = await page.evaluate((selector) => {
+    const table = document.querySelector<HTMLElement>(selector);
+    if (!table) return ["table not found"];
+    const headers = [
+      ...table.querySelectorAll<HTMLElement>("thead th"),
+    ].filter(
+      (header) =>
+        !header.classList.contains("overview-detail-cell") &&
+        getComputedStyle(header).display !== "none",
+    );
+    const issues: string[] = [];
+    for (const header of headers) {
+      const cell = header.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(header);
+      const rects = [...range.getClientRects()].filter(
+        (rect) => rect.width > 0 && rect.height > 0,
+      );
+      if (rects.length === 0) continue;
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      if (left < cell.left - 1 || right > cell.right + 1) {
+        issues.push(`${header.textContent?.trim() ?? "header"} overflows its cell`);
+      }
+    }
+    return issues;
+  }, tableSelector);
+  expect(problems).toEqual([]);
+}
+
 test("home", async ({ page }, testInfo) => {
   await installApi(page, sessionFor("TEACHER"), {
     "/api/v1/topic-requests": list(),
@@ -1092,6 +1126,7 @@ test("overview dense tables and mobile column reduction", async ({
   await expect(
     page.getByRole("columnheader", { name: /Advisor\/Tutor|Owner/ }),
   ).toBeVisible();
+  await expectOverviewTableHeadersContained(page, ".overview-table-topics");
   const modalityHeader = page.getByRole("columnheader", { name: "Modality" });
   if (testInfo.project.name === "mobile") {
     await expect(modalityHeader).toBeHidden();
@@ -1164,6 +1199,7 @@ test("overview dense tables and mobile column reduction", async ({
   await expect(page.locator(".overview-table-theses")).toHaveClass(
     /has-four-actions/,
   );
+  await expectOverviewTableHeadersContained(page, ".overview-table-theses");
   await capture(page, testInfo, "overview-theses");
 });
 
@@ -1227,6 +1263,7 @@ test("overview Theses tab in Catalan", async ({ page }, testInfo) => {
     "href",
     "/submission-versions/version-2/access-log?from=overview&tab=theses",
   );
+  await expectOverviewTableHeadersContained(page, ".overview-table-theses");
   await capture(page, testInfo, "overview-theses-ca");
 
   await page
@@ -1235,6 +1272,23 @@ test("overview Theses tab in Catalan", async ({ page }, testInfo) => {
   await expect(
     page.getByRole("link", { name: "Tornar a la visió general del TFE" }),
   ).toHaveAttribute("href", "/overview?tab=theses");
+});
+
+test("overview Theses headers fit in Catalan at medium width", async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== "desktop",
+    "Checks the medium-width table layout.",
+  );
+  await page.setViewportSize({ width: 1184, height: 900 });
+  await installApi(page, sessionFor("VICEDEAN", "ca"), {
+    "/api/v1/tfe-overview/topics": list(overviewTopics),
+    "/api/v1/tfe-overview/theses": list(overviewTheses),
+  });
+  await page.goto("/overview?tab=theses");
+  await expect(page.getByText("A. Student (GINF)")).toBeVisible();
+  await expectOverviewTableHeadersContained(page, ".overview-table-theses");
 });
 
 test("committee and defence overview", async ({ page }, testInfo) => {
@@ -1358,6 +1412,7 @@ test("overview keeps long titles inside the table", async ({
     }, selector);
 
   const topics = await measure(".overview-table-topics");
+  await expectOverviewTableHeadersContained(page, ".overview-table-topics");
   expect(topics).not.toBeNull();
   expect(topics!.docOverflow).toBeLessThanOrEqual(1);
   expect(topics!.tableWidth).toBeLessThanOrEqual(topics!.wrapperWidth + 1);
@@ -1372,6 +1427,7 @@ test("overview keeps long titles inside the table", async ({
     }),
   ).toBeVisible();
   const theses = await measure(".overview-table-theses");
+  await expectOverviewTableHeadersContained(page, ".overview-table-theses");
   expect(theses).not.toBeNull();
   expect(theses!.docOverflow).toBeLessThanOrEqual(1);
   expect(theses!.tableWidth).toBeLessThanOrEqual(theses!.wrapperWidth + 1);
@@ -2608,7 +2664,8 @@ test("committee participation and availability exclusions", async ({ page }, tes
         ...p27MyCommittee,
         committee_id: "committee-2",
         thesis_id: "thesis-2",
-        thesis_title: "Secure telemetry",
+        thesis_title:
+          "A very long thesis title that must truncate inside the committee participation table",
         role: "FIRST_VOCAL",
         member_id: "member-2",
         issue_window_open: false,
@@ -2645,6 +2702,26 @@ test("committee participation and availability exclusions", async ({ page }, tes
     .locator("xpath=ancestor::div[contains(@class, 'title-with-count')]");
   await expect(availabilityLine.locator(".count-chip")).toHaveText("2");
   await expect(page.getByText("Reliable systems")).toBeVisible();
+  const committeeTable = page.locator(".my-defence-committees-table");
+  await expect(
+    committeeTable.getByRole("columnheader", { name: "Committee" }),
+  ).toHaveCount(0);
+  await expect(committeeTable.getByText("Appointed")).toHaveCount(0);
+  await expect(committeeTable.getByText("3 members")).toHaveCount(0);
+  await expect(
+    committeeTable.locator('.overview-title[title="Reliable systems"]'),
+  ).toBeVisible();
+  await expect(
+    committeeTable.locator(
+      '.overview-title[title="A very long thesis title that must truncate inside the committee participation table"]',
+    ),
+  ).toBeVisible();
+  await expect(
+    committeeTable.locator('td[data-label="Student"] .overview-cell-text').first(),
+  ).toHaveCSS("font-weight", "400");
+  await expect(
+    committeeTable.getByRole("link", { name: "Dossier for Reliable systems" }),
+  ).toHaveClass("row-icon-link");
   await expect(page.getByText("Closes 17 Nov 2026")).toBeVisible();
   await expect(page.getByText("Medical leave.")).toBeVisible();
   await capture(page, testInfo, "committee-service");

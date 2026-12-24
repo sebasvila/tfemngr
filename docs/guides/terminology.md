@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 16 | 2026-12-24 | Recorded **Informar incidència** for the Catalan committee issue report action. | — |
 | 15 | 2026-12-24 | Adopted the dossier panel labels **Manuscript and auxiliary material / Memòria i material complementari** (description **Files of the approved version. / Fitxers de la versió aprovada.**) and **Committee / Tribunal** with `.facts-tight` member rows. | — |
 | 14 | 2026-12-23 | Aligned the Catalan approver private notice label with **Informe privat del director o tutor** across UI and docs. |
 | 13 | 2026-12-22 | Added **Dossier metadata / Metadades del dossier** for the dossier metadata panel and recorded the combined dossier appointment confirmation **Confirmed · date/time / Confirmat · date/time**; SHA-256 remains API/audit metadata only. |
@@ -183,9 +184,9 @@ This is the only clerk-controlled progression gate. It controls whether an onboa
 
 | Concept | English UI | Catalan UI | Meaning | Internal identifier | Scope | Notes / status |
 |---|---|---|---|---|---|---|
-| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | Accepted. Do not use **comissió** in Catalan UI. <mark class="revision">On the defence dossier panel, use **Committee / Tribunal** without **Current** and render its members as role/name `.facts-tight` rows like **Defence appointment**.</mark> |
+| Committee | Committee | Tribunal | The three teachers who evaluate a defence: one president and two vocals. | `Committee` | UI, docs | Accepted. Do not use **comissió** in Catalan UI. On the defence dossier panel, use **Committee / Tribunal** without **Current** and render its members as role/name `.facts-tight` rows like **Defence appointment**. |
 | Committee participation | Committee participation | Participació en tribunals | The teacher-facing view of committees in which the teacher is a member. | `CommitteeMember`; `nav.committeeService` | Teacher navigation and `/my-defence` | Accepted. |
-| Committee issue | Committee issue | Incidència | A member's report that they cannot take part in a committee or defence. | `CommitteeIssue` | UI, docs | Accepted. Do not introduce **Impediment**. |
+| Committee issue | Committee issue | Incidència | A member's report that they cannot take part in a committee or defence. | `CommitteeIssue` | UI, docs | Accepted. Do not introduce **Impediment**. <mark class="revision">The teacher report action is **Report issue / Informar incidència**; do not use **Informar d'una incidència**.</mark> |
 | Issue window | Issue window | Període d'incidències | The period in which a committee issue can be filed. | `issue_cutoff` | UI, docs | Accepted. |
 | Committee replacement | Committee replacement | Substitució de tribunal | The replacement of a committee member after an issue or an administrative decision. | `CommitteeReplacement` | UI, docs | Accepted. |
 | President | President | President | The committee member who chairs the defence. | `PRESIDENT` | UI, docs | Accepted. |
@@ -193,7 +194,7 @@ This is the only clerk-controlled progression gate. It controls whether an onboa
 | Second vocal | Second vocal | Segon vocal | The second evaluating member of the committee. | `SECOND_VOCAL` | UI, docs | Accepted. |
 | Defence appointment | Defence appointment | Cita de defensa | A scheduled defence with a date, time, and room. | `Appointment` | UI, docs | Accepted. Some compact labels use **Defence / Defensa**. |
 | Dossier metadata | Dossier metadata | Metadades del dossier | The first panel title on the committee defence dossier, listing the thesis, student, degree, call, term, deadline, and approved version. | `p35.dossier.metadataTitle` | `/my-defence/dossier/{attemptId}`; UI | Accepted. Keep **Defence dossier / Dossier de defensa** as the route/top-bar page label. |
-| <mark class="revision">Dossier files</mark> | <mark class="revision">Manuscript and auxiliary material</mark> | <mark class="revision">Memòria i material complementari</mark> | <mark class="revision">The files of the approved submission version: the mandatory manuscript and optional auxiliary material.</mark> | <mark class="revision">`p35.dossier.files`; `p35.dossier.filesDescription`</mark> | <mark class="revision">`/my-defence/dossier/{attemptId}`; UI</mark> | <mark class="revision">Accepted. Panel description: **Files of the approved version. / Fitxers de la versió aprovada.**</mark> |
+| Dossier files | Manuscript and auxiliary material | Memòria i material complementari | The files of the approved submission version: the mandatory manuscript and optional auxiliary material. | `p35.dossier.files`; `p35.dossier.filesDescription` | `/my-defence/dossier/{attemptId}`; UI | Accepted. Panel description: **Files of the approved version. / Fitxers de la versió aprovada.** |
 | Provisional | Provisional | Provisional | An appointment that is not yet firm and may change. | `PROVISIONAL` | UI, docs | Accepted. |
 | Confirmed | Confirmed | Confirmada | An appointment that is firm for later planning. | `CONFIRMED` | UI, docs | Accepted. In the dossier appointment fact, use **Confirmat** with **Nomenament de defensa** and combine it with the confirmation timestamp (`Confirmat · date/time`). |
 | Scheduling | Scheduling | Planificació | The process of assigning defence slots and rooms. | `Scheduling` | UI, docs | Accepted. |

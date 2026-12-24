@@ -101,6 +101,15 @@
 .my-thesis-confirmed { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--ok-bg); color: var(--ok); font-size: var(--type-table-meta); font-weight: var(--weight-label); white-space: nowrap; }
 .my-thesis-subtitle { margin: 0 0 9px; color: var(--muted); font-size: var(--type-table-header); font-weight: var(--weight-strong); letter-spacing: .07em; text-transform: uppercase; }
 .my-thesis-placeholder { margin: 0; color: var(--muted); font-size: var(--type-table-meta); line-height: 1.5; }
+.my-defence-committees-table { table-layout: fixed; }
+.my-defence-committees-table tbody { grid-template-columns: minmax(0, 1fr); }
+.my-defence-committees-table .overview-title { display: block; }
+.my-defence-committees-table th:nth-child(1) { width: 27%; }
+.my-defence-committees-table th:nth-child(2) { width: 15%; }
+.my-defence-committees-table th:nth-child(3) { width: 11%; }
+.my-defence-committees-table th:nth-child(4) { width: 19%; }
+.my-defence-committees-table th:nth-child(5) { width: 16%; }
+.my-defence-committees-table th:nth-child(6) { width: 100px; }
 .committee-members { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
 .committee-members li { display: flex; align-items: center; gap: 9px; }
 .committee-member-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-strong); font-size: .68rem; font-weight: 800; letter-spacing: .02em; }

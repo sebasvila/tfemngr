@@ -20,6 +20,7 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 13 | 2026-12-24 | Actualitzada la taula de participació en tribunals: acció **Dossier** com a icona, estudiant en text normal, títol retallat amb el títol complet en tooltip, columna **Tribunal** eliminada i estat de substitució mogut a **Incidència**; unificada la retolació catalana **Informar incidència**. |
 | 12 | 2026-12-24 | Actualitzats els panells del dossier de defensa: **Memòria i material complementari** (Fitxers de la versió aprovada) i **Tribunal** amb el mateix estil de fets que el nomenament de defensa. |
 | 11 | 2026-12-23 | Unificada la terminologia catalana del professorat a «director o tutor» a les rúbriques, l'avaluació i l'informe privat. |
 | 10 | 2026-12-22 | Substituït «Espai TFE» per «OficinaTFE» al títol del manual. |
@@ -627,18 +628,17 @@ Obriu **Participació en tribunals** per veure els tribunals en què participeu.
 - el treball i la modalitat;
 - l'estudiant;
 - el vostre rol: **President**, **Primer vocal** o **Segon vocal**;
-- el tribunal (**Nomenat** i nombre de membres);
 - la defensa confirmada, amb data, hora i aula, o **Sense programar**;
 - la incidència, si n'hi ha;
-- les accions **Dossier** i l'enllaç per obrir el treball.
+- les accions **Dossier** (icona) i l'enllaç per obrir el treball.
 
 La llista mostra les participacions actives en tribunals. A la columna **Defensa** només es mostren les cites confirmades: una cita provisional no és ferma i no s'hi mostra. Quan es confirmi, veureu la data, l'hora i l'aula; fins aleshores veureu **Sense programar**.
 
 Si una substitució us retira del tribunal, la fila deixa de mostrar-se perquè ja no hi participeu activament; el canvi us arriba per correu i perds l'accés al dossier. Si el canvi afecta un altre membre, la fila mostra el tribunal actualitzat. Els tribunals de defenses ja passades no apareixen a la llista activa; si una defensa confirmada es cancel·la, la fila continua activa amb el tribunal i **Defensa** torna a mostrar **Sense programar**.
 
 <figure class="manual-figure manual-figure-wide">
-  <img src="assets/teacher/committee-service.png" alt="Participació en tribunals amb el treball, el rol, el tribunal, la defensa, la incidència i l'acció Dossier." />
-  <figcaption><strong>Figura 7.</strong> Participació en tribunals: el treball, el rol, el tribunal, la defensa, la incidència i l'acció <strong>Dossier</strong>. La columna <strong>Incidència</strong> permet informar d'una incidència sobre la vostra pròpia participació mentre el període és obert. Dades de demostració.</figcaption>
+  <img src="assets/teacher/committee-service.png" alt="Participació en tribunals amb el treball, el rol, la defensa, la incidència i les accions Dossier i obrir el treball." />
+  <figcaption><strong>Figura 7.</strong> Participació en tribunals: el treball, el rol, la defensa, la incidència i les accions <strong>Dossier</strong> i obrir el treball. La columna <strong>Incidència</strong> permet informar una incidència sobre la vostra pròpia participació mentre el període és obert. Dades de demostració.</figcaption>
 </figure>
 
 ### 10.2 Dossier de defensa
@@ -661,17 +661,17 @@ El dossier no inclou les comprovacions de plagi i format, l'avaluació de la rú
 
 Si el dossier encara no és disponible, veureu **El dossier de defensa encara no és disponible.** i l'explicació que estarà disponible per al tribunal actual i la supervisió acadèmica quan el lliurament s'hagi aprovat per a la defensa.
 
-### 10.3 Informar d'una incidència
+### 10.3 Informar incidència
 
 > **Què és una incidència.** Una incidència és un avís puntual que no podreu participar en el tribunal o en la defensa que us han assignat (per exemple, una malaltia o un conflicte sobrevingut). No és una exclusió de disponibilitat: les exclusions es demanen abans de l'assignació i les gestiona la Gestió acadèmica. La incidència només pot afectar la vostra pròpia participació, es presenta per servei de tribunal i la decideix el Vicedegà. Si l'accepta, l'aplicació intenta executar la substitució immediatament; si no es pot completar, la Gestió acadèmica la reintenta o la rebutja.
 
-Podeu informar d'una incidència sobre la vostra participació en un tribunal mentre el **període d'incidències** és obert.
+Podeu informar una incidència sobre la vostra participació en un tribunal mentre el **període d'incidències** és obert.
 
-1. Seleccioneu **Informar d'una incidència** a la fila del tribunal.
+1. Seleccioneu **Informar incidència** a la fila del tribunal.
 2. Expliqueu què us impedeix participar-hi.
-3. Seleccioneu **Informar d'una incidència** per enviar-la.
+3. Seleccioneu **Informar incidència** per enviar-la.
 
-Només podeu informar d'una incidència sobre la vostra pròpia participació. No podeu informar en nom d'una altra persona. Només podeu presentar una incidència per servei de tribunal: després d'enviar-la, la fila mostra l'estat i ja no ofereix una segona incidència.
+Només podeu informar una incidència sobre la vostra pròpia participació. No podeu informar en nom d'una altra persona. Només podeu presentar una incidència per servei de tribunal: després d'enviar-la, la fila mostra l'estat i ja no ofereix una segona incidència.
 
 Després d'enviar-la:
 
@@ -721,7 +721,7 @@ Si veieu un conflicte que no podeu resoldre, contacteu amb la Gestió acadèmica
 | No hi ha cap tribunal. | No teniu cap participació activa assignada. | És normal si encara no us han nomenat. |
 | No apareix la defensa. | La defensa encara és provisional o no s'ha programat. | Consulteu-ho més endavant; només les defenses confirmades són fermes. |
 | No apareix l'acció **Dossier** o el dossier no és disponible. | El lliurament encara no s'ha aprovat o no sou membre del tribunal actual. | Consulteu l'estat del lliurament i la vostra participació; si us han substituït, ja no hi teniu accés. |
-| No puc informar d'una incidència. | El període és tancat, ja heu informat d'una incidència o no sou membre actiu del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
+| No puc informar una incidència. | El període és tancat, ja n'heu informat una o no sou membre actiu del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
 | La substitució està pendent. | La Gestió acadèmica està reintentant o resolent la substitució. | Espereu l'avís; no envieu una segona incidència. |
 | La defensa ha canviat. | S'ha reprogramat o cancel·lat. | Reviseu la nova informació i, si cal, contacteu amb la Gestió acadèmica. |
 
@@ -787,7 +787,7 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | L'informe privat no es pot editar. | Està congelat perquè la versió ja s'ha aprovat. | No es pot modificar; queda inclòs al dossier de la versió aprovada. |
 | No veig el dossier. | El lliurament encara no s'ha aprovat o no sou membre del tribunal actual. | Espereu l'aprovació o comproveu la participació; una substitució us pot retirar l'accés. |
 | No veig la defensa. | Encara no s'ha confirmat la cita o està provisional. | Consulteu-ho més endavant; només les cites confirmades són fermes. |
-| No puc informar d'una incidència. | El període és tancat, ja n'heu informat o no sou membre actiu del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
+| No puc informar una incidència. | El període és tancat, ja n'heu informat o no sou membre actiu del tribunal. | Contacteu amb la Gestió acadèmica si el problema és greu. |
 | La substitució està pendent. | La Gestió acadèmica està reintentant o resolent la substitució. | Espereu l'avís; no envieu una segona incidència. |
 | L'oferta ha tornat a esborrany sola. | Inactivitat de l'oferta o desactivació d'una titulació. | Reviseu les dades i torneu a publicar-la si encara és vigent; consulteu l'avís. |
 | No apareix l'acció d'acceptar o rebutjar. | No sou el titular de l'oferta o l'oferta no està publicada. | Comproveu el rol i l'estat; si sou codirector, la vista és de només lectura. |
@@ -841,7 +841,7 @@ No compartiu enllaços d'activació, contrasenyes ni codis de doble factor.
 | **Tribunal** | Conjunt de tres membres (president, primer vocal i segon vocal) que avaluen la defensa. |
 | **Incidència** | Situació que impedeix a un membre del tribunal participar-hi. |
 | **Substitució de tribunal** | Canvi d'un membre o del tribunal després d'una incidència o d'una decisió administrativa. |
-| **Període d'incidències** | Termini fins al qual es pot informar d'una incidència. |
+| **Període d'incidències** | Termini fins al qual es pot informar una incidència. |
 | **Confidencialitat** | Restricció d'accés al treball aprovada pel Vicedegà. |
 | **Embargament** | Període durant el qual un treball confidencial no es pot fer públic. |
 | **Cita de defensa** | Defensa programada amb data, hora i aula; pot ser provisional o confirmada. |
@@ -982,7 +982,7 @@ No. L'avaluació de la rúbrica és privada i no entra al dossier. El tribunal n
 **Puc afegir una exclusió de disponibilitat?**  
 No des de la vostra pantalla. Contacteu amb la Gestió acadèmica.
 
-**Puc informar d'una incidència després del termini?**  
+**Puc informar una incidència després del termini?**<br>
 No des de l'aplicació. Contacteu immediatament amb la Gestió acadèmica.
 
 **On veig les notificacions?**  

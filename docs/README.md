@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 22 | 2026-12-24 | Added the normative iconography guide to the start-here index; recorded Amendment 002 implementation in Phase 3. |
 | 21 | 2026-12-22 | Added the supervision manual for Vicedegà and degree coordinators, linked it from the index, and refreshed the index date. |
 | 20 | 2026-12-21 | Added the application size baseline record and linked it from the product sources and history index; refreshed the documentation index date. |
 | 19 | 2026-12-20 | Extended the UPCommons TFE manuscript-size study index entry to include the auxiliary-file size distribution. |
@@ -31,7 +32,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** <mark class="revision">2026-12-22</mark>
+**Last organized:** <mark class="revision">2026-12-24</mark>
 
 ## 1. Start here
 
@@ -43,6 +44,7 @@
 | Security requirements and controls | [Security baseline](guides/security-baseline.md) |
 | Authorization, roles, and data access | [Authorization model](guides/authorization-model.md) |
 | Frontend visual language and components | [Frontend style guide](guides/frontend-style-guide.md) |
+| <mark class="revision">Application iconography register and component</mark> | <mark class="revision">[Iconography guide](guides/iconography.md)</mark> |
 | Font stacks and Catalan ela geminada | [Font stacks guide](guides/font-stacks.md) |
 | Terminology and UI labels | [Terminology register](guides/terminology.md) |
 | Final evaluation values and Catalan labels | [Evaluation results](guides/evaluation-results.md) |
@@ -50,7 +52,7 @@
 | Single-superuser MFA recovery | [Break-glass recovery runbook](operations/mfa-recovery-break-glass.md) |
 | Reviewer walkthrough | [Demo script](operations/demo-script.md) |
 | Teacher user manual (Catalan, draft) | [Source](manuals/teacher.ca.md). Build with `PDF_FROM=markdown PDF_TEMPLATE=tools/docs/pdf-template-ca.html make pdf DOC=docs/manuals/teacher.ca.md OUT=build/pdf/manual-professorat.pdf`. |
-| <mark class="revision">Supervision manual for Vicedegà and degree coordinators (Catalan, draft)</mark> | <mark class="revision">[Source](manuals/supervision.ca.md). Build with `make pdf DOC=docs/manuals/supervision.ca.md`.</mark> |
+| Supervision manual for Vicedegà and degree coordinators (Catalan, draft) | [Source](manuals/supervision.ca.md). Build with `make pdf DOC=docs/manuals/supervision.ca.md`. |
 | Delivery record conventions | [Delivery documents](delivery/README.md) |
 | Release versioning and git tags | [Release versioning](guides/release-versioning.md) · [Release record](delivery/releases.md) |
 

@@ -6,20 +6,21 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
-| 2 | 2026-12-24 | Recorded owner acceptance of Amendment 002 and all decisions D1–D6: full migration in one pass; curated Lucide subset behind a shared typed `Icon` component; approved semantic glyph mappings; control and state-marker glyph migration with typographic punctuation retained; normative register in `docs/guides/iconography.md`; concise action tooltips with object-specific accessible labels. Implementation pending. | — |
+| 3 | 2026-12-24 | Implemented Amendment 002: added the Lucide-backed typed `Icon` component and semantic registry, migrated all inline SVGs and control/state text glyphs, applied D3 glyph and D6 naming/tooltip mappings, added icon tokens and action styles, added ESLint/static guardrails, published the normative iconography guide, and verified unit/build/audit/visual checks. | `a059f7b` |
+| 2 | 2026-12-24 | Recorded owner acceptance of Amendment 002 and all decisions D1–D6: full migration in one pass; curated Lucide subset behind a shared typed `Icon` component; approved semantic glyph mappings; control and state-marker glyph migration with typographic punctuation retained; normative register in `docs/guides/iconography.md`; concise action tooltips with object-specific accessible labels. Implementation pending. | `f3ec052` |
 | 1 | 2026-12-24 | New document. Filed the iconography audit: current SVG and text-glyph inventory with reproduced icons, confirmed semantic/duplication/accessibility/definition gaps, proposed direction, and pending owner decisions. | — |
 
 # Amendment 002 — Application iconography definition and current icon audit
 
 - **Phase:** 3
 - **Type:** Amendment
-- **Status:** <mark class="revision">Accepted</mark>
+- **Status:** <mark class="revision">Implemented</mark>
 - **Opened:** 2026-12-24
-- **Applied:** —
+- **Applied:** <mark class="revision">2026-12-24</mark>
 - **Supersedes:** —
-- **Related:** [frontend style guide](../../guides/frontend-style-guide.md), [visual reference](../../design/frontend-style-reference.html), [bugs-003](bugs-003.md) item 7, [README](README.md)
-- **Commits:** —
-- **Verification:** —
+- **Related:** <mark class="revision">[iconography guide](../../guides/iconography.md)</mark>, [frontend style guide](../../guides/frontend-style-guide.md), [visual reference](../../design/frontend-style-reference.html), [bugs-003](bugs-003.md) item 7, [README](README.md)
+- **Commits:** <mark class="revision">`f3ec052` (acceptance), `a059f7b` (implementation)</mark>
+- **Verification:** <mark class="revision">Passed 2026-12-24 — frontend lint, typecheck, 492 tests, 0 audit vulnerabilities and production build; full visual suite 89 passed / 7 skipped including 390, 768 and 1440 px coverage</mark>
 
 ## 1. Proposal
 
@@ -95,9 +96,7 @@ This amendment records the current inventory, the confirmed gaps, and a proposed
 
 ## 3. Decision
 
-<div class="revision">
-
-The owner accepted Amendment 002 and the decisions below on 2026-12-24. Implementation is authorized and pending.
+The owner accepted Amendment 002 and the decisions below on 2026-12-24. <mark class="revision">Implementation was completed on 2026-12-24 (see §4).</mark>
 
 ### 3.1 Accepted direction
 
@@ -122,13 +121,19 @@ The owner accepted Amendment 002 and the decisions below on 2026-12-24. Implemen
 | D5 | Register location | Dedicated `docs/guides/iconography.md` linked from the frontend style guide as the normative icon register. |
 | D6 | Naming and tooltip standard | Concise action-oriented tooltip; object-specific verb-first accessible label naming the target (for example, tooltip **Open dossier**, label **Open dossier for {{title}}**); controls without an object use the same short text for both. |
 
-</div>
-
 ## 4. Implementation record
 
 <div class="revision">
 
-Accepted 2026-12-24; implementation pending. This section will record the accepted changes, commits, and affected files after implementation.
+Implemented 2026-12-24 in commits `f3ec052` (acceptance) and `a059f7b` (implementation). No backend, API, or schema changes were needed.
+
+- Added `frontend/src/components/Icon.tsx` and `frontend/src/components/iconRegistry.ts`: 27 semantic names backed by curated `lucide-react` 1.96.0 glyphs; `Icon` renders decorative `aria-hidden` SVGs with shared `icon` and `icon--{xs,sm,md,lg}` classes.
+- Added `--icon-size-*` and `--icon-stroke` tokens in `frontend/src/styles/tokens.css`; centralized `.icon` and `.icon-action`/`--dense`/`--neutral` styles in `frontend/src/styles/components.css`; removed per-container SVG rules and the old `.icon-button`, `.row-icon-link`, and `.overview-detail-link` styles.
+- Replaced all inline SVG definitions and duplicates across `CompactNavIcon`, `ThesisLinkIcon`, `DossierLinkIcon`, `TopicDetailButton`, `HomeCards`, `OverviewPage`, `CommitteeDefenceOverviewPage`, `ThesesInProgressPage`, and `SlotsPage` with the shared icons.
+- Migrated control and state text glyphs: `×`→`X`, `☰`→`Menu`, `↪`→`LogOut`, `···`→`Ellipsis`, `↑`/`↓`→`ArrowUp`/`ArrowDown`, icon-like `+`→`Plus`, `✓`→`Check`, `!`→`TriangleAlert`, `•`→`Dot`, and stamp absent→`Minus`; kept literal punctuation and empty-value placeholders typographic. The compact sign-out control now carries an `aria-label` as well as its tooltip.
+- Applied the D3 mappings (`ShieldCheck` exceptional approval, `FolderOpen` dossier, `FileSearch` access log, neutral `LockOpen` for release blackout with confirmation, `Search` separate from `BookOpen`, `History` separate from `Clock`) and the D6 verb-first accessible labels and concise action tooltips across row actions. Added matching `en`/`ca` copy, including `common.moreActions`, `slots.releaseFor`, and action tooltip keys.
+- Published `docs/guides/iconography.md` as the normative register and linked it from `docs/guides/frontend-style-guide.md`; documented the shared component, action classes, naming/tooltip standard, retained typographic notation, and guardrails.
+- Added `frontend/src/components/Icon.test.tsx` and an ESLint `no-restricted-syntax` rule rejecting inline JSX `<svg>`; the unit test verifies the registry, accessible-hidden rendering, register synchronization, no inline `<svg>`, and no direct `lucide-react` imports outside the registry. Updated unit tests and visual scenarios (including 768 px icon coverage) for the new labels, tooltips, and `.icon-action` classes.
 
 </div>
 
@@ -136,7 +141,11 @@ Accepted 2026-12-24; implementation pending. This section will record the accept
 
 <div class="revision">
 
-Not verified — accepted policy and decisions only; implementation has not started.
+Verified 2026-12-24:
+
+- `make frontend-lint frontend-typecheck frontend-test frontend-audit frontend-build-only`: passed — ESLint and TypeScript clean; 68 test files / 492 tests passed; `npm audit --audit-level=high` found 0 vulnerabilities; production Vite build succeeded.
+- `make visual`: passed — 89 passed and 7 skipped across the desktop (1440 px) and mobile (390 px) projects plus the 768 px tablet check; screenshots inspected at 390, 768, and 1440 px.
+- Static guardrails: ESLint rejects new JSX `<svg>`; `Icon.test.tsx` confirms all 27 registry entries render decorative SVGs, the registry stays in sync with this register, and production source has no inline `<svg>` or direct `lucide-react` imports outside the registry.
 
 </div>
 
@@ -144,9 +153,9 @@ Not verified — accepted policy and decisions only; implementation has not star
 
 | Job | Scope | Status |
 |---|---|---|
-| <mark class="revision">Confirm owner decisions D1–D6</mark> | <mark class="revision">Resolve §3.2 and promote the amendment to `Accepted`</mark> | <mark class="revision">Done — 2026-12-24</mark> |
-| Publish the normative icon register | Icon–meaning–graphism table, control rules, size/stroke tokens and accessible label/tooltip patterns in `docs/guides/iconography.md` and link it from the frontend style guide | Pending |
-| Add the shared `Icon` component and styles | Curated Lucide subset behind a typed `IconName` union and semantic registry; centralized paths and styles, no per-container stroke rules; replace the eight inline SVG definitions and duplicated thesis/close glyphs | Pending |
-| Migrate text-glyph controls | Replace agreed control glyphs and discrete state markers with registered icons; keep literal punctuation/placeholders typographic and documented; fix compact sign-out accessible name | Pending |
-| Resolve semantics and surface drift | Apply the approved D3 mappings consistently, unify row-action sizes/classes, and apply the D6 tooltip/accessible-label standard across surfaces | Pending |
-| Guardrails and verification | Unit coverage for icon rendering and accessible names, a lint/static check forbidding inline `<svg>` outside `Icon`, style-guide revision marking, and visual checks at 390/768/1440 px | Pending |
+| Confirm owner decisions D1–D6 | Resolve §3.2 and promote the amendment to `Accepted` | Done — 2026-12-24 |
+| Publish the normative icon register | Icon–meaning–graphism table, control rules, size/stroke tokens and accessible label/tooltip patterns in `docs/guides/iconography.md` and link it from the frontend style guide | <mark class="revision">Done — 2026-12-24</mark> |
+| Add the shared `Icon` component and styles | Curated Lucide subset behind a typed `IconName` union and semantic registry; centralized paths and styles, no per-container stroke rules; replace the eight inline SVG definitions and duplicated thesis/close glyphs | <mark class="revision">Done — 2026-12-24</mark> |
+| Migrate text-glyph controls | Replace agreed control glyphs and discrete state markers with registered icons; keep literal punctuation/placeholders typographic and documented; fix compact sign-out accessible name | <mark class="revision">Done — 2026-12-24</mark> |
+| Resolve semantics and surface drift | Apply the approved D3 mappings consistently, unify row-action sizes/classes, and apply the D6 tooltip/accessible-label standard across surfaces | <mark class="revision">Done — 2026-12-24</mark> |
+| Guardrails and verification | Unit coverage for icon rendering and accessible names, a lint/static check forbidding inline `<svg>` outside `Icon`, style-guide revision marking, and visual checks at 390/768/1440 px | <mark class="revision">Done — 2026-12-24</mark> |

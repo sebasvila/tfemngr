@@ -87,7 +87,7 @@ Discrete state markers and icon-like control glyphs (`×`, `☰`, `↪`, `···
 
 ## 6. Guardrails and verification
 
-- `frontend/eslint.config.js` rejects JSX `<svg>` elements outside the shared icon path through `no-restricted-syntax`; use `Icon` instead.
+- `frontend/eslint.config.js` rejects inline JSX `<svg>` elements through `no-restricted-syntax`; use `Icon` instead.
 - `frontend/src/components/Icon.test.tsx` verifies every typed registry entry renders as an accessible-hidden shared SVG, checks size classes, keeps this register in sync, rejects inline `<svg>` in production source, and rejects direct `lucide-react` imports outside the registry.
 - Review icon-only controls at 390, 768, and 1440 px in desktop and mobile visual checks, including row actions, drawer/mobile controls, and state markers.
 - When adding or changing an icon, update this register and the tests together; do not add page-local glyph components.

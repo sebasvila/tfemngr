@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -10,6 +11,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from icalendar import Calendar
 from sqlalchemy import select
 
 from backend.modules.committees.models import CommitteeMember
@@ -69,6 +71,77 @@ def scheduling_fixture(
 @pytest.fixture(autouse=True)
 def fixed_agenda_now(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(SchedulingService, "_now", lambda _self: SCHEDULING_TEST_NOW)
+
+
+@dataclass(frozen=True)
+class ParsedIcsEvent:
+    uid: str
+    sequence: int
+    status: str
+    starts_at: datetime
+    ends_at: datetime
+    summary: str
+    location: str
+    description: str
+    url: str
+
+
+def _parse_ics_events(content: str) -> list[ParsedIcsEvent]:
+    calendar = Calendar.from_ical(content)
+    assert str(calendar["VERSION"]) == "2.0"
+    assert str(calendar["PRODID"]) == "-//OficinaTFE//Teacher TFE duty agenda//EN"
+    assert str(calendar["CALSCALE"]) == "GREGORIAN"
+    assert str(calendar["METHOD"]) == "PUBLISH"
+    parsed: list[ParsedIcsEvent] = []
+    for component in calendar.walk("VEVENT"):
+        assert component.get("ATTENDEE") is None
+        assert component.get("ORGANIZER") is None
+        starts_at = component.decoded("DTSTART")
+        ends_at = component.decoded("DTEND")
+        assert isinstance(starts_at, datetime)
+        assert isinstance(ends_at, datetime)
+        assert starts_at.tzinfo is not None and starts_at.utcoffset() == timedelta(0)
+        assert ends_at.tzinfo is not None and ends_at.utcoffset() == timedelta(0)
+        parsed.append(
+            ParsedIcsEvent(
+                uid=str(component["UID"]),
+                sequence=int(component["SEQUENCE"]),
+                status=str(component["STATUS"]),
+                starts_at=starts_at,
+                ends_at=ends_at,
+                summary=str(component["SUMMARY"]),
+                location=str(component["LOCATION"]),
+                description=str(component["DESCRIPTION"]),
+                url=str(component["URL"]),
+            )
+        )
+    return parsed
+
+
+class ReimportedCalendar:
+    """Minimal client model for UID/SEQUENCE/cancellation re-import semantics."""
+
+    def __init__(self) -> None:
+        self.events: dict[str, ParsedIcsEvent] = {}
+        self.sequences: dict[str, int] = {}
+
+    def apply(self, content: str) -> None:
+        for event in _parse_ics_events(content):
+            known_sequence = self.sequences.get(event.uid)
+            if known_sequence is not None and event.sequence < known_sequence:
+                continue
+            if known_sequence == event.sequence:
+                if event.status == "CANCELLED":
+                    assert event.uid not in self.events
+                else:
+                    assert self.events.get(event.uid) == event
+                continue
+            self.sequences[event.uid] = event.sequence
+            if event.status == "CANCELLED":
+                self.events.pop(event.uid, None)
+            else:
+                assert event.status == "CONFIRMED"
+                self.events[event.uid] = event
 
 
 def _confirm_appointment(
@@ -180,7 +253,12 @@ def test_agenda_hides_provisional_appointment(
     )
     with _client(app, MEMBER_EMAIL) as member:
         assert member.get("/api/v1/me/defence-agenda").json()["total"] == 0
-        assert "BEGIN:VEVENT" not in member.get("/api/v1/me/defence-agenda.ics").text
+        response = member.get("/api/v1/me/defence-agenda.ics")
+        assert "BEGIN:VEVENT" not in response.text
+        assert _parse_ics_events(response.text) == []
+        client = ReimportedCalendar()
+        client.apply(response.text)
+        assert client.events == {}
 
 
 def test_agenda_window_marks_past_and_excludes_older_than_30_days(
@@ -211,6 +289,14 @@ def test_agenda_window_marks_past_and_excludes_older_than_30_days(
         body = member.get("/api/v1/me/defence-agenda").json()
         assert body["total"] == 1
         assert body["items"][0]["is_past"] is True
+        calendar = member.get("/api/v1/me/defence-agenda.ics").text
+        parsed = _parse_ics_events(calendar)
+        assert len(parsed) == 1
+        assert parsed[0].status == "CONFIRMED"
+        assert parsed[0].sequence == 1
+        client = ReimportedCalendar()
+        client.apply(calendar)
+        assert client.events[parsed[0].uid] == parsed[0]
 
     with database.write_session() as session:
         slot_row = session.get(DefenceSlot, slot)
@@ -227,13 +313,14 @@ def test_ics_export_is_authenticated_deterministic_and_folded(
     superuser_client: tuple[TestClient, dict[str, str], str],
 ) -> None:
     admin, headers, _ = superuser_client
+    thesis_title = (
+        "Sistemes fiables, telemetria; seguretat \\\\ i "
+        "una descripció prou llarga per forçar el plegat de línies UTF-8"
+    )
     with database.write_session() as session:
         thesis = session.get(Thesis, scheduling_fixture.committee.thesis_id)
         assert thesis is not None
-        thesis.title = (
-            "Sistemes fiables, telemetria; seguretat \\\\ i "
-            "una descripció prou llarga per forçar el plegat de línies UTF-8"
-        )
+        thesis.title = thesis_title
         attempt = session.get(ThesisAttempt, scheduling_fixture.committee.attempt_id)
         assert attempt is not None
         student = session.get(Student, attempt.student_id)
@@ -270,14 +357,37 @@ def test_ics_export_is_authenticated_deterministic_and_folded(
         assert "Role: President" in unfolded
         assert "Committee thesis abstract." not in unfolded
         assert "Scheduling room A" in unfolded
-        thesis_url = f"URL:http://localhost:8080/theses/{scheduling_fixture.committee.thesis_id}"
-        assert thesis_url in content
+        thesis_url = f"http://localhost:8080/theses/{scheduling_fixture.committee.thesis_id}"
+        assert f"URL:{thesis_url}" in content
         assert content.count("BEGIN:VEVENT") == 1
+
+        parsed = _parse_ics_events(content)
+        assert len(parsed) == 1
+        parsed_event = parsed[0]
+        assert parsed_event.uid == uid
+        assert parsed_event.sequence == 1
+        assert parsed_event.status == "CONFIRMED"
+        assert parsed_event.starts_at == datetime(2026, 11, 16, 8, 0, tzinfo=UTC)
+        assert parsed_event.ends_at == datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
+        assert parsed_event.summary == thesis_title
+        assert parsed_event.location == "Scheduling room A"
+        assert parsed_event.description == (
+            f"Thesis: {thesis_title}\n"
+            "Student: Núria Puig, Jr.; Àrea\n"
+            "Role: President\n"
+            "Room: Scheduling room A"
+        )
+        assert parsed_event.url == thesis_url
+        client = ReimportedCalendar()
+        client.apply(content)
+        assert client.events == {uid: parsed_event}
 
         second = member.get(path)
         assert second.status_code == 200
         assert second.text == content
         assert second.headers["etag"] == etag
+        client.apply(second.text)
+        assert client.events == {uid: parsed_event}
 
         not_modified = member.get(path, headers={"If-None-Match": etag})
         assert not_modified.status_code == 304
@@ -291,6 +401,10 @@ def test_ics_export_is_authenticated_deterministic_and_folded(
         calendar = student.get(path)
         assert calendar.status_code == 200
         assert "BEGIN:VEVENT" not in calendar.text
+        assert _parse_ics_events(calendar.text) == []
+        empty_client = ReimportedCalendar()
+        empty_client.apply(calendar.text)
+        assert empty_client.events == {}
 
     with TestClient(app) as anonymous:
         assert anonymous.get(path).status_code == 401
@@ -331,6 +445,13 @@ def test_reschedule_advances_sequence_without_changing_uid(
         assert f"UID:{uid}\r\n" in before
         assert "SEQUENCE:1\r\n" in before
         assert "DTSTART:" in before
+        before_events = _parse_ics_events(before)
+        assert len(before_events) == 1
+        before_event = before_events[0]
+        assert before_event.uid == uid
+        assert before_event.sequence == 1
+        assert before_event.status == "CONFIRMED"
+        assert before_event.starts_at == datetime(2026, 11, 16, 8, 0, tzinfo=UTC)
 
     rescheduled = admin.post(
         f"/api/v1/defence-appointments/{appointment_id}/reschedule",
@@ -350,9 +471,99 @@ def test_reschedule_advances_sequence_without_changing_uid(
         assert f"UID:{uid}\r\n" in after.text
         assert "SEQUENCE:2\r\n" in after.text
         assert after.text != before
+        after_events = _parse_ics_events(after.text)
+        assert len(after_events) == 1
+        after_event = after_events[0]
+        assert after_event.uid == uid
+        assert after_event.sequence == 2
+        assert after_event.status == "CONFIRMED"
+        assert after_event.starts_at == datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
+        assert after_event.ends_at == datetime(2026, 11, 16, 10, 0, tzinfo=UTC)
+        client = ReimportedCalendar()
+        client.apply(before)
+        assert client.events == {uid: before_event}
+        client.apply(after.text)
+        assert client.events == {uid: after_event}
+        client.apply(before)
+        assert client.events == {uid: after_event}
+        client.apply(after.text)
+        assert client.events == {uid: after_event}
         agenda = member.get("/api/v1/me/defence-agenda").json()
         assert agenda["total"] == 1
         assert agenda["items"][0]["slot_id"] == scheduling_fixture.slot_ids[1]
+
+
+def test_reimport_handles_reschedule_then_cancellation_chain(
+    app: FastAPI,
+    database: Database,
+    scheduling_fixture: SchedulingFixture,
+    superuser_client: tuple[TestClient, dict[str, str], str],
+) -> None:
+    admin, headers, _ = superuser_client
+    appointment_id = _confirm_appointment(database, scheduling_fixture, admin, headers)
+    path = "/api/v1/me/defence-agenda.ics"
+    uid = f"defence-{scheduling_fixture.committee.attempt_id}@tfemngr"
+    client = ReimportedCalendar()
+
+    with _client(app, MEMBER_EMAIL) as member:
+        initial = member.get(path).text
+    initial_event = _parse_ics_events(initial)[0]
+    assert (initial_event.uid, initial_event.sequence, initial_event.status) == (
+        uid,
+        1,
+        "CONFIRMED",
+    )
+    client.apply(initial)
+    assert client.events == {uid: initial_event}
+
+    rescheduled = admin.post(
+        f"/api/v1/defence-appointments/{appointment_id}/reschedule",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, appointment_id),
+            "slot_id": scheduling_fixture.slot_ids[1],
+            "reason": "Moved before cancellation.",
+        },
+    )
+    assert rescheduled.status_code == 200, rescheduled.text
+    successor_id = rescheduled.json()["id"]
+    with _client(app, MEMBER_EMAIL) as member:
+        updated = member.get(path).text
+    updated_event = _parse_ics_events(updated)[0]
+    assert (updated_event.uid, updated_event.sequence, updated_event.status) == (
+        uid,
+        2,
+        "CONFIRMED",
+    )
+    assert updated_event.starts_at == datetime(2026, 11, 16, 9, 0, tzinfo=UTC)
+    client.apply(updated)
+    assert client.events == {uid: updated_event}
+    client.apply(initial)
+    assert client.events == {uid: updated_event}
+
+    cancelled = admin.post(
+        f"/api/v1/defence-appointments/{successor_id}/cancel",
+        headers=headers,
+        json={
+            "version": _appointment_version(database, successor_id),
+            "reason": "No room available.",
+        },
+    )
+    assert cancelled.status_code == 200, cancelled.text
+    with _client(app, MEMBER_EMAIL) as member:
+        tombstone = member.get(path).text
+    tombstone_event = _parse_ics_events(tombstone)[0]
+    assert (tombstone_event.uid, tombstone_event.sequence, tombstone_event.status) == (
+        uid,
+        3,
+        "CANCELLED",
+    )
+    client.apply(tombstone)
+    assert client.events == {}
+    client.apply(updated)
+    assert client.events == {}
+    client.apply(initial)
+    assert client.events == {}
 
 
 def test_cancel_emits_bounded_cancelled_tombstone(
@@ -366,6 +577,14 @@ def test_cancel_emits_bounded_cancelled_tombstone(
     appointment_id = _confirm_appointment(database, scheduling_fixture, admin, headers)
     path = "/api/v1/me/defence-agenda.ics"
     uid = f"defence-{scheduling_fixture.committee.attempt_id}@tfemngr"
+    with _client(app, MEMBER_EMAIL) as member:
+        initial = member.get(path).text
+    initial_event = _parse_ics_events(initial)[0]
+    assert initial_event.status == "CONFIRMED"
+    assert initial_event.sequence == 1
+    client = ReimportedCalendar()
+    client.apply(initial)
+    assert client.events == {uid: initial_event}
 
     cancelled = admin.post(
         f"/api/v1/defence-appointments/{appointment_id}/cancel",
@@ -382,6 +601,17 @@ def test_cancel_emits_bounded_cancelled_tombstone(
         assert "SEQUENCE:2\r\n" in body
         assert "STATUS:CANCELLED\r\n" in body
         assert "STATUS:CONFIRMED" not in body
+        cancelled_events = _parse_ics_events(body)
+        assert len(cancelled_events) == 1
+        assert cancelled_events[0].uid == uid
+        assert cancelled_events[0].sequence == 2
+        assert cancelled_events[0].status == "CANCELLED"
+        client.apply(body)
+        assert client.events == {}
+        client.apply(body)
+        assert client.events == {}
+        client.apply(initial)
+        assert client.events == {}
         assert member.get("/api/v1/me/defence-agenda").json()["total"] == 0
 
     with database.read_session() as session:
@@ -401,6 +631,11 @@ def test_cancel_emits_bounded_cancelled_tombstone(
         expired = member.get(path).text
         assert "BEGIN:VEVENT" not in expired
         assert "BEGIN:VCALENDAR" in expired
+        assert _parse_ics_events(expired) == []
+        client.apply(expired)
+        assert client.events == {}
+        client.apply(initial)
+        assert client.events == {}
 
 
 def test_deadline_expiry_records_calendar_revision(
@@ -411,6 +646,15 @@ def test_deadline_expiry_records_calendar_revision(
 ) -> None:
     admin, headers, _ = superuser_client
     _confirm_appointment(database, scheduling_fixture, admin, headers)
+    path = "/api/v1/me/defence-agenda.ics"
+    uid = f"defence-{scheduling_fixture.committee.attempt_id}@tfemngr"
+    with _client(app, MEMBER_EMAIL) as member:
+        initial = member.get(path).text
+    initial_event = _parse_ics_events(initial)[0]
+    assert initial_event.status == "CONFIRMED"
+    client = ReimportedCalendar()
+    client.apply(initial)
+    assert client.events == {uid: initial_event}
     with database.write_session() as session:
         attempt = session.get(ThesisAttempt, scheduling_fixture.committee.attempt_id)
         assert attempt is not None
@@ -427,9 +671,18 @@ def test_deadline_expiry_records_calendar_revision(
         assert event is not None
         assert event.revision == 2
     with _client(app, MEMBER_EMAIL) as member:
-        body = member.get("/api/v1/me/defence-agenda.ics").text
+        body = member.get(path).text
         assert "STATUS:CANCELLED\r\n" in body
         assert "SEQUENCE:2\r\n" in body
+        expired_events = _parse_ics_events(body)
+        assert len(expired_events) == 1
+        assert expired_events[0].uid == uid
+        assert expired_events[0].status == "CANCELLED"
+        assert expired_events[0].sequence == 2
+        client.apply(body)
+        assert client.events == {}
+        client.apply(initial)
+        assert client.events == {}
 
 
 def test_committee_replacement_tombstones_removed_teacher_and_activates_new_member(
@@ -451,6 +704,16 @@ def test_committee_replacement_tombstones_removed_teacher_and_activates_new_memb
             .where(Teacher.id == old_teacher_id)
         )
         assert old_teacher_email
+    with _client(app, old_teacher_email) as old_teacher_before:
+        old_before = old_teacher_before.get("/api/v1/me/defence-agenda.ics")
+    assert old_before.status_code == 200
+    old_before_events = _parse_ics_events(old_before.text)
+    assert len(old_before_events) == 1
+    assert old_before_events[0].status == "CONFIRMED"
+    assert old_before_events[0].sequence == 1
+    old_client = ReimportedCalendar()
+    old_client.apply(old_before.text)
+    assert old_before_events[0].uid in old_client.events
 
     response = admin.post(
         f"/api/v1/committees/{scheduling_fixture.committee.committee_id}/replacements",
@@ -494,6 +757,15 @@ def test_committee_replacement_tombstones_removed_teacher_and_activates_new_memb
         assert f"UID:{uid}\r\n" in old_calendar.text
         assert "STATUS:CANCELLED\r\n" in old_calendar.text
         assert "SEQUENCE:2\r\n" in old_calendar.text
+        old_events = _parse_ics_events(old_calendar.text)
+        assert len(old_events) == 1
+        assert old_events[0].uid == uid
+        assert old_events[0].sequence == 2
+        assert old_events[0].status == "CANCELLED"
+        old_client.apply(old_calendar.text)
+        assert old_client.events == {}
+        old_client.apply(old_before.text)
+        assert old_client.events == {}
         assert old_teacher.get("/api/v1/me/defence-agenda").json()["total"] == 0
 
     with _client(app, new_teacher_email) as new_member_client:
@@ -502,6 +774,20 @@ def test_committee_replacement_tombstones_removed_teacher_and_activates_new_memb
         assert f"UID:{uid}\r\n" in new_calendar.text
         assert "STATUS:CONFIRMED\r\n" in new_calendar.text
         assert "SEQUENCE:2\r\n" in new_calendar.text
+        new_events = _parse_ics_events(new_calendar.text)
+        assert len(new_events) == 1
+        assert new_events[0].uid == uid
+        assert new_events[0].sequence == 2
+        assert new_events[0].status == "CONFIRMED"
+        assert (
+            "Role: Second vocal" in new_events[0].description
+            or "Role: Segon vocal" in new_events[0].description
+        )
+        new_client = ReimportedCalendar()
+        new_client.apply(new_calendar.text)
+        assert new_client.events == {uid: new_events[0]}
+        new_client.apply(new_calendar.text)
+        assert new_client.events == {uid: new_events[0]}
         new_agenda = new_member_client.get("/api/v1/me/defence-agenda").json()
         assert new_agenda["total"] == 1
         assert new_agenda["items"][0]["role_kind"] == "COMMITTEE"
@@ -535,6 +821,12 @@ def test_agenda_deduplicates_teacher_with_multiple_relationships(
         assert body["items"][0]["role"] == "PRESIDENT"
         calendar = member.get("/api/v1/me/defence-agenda.ics").text
         assert calendar.count("BEGIN:VEVENT") == 1
+        parsed = _parse_ics_events(calendar)
+        assert len(parsed) == 1
+        assert "Role: President" in parsed[0].description
+        client = ReimportedCalendar()
+        client.apply(calendar)
+        assert len(client.events) == 1
 
 
 def test_disabled_account_is_rejected_from_agenda_and_export(

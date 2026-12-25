@@ -5367,6 +5367,8 @@ export interface components {
             /** Call Name */
             call_name: string;
             committee: components["schemas"]["DossierCommitteeRead"];
+            /** Credits */
+            credits: number;
             degree_level: components["schemas"]["DegreeLevel"];
             /** Primary Degree Code */
             primary_degree_code: string;

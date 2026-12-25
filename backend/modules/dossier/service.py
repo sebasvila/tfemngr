@@ -364,6 +364,7 @@ class DossierService:
             student_display_name=student_display_name,
             primary_degree_code=primary_degree_code,
             degree_level=degree_level,
+            credits=thesis.credits,
             call_id=call.id,
             call_code=call.code,
             call_name=call.name,

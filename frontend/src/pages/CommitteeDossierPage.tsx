@@ -110,7 +110,10 @@ export function CommitteeDossierPage() {
                 <dt>{t("p35.dossier.degree")}</dt>
                 <dd>
                   {query.data.primary_degree_code} ·{" "}
-                  {t(DEGREE_LEVEL_KEYS[query.data.degree_level])}
+                  {t(DEGREE_LEVEL_KEYS[query.data.degree_level])} ·{" "}
+                  {t("tfe.thesis.creditsValue", {
+                    count: query.data.credits,
+                  })}
                 </dd>
               </div>
               <div>

@@ -56,6 +56,7 @@ class DossierRead(BaseModel):
     student_display_name: str
     primary_degree_code: str
     degree_level: DegreeLevel
+    credits: int
     call_id: str
     call_code: str
     call_name: str

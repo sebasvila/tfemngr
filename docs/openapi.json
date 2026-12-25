@@ -6397,6 +6397,10 @@
           "committee": {
             "$ref": "#/components/schemas/DossierCommitteeRead"
           },
+          "credits": {
+            "title": "Credits",
+            "type": "integer"
+          },
           "degree_level": {
             "$ref": "#/components/schemas/DegreeLevel"
           },
@@ -6463,6 +6467,7 @@
           "student_display_name",
           "primary_degree_code",
           "degree_level",
+          "credits",
           "call_id",
           "call_code",
           "call_name",

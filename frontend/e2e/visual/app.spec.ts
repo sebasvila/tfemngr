@@ -3336,6 +3336,7 @@ const committeeDossierFixture = {
   student_display_name: "Ada Student",
   primary_degree_code: "GINF",
   degree_level: "UNDERGRADUATE",
+  credits: 12,
   call_id: "call-1",
   call_code: "HV-ORD",
   call_name: "Ordinary call",
@@ -4327,6 +4328,9 @@ test("committee dossier surface", async ({ page }, testInfo) => {
     ).toBeVisible();
   }
   await expect(page.getByText("Files of the approved version.")).toBeVisible();
+  await expect(
+    page.getByText("GINF · Bachelor · 12 credits"),
+  ).toBeVisible();
   const dossierCommittee = page.locator(".dossier-page section", {
     has: page.getByRole("heading", { level: 2, name: "Committee" }),
   });
@@ -4372,6 +4376,7 @@ test("committee dossier surface in Catalan", async ({ page }, testInfo) => {
     ).toBeVisible();
   }
   await expect(page.getByText("Fitxers de la versió aprovada.")).toBeVisible();
+  await expect(page.getByText("GINF · Grau · 12 crèdits")).toBeVisible();
   await expect(page.getByText("Provisional")).toBeVisible();
   await expect(page.getByText(/^Confirmat/)).toHaveCount(0);
   await capture(page, testInfo, "committee-dossier-ca");

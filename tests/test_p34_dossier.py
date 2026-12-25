@@ -290,6 +290,7 @@ def test_approval_creates_grants_dossier_and_access_log(
         assert dossier["student_display_name"]
         assert dossier["primary_degree_code"] == "P34A-DEG"
         assert dossier["degree_level"] == "UNDERGRADUATE"
+        assert dossier["credits"] == 12
         assert dossier["call_id"] == world.ordinary_call_id
         assert dossier["term_id"] == world.submission.world.term1_id
         assert dossier["submission_id"] == submission.id

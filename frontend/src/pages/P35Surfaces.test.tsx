@@ -74,6 +74,7 @@ const dossier = {
   student_display_name: "Ada Student",
   primary_degree_code: "GINF",
   degree_level: "UNDERGRADUATE",
+  credits: 12,
   call_id: "call-1",
   call_code: "HV-ORD",
   call_name: "Ordinary call",
@@ -255,7 +256,7 @@ describe("P3.5 committee, access-log, oversight and reminder surfaces", () => {
     expect(within(committeePanel).getByText("President")).toBeInTheDocument();
     expect(within(committeePanel).getByText("Terry Teacher")).toBeInTheDocument();
     expect(await screen.findByText("Ada Student")).toBeInTheDocument();
-    expect(screen.getByText("GINF · Bachelor")).toBeInTheDocument();
+    expect(screen.getByText("GINF · Bachelor · 12 credits")).toBeInTheDocument();
     expect(screen.getByText("Committee-private context")).toBeInTheDocument();
     expect(screen.getByText(/Room 1/)).toBeInTheDocument();
     expect(

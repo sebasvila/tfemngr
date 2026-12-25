@@ -1,8 +1,8 @@
 # OficinaTFE
 
-Degree and master thesis management system. This repository contains the **Phase 0 foundation, Phase 1 topics and theses, and Phase 2 eligibility, enrolment, committees, and scheduling**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, first-class single and double degrees, topic lifecycle and confidentiality, student requests, thesis acceptance, registrar-confirmed inscription, eligibility and confirmed enrolment attempts, committee assignment and replacement, rooms/slots/blackouts, CP-SAT scheduling and defence appointments, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and tested acceptance/demo paths. The current schema head is `0039_topic_request_access`; Phase 2 and P2.9 are accepted (2026-12-17), with evidence in [docs/delivery/phase-2/acceptance.md](docs/delivery/phase-2/acceptance.md).
+Degree and master thesis management system. This repository contains the **Phase 0 foundation, Phase 1 topics and theses, Phase 2 eligibility, enrolment, committees, and scheduling, and Phase 3 submission, approver review, and term-enrolment lifecycle**: a versioned FastAPI API, a persistent SQLite baseline with Alembic migrations, local identity with server-side sessions and MFA, academic reference data, first-class single and double degrees, topic lifecycle and confidentiality, student requests, thesis acceptance, registrar-confirmed inscription, eligibility and confirmed enrolment attempts, committee assignment and replacement, rooms/slots/blackouts, CP-SAT scheduling and defence appointments, term-enrolment lifecycle, immutable submissions and file storage, checks/evaluation schemes and approvals, dossier access and reminders, teacher duty agenda and authenticated iCalendar export, a transactional outbox with a background email worker, a bilingual role-aware React application, a TLS reverse proxy, verified backups, operational metrics, security and quality gates, container images, a Compose stack, and tested acceptance/demo paths. The current schema head is `0047_defence_calendar_agenda`; Phase 3 is accepted (2026-12-25), with evidence in [docs/delivery/phase-3/acceptance.md](docs/delivery/phase-3/acceptance.md).
 
-Manuscript submission, defence acts, evaluation, results, honors, public directory, retention, and direct registrar integration remain later phases. Phase records are in [docs/delivery/](docs/delivery/README.md); the architecture is in [docs/architecture.md](docs/architecture.md).
+Defence acts, evaluation, results, honors, public directory, retention, and direct registrar integration remain later phases. Phase records are in [docs/delivery/](docs/delivery/README.md); the architecture is in [docs/architecture.md](docs/architecture.md).
 
 ## What is implemented
 
@@ -32,6 +32,10 @@ Manuscript submission, defence acts, evaluation, results, honors, public directo
 - Phase 2 scheduling: OR-Tools CP-SAT worker planning, provisional and firm appointments, confirmation, moves, reschedules, cancellation, resource locks, stale-snapshot validation, target slots, and diagnostics.
 - Phase 2 role surfaces: committee/scheduling consoles, review and replacement queues, teacher/student defence self-service, TFE overview, committee-defence overview and history, and bilingual Catalan/English copy.
 - P2.9 human fixture tool and realistic 320-thesis/224-peak volume profile with verification, diagnostics, and an isolated volume stack.
+- Phase 3 term enrolment and attempts: `TermEnrolment` aggregate with call-level attempts and corrections, submission deadline worker and additional-call handoff, appointment/committee reconciliation, transactional notifications, and idempotent reminders.
+- Phase 3 submissions and review: immutable manuscript/auxiliary versions in content-addressed storage, authorized logged downloads, display filenames, checks, versioned evaluation schemes/rubrics, advisor evaluation, private notice, normal approval, and `VICEDEAN` exceptional approval.
+- Phase 3 dossier and oversight: current-committee dossier access with grants/history, `VICEDEAN` and degree-coordinator approved-dossier oversight, append-only access log, co-advisor read-only access, and dossier credits metadata.
+- Phase 3 teacher and quality surfaces: two-tab teacher defence page with confirmed **Agenda** and authenticated `.ics` export plus **Committee participation**, shared iconography and text-length categories, P2.9/volume extensions, and expanded browser/visual coverage.
 - Student, teacher, and external-person records; teachers carry full-time status, knowledge areas, and degrees taught, while students carry their degree and registrar identifiers. External advisors never receive an account.
 - Reference-data and people administration screens with list, create, edit, enable/disable, search, and pagination flows.
 - Alembic migrations, idempotent synthetic seed, migration tests, rollback tests, and concurrency tests.
@@ -158,7 +162,8 @@ The development secret in `.env.example` is a placeholder. Do not use it outside
 - [Reviewer demo script](docs/operations/demo-script.md): reproducible start, E2E, delivery, restore, and rollback walkthrough.
 - [Phase 1 handoff](docs/delivery/phase-1/handoff.md): stable contracts, deferred scope, and recommended next steps.
 - [Phase 2 plan](docs/delivery/phase-2/plan.md), [acceptance record](docs/delivery/phase-2/acceptance.md), and [handoff](docs/delivery/phase-2/handoff.md): implementation evidence, verification, deferred Q-012/Q-013 items, and Phase 3 starting points.
-- [Authorization model](docs/guides/authorization-model.md): current roles, permissions, object access, and Phase 2 management surfaces.
+- [Phase 3 plan](docs/delivery/phase-3/plan.md), [acceptance record](docs/delivery/phase-3/acceptance.md), and [handoff](docs/delivery/phase-3/handoff.md): submission, approver review, term-enrolment lifecycle, Amendments 001–003, resolved bugs, final verification, and Phase 4 starting points.
+- [Authorization model](docs/guides/authorization-model.md): current roles, permissions, object access, and Phase 2/Phase 3 management and submission/dossier surfaces.
 - [Delivery documents](docs/delivery/README.md): phase, plan-amendment, iteration, and pending-record conventions.
 - [Phase 1 plan amendment 001 — identity model](docs/delivery/phase-1/plan-amend-001-identity.md): implemented account, login, registrar-ID, and scoped-role changes required by the revised requirements.
 - [User management model](docs/product/history/user-management-model.md): earlier person-centric directory model, retained for history.
@@ -182,7 +187,7 @@ make human-verify-accounts                # print fixture accounts and MFA secre
 make human-verify-reset                   # explicit clean-start alias
 make human-verify-down                    # stop the HV stack, keeping its volumes
 make volume-up                            # fresh isolated realistic-volume stack (320 theses)
-make volume-verify                        # run the 85 volume invariant checks
+make volume-verify                        # run the 92 volume invariant checks
 make volume-baseline                      # record diagnostic API/browser baseline
 make test-load                            # committee and scheduling peak-call load benchmarks
 make visual                               # Playwright checks at 390 and 1440 px
@@ -197,7 +202,7 @@ with Mailpit on 8026, is recreated from empty volumes by `human-verify-up`,
 skips the normal development seed, and does not alter the normal development
 volumes.
 
-The current schema revision is `0039_topic_request_access`. It builds on the four-profile identity model and Phase 1 topics/theses, and adds Phase 2 availability and rooms, slot patterns/generated slots and blackouts, registrar task items and CSV imports, standing eligibility, confirmed enrolment attempts and term outcomes, committees/issues/replacements, scheduling runs and defence appointments, and the topic-request access gate. The API and worker verify this head at startup. Manuscript submission, defence acts, evaluation, results, honors, public directory, retention, and direct registrar integration remain later work.
+The current schema revision is `0047_defence_calendar_agenda`. It builds on the four-profile identity model, Phase 1 topics/theses, and Phase 2 availability/rooms, slots/blackouts, registrar tasks/imports, standing eligibility, attempts/outcomes, committees/replacements, scheduling/appointments, and topic-request access gate, and adds the Phase 3 term-enrolment lifecycle, submissions/files, checks/evaluations/approvals, dossier grants/access log, review text limits, shared text-length categories, and teacher agenda/calendar event state. The API and worker verify this head at startup. Defence acts, evaluation, results, honors, public directory, retention, and direct registrar integration remain later work.
 
 ## Container delivery
 
@@ -309,4 +314,4 @@ For staging or production, set `TFEM_ENVIRONMENT=production` (or `staging`), use
 
 ## Scope boundary
 
-Phase 0 delivered the deployable foundation, security baseline, backup/restore path, and CI/container pipeline. Phase 1 delivered topics and theses through registrar-confirmed inscription, and Phase 2 delivered eligibility, confirmed enrolment, committees, replacements, scheduling, and defence appointments through the worker. Phase 2 and P2.9 are accepted (2026-12-17); the [Phase 3 handoff](docs/delivery/phase-2/handoff.md) lists the Q-012 and Q-013 starting points and the deferred later-phase scope. The architecture HTML is generated from `docs/architecture.md`; the PDF is not rebuilt automatically.
+Phase 0 delivered the deployable foundation, security baseline, backup/restore path, and CI/container pipeline. Phase 1 delivered topics and theses through registrar-confirmed inscription; Phase 2 delivered eligibility, confirmed enrolment, committees, replacements, scheduling, and defence appointments through the worker; and Phase 3 delivered the term-enrolment lifecycle, immutable submissions and review/approval, dossier access and reminders, and the teacher duty agenda/iCalendar export. Phase 3 is accepted (2026-12-25) at schema head `0047_defence_calendar_agenda`; see the [Phase 3 acceptance record](docs/delivery/phase-3/acceptance.md) and [handoff](docs/delivery/phase-3/handoff.md) for the Phase 4 starting points and deferred scope. The architecture HTML is generated from `docs/architecture.md`; the PDF is not rebuilt automatically.

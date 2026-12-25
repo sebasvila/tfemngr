@@ -1,14 +1,15 @@
 # Architecture Proposal — Degree and Master Thesis Management System
 
-**Status:** Implemented through Phase 2; later-phase sections remain proposals<br />
-**Date:** <mark class="revision">2026-12-24</mark><br />
+**Status:** <mark class="revision">Implemented through Phase 3; later-phase sections remain proposals</mark><br />
+**Date:** <mark class="revision">2026-12-25</mark><br />
 **Requirements:** [application.orig.md](./product/source/application.orig.md)<br />
-**Revision notes:** <mark class="revision">The latest content revision records the implemented teacher TFE duty agenda and authenticated iCalendar export from Amendment 003: the confirmed teacher-duty scope and two-tab `/my-defence` page with direct rail access and past marking, persisted per-defence calendar event identity and monotonic revision with bounded participant tombstones (`0047_defence_calendar_agenda`), and deterministic RFC 5545 export with ETag/304 and no subscription, feed, or capability URL.</mark>
+**Revision notes:** <mark class="revision">The latest content revision records Phase 3 acceptance and closure at schema head `0047_defence_calendar_agenda` (base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003, and post-amendment fixes) and advances the implementation status through Phase 3; later-phase sections remain proposals.</mark>
 
 **Revision history.** Only the latest content revision is highlighted in the body; the table below is the complete record.
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 38 | 2026-12-25 | Recorded Phase 3 acceptance and closure at schema head `0047_defence_calendar_agenda` (base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003, and post-amendment fixes) and advanced implementation status through Phase 3. | — |
 | 37 | 2026-12-24 | Implemented the Amendment 003 teacher TFE duty agenda and idempotent iCalendar export: confirmed teacher-duty scope, upcoming plus past 30 days with explicit past marking, two-tab `/my-defence` page and direct rail **Agenda** entry, persisted per-defence event key/revision migration `0047_defence_calendar_agenda`, deterministic RFC 5545 serialization with school-timezone/DST handling, ETag/304, bounded cancellation/removal tombstones, and authenticated download only. | — |
 | 36 | 2026-12-19 | Resolved Phase 3 D7 details: no new standalone upload/deadline load benchmark; 320-thesis small synthetic-file/metadata fixture, targeted per-file-limit tests and baseline-derived thresholds; no formal human walk requirement; mandatory automated thesis-upload concurrency tests covering version/replacement races, retries/dedupe, upload vs approval/deadline expiry, failure/orphan cleanup, validation bounds, and SQLite/PostgreSQL coverage. | — |
 | 35 | 2026-12-19 | Accepted Phase 3 D7 verification scope: extended fixture/volume scenarios, snapshot/time-control probes without an evaluation clock, bounded-read/query-count tests, storage/deadline durability/concurrency/failure-injection and backup/restore coverage, visual checks, optional human role walk. | — |
@@ -279,7 +280,7 @@ Dependencies point inward:
 | People | Person identity, student and teacher profiles, areas, degrees taught, full-time status, external persons, onboarding state. | Person, Student, Teacher, TeacherArea, TeacherDegree, ExternalPerson |
 | Topics and agreements | Durable topic catalogue, single/double-degree offerings, co-advisors, external advisors, availability, confidentiality requests, student requests, and pending agreements. | ThesisTopic, ThesisTopicDegree, ThesisTopicCoadvisor, ThesisTopicExternalAdvisor, ConfidentialityRequest, TopicRequest, ThesisAgreement |
 | Theses and attempts | Draft-to-inscription thesis lifecycle, snapshotted degrees/supervisors, registrar tasks/events, later attempts, eligibility, enrolment, and publication state. | Thesis, ThesisDegree, ThesisSupervisor, RegistrarTask, RegistrarEvent, TermEnrolment, ThesisAttempt, ThesisTermOutcome, EligibilityDecision |
-| Committees and defence | Committee runs, appointment, replacement, scheduling runs, appointments, <mark class="revision">teacher duty agenda projection and calendar revisions,</mark> acts, attendance, evaluations, incidences. | Committee, CommitteeMember, CommitteeRun, CommitteeReplacement, CommitteeIssue, SchedulingRun, DefenceAppointment, <mark class="revision">DefenceCalendarEvent, DefenceCalendarParticipant,</mark> DefenceAct, Evaluation |
+| Committees and defence | Committee runs, appointment, replacement, scheduling runs, appointments, teacher duty agenda projection and calendar revisions, acts, attendance, evaluations, incidences. | Committee, CommitteeMember, CommitteeRun, CommitteeReplacement, CommitteeIssue, SchedulingRun, DefenceAppointment, DefenceCalendarEvent, DefenceCalendarParticipant, DefenceAct, Evaluation |
 | Submission | Manuscript versions, mandatory PDF and optional auxiliary file, checks, approver review, private notices, distribution. | Submission, SubmissionVersion, CheckResult, FileObject |
 | Results and honors | Evaluation schemes, rubrics, grade computation, final evaluation values including `NP`, result confirmation, honors proposals and decisions. | EvaluationScheme, Rubric, RubricDimension, Result, GradeComponent, HonorsProposal, HonorsDecision |
 | Registrar bridge | Durable inscription tasks, candidate runs/reads, inbound events, one Registrar actions resource, versioned CSV transports, singular corrections, reconciliation, and people onboarding. | RegistrarTask, RegistrarTaskItem, RegistrarEvent, CsvImportBatch, CsvImportRow |
@@ -1044,9 +1045,7 @@ Committee replacement is an exception procedure for incidences, not a batch re-r
 - The old committee and appointment are preserved as history; the new committee supersedes them. Once the replacement is solid, all involved actors are notified.
 - Teacher incompatibility counts and replacement history feed the teacher service statistics described in §12.3.
 
-### 9.9 <mark class="revision">Teacher duty agenda and calendar export</mark>
-
-<div class="revision">
+### 9.9 Teacher duty agenda and calendar export
 
 > **Status:** Implemented 2026-12-24 under Amendment 003; see [amend-003.md](./delivery/phase-3/amend-003.md).
 
@@ -1064,8 +1063,6 @@ Calendar identity and revision state are persisted rather than derived from appo
 `GET /api/v1/me/defence-agenda` serves the paginated agenda with `attempt_id`, `role_kind`, `role`, and `is_past`. `GET /api/v1/me/defence-agenda.ics` serves the same projection as an authenticated `text/calendar` attachment (`tfe-duty-agenda.ics`). The serializer is deterministic: chronological event ordering, RFC 5545 UTF-8 escaping and 75-octet folding, CRLF line endings, school-timezone wall-clock slot conversion to UTC (DST-safe), state-based `DTSTAMP` and `LAST-MODIFIED`, stable `UID`, and monotonic `SEQUENCE`. Cancelled or removed-participant events remain as `STATUS:CANCELLED` tombstones within the bounded 30-day window and then expire from the export. The `ETag` is a SHA-256 digest of the deterministic body and supports `If-None-Match` returning `304`.
 
 Event content is standard only: thesis title, student name, teacher role, room, start/end time, and an app link. Abstracts, private notices, evaluation data, other people's email addresses, and attendee/organizer invitations remain excluded. There is no automatic subscription service, capability URL, feed endpoint, or token persistence; authenticated download from a valid session is the sole delivery mechanism. Calendar clients vary in whether and when they apply updates or cancellation records on re-import, so the documented behaviour is bounded and the application remains the source of truth.
-
-</div>
 
 ## 10. Integrations
 
@@ -1197,7 +1194,7 @@ The following are deliberately behind ports so they can be added without domain 
 | Attempts and enrolment | `POST /terms/{term_id}/eligibility-runs`, `GET /eligibility`, `GET /theses/{thesis_id}/attempts`, `GET /attempts/{id}`, `POST /attempts/{id}/cancel`, `GET /me/term-calendar` |
 | Committee | `POST/GET /defence-calls/{call_id}/committee-runs`, `GET /committee-runs/{run_id}`, `GET /committee-calls`, `GET /committee-console`, `GET /committee-issues`, `POST /committees/{committee_id}/issues`, `POST /committee-issues/{issue_id}/accept`, `POST /committee-issues/{issue_id}/dismiss`, `GET /committees/{committee_id}/replacement-candidates`, `POST /committees/{committee_id}/replacements`, `GET /committee-replacements`, `POST /committee-replacements/{replacement_id}/retry`, `POST /committee-replacements/{replacement_id}/reject` |
 | Scheduling | `POST/GET /defence-calls/{call_id}/scheduling-runs`, `GET /scheduling-runs/{run_id}`, `POST /scheduling-runs/{run_id}/confirm`, `POST /defence-appointments/{id}/confirm`, `POST /defence-appointments/{id}/move`, `POST /defence-appointments/{id}/reschedule`, `POST /defence-appointments/{id}/cancel`, `GET /defence-appointments/{id}/target-slots`, `GET /defence-calls/{call_id}/appointments`, `GET /scheduling-console` |
-| <mark class="revision">Teacher agenda</mark> | <mark class="revision">`GET /me/defence-agenda`, `GET /me/defence-agenda.ics` (authenticated download, ETag/304; no subscription or feed route)</mark> |
+| Teacher agenda | `GET /me/defence-agenda`, `GET /me/defence-agenda.ics` (authenticated download, ETag/304; no subscription or feed route) |
 | Submission | `POST /attempts/{id}/submissions`, `POST /submissions/{id}/approver-review`, `POST /submissions/{id}/approve` |
 | Defence | `POST /defence-appointments/{id}/act`, `POST /defence-acts/{id}/evaluations`, `POST /defence-acts/{id}/incidence-minutes` |
 | Schemes and rubrics | `GET /evaluation-schemes`, `GET /evaluation-schemes/{id}`, `POST /admin/evaluation-schemes` |
@@ -1318,7 +1315,7 @@ The current identity model has four explicit profiles: **Staff, Teacher, Student
 ### 12.1 Database conventions
 
 - **Engine:** SQLAlchemy 2.x with synchronous sessions; FastAPI endpoints that touch the database run as synchronous `def` handlers in the threadpool. This keeps SQLite use simple and avoids blocking the event loop.
-- **Migrations:** Alembic, forward-only in production, with tested upgrade and downgrade paths where safely possible. The Phase 2 schema head is `0039_topic_request_access`, continuing from the Phase 1 head `0020_topic_request_closed_reason` through `0021_academic_state_availability`, `0022_rooms_scheduling_parameters`, `0023_slots_and_blackouts`, `0024_registrar_task_items`, `0025_csv_import_batches`, `0026_eligibility_attempts_term_outcomes`, `0027_committee_engine`, `0028_task_item_reference_width`, `0029_committee_issues_replacements`, `0030_replacement_scope_and_targets`, `0031_scheduling_runs_appointments`, `0032_post_scheduling_replacement_links`, `0033_defence_call_issue_cutoff`, `0034_committee_issue_decisions`, `0035_remove_thesis_base_degrees`, `0036_registrar_singular_actions`, `0037_standing_eligibility`, `0038_inscription_correction_event`, and `0039_topic_request_access`; <mark class="revision">the Phase 3 chain continues from `0040_term_enrolment_lifecycle` through `0047_defence_calendar_agenda` as the current head.</mark>
+- **Migrations:** Alembic, forward-only in production, with tested upgrade and downgrade paths where safely possible. The Phase 2 schema head is `0039_topic_request_access`, continuing from the Phase 1 head `0020_topic_request_closed_reason` through `0021_academic_state_availability`, `0022_rooms_scheduling_parameters`, `0023_slots_and_blackouts`, `0024_registrar_task_items`, `0025_csv_import_batches`, `0026_eligibility_attempts_term_outcomes`, `0027_committee_engine`, `0028_task_item_reference_width`, `0029_committee_issues_replacements`, `0030_replacement_scope_and_targets`, `0031_scheduling_runs_appointments`, `0032_post_scheduling_replacement_links`, `0033_defence_call_issue_cutoff`, `0034_committee_issue_decisions`, `0035_remove_thesis_base_degrees`, `0036_registrar_singular_actions`, `0037_standing_eligibility`, `0038_inscription_correction_event`, and `0039_topic_request_access`; the Phase 3 chain continues from `0040_term_enrolment_lifecycle` through `0047_defence_calendar_agenda` as the current head.
 - **IDs:** application-generated UUIDv7 stored as text; human-facing references are separate display codes.
 - **Time:** UTC instants in the database; the term calendar carries the school timezone for display and deadline definition.
 - **Scores and grades:** exact arithmetic with integer hundredths (basis points) or scaled integers, never floating point; numeric scores are two-decimal values in 0.00–10.00, the pass mark is 5.00, and `NP` is a final non-numeric evaluation value. Final notes are quantized to two decimals using the snapshotted rounding rule.
@@ -1392,7 +1389,7 @@ The default operational retention window is moderate—about five academic years
 | Result and honors | own after consolidation | advisees/tutees | assigned | degree | status and transfer | read | — |
 | Public thesis directory | all public fields | all public fields | all public fields | all public fields | all public fields | all public fields | all public fields |
 | Teacher service statistics | — | own | own | own if teacher | — | own if teacher | — |
-| <mark class="revision">Teacher duty agenda and `.ics`</mark> | <mark class="revision">—</mark> | <mark class="revision">own supervised-student defence duties</mark> | <mark class="revision">own committee service</mark> | <mark class="revision">—</mark> | <mark class="revision">—</mark> | <mark class="revision">own</mark> | <mark class="revision">—</mark> |
+| Teacher duty agenda and `.ics` | — | own supervised-student defence duties | own committee service | — | — | own | — |
 | Registrar console | own thesis status | own thesis status | — | — | operate normal tasks; admin corrections | read | — |
 | Corrections | — | — | — | honors decisions | limited operational | privileged | — |
 | Public KPIs | aggregate | aggregate | aggregate | aggregate | aggregate | aggregate | aggregate |
@@ -1415,7 +1412,7 @@ The default operational retention window is moderate—about five academic years
 - Logs avoid personal data and manuscript content; identifiers are pseudonymous where possible.
 - Audit log is append-only in application terms, backed up, and available to privileged roles.
 - Sensitive reads (manuscript, private notice, evaluation, audit) are logged.
-- <mark class="revision">Teacher agenda reads and `.ics` downloads require an authenticated session and `SCHEDULING_READ` with object-level teacher-duty scope; no subscription, feed, capability URL, or token route exists, responses are private/no-cache with `nosniff`, and the export carries standard event content only with bounded cancellation tombstones.</mark>
+- Teacher agenda reads and `.ics` downloads require an authenticated session and `SCHEDULING_READ` with object-level teacher-duty scope; no subscription, feed, capability URL, or token route exists, responses are private/no-cache with `nosniff`, and the export carries standard event content only with bounded cancellation tombstones.
 - Dependency and container scanning in CI.
 
 ### 13.3 Privacy
@@ -1501,7 +1498,7 @@ The default operational retention window is moderate—about five academic years
 - Committee members cannot see another member’s draft evaluation, but can see submitted evaluations after the act closes.
 - A simulated crash during upload leaves no partial active version, and retrying the same checksum is idempotent.
 - Thesis upload concurrency: concurrent uploads racing to create or replace the active version yield exactly one winner with stale/conflict failure for the loser and no duplicate versions, files, or outbox events; concurrent idempotent retries with the same checksum/key yield one durable result with no orphan, and identical content uploaded concurrently to the content-addressed store stays safe; upload/replacement racing with approval or deadline expiry/worker respects the approved-submission lock and deadline serialization and never creates an active version after approval, deadline, or expiry; failed file or metadata commits under concurrency create no active version and leave the previous active version unchanged with correct orphan cleanup and integrity rehash; validation bounds and single-mandatory-PDF/optional-auxiliary structure hold under concurrency; the suite runs on SQLite and is included in PostgreSQL portability coverage where practical.
-- <mark class="revision">Teacher duty agenda and calendar export: only confirmed appointments in the upcoming plus past-30-days window appear; committee and existing `ADVISOR`/`CO_ADVISOR`/`TUTOR` roles are deduplicated per appointment; provisional appointments and a dual-profile user's own student defence are excluded; role context is returned; reschedules keep one stable UID and increase `SEQUENCE`; cancellation, deadline expiry, and committee replacement produce bounded `STATUS:CANCELLED` tombstones for removed teachers and an active event for new members; serialization is deterministic with RFC 5545 escaping/folding, UTF-8 names, school-timezone/DST conversion, and `ETag`/`304`; authenticated download rejects anonymous callers; no subscription or capability route exists.</mark>
+- Teacher duty agenda and calendar export: only confirmed appointments in the upcoming plus past-30-days window appear; committee and existing `ADVISOR`/`CO_ADVISOR`/`TUTOR` roles are deduplicated per appointment; provisional appointments and a dual-profile user's own student defence are excluded; role context is returned; reschedules keep one stable UID and increase `SEQUENCE`; cancellation, deadline expiry, and committee replacement produce bounded `STATUS:CANCELLED` tombstones for removed teachers and an active event for new members; serialization is deterministic with RFC 5545 escaping/folding, UTF-8 names, school-timezone/DST conversion, and `ETag`/`304`; authenticated download rejects anonymous callers; no subscription or capability route exists.
 - A submission version rejects a missing manuscript PDF and accepts at most one optional auxiliary file inside the storage budgets. Validation failures create no active version and leave any previous active version unchanged; check declarations attach only to active versions, never draft uploads; replacements are allowed only before approval and the submission deadline; archive inspection and antivirus/malware scanning are deferred behind the validation port in Phase 3. The student can download their own active and superseded versions, the current approver can download the active version and prior versions of the same attempt as read-only history, committee members can download only the approved dossier version, and others are denied; there is no hard version-count cap, aggregate budgets are monitored with capacity warnings, and versions are never automatically deleted.
 - Two-member defence adjusts weights and records the substitution.
 - The responsible evaluator, or the Academic Administration in an exceptional *sua sponte* case, may record `NP` when the act cannot be evaluated; non-attendance is one possible basis, not the only one. `NP` is a fail and cannot receive MH.
@@ -1589,7 +1586,7 @@ Domain events are persisted in the outbox with the state change. They are not a 
 | EnrolmentConfirmed | Attempts, committee run, scheduling, notifications. |
 | CommitteeRunCompleted, CommitteeAppointed | Notifications, reporting, fairness counters. |
 | CommitteeIssueFiled, CommitteeReplaced | Notifications, teacher statistics, audit, scheduling revalidation. |
-| SchedulingRunCompleted, DefenceScheduled, DefenceRescheduled, DefenceCancelled | Notifications, <mark class="revision">teacher agenda calendar projection</mark>, public projection. |
+| SchedulingRunCompleted, DefenceScheduled, DefenceRescheduled, DefenceCancelled | Notifications, teacher agenda calendar projection, public projection. |
 | ManuscriptSubmitted, ApprovedForDefence | Notifications, access grants. |
 | ExceptionalApprovalRecorded | Audit, notifications, dossier/access grants, additional-call eligibility and appointment reconciliation. |
 | DefenceActRecorded | Result computation, notifications. |

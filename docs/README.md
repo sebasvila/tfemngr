@@ -6,6 +6,7 @@
 
 | # | Date | Change set |
 |---|---|---|
+| 25 | 2026-12-25 | Linked the accepted Phase 3 acceptance and handoff records in the delivery history and refreshed the documentation index date. |
 | 24 | 2026-12-24 | Recorded Amendment 003 implementation in Phase 3; marked the Agenda page artifact as the design reference for the implemented page. |
 | 23 | 2026-12-24 | Added the Agenda page proposal artifact for Amendment 003 to the design artifacts index. |
 | 22 | 2026-12-24 | Added the normative iconography guide to the start-here index; recorded Amendment 002 implementation in Phase 3. |
@@ -34,7 +35,7 @@
 # OficinaTFE documentation
 
 **Status:** Active  
-**Last organized:** 2026-12-24
+**Last organized:** <mark class="revision">2026-12-25</mark>
 
 ## 1. Start here
 
@@ -81,6 +82,8 @@ The phase records are kept for traceability. They describe decisions and evidenc
 - [Phase 3 planning brief](delivery/phase-3/planning-brief.md)
 - [Phase 3 plan](delivery/phase-3/plan.md)
 - [Phase 3 specs](delivery/phase-3/README.md#21-delivery-records)
+- <mark class="revision">[Phase 3 acceptance record](delivery/phase-3/acceptance.md)</mark>
+- <mark class="revision">[Phase 3 handoff](delivery/phase-3/handoff.md)</mark>
 - [Release record](delivery/releases.md)
 - [Pending delivery proposals](delivery/pending/README.md)
 - [Delivery record templates](delivery/templates/README.md)
@@ -98,7 +101,7 @@ Source snapshots are reference inputs, not current implementation guides. The ea
 ## 4. Design artifacts
 
 - [Frontend visual reference](design/frontend-style-reference.html)
-- <mark class="revision">[Agenda page proposal](design/agenda-page-proposal.html) — design reference for the implemented teacher Agenda page (Amendment 003).</mark>
+- [Agenda page proposal](design/agenda-page-proposal.html) — design reference for the implemented teacher Agenda page (Amendment 003).
 - [Directory layout proposal](design/directory-layout-proposal.html)
 - [Directory edit proposal](design/directory-edit-proposal.html)
 - [Directory table style proposal](design/directory-table-style-proposal.html)

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 15 | 2026-12-25 | Recorded Phase 3 owner acceptance (2026-12-25) and final closure at code commit `97b2981`/schema head `0047_defence_calendar_agenda`; confirmed no open register items. | — |
 | 14 | 2026-12-25 | Phase 3 closure review: confirmed no open register items, recorded the closure review, and froze Phase 3 scope through `90be51e`; register closed. | — |
 | 13 | 2026-12-21 | Updated Q-107/Q-108 resolution notes to the amended spec-003 approval text limits (notice 2,500, check notes 300, exceptional reason 300) and migration `0045_review_text_limits`. | — |
 | 12 | 2026-12-20 | Corrected Phase 3 register status: acceptance remains pending owner review; register stays active with no open items. | — |
@@ -25,7 +26,7 @@
 
 - **Phase:** 3
 - **Type:** Working note (detail inbox)
-- **Status:** <mark class="revision">Closed — no open items; Phase 3 scope frozen 2026-12-25</mark>
+- **Status:** <mark class="revision">Closed — no open items; Phase 3 accepted 2026-12-25</mark>
 - **Opened:** 2026-12-19
 - **Policy:** [detail-control.md](detail-control.md)
 
@@ -82,4 +83,5 @@
 | 2026-12-20 | P3.6 kickoff | Q-111–Q-113 resolved by frozen spec-005; P3.6 slices recorded in plan; no open phase-level items. |
 | 2026-12-20 | P3.5/P3.6 close-out | Confirmed no open register items; P3.5 and P3.6 evidence recorded in plan; acceptance/handoff written with owner acceptance pending. |
 | 2026-12-20 | Phase 3 acceptance correction | Owner acceptance not yet recorded; acceptance/handoff remain pending owner review and `v0.4.0` remains reserved. No open register items. |
-| <mark class="revision">2026-12-25</mark> | <mark class="revision">Phase 3 closure review</mark> | <mark class="revision">Confirmed no open register items: Q-101–Q-113 all resolved; carry-over Q-012/Q-013 resolved in P3.1; evaluation-time proposal remains outside all phases. Phase 3 scope frozen through `90be51e` (base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003, and post-amendment fixes); register closed.</mark> |
+| 2026-12-25 | Phase 3 closure review | Confirmed no open register items: Q-101–Q-113 all resolved; carry-over Q-012/Q-013 resolved in P3.1; evaluation-time proposal remains outside all phases. Phase 3 scope frozen through `90be51e` (base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003, and post-amendment fixes); register closed. |
+| <mark class="revision">2026-12-25</mark> | <mark class="revision">Phase 3 acceptance</mark> | <mark class="revision">Project owner accepted Phase 3; final closure verified at code commit `97b2981` and schema head `0047_defence_calendar_agenda`; no open register items.</mark> |

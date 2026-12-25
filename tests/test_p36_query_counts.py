@@ -237,6 +237,14 @@ def test_approver_queue_and_review_query_counts_stay_bounded(
             {"limit": 25, "offset": 0},
         )
         assert one_submission <= 25
+        status_queries = measured(teacher, f"/api/v1/attempts/{world.attempt_id}/submission")
+        assert status_queries <= 15
+        versions_queries = measured(
+            teacher,
+            f"/api/v1/submissions/{version['submission_id']}/versions",
+            {"limit": 25, "offset": 0},
+        )
+        assert versions_queries <= 15
 
         extra_world = create_world(database, prefix="P36B", students=24)
         # Reuse review world's teacher as approver for the remaining T2 entry points.

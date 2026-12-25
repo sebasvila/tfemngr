@@ -336,37 +336,24 @@ class SubmissionService:
         return student is not None and student.person_id == actor.user.person_id
 
     @staticmethod
-    def _current_approver(session: Session, actor: Actor, attempt: ThesisAttempt) -> bool:
-        teacher = session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
-        if teacher is None:
-            return False
-        links = session.scalars(
-            select(ThesisSupervisor.teacher_id).where(
+    def _supervisor_roles(session: Session, actor: Actor, attempt: ThesisAttempt) -> set[str]:
+        rows = session.scalars(
+            select(ThesisSupervisor.role)
+            .join(Teacher, Teacher.id == ThesisSupervisor.teacher_id)
+            .where(
                 ThesisSupervisor.thesis_id == attempt.thesis_id,
+                Teacher.person_id == actor.user.person_id,
+                ThesisSupervisor.teacher_id.is_not(None),
                 ThesisSupervisor.role.in_(
                     [
                         ThesisSupervisorRole.ADVISOR.value,
                         ThesisSupervisorRole.TUTOR.value,
+                        ThesisSupervisorRole.CO_ADVISOR.value,
                     ]
                 ),
-                ThesisSupervisor.teacher_id.is_not(None),
             )
         ).all()
-        return teacher.id in set(links)
-
-    @staticmethod
-    def _co_advisor(session: Session, actor: Actor, attempt: ThesisAttempt) -> bool:
-        teacher = session.scalar(select(Teacher).where(Teacher.person_id == actor.user.person_id))
-        if teacher is None:
-            return False
-        links = session.scalars(
-            select(ThesisSupervisor.teacher_id).where(
-                ThesisSupervisor.thesis_id == attempt.thesis_id,
-                ThesisSupervisor.role == ThesisSupervisorRole.CO_ADVISOR.value,
-                ThesisSupervisor.teacher_id.is_not(None),
-            )
-        ).all()
-        return teacher.id in set(links)
+        return set(rows)
 
     def _metadata_scopes(
         self,
@@ -379,12 +366,20 @@ class SubmissionService:
             session, actor, attempt
         ):
             scopes.append("student_owner")
-        if Permission.SUBMISSION_APPROVER_READ in actor.permissions and self._current_approver(
-            session, actor, attempt
-        ):
+        supervisor_roles = (
+            self._supervisor_roles(session, actor, attempt)
+            if actor.permissions
+            & {Permission.SUBMISSION_APPROVER_READ, Permission.SUBMISSION_CO_ADVISOR_READ}
+            else set()
+        )
+        if Permission.SUBMISSION_APPROVER_READ in actor.permissions and supervisor_roles & {
+            ThesisSupervisorRole.ADVISOR.value,
+            ThesisSupervisorRole.TUTOR.value,
+        }:
             scopes.append("current_approver")
-        if Permission.SUBMISSION_CO_ADVISOR_READ in actor.permissions and self._co_advisor(
-            session, actor, attempt
+        if (
+            Permission.SUBMISSION_CO_ADVISOR_READ in actor.permissions
+            and ThesisSupervisorRole.CO_ADVISOR.value in supervisor_roles
         ):
             scopes.append("co_advisor")
         if Permission.SUBMISSION_OPERATIONAL_READ in actor.permissions:
@@ -413,12 +408,20 @@ class SubmissionService:
             session, actor, attempt
         ):
             return "student_owner"
-        if Permission.SUBMISSION_APPROVER_READ in actor.permissions and self._current_approver(
-            session, actor, attempt
-        ):
+        supervisor_roles = (
+            self._supervisor_roles(session, actor, attempt)
+            if actor.permissions
+            & {Permission.SUBMISSION_APPROVER_READ, Permission.SUBMISSION_CO_ADVISOR_READ}
+            else set()
+        )
+        if Permission.SUBMISSION_APPROVER_READ in actor.permissions and supervisor_roles & {
+            ThesisSupervisorRole.ADVISOR.value,
+            ThesisSupervisorRole.TUTOR.value,
+        }:
             return "current_approver"
-        if Permission.SUBMISSION_CO_ADVISOR_READ in actor.permissions and self._co_advisor(
-            session, actor, attempt
+        if (
+            Permission.SUBMISSION_CO_ADVISOR_READ in actor.permissions
+            and ThesisSupervisorRole.CO_ADVISOR.value in supervisor_roles
         ):
             return "co_advisor"
         raise _problem(

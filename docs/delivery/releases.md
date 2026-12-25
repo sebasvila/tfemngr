@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 5 | 2026-12-25 | Recorded the accepted Phase 3 release tag `v0.4.0` at schema head `0047_defence_calendar_agenda` on closure commit `956e592` and removed its reservation entry. | `956e592` |
 | 4 | 2026-12-20 | Corrected the release record after premature publication: removed the `v0.4.0` tag from origin and restored it to reserved because Phase 3 owner acceptance remains pending. | — |
 | 3 | 2026-12-20 | Recorded the annotated Phase 3 release tag `v0.4.0` at schema head `0043_dossier_access_deadlines_reminders` and removed its reservation entry. | `144d315` |
 | 2 | 2026-12-17 | Recorded the annotated Phase 2 release tag `v0.3.0` at schema head `0039_topic_request_access` and removed its reservation entries. | `30702db` |
@@ -22,6 +23,7 @@
 |---|---|---|---|---|---|---|
 | `v0.2.0` | 1 | Topics and theses | 2026-11-14 | `9f0be27` | `0020_topic_request_closed_reason` | [Phase 1 acceptance](phase-1/acceptance.md) |
 | `v0.3.0` | 2 | Enrolment, committees, and scheduling | 2026-12-17 | `30702db` | `0039_topic_request_access` | [Phase 2 acceptance](phase-2/acceptance.md) |
+| <mark class="revision">`v0.4.0`</mark> | <mark class="revision">3</mark> | <mark class="revision">Submission, approver review, and term-enrolment lifecycle</mark> | <mark class="revision">2026-12-25</mark> | <mark class="revision">`956e592`</mark> | <mark class="revision">`0047_defence_calendar_agenda`</mark> | <mark class="revision">[Phase 3 acceptance](phase-3/acceptance.md)</mark> |
 
 ## 2. Historical baselines
 
@@ -35,7 +37,6 @@
 |---|---|---|
 | `v0.2.1` | 1 | Post-acceptance Phase 1 fix |
 | `v0.3.1` | 2 | Post-acceptance Phase 2 fix |
-| <mark class="revision">`v0.4.0`</mark> | <mark class="revision">3</mark> | <mark class="revision">Submission accepted (reserved; owner acceptance pending)</mark> |
 | `v0.5.0` | 4 | Defence and results accepted |
 | `v0.6.0` | 5 | Public information, honors, and retention accepted |
 | `v0.7.0` | 6 | Evolution and scale accepted |
@@ -54,8 +55,10 @@ pushed.
 - `v0.3.0` is the accepted Phase 2 baseline. The tag annotation records the
   schema head `0039_topic_request_access`, the Phase 2 acceptance record,
   verification counts, and the `tfemngr-api:v0.3.0` release image tag.
-<mark class="revision">- `v0.4.0` was created and pushed on 2026-12-20 before Phase 3 owner acceptance
-  was recorded; the tag was removed from origin and the release record restored
-  to reserved. `v0.4.0` remains reserved and must not be recreated until the
-  owner accepts Phase 3, the acceptance/handoff records are final, and the
-  release-versioning gates are green.</mark>
+<mark class="revision">- `v0.4.0` was previously created and pushed on 2026-12-20 before Phase 3
+  owner acceptance was recorded and was removed from origin. The accepted
+  Phase 3 release was recorded and tagged on 2026-12-25 after Project owner
+  acceptance and final verification on code commit `97b2981` at schema head
+  `0047_defence_calendar_agenda`. The tag annotation records the schema head,
+  Phase 3 acceptance record, verification counts, and the
+  `tfemngr-api:v0.4.0` release image tag.</mark>

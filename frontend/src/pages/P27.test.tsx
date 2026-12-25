@@ -106,6 +106,20 @@ const committee = {
   member_id: "member-1",
   committee_status: "ACTIVE",
   member_count: 3,
+  other_members: [
+    {
+      teacher_id: "teacher-2",
+      role: "FIRST_VOCAL",
+      short_name: "M. Puig",
+      full_name: "Marta Puig",
+    },
+    {
+      teacher_id: "teacher-3",
+      role: "SECOND_VOCAL",
+      short_name: "J. Serra",
+      full_name: "Jordi Serra",
+    },
+  ],
   is_past: false,
   appointment: {
     id: "appt-1",
@@ -683,7 +697,9 @@ describe("P2.7 scheduling and committee screens", () => {
       within(table).getByRole("columnheader", { name: "Committee" }),
     ).toBeInTheDocument();
     expect(within(table).getAllByText("Appointed").length).toBeGreaterThan(0);
-    expect(within(table).getAllByText("3 members").length).toBeGreaterThan(0);
+    expect(within(table).getAllByTitle("Marta Puig").length).toBeGreaterThan(0);
+    expect(within(table).getAllByTitle("Jordi Serra").length).toBeGreaterThan(0);
+    expect(within(table).queryByText("3 members")).not.toBeInTheDocument();
     const title = within(table).getByText("Reliable systems");
     expect(title).toHaveClass("overview-title");
     expect(title).toHaveAttribute("title", "Reliable systems");

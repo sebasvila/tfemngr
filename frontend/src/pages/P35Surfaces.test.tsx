@@ -33,6 +33,20 @@ const committee = {
   member_id: "member-1",
   committee_status: "ACTIVE",
   member_count: 3,
+  other_members: [
+    {
+      teacher_id: "teacher-2",
+      role: "FIRST_VOCAL",
+      short_name: "M. Puig",
+      full_name: "Marta Puig",
+    },
+    {
+      teacher_id: "teacher-3",
+      role: "SECOND_VOCAL",
+      short_name: "J. Serra",
+      full_name: "Jordi Serra",
+    },
+  ],
   is_past: false,
   appointment: {
     id: "appt-1",

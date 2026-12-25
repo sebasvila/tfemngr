@@ -103,7 +103,6 @@ export const p27 = {
   "p27.committees.committeeState": "Committee state",
   "p27.committees.appointment": "Defence",
   "p27.committees.appointed": "Appointed",
-  "p27.committees.memberCount": "{{count}} members",
   "p27.committees.notScheduled": "Not scheduled",
   "p27.committees.noAppointment": "No confirmed appointment",
   "p27.committees.issueCutoff": "Issue window",

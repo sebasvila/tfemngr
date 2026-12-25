@@ -20,6 +20,7 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 16 | 2026-12-25 | Substituït el nombre de membres de la columna **Tribunal** pels noms curts dels altres dos membres, amb el nom complet en passar-hi el cursor. |
 | 15 | 2026-12-25 | Eliminades les accions d'accés de l'**Agenda** perquè mostri només la planificació cronològica; recuperada la columna **Tribunal** a la taula de participació en tribunals amb **Nomenat**, el nombre de membres i el context de substitució; actualitzades les indicacions per obrir el treball i el dossier. |
 | 14 | 2026-12-24 | Afegida la pàgina **La meva defensa** amb dues pestanyes (**Agenda** per defecte i **Participació en tribunals**), l'accés directe **Agenda** al menú lateral, la finestra de defenses properes i dels darrers 30 dies amb la marca **Passada**, la descàrrega autenticada **Descarregar el calendari (.ics)** i els retorns a l'agenda; actualitzats navegació, circuit, glossari i preguntes freqüents. |
 | 13 | 2026-12-24 | Actualitzada la taula de participació en tribunals: acció **Dossier** com a icona, estudiant en text normal, títol retallat amb el títol complet en tooltip, columna **Tribunal** eliminada i estat de substitució mogut a **Incidència**; unificada la retolació catalana **Informar incidència**. |
@@ -651,7 +652,7 @@ Obriu **Agenda** i seleccioneu la pestanya **Participació en tribunals** per ve
 - el treball i la modalitat;
 - l'estudiant;
 - el vostre rol: **President**, **Primer vocal** o **Segon vocal**;
-- el tribunal (**Nomenat** i el nombre de membres);
+- el tribunal (**Nomenat** i els noms curts dels altres dos membres, amb el nom complet en passar-hi el cursor);
 - la defensa confirmada, amb data, hora i aula, o **Sense programar**;
 - la incidència, si n'hi ha;
 - les accions **Dossier** (icona) i l'enllaç per obrir el treball.

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 56 | 2026-12-25 | Added `other_members` to `/me/committees` and replaced the Committee column member count with the other members' short names and full-name tooltips. | — |
 | 55 | 2026-12-25 | Removed thesis/dossier access icons from Agenda rows and restored the **Committee / Tribunal** column in the teacher Committee participation table. | — |
 | 54 | 2026-12-24 | Extended Amendment 003 testing with parser-based iCalendar export validation and client-style re-import coverage using the dev-only `icalendar` dependency. | `1bdb8ad` |
 | 53 | 2026-12-24 | Implemented and verified Amendment 003: teacher duty agenda read/role context, two-tab `/my-defence` page with direct rail **Agenda** entry and past marking, migration `0047_defence_calendar_agenda`, authenticated deterministic `.ics` export with ETag/304 and bounded tombstones, tests, visuals, and documentation. | `81cc0e7` |

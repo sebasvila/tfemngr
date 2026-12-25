@@ -298,6 +298,13 @@ class MyCommitteeReplacementRead(BaseModel):
     completed_at: datetime | None
 
 
+class MyCommitteeOtherMemberRead(BaseModel):
+    teacher_id: str
+    role: CommitteeMemberRole
+    short_name: str
+    full_name: str
+
+
 class MyCommitteeRead(BaseModel):
     committee_id: str
     call_id: str
@@ -314,6 +321,7 @@ class MyCommitteeRead(BaseModel):
     member_id: str | None
     committee_status: CommitteeStatus
     member_count: int
+    other_members: list[MyCommitteeOtherMemberRead]
     is_past: bool
     appointment: MyCommitteeAppointmentRead | None
     issue: MyCommitteeIssueRead | None

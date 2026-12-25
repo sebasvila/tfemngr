@@ -8524,6 +8524,33 @@
         "title": "MyCommitteeList",
         "type": "object"
       },
+      "MyCommitteeOtherMemberRead": {
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/CommitteeMemberRole"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "teacher_id": {
+            "title": "Teacher Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "teacher_id",
+          "role",
+          "short_name",
+          "full_name"
+        ],
+        "title": "MyCommitteeOtherMemberRead",
+        "type": "object"
+      },
       "MyCommitteeRead": {
         "properties": {
           "appointment": {
@@ -8612,6 +8639,13 @@
               }
             ]
           },
+          "other_members": {
+            "items": {
+              "$ref": "#/components/schemas/MyCommitteeOtherMemberRead"
+            },
+            "title": "Other Members",
+            "type": "array"
+          },
           "replacement": {
             "anyOf": [
               {
@@ -8682,6 +8716,7 @@
           "member_id",
           "committee_status",
           "member_count",
+          "other_members",
           "is_past",
           "appointment",
           "issue",

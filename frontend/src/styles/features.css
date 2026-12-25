@@ -105,13 +105,14 @@
 .my-defence-committees-table { table-layout: fixed; }
 .my-defence-committees-table tbody { grid-template-columns: minmax(0, 1fr); }
 .my-defence-committees-table .overview-title { display: block; }
-.my-defence-committees-table th:nth-child(1) { width: 22%; }
+.my-defence-committees-table th:nth-child(1) { width: 21%; }
 .my-defence-committees-table th:nth-child(2) { width: 12%; }
 .my-defence-committees-table th:nth-child(3) { width: 10%; }
-.my-defence-committees-table th:nth-child(4) { width: 14%; }
-.my-defence-committees-table th:nth-child(5) { width: 17%; }
+.my-defence-committees-table th:nth-child(4) { width: 16%; }
+.my-defence-committees-table th:nth-child(5) { width: 16%; }
 .my-defence-committees-table th:nth-child(6) { width: 14%; }
 .my-defence-committees-table th:nth-child(7) { width: 84px; }
+.committee-other-members { display: block; color: var(--ink-3); font-size: var(--type-table-body); line-height: 1.35; }
 .my-defence-agenda-panel .panel-heading-actions { flex: none; }
 .my-defence-agenda-group + .my-defence-agenda-group { margin-top: 18px; }
 .my-defence-agenda-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--ink-3); font-family: var(--sans); font-size: var(--type-table-header); font-weight: 800; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }

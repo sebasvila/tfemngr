@@ -79,6 +79,7 @@ from backend.modules.committees.schemas import (
     MyCommitteeAppointmentRead,
     MyCommitteeIssueRead,
     MyCommitteeList,
+    MyCommitteeOtherMemberRead,
     MyCommitteeRead,
     MyCommitteeReplacementRead,
 )
@@ -2636,17 +2637,24 @@ class CommitteeService:
                     select(Student).where(Student.id.in_(student_ids))
                 ).all()
             }
-            member_counts: dict[str, int] = {
-                str(row[0]): int(row[1])
-                for row in session.execute(
-                    select(
-                        CommitteeMember.committee_id,
-                        func.count(),
-                    )
-                    .where(CommitteeMember.committee_id.in_(committee_ids))
-                    .group_by(CommitteeMember.committee_id)
-                ).all()
+            members_by_committee: dict[str, list[CommitteeMember]] = {}
+            for member_row in session.scalars(
+                select(CommitteeMember)
+                .where(CommitteeMember.committee_id.in_(committee_ids))
+                .order_by(CommitteeMember.committee_id, CommitteeMember.role)
+            ).all():
+                members_by_committee.setdefault(member_row.committee_id, []).append(member_row)
+            for committee_members in members_by_committee.values():
+                committee_members.sort(key=lambda row: COMMITTEE_ROLES.index(row.role))
+            member_teacher_ids = {
+                member_row.teacher_id
+                for committee_members in members_by_committee.values()
+                for member_row in committee_members
             }
+            member_teachers = people_repository.teachers_by_ids(
+                session,
+                sorted(member_teacher_ids),
+            )
 
             confirmed: dict[str, DefenceAppointment] = {}
             for appointment in session.scalars(
@@ -2738,6 +2746,26 @@ class CommitteeService:
                         )
                 issue_row = issue_by_attempt.get(committee.attempt_id)
                 replacement_row = latest_replacement.get(committee.id)
+                current_teacher_id = member.teacher_id if member is not None else None
+                committee_members = members_by_committee.get(committee.id, [])
+                other_members = [
+                    MyCommitteeOtherMemberRead(
+                        teacher_id=row.teacher_id,
+                        role=CommitteeMemberRole(row.role),
+                        short_name=(
+                            member_teachers[row.teacher_id].person.short_name
+                            if row.teacher_id in member_teachers
+                            else row.teacher_id
+                        ),
+                        full_name=(
+                            member_teachers[row.teacher_id].person.display_name
+                            if row.teacher_id in member_teachers
+                            else row.teacher_id
+                        ),
+                    )
+                    for row in committee_members
+                    if row.teacher_id != current_teacher_id
+                ]
                 cutoff_date = _issue_cutoff_date(call) if call is not None else None
                 appointment_slot = (
                     slots.get(appointment_row.slot_id) if appointment_row is not None else None
@@ -2760,7 +2788,8 @@ class CommitteeService:
                         role=(CommitteeMemberRole(member.role) if member is not None else None),
                         member_id=member.id if member is not None else None,
                         committee_status=CommitteeStatus(committee.status),
-                        member_count=member_counts.get(committee.id, 0),
+                        member_count=len(committee_members),
+                        other_members=other_members,
                         is_past=(
                             appointment_slot is not None and appointment_slot.slot_date < today
                         ),

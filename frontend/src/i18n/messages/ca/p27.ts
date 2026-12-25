@@ -103,7 +103,6 @@ export const p27 = {
   "p27.committees.committeeState": "Estat del tribunal",
   "p27.committees.appointment": "Defensa",
   "p27.committees.appointed": "Nomenat",
-  "p27.committees.memberCount": "{{count}} membres",
   "p27.committees.notScheduled": "Sense programar",
   "p27.committees.noAppointment": "Sense defensa confirmada",
   "p27.committees.issueCutoff": "Període d'incidències",

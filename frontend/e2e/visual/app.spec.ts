@@ -881,6 +881,20 @@ test("home teacher pending reviews and committee participation", async ({
     member_id: "member-1",
     committee_status: "ACTIVE",
     member_count: 3,
+  other_members: [
+      {
+        teacher_id: "teacher-2",
+        role: "FIRST_VOCAL",
+        short_name: "M. Puig",
+        full_name: "Marta Puig",
+      },
+      {
+        teacher_id: "teacher-3",
+        role: "SECOND_VOCAL",
+        short_name: "J. Serra",
+        full_name: "Jordi Serra",
+      },
+    ],
     is_past: false,
     appointment: null,
     issue: null,
@@ -2835,6 +2849,20 @@ const p27MyCommittee = {
   member_id: "member-1",
   committee_status: "ACTIVE",
   member_count: 3,
+  other_members: [
+    {
+      teacher_id: "teacher-2",
+      role: "FIRST_VOCAL",
+      short_name: "M. Puig",
+      full_name: "Marta Puig",
+    },
+    {
+      teacher_id: "teacher-3",
+      role: "SECOND_VOCAL",
+      short_name: "J. Serra",
+      full_name: "Jordi Serra",
+    },
+  ],
   is_past: false,
   appointment: {
     id: "appt-1",
@@ -3098,7 +3126,9 @@ test("committee participation and availability exclusions", async ({ page }, tes
     2,
   );
   await expect(committeeTable.getByText("Appointed")).toHaveCount(2);
-  await expect(committeeTable.getByText("3 members")).toHaveCount(2);
+  await expect(committeeTable.getByTitle("Marta Puig")).toHaveCount(2);
+  await expect(committeeTable.getByTitle("Jordi Serra")).toHaveCount(2);
+  await expect(committeeTable.getByText("3 members")).toHaveCount(0);
   await expect(
     committeeTable.locator('.overview-title[title="Reliable systems"]'),
   ).toBeVisible();

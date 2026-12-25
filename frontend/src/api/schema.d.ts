@@ -6066,6 +6066,16 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** MyCommitteeOtherMemberRead */
+        MyCommitteeOtherMemberRead: {
+            /** Full Name */
+            full_name: string;
+            role: components["schemas"]["CommitteeMemberRole"];
+            /** Short Name */
+            short_name: string;
+            /** Teacher Id */
+            teacher_id: string;
+        };
         /** MyCommitteeRead */
         MyCommitteeRead: {
             appointment: components["schemas"]["MyCommitteeAppointmentRead"] | null;
@@ -6100,6 +6110,8 @@ export interface components {
             /** Member Id */
             member_id: string | null;
             modality: components["schemas"]["ThesisModality"] | null;
+            /** Other Members */
+            other_members: components["schemas"]["MyCommitteeOtherMemberRead"][];
             replacement: components["schemas"]["MyCommitteeReplacementRead"] | null;
             role: components["schemas"]["CommitteeMemberRole"] | null;
             /** Student Full Name */

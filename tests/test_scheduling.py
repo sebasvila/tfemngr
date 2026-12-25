@@ -2681,6 +2681,12 @@ def test_my_committees_and_appointments_reads(
         assert item["student_full_name"]
         assert item["modality"] in {"A", "B"}
         assert item["member_count"] >= 1
+        assert [member["role"] for member in item["other_members"]] == [
+            "FIRST_VOCAL",
+            "SECOND_VOCAL",
+        ]
+        assert all(member["short_name"] for member in item["other_members"])
+        assert all(member["full_name"] for member in item["other_members"])
         assert isinstance(item["is_past"], bool)
         assert item["appointment"]["id"] == appointment_id
         assert item["appointment"]["room_id"] == scheduling_fixture.room_ids[0]

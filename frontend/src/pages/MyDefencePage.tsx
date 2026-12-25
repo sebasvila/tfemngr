@@ -4,7 +4,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import type { components } from "../api/schema";
@@ -199,6 +199,7 @@ export function MyDefencePage() {
                         committee.issue_window_open;
                       const studentLabel =
                         committee.student_name || committee.student_full_name;
+                      const otherMembers = committee.other_members ?? [];
                       return (
                         <tr key={committee.committee_id}>
                           <td>
@@ -229,11 +230,18 @@ export function MyDefencePage() {
                           </td>
                           <td data-label={t("p27.committees.committee")}>
                             <strong>{t("p27.committees.appointed")}</strong>
-                            <span className="cell-subtitle">
-                              {t("p27.committees.memberCount", {
-                                count: committee.member_count,
-                              })}
-                            </span>
+                            {otherMembers.length > 0 ? (
+                              <span className="committee-other-members">
+                                {otherMembers.map((other, index) => (
+                                  <Fragment key={other.teacher_id}>
+                                    {index > 0 ? ", " : null}
+                                    <span title={other.full_name}>
+                                      {other.short_name}
+                                    </span>
+                                  </Fragment>
+                                ))}
+                              </span>
+                            ) : null}
                             {committee.replacement && !committee.issue ? (
                               <span className="cell-subtitle">
                                 {t("p27.committees.replacementContext", {

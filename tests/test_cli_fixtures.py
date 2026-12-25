@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime, time
 
 import pytest
 from sqlalchemy import func, select
@@ -23,6 +23,19 @@ from backend.platform.db import Database
 
 def _external_free_personas() -> int:
     return sum(1 for persona in PERSONAS if persona.external_organisation is None)
+
+
+def _freeze_fixture_clock(monkeypatch: pytest.MonkeyPatch, anchor: date) -> None:
+    fixed_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
+    from backend.modules.committees import service as committee_service
+    from backend.modules.scheduling.service import SchedulingService
+
+    monkeypatch.setattr(committee_service, "utc_now", lambda: fixed_now)
+    monkeypatch.setattr(SchedulingService, "_now", lambda _self: fixed_now)
+    monkeypatch.setattr(
+        "backend.modules.scheduling.execution.utc_now",
+        lambda: fixed_now,
+    )
 
 
 def test_levels_zero_to_two_apply_and_verify(
@@ -107,6 +120,7 @@ def test_cli_apply_status_verify(
     del database, superuser_client
     from backend.cli.fixtures import cli as fixture_cli
 
+    _freeze_fixture_clock(monkeypatch, date(2026, 11, 21))
     monkeypatch.setattr(fixture_cli, "settings", app_settings)
     assert fixture_cli.main(["apply", "--level", "2", "--anchor", "2026-11-21"]) == 0
     assert (
@@ -124,10 +138,12 @@ def test_ordinary_single_scenario_reaches_confirmed_appointment(
     database: Database,
     app_settings: Settings,
     superuser_client: tuple[object, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     del superuser_client
     from backend.cli.fixtures.context import build_context
 
+    _freeze_fixture_clock(monkeypatch, date(2026, 11, 21))
     context = build_context(
         database,
         app_settings,

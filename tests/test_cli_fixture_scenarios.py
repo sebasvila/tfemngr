@@ -17,16 +17,7 @@ from backend.platform.db import Database
 from backend.platform.errors import ProblemException
 
 
-@pytest.mark.parametrize("name", sorted(SCENARIO_REGISTRY))
-def test_scenario_applies_and_reapplies(
-    name: str,
-    database: Database,
-    app_settings: Settings,
-    superuser_client: tuple[object, dict[str, str], str],
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    del superuser_client
-    anchor = date.today() if name.startswith("issue-window") else date(2026, 11, 21)
+def _freeze_fixture_clock(monkeypatch: pytest.MonkeyPatch, anchor: date) -> datetime:
     fixed_now = datetime.combine(anchor, time(12, 0), tzinfo=UTC)
     from backend.modules.committees import service as committee_service
     from backend.modules.scheduling.service import SchedulingService
@@ -37,6 +28,20 @@ def test_scenario_applies_and_reapplies(
         "backend.modules.scheduling.execution.utc_now",
         lambda: fixed_now,
     )
+    return fixed_now
+
+
+@pytest.mark.parametrize("name", sorted(SCENARIO_REGISTRY))
+def test_scenario_applies_and_reapplies(
+    name: str,
+    database: Database,
+    app_settings: Settings,
+    superuser_client: tuple[object, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    del superuser_client
+    anchor = date.today() if name.startswith("issue-window") else date(2026, 11, 21)
+    fixed_now = _freeze_fixture_clock(monkeypatch, anchor)
     if name == "eligibility-review":
         from backend.modules.enrolment import service as enrolment_service
 
@@ -66,6 +71,7 @@ def test_clerk_review_individual_confirmation(
     database: Database,
     app_settings: Settings,
     superuser_client: tuple[object, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     del superuser_client
     from backend.cli.fixtures.workflows import (
@@ -75,6 +81,7 @@ def test_clerk_review_individual_confirmation(
     )
     from backend.modules.theses.models import Thesis
 
+    _freeze_fixture_clock(monkeypatch, date(2026, 11, 21))
     context = build_context(
         database,
         app_settings,
@@ -99,12 +106,14 @@ def test_clerk_review_bulk_confirmation_gating(
     database: Database,
     app_settings: Settings,
     superuser_client: tuple[object, dict[str, str], str],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     del superuser_client
     from sqlalchemy import select
 
     from backend.cli.fixtures.context import actor_for
 
+    _freeze_fixture_clock(monkeypatch, date(2026, 11, 21))
     context = build_context(
         database,
         app_settings,
@@ -156,11 +165,8 @@ def test_clerk_review_provisional_move(
         move_appointment,
         slot_for,
     )
-    from backend.modules.scheduling.service import SchedulingService
 
-    fixed_now = datetime(2026, 11, 21, 12, 0, tzinfo=UTC)
-    monkeypatch.setattr(SchedulingService, "_now", lambda _self: fixed_now)
-
+    _freeze_fixture_clock(monkeypatch, date(2026, 11, 21))
     context = build_context(
         database,
         app_settings,
@@ -214,12 +220,14 @@ def test_cli_accepts_every_scenario() -> None:
 def test_phase1_fixture_then_ordinary_single_reconciles_profiles(
     database: Database,
     app_settings: Settings,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from sqlalchemy import select
 
     from backend.cli.human_verification import apply_fixture
     from backend.modules.people.models import Person, Student, Teacher
 
+    _freeze_fixture_clock(monkeypatch, date(2026, 11, 21))
     apply_fixture(database)
     context = build_context(
         database,

@@ -6,6 +6,7 @@
 
 | # | Date | Change set | Commit |
 |---|---|---|---|
+| 57 | 2026-12-25 | Froze the Phase 3 closure scope through `90be51e` (base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003, and post-amendment fixes); closed the detail register, reconciled bugs-001 to Resolved, and recorded the remaining closure steps. | — |
 | 56 | 2026-12-25 | Added `other_members` to `/me/committees` and replaced the Committee column member count with the other members' short names and full-name tooltips. | — |
 | 55 | 2026-12-25 | Removed thesis/dossier access icons from Agenda rows and restored the **Committee / Tribunal** column in the teacher Committee participation table. | — |
 | 54 | 2026-12-24 | Extended Amendment 003 testing with parser-based iCalendar export validation and client-style re-import coverage using the dev-only `icalendar` dependency. | `1bdb8ad` |
@@ -65,7 +66,7 @@
 
 # Phase 3 — Submission, approver review, and term-enrolment lifecycle
 
-**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, P3.3, and P3.4 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4. P3.5 and P3.6 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4; the Phase 3 [acceptance record](acceptance.md) has technical evidence complete and owner acceptance pending, and the [handoff](handoff.md) is written. Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
+**Status:** P3.0 complete — plan approved 2026-12-19. P3.1, P3.2, P3.3, and P3.4 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4. P3.5 and P3.6 complete — verified 2026-12-20 with package close-out evidence in [plan.md](plan.md) §4; the Phase 3 [acceptance record](acceptance.md) has technical evidence complete and owner acceptance pending, and the [handoff](handoff.md) is written. <mark class="revision">Phase 3 closure scope is frozen 2026-12-25 through `90be51e`: base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003, and post-amendment fixes; the detail register is closed with no open items. Final gates, refreshed acceptance/handoff evidence, owner acceptance, and `v0.4.0` tagging remain pending.</mark> Phase-level decisions D1–D7 and the D4 exceptional-approval addendum are frozen; D6 records that evaluation-time work remains outside all current phases.<br />
 **Baseline:** Phase 2 accepted 2026-12-17 (tag `v0.3.0`) at schema head `0039_topic_request_access`<br />
 **Outcome:** A confirmed term enrolment and attempt can flow through immutable manuscript submission, approver checks and advisor evaluation, normal or exceptional approval for defence, committee dossier access, deadline expiry/additional-call handoff, reminders, and privileged lifecycle corrections.<br />
 **Release target:** `v0.4.0` — Submission accepted (reserved; see [releases.md](../releases.md))<br />
@@ -77,7 +78,7 @@ Phase 2 is accepted at `v0.3.0` (`0039_topic_request_access`), with the accepted
 
 D1–D5, the D4 exceptional Academic Administration approval addendum, and D7 are accepted and frozen as the Phase 3 phase contract. D6 records that the evaluation-time/training proposal remains `Proposed` and outside all current phases; Phase 3 uses existing injectable clocks and fixture snapshot/interim time-control probes. Detail handling follows [detail-control.md](detail-control.md), and spec-level/routed items are tracked in [detail-register.md](detail-register.md).
 
-The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 and the P3.1 portion of Q-104), P3.2 (spec-002; Q-105–Q-106), P3.3 (spec-003; Q-107–Q-108), and P3.4 (spec-004; Q-104 P3.4 portion, Q-109–Q-110) are complete and verified 2026-12-20; their acceptance evidence and close-out bullets are recorded in [plan.md](plan.md) §4, and the documentation guides reflect the implemented Phase 3 surfaces. P3.5 and P3.6 are complete and verified 2026-12-20 with close-out evidence in [plan.md](plan.md) §4; P3.5 used the [plan](plan.md) plus [frontend style guide](../../guides/frontend-style-guide.md), and P3.6 used frozen spec-005 with Q-111–Q-113 resolved. The Phase 3 [acceptance record](acceptance.md) and [handoff](handoff.md) are written; technical evidence is complete and owner acceptance remains pending.
+The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 and the P3.1 portion of Q-104), P3.2 (spec-002; Q-105–Q-106), P3.3 (spec-003; Q-107–Q-108), and P3.4 (spec-004; Q-104 P3.4 portion, Q-109–Q-110) are complete and verified 2026-12-20; their acceptance evidence and close-out bullets are recorded in [plan.md](plan.md) §4, and the documentation guides reflect the implemented Phase 3 surfaces. P3.5 and P3.6 are complete and verified 2026-12-20 with close-out evidence in [plan.md](plan.md) §4; P3.5 used the [plan](plan.md) plus [frontend style guide](../../guides/frontend-style-guide.md), and P3.6 used frozen spec-005 with Q-111–Q-113 resolved. The Phase 3 [acceptance record](acceptance.md) and [handoff](handoff.md) are written; technical evidence is complete and owner acceptance remains pending. <mark class="revision">The closure scope is frozen 2026-12-25 through `90be51e`: base P3.1–P3.6, Amendments 001–003, resolved bugs-001–003 (including the Agenda and Committee-participation follow-up fixes), and no further Phase 3 code or UI changes are expected. Final gates, refreshed acceptance/handoff evidence, owner acceptance, and `v0.4.0` tagging remain pending.</mark>
 
 ## 2. Planning records
 
@@ -85,7 +86,7 @@ The [plan](plan.md) was approved on 2026-12-19. P3.1 (spec-001; Q-101–Q-103 an
 |---|---|---|
 | [planning-brief.md](planning-brief.md) | Scope, baseline gap analysis, accepted decisions D1–D7, and work-package outline | Frozen for phase-level decisions — 2026-12-19 |
 | [detail-control.md](detail-control.md) | Detail-control working agreement | Accepted — through Phase 3 acceptance |
-| [detail-register.md](detail-register.md) | Cross-package, routed, and deferred detail inbox | Active — seeded at plan approval |
+| [detail-register.md](detail-register.md) | Cross-package, routed, and deferred detail inbox | <mark class="revision">Closed — no open items after 2026-12-25 closure review</mark> |
 | [plan.md](plan.md) | Package map, package contracts, interfaces, and sequencing | Approved — 2026-12-19 |
 | `acceptance.md` | Phase 3 acceptance evidence | Written 2026-12-20 — technical evidence complete; owner acceptance pending |
 | `handoff.md` | Phase 3 handoff to Phase 4 | Written 2026-12-20 — technical handoff ready |
@@ -101,7 +102,7 @@ The plan is the implementation contract; the planning brief is the accepted poli
 | [spec-003-checks-advisor-evaluation-approval.md](spec-003-checks-advisor-evaluation-approval.md) | Spec | Active — frozen at P3.3 kickoff 2026-12-20 | Check declarations, versioned advisor evaluation schemes/rubrics/evaluations, private notice, approver queue/review, normal and exceptional approval, scheme admin API/UI, P3.4 interfaces |
 | [spec-004-dossier-access-deadlines-reminders.md](spec-004-dossier-access-deadlines-reminders.md) | Spec | Active — frozen at P3.4 kickoff 2026-12-20 | Access grants, dossier projection/downloads, sensitive access log, approval/upload/expiry/replacement hooks, notifications, reminders, post-deadline reconciliation |
 | [spec-005-fixtures-volume-acceptance.md](spec-005-fixtures-volume-acceptance.md) | Spec | Active — frozen at P3.6 kickoff 2026-12-20 | Phase-wide verification, synthetic fixture files and limit boundaries, P2.9/volume submission/approval/dossier/expiry scenarios, query/volume thresholds, acceptance and handoff |
-| [bugs-001.md](bugs-001.md) | Bug report | Open | nginx request-body limit conflicts with the configured manuscript and auxiliary submission limits |
+| [bugs-001.md](bugs-001.md) | Bug report | <mark class="revision">Resolved</mark> | <mark class="revision">nginx request-body limit conflict and the 9 follow-up Phase 3 bug/improvement items; all resolved</mark> |
 | [bugs-002.md](bugs-002.md) | Bug report | Resolved | Cross-application required/optional field-marking standard and general text-field policy (split from bugs-001 item 4); all items resolved, item 2 via amend-001 |
 | [bugs-003.md](bugs-003.md) | Bug report | Resolved | All items fixed; Batch 4 implemented item 8 with [dropdown-inventory.md](dropdown-inventory.md), [selection-controls-proposal.html](../../design/selection-controls-proposal.html), shared selection controls, server search/paging, visual/test coverage, and updated docs |
 | [amend-001.md](amend-001.md) | Amendment | Implemented | Integral text-length category redesign from bugs-002 item 2: shared six-category limits, field classification, full-stack enforcement, migration `0046_text_length_categories`, and completed implementation/verification |
@@ -151,7 +152,7 @@ The phase contract is the stable reference for detail triage. It summarizes the 
 
 ## 4. Next step
 
-1. Project owner reviews [acceptance.md](acceptance.md) and records acceptance status/date; then follow [handoff.md](handoff.md) and the [release-versioning guide](../../guides/release-versioning.md) to tag `v0.4.0` from `main` and update [releases.md](../releases.md). Until then `v0.4.0` remains reserved and does not exist.
+1. <mark class="revision">Complete Phase 3 closure on the frozen scope through `90be51e`: run final gates and CI on `main`, refresh [acceptance.md](acceptance.md) and [handoff.md](handoff.md) at schema head `0047_defence_calendar_agenda`, record owner acceptance, then follow [handoff.md](handoff.md) and the [release-versioning guide](../../guides/release-versioning.md) to tag `v0.4.0` from `main` and update [releases.md](../releases.md). Until then `v0.4.0` remains reserved and does not exist.</mark>
 2. P3.5 and P3.6 evidence is complete in [plan.md](plan.md) §4; keep the Phase 3 handoff, stable contracts, and fixtures/volume baseline current for Phase 4.
 3. Preserve all accepted decisions and Phase 2 contracts; use a plan amendment for any scope/interface change after plan approval.
 4. Keep `make check`, `make visual`, `make schema-check`, and `make api-check` green; do not merge or deploy with a red `main`.

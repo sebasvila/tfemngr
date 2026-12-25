@@ -181,6 +181,7 @@ export function MyDefencePage() {
                       <th>{t("p27.scheduling.thesis")}</th>
                       <th>{t("p27.myDefence.student")}</th>
                       <th>{t("p27.committees.role")}</th>
+                      <th>{t("p27.committees.committee")}</th>
                       <th>{t("p27.committees.appointment")}</th>
                       <th>{t("p27.committees.issue")}</th>
                       <th>{t("p27.scheduling.actions")}</th>
@@ -226,6 +227,23 @@ export function MyDefencePage() {
                               ? t(`p27.committeeRole.${committee.role}`)
                               : "—"}
                           </td>
+                          <td data-label={t("p27.committees.committee")}>
+                            <strong>{t("p27.committees.appointed")}</strong>
+                            <span className="cell-subtitle">
+                              {t("p27.committees.memberCount", {
+                                count: committee.member_count,
+                              })}
+                            </span>
+                            {committee.replacement && !committee.issue ? (
+                              <span className="cell-subtitle">
+                                {t("p27.committees.replacementContext", {
+                                  status: t(
+                                    `p27.replacementStatus.${committee.replacement.status}`,
+                                  ),
+                                })}
+                              </span>
+                            ) : null}
+                          </td>
                           <td data-label={t("p27.committees.appointment")}>
                             {committee.appointment ? (
                               <>
@@ -249,15 +267,6 @@ export function MyDefencePage() {
                             )}
                           </td>
                           <td data-label={t("p27.committees.issue")}>
-                            {committee.replacement && !committee.issue ? (
-                              <span className="cell-subtitle">
-                                {t("p27.committees.replacementContext", {
-                                  status: t(
-                                    `p27.replacementStatus.${committee.replacement.status}`,
-                                  ),
-                                })}
-                              </span>
-                            ) : null}
                             {committee.issue ? (
                               <>
                                 <StatusBadge

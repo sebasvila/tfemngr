@@ -3034,6 +3034,7 @@ test("teacher Agenda page and past marker", async ({ page }, testInfo) => {
   await expect(
     page.locator(".my-defence-agenda-table tr.is-past .agenda-past-badge"),
   ).toHaveText("Past");
+  await expect(page.locator(".my-defence-agenda-table a")).toHaveCount(0);
   await capture(page, testInfo, "my-defence-agenda");
   await page.getByRole("tab", { name: /Committee participation/ }).click();
   await expect(
@@ -3088,11 +3089,16 @@ test("committee participation and availability exclusions", async ({ page }, tes
   await expect(availabilityLine.locator(".count-chip")).toHaveText("2");
   await expect(page.getByText("Reliable systems")).toBeVisible();
   const committeeTable = page.locator(".my-defence-committees-table");
-  await expect(
-    committeeTable.getByRole("columnheader", { name: "Committee" }),
-  ).toHaveCount(0);
-  await expect(committeeTable.getByText("Appointed")).toHaveCount(0);
-  await expect(committeeTable.getByText("3 members")).toHaveCount(0);
+  if (testInfo.project.name === "desktop") {
+    await expect(
+      committeeTable.getByRole("columnheader", { name: "Committee" }),
+    ).toHaveCount(1);
+  }
+  await expect(committeeTable.locator('td[data-label="Committee"]')).toHaveCount(
+    2,
+  );
+  await expect(committeeTable.getByText("Appointed")).toHaveCount(2);
+  await expect(committeeTable.getByText("3 members")).toHaveCount(2);
   await expect(
     committeeTable.locator('.overview-title[title="Reliable systems"]'),
   ).toBeVisible();

@@ -216,20 +216,16 @@ describe("my defence Agenda page", () => {
     expect(screen.getByText("Advisor")).toBeInTheDocument();
     expect(screen.getByText("Second vocal")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", {
+      screen.queryByRole("link", {
         name: "Open thesis for Reliable systems",
       }),
-    ).toHaveAttribute("href", "/theses/thesis-1?from=agenda");
-    expect(
-      screen.getByRole("link", {
-        name: "Open dossier for Reliable systems",
-      }),
-    ).toHaveAttribute("href", "/my-defence/dossier/attempt-1?from=agenda");
+    ).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", {
-        name: "Open dossier for Secure telemetry",
+        name: "Open dossier for Reliable systems",
       }),
     ).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".my-defence-agenda-table a")).toHaveLength(0);
 
     expect(
       screen.getByRole("heading", {

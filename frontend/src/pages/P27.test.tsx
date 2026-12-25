@@ -680,10 +680,10 @@ describe("P2.7 scheduling and committee screens", () => {
     ) as HTMLElement;
     expect(table).not.toBeNull();
     expect(
-      within(table).queryByRole("columnheader", { name: "Committee" }),
-    ).not.toBeInTheDocument();
-    expect(within(table).queryByText("Appointed")).not.toBeInTheDocument();
-    expect(within(table).queryByText("3 members")).not.toBeInTheDocument();
+      within(table).getByRole("columnheader", { name: "Committee" }),
+    ).toBeInTheDocument();
+    expect(within(table).getAllByText("Appointed").length).toBeGreaterThan(0);
+    expect(within(table).getAllByText("3 members").length).toBeGreaterThan(0);
     const title = within(table).getByText("Reliable systems");
     expect(title).toHaveClass("overview-title");
     expect(title).toHaveAttribute("title", "Reliable systems");
@@ -914,7 +914,7 @@ describe("P2.7 scheduling and committee screens", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText("Committee replacement: Completed").closest("td"),
-    ).toHaveAttribute("data-label", "Issue");
+    ).toHaveAttribute("data-label", "Committee");
     expect(
       screen.queryByRole("heading", {
         name: "Approved availability exclusions",

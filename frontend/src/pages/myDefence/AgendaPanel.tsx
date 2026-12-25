@@ -2,11 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import type { components } from "../../api/schema";
-import { isSuperuser, useAuth } from "../../auth/session";
+import { useAuth } from "../../auth/session";
 import { CountChip } from "../../components/CountChip";
-import { DossierLinkIcon } from "../../components/DossierLinkIcon";
 import { ProblemAlert } from "../../components/ProblemAlert";
-import { ThesisLinkIcon } from "../../components/ThesisLinkIcon";
 import { TitleWithCount } from "../../components/TitleWithCount";
 import {
   downloadMyDefenceAgenda,
@@ -48,13 +46,11 @@ function AgendaGroup({
   title,
   items,
   past,
-  canOpenDossier,
 }: {
   id: string;
   title: string;
   items: MyDefenceAppointment[];
   past: boolean;
-  canOpenDossier: boolean;
 }) {
   const { t, locale } = useI18n();
   return (
@@ -74,11 +70,6 @@ function AgendaGroup({
               <th>{t("p27.myDefence.agendaThesisStudent")}</th>
               <th>{t("p27.myDefence.role")}</th>
               <th>{t("p27.myDefence.room")}</th>
-              <th>
-                <span className="visually-hidden">
-                  {t("p27.scheduling.actions")}
-                </span>
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -130,25 +121,6 @@ function AgendaGroup({
                     <span className="agenda-room-cell">{item.room_name}</span>
                     <span className="cell-subtitle">{item.room_code}</span>
                   </td>
-                  <td
-                    className="row-actions-cell"
-                    data-label={t("p27.scheduling.actions")}
-                  >
-                    <div className="row-actions">
-                      {canOpenDossier && item.role_kind === "COMMITTEE" ? (
-                        <DossierLinkIcon
-                          attemptId={item.attempt_id}
-                          thesisTitle={item.thesis_title}
-                          from="agenda"
-                        />
-                      ) : null}
-                      <ThesisLinkIcon
-                        thesisId={item.thesis_id}
-                        thesisTitle={item.thesis_title}
-                        from="agenda"
-                      />
-                    </div>
-                  </td>
                 </tr>
               );
             })}
@@ -162,12 +134,12 @@ function AgendaGroup({
 export function AgendaPanel() {
   const { t } = useI18n();
   const { session } = useAuth();
-  const user = session!.user;
+  const userId = session!.user.id;
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<Error | null>(null);
 
   const agendaQuery = useQuery({
-    queryKey: ["my-defence", user.id, "agenda"],
+    queryKey: ["my-defence", userId, "agenda"],
     queryFn: listMyDefenceAgenda,
     refetchOnMount: "always",
   });
@@ -175,8 +147,6 @@ export function AgendaPanel() {
   const items = agendaQuery.data?.items ?? [];
   const upcoming = items.filter((item) => !item.is_past);
   const past = items.filter((item) => item.is_past);
-  const canOpenDossier =
-    user.roles.includes("TEACHER") || isSuperuser(user);
 
   async function handleDownload() {
     setDownloading(true);
@@ -251,7 +221,6 @@ export function AgendaPanel() {
               title={t("p27.myDefence.agendaUpcoming")}
               items={upcoming}
               past={false}
-              canOpenDossier={canOpenDossier}
             />
           ) : null}
           {past.length > 0 ? (
@@ -260,7 +229,6 @@ export function AgendaPanel() {
               title={t("p27.myDefence.agendaPastGroup")}
               items={past}
               past
-              canOpenDossier={canOpenDossier}
             />
           ) : null}
         </>

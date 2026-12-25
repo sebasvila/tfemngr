@@ -3,7 +3,7 @@
 **Estat:** Esborrany per revisar  
 **Públic:** Professorat amb rol `TEACHER`  
 **Abast:** Ofertes, sol·licituds, acord, inscripció, matrícula, lliurament, revisió i aprovació per a defensa, tribunal, defensa i agenda docent<br>
-**Versió:** 24 de desembre de 2026<br>
+**Versió:** 25 de desembre de 2026<br>
 **Idioma:** Català
 
 Aquest manual descriu el circuit habitual del professorat i les situacions que més sovint requereixen una actuació fora del circuit. És un esborrany de treball: les captures ja hi són com a suport visual, i la traducció anglesa i els detalls de suport s'afegiran després de la revisió del contingut.
@@ -20,6 +20,7 @@ Aquest manual descriu el circuit habitual del professorat i les situacions que m
 
 | # | Data | Canvi |
 |---|---|---|
+| 15 | 2026-12-25 | Eliminades les accions d'accés de l'**Agenda** perquè mostri només la planificació cronològica; recuperada la columna **Tribunal** a la taula de participació en tribunals amb **Nomenat**, el nombre de membres i el context de substitució; actualitzades les indicacions per obrir el treball i el dossier. |
 | 14 | 2026-12-24 | Afegida la pàgina **La meva defensa** amb dues pestanyes (**Agenda** per defecte i **Participació en tribunals**), l'accés directe **Agenda** al menú lateral, la finestra de defenses properes i dels darrers 30 dies amb la marca **Passada**, la descàrrega autenticada **Descarregar el calendari (.ics)** i els retorns a l'agenda; actualitzats navegació, circuit, glossari i preguntes freqüents. |
 | 13 | 2026-12-24 | Actualitzada la taula de participació en tribunals: acció **Dossier** com a icona, estudiant en text normal, títol retallat amb el títol complet en tooltip, columna **Tribunal** eliminada i estat de substitució mogut a **Incidència**; unificada la retolació catalana **Informar incidència**. |
 | 12 | 2026-12-24 | Actualitzats els panells del dossier de defensa: **Memòria i material complementari** (Fitxers de la versió aprovada) i **Tribunal** amb el mateix estil de fets que el nomenament de defensa. |
@@ -631,8 +632,9 @@ Obriu **Agenda** al menú lateral o seleccioneu la pestanya **Agenda** de **La m
 - la data, l'hora d'inici i l'hora de final;
 - el treball i l'estudiant;
 - el vostre rol: **President**, **Primer vocal**, **Segon vocal**, **Director**, **Codirector** o **Tutor**;
-- l'aula;
-- les accions per obrir el treball i, si formeu part del tribunal, el **Dossier**.
+- l'aula.
+
+L'**Agenda** no inclou enllaços ni accions d'accés: és la vista cronològica de les defenses. Per obrir el detall del treball o el dossier de defensa, feu servir les accions de la pestanya **Participació en tribunals**.
 
 Les defenses properes apareixen al grup **Properes**. Les defenses confirmades que ja han finalitzat i tenen la data dins dels darrers 30 dies apareixen al grup **Defenses passades · darrers 30 dies**, amb la marca **Passada** i un tractament visual atenuat. Les defenses anteriors a aquesta finestra no es mostren. Si una defensa confirmada es cancel·la o es reprograma, l'agenda s'actualitza en la propera actualització de la pàgina; les cites provisionals no hi apareixen.
 
@@ -640,7 +642,7 @@ El botó **Descarregar el calendari (.ics)** descarregla un fitxer iCalendar amb
 
 Podeu tornar a descarregar el fitxer quan vulgueu: si l'agenda no ha canviat, el contingut és el mateix i no es dupliquen esdeveniments. Quan una defensa es reprograma o cancela, el fitxer conserva la identitat de l'esdeveniment i n'augmenta la revisió; els calendaris compatibles poden actualitzar o retirar l'entrada en tornar-lo a importar, però el comportament depèn del client. Les defenses cancel·lades es mantenen com a cancel·lació durant un període limitat dins de la finestra de l'agenda i després desapareixen de l'exportació. Si una substitució de tribunal us retira d'una defensa, l'esdeveniment desapareix de la vostra agenda i el fitxer següent ho reflecteix; el nou membre rep l'esdeveniment actiu.
 
-Si obriu un treball o un dossier des de l'**Agenda**, el botó de tornada us retorna a l'**Agenda**. Si obriu el dossier des de **Participació en tribunals**, el botó us retorna a aquella pestanya.
+Si obriu un treball o un dossier des de **Participació en tribunals**, el botó de tornada us retorna a aquella pestanya.
 
 ### 10.2 Els meus tribunals
 
@@ -649,9 +651,12 @@ Obriu **Agenda** i seleccioneu la pestanya **Participació en tribunals** per ve
 - el treball i la modalitat;
 - l'estudiant;
 - el vostre rol: **President**, **Primer vocal** o **Segon vocal**;
+- el tribunal (**Nomenat** i el nombre de membres);
 - la defensa confirmada, amb data, hora i aula, o **Sense programar**;
 - la incidència, si n'hi ha;
 - les accions **Dossier** (icona) i l'enllaç per obrir el treball.
+
+La columna **Tribunal** també mostra l'estat d'una substitució del tribunal quan no hi ha cap incidència.
 
 La llista mostra les participacions actives en tribunals. A la columna **Defensa** només es mostren les cites confirmades: una cita provisional no és ferma i no s'hi mostra. Quan es confirmi, veureu la data, l'hora i l'aula; fins aleshores veureu **Sense programar**.
 
@@ -664,7 +669,7 @@ Si una substitució us retira del tribunal, la fila deixa de mostrar-se perquè 
 
 ### 10.3 Dossier de defensa
 
-Quan el lliurament del treball s'ha aprovat, el tribunal actual rep accés al **Dossier de defensa**. Podeu obrir-lo des de l'acció **Dossier** de l'**Agenda** o de la pestanya **Participació en tribunals**. La pàgina **Dossier de defensa** mostra:
+Quan el lliurament del treball s'ha aprovat, el tribunal actual rep accés al **Dossier de defensa**. Podeu obrir-lo des de l'acció **Dossier** de la pestanya **Participació en tribunals**. La pàgina **Dossier de defensa** mostra:
 
 - l'estudiant, la titulació, la convocatòria, el període i la data límit de lliurament;
 - la **Versió aprovada** del lliurament;
@@ -1023,7 +1028,7 @@ Al correu corporatiu. No hi ha cap safata de notificacions dins de l'aplicació.
 
 ## 15. Comentaris sobre aquest esborrany
 
-Aquesta versió recull la revisió de contingut feta el 22 de desembre de 2026 i les actualitzacions del 24 de desembre de 2026, i incorpora el lliurament, la revisió i l'aprovació per a defensa, el dossier, la caducitat de les matrícules i l'agenda docent amb exportació `.ics`. Els comentaris més útils són:
+Aquesta versió recull la revisió de contingut feta el 22 de desembre de 2026 i les actualitzacions del 24 i 25 de desembre de 2026, i incorpora el lliurament, la revisió i l'aprovació per a defensa, el dossier, la caducitat de les matrícules i l'agenda docent amb exportació `.ics`. Els comentaris més útils són:
 
 - passos que no coincideixen amb la pantalla;
 - situacions que falten o que no s'expliquen prou;

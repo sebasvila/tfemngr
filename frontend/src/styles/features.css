@@ -105,22 +105,22 @@
 .my-defence-committees-table { table-layout: fixed; }
 .my-defence-committees-table tbody { grid-template-columns: minmax(0, 1fr); }
 .my-defence-committees-table .overview-title { display: block; }
-.my-defence-committees-table th:nth-child(1) { width: 27%; }
-.my-defence-committees-table th:nth-child(2) { width: 15%; }
-.my-defence-committees-table th:nth-child(3) { width: 11%; }
-.my-defence-committees-table th:nth-child(4) { width: 19%; }
-.my-defence-committees-table th:nth-child(5) { width: 16%; }
-.my-defence-committees-table th:nth-child(6) { width: 100px; }
+.my-defence-committees-table th:nth-child(1) { width: 22%; }
+.my-defence-committees-table th:nth-child(2) { width: 12%; }
+.my-defence-committees-table th:nth-child(3) { width: 10%; }
+.my-defence-committees-table th:nth-child(4) { width: 14%; }
+.my-defence-committees-table th:nth-child(5) { width: 17%; }
+.my-defence-committees-table th:nth-child(6) { width: 14%; }
+.my-defence-committees-table th:nth-child(7) { width: 84px; }
 .my-defence-agenda-panel .panel-heading-actions { flex: none; }
 .my-defence-agenda-group + .my-defence-agenda-group { margin-top: 18px; }
 .my-defence-agenda-group-title { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--ink-3); font-family: var(--sans); font-size: var(--type-table-header); font-weight: 800; letter-spacing: .08em; line-height: 1.3; text-transform: uppercase; }
 .my-defence-agenda-table { table-layout: fixed; }
 .my-defence-agenda-table .overview-title { display: block; }
 .my-defence-agenda-table th:nth-child(1) { width: 18%; }
-.my-defence-agenda-table th:nth-child(2) { width: 36%; }
-.my-defence-agenda-table th:nth-child(3) { width: 14%; }
-.my-defence-agenda-table th:nth-child(4) { width: 14%; }
-.my-defence-agenda-table th:nth-child(5) { width: 84px; }
+.my-defence-agenda-table th:nth-child(2) { width: 46%; }
+.my-defence-agenda-table th:nth-child(3) { width: 18%; }
+.my-defence-agenda-table th:nth-child(4) { width: 18%; }
 .agenda-when-date { display: block; color: var(--ink); font-size: var(--type-table-body); font-weight: var(--weight-strong); line-height: 1.3; }
 .agenda-past-badge { margin-top: 4px; }
 .my-defence-agenda-table .agenda-role-tag { justify-self: start; }
